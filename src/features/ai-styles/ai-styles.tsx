@@ -26,6 +26,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
@@ -175,6 +176,7 @@ export function AiStyles({
       await applyLocalPreview(prepared.previewUrl, selectedPresetId.current);
     } catch (error) {
       if (photoRunId.current !== id) return;
+      playStudioSound('error');
       setStatusMessage('');
       setErrorMessage(
         error instanceof Error
@@ -229,11 +231,13 @@ export function AiStyles({
       });
       setActiveSource('ai');
       setViewMode('compare');
+      playStudioSound('complete');
       setStatusMessage(
         `Estudo "${preset.label}" gerado com IA (${generated.provider}).`,
       );
     } catch (error) {
       if (controller.signal.aborted) return;
+      playStudioSound('error');
       setErrorMessage(
         error instanceof Error ? error.message : 'Falha ao gerar imagem na IA.',
       );

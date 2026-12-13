@@ -15,7 +15,7 @@ import {
   type UiDictionary,
 } from '../domain/i18n';
 
-import { playStudioSound, setStudioSoundEnabled } from './studio-sound';
+import { setStudioSoundEnabled } from './studio-sound';
 
 export type StudioPreferences = {
   language: StudioLanguage;
@@ -146,20 +146,6 @@ export function StudioPreferencesProvider({
     } catch {
       // Storage may be restricted in private sessions.
     }
-
-    if (!prefs.soundEnabled) return;
-    const onGlobalClick = (event: MouseEvent) => {
-      if (!event.isTrusted) return;
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      if (target.closest('.drop-stepper button')) return;
-      const control = target.closest(
-        'button:not(:disabled), summary, [role="tab"], input[type="checkbox"]',
-      );
-      if (control) playStudioSound('tap');
-    };
-    document.addEventListener('click', onGlobalClick, true);
-    return () => document.removeEventListener('click', onGlobalClick, true);
   }, [prefs]);
 
   const value = useMemo<StudioPreferencesContextValue>(

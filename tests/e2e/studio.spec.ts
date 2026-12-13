@@ -126,16 +126,14 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
     'Misturar tintas',
     'Encontrar cores',
     'Estilos com IA',
-    'Meu ateliê',
+    'Pintura 2D & 3D',
   ]) {
     await expect(
       main.getByRole('button', { name: new RegExp('^' + tool) }),
     ).toBeVisible();
   }
-  await expect(
-    main.getByRole('button', { name: /Pintura 2D & 3D/ }),
-  ).toBeVisible();
-  await main.getByRole('button', { name: /^Meu ateliê/ }).click();
+  await main.getByRole('button', { name: /^Misturar tintas/ }).click();
+  await main.getByRole('button', { name: 'Meu ateliê', exact: true }).click();
   await expect(
     page.getByText('Nenhuma receita salva.', { exact: true }),
   ).toBeVisible();
@@ -391,7 +389,7 @@ test('a cel shading swatch opens the search with its color', async ({
   await expect(
     page.getByRole('textbox', { name: 'Cor desejada', exact: true }),
   ).toHaveValue(hex);
-  await page.getByRole('button', { name: 'Voltar ao cel shading' }).click();
+  await page.getByRole('button', { name: 'Voltar à pintura 2D & 3D' }).click();
   await expect(light).toHaveAttribute('aria-label', new RegExp(hex));
   await expect(
     page.getByRole('button', { name: /Amarelo Ouro.*Trocar tinta/ }),
@@ -1371,7 +1369,7 @@ test('AI styles page generates a local study from an uploaded miniature photo an
   ).toBeVisible();
 
   await page
-    .getByRole('button', { name: 'Abrir prévia manual 2D e 3D' })
+    .getByRole('button', { name: 'Abrir em Pintura 2D & 3D' })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Pintura 2D & 3D' }),

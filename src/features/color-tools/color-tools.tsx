@@ -29,7 +29,6 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
-import { playStudioSound } from '../../infrastructure/studio-sound';
 import type { ImageHandoffPayload } from './image-extractor';
 import { useCatalog } from '../../infrastructure/use-catalog';
 import { closenessLabel, matchPaints } from '../../domain/color/match';
@@ -589,10 +588,7 @@ export function ColorTools({
                                   type="button"
                                   className="paint-square-action"
                                   aria-pressed={isOwned}
-                                  onClick={() => {
-                                    playStudioSound('tap');
-                                    setOwnedPaint(paint, !isOwned);
-                                  }}
+                                  onClick={() => setOwnedPaint(paint, !isOwned)}
                                 >
                                   {isOwned && (
                                     <Check size={12} aria-hidden="true" />
@@ -663,10 +659,7 @@ export function ColorTools({
                             type="button"
                             className="paint-square-action"
                             aria-pressed={isOwned}
-                            onClick={() => {
-                              playStudioSound('tap');
-                              setOwnedPaint(paint, !isOwned);
-                            }}
+                            onClick={() => setOwnedPaint(paint, !isOwned)}
                           >
                             {isOwned && <Check size={12} aria-hidden="true" />}
                             {isOwned

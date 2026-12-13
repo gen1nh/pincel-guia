@@ -7,6 +7,18 @@ export type SkillBranchId =
 
 export type SkillToolTarget = 'lab' | 'colors' | 'ai' | 'cel';
 
+export type SkillVideoRef = {
+  id: string;
+  title: string;
+  creator: string;
+  language: 'pt-BR' | 'en';
+};
+
+export type SkillPdfRef = {
+  title: string;
+  url: string;
+};
+
 export type SkillNodeSpec = {
   id: string;
   branch: SkillBranchId;
@@ -15,6 +27,10 @@ export type SkillNodeSpec = {
   accent: string;
   lessonPath: string;
   toolTarget?: SkillToolTarget;
+  video: SkillVideoRef;
+  pdf?: SkillPdfRef;
+  colors?: readonly string[];
+  checkpoints: readonly string[];
 };
 
 export const skillBranchOrder: readonly SkillBranchId[] = [
@@ -25,6 +41,31 @@ export const skillBranchOrder: readonly SkillBranchId[] = [
   'airbrush',
 ];
 
+const pdfPrimer: SkillPdfRef = {
+  title: 'Warhammer Alliance Leaders’ Guide (PDF)',
+  url: 'https://warhammer-alliance.com/wp-content/uploads/sites/16/2024/09/ENG_Warhammer_Alliance_Leaders_Guide_2024.pdf',
+};
+
+const pdfBrush: SkillPdfRef = {
+  title: 'Manual de pincéis Condor (PDF)',
+  url: 'https://www.condor.ind.br/files/large/00b48d10fd516a1',
+};
+
+const pdfLexicon: SkillPdfRef = {
+  title: 'Painting Techniques Lexicon (PDF)',
+  url: 'https://assets.warhammer-community.com/eng_hobby-hangout-zc9pb6pzsz-4nwupcj1la.pdf',
+};
+
+const pdfIwata: SkillPdfRef = {
+  title: 'Guia de limpeza Iwata (PDF)',
+  url: 'https://www.iwata-airbrush.com/manuals/iwata_airbrush_cleaning_guide.pdf',
+};
+
+const pdfWimpel: SkillPdfRef = {
+  title: 'Manual aerógrafo Wimpel MP-1003 (PDF)',
+  url: 'https://www.wimpel.com.br/pdf/mp1003.pdf',
+};
+
 export const skillTrunkNodes: readonly SkillNodeSpec[] = [
   {
     id: 'preparo',
@@ -34,6 +75,19 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
     accent: '#9e9b95',
     lessonPath: '/academia/cursos/fundamentos/prep',
     toolTarget: 'lab',
+    video: {
+      id: 'OvpjKfada40',
+      title: 'Como preparar suas miniaturas plásticas (+Primer Spray)',
+      creator: 'Pintando Miniaturas',
+      language: 'pt-BR',
+    },
+    pdf: pdfPrimer,
+    colors: ['#1a1a1d', '#7b7f87', '#f0eee9'],
+    checkpoints: [
+      'Lavar resina ou PVC com detergente neutro antes de iniciar',
+      'Remover linhas de molde e marcas de suporte com lixa fina (#600–#1000)',
+      'Aplicar 2 passadas leves de primer mantendo os detalhes nítidos',
+    ],
   },
   {
     id: 'pincel-diluicao',
@@ -43,6 +97,19 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
     accent: '#7295da',
     lessonPath: '/academia/cursos/fundamentos/brush-control',
     toolTarget: 'lab',
+    video: {
+      id: 'Gcqhhwq6nHc',
+      title: 'Better Brush Control: Wetness, Thickness & Texture',
+      creator: 'Dana Howl',
+      language: 'en',
+    },
+    pdf: pdfBrush,
+    colors: ['#2b4c7e', '#b82d32', '#f3efe6'],
+    checkpoints: [
+      'Apoiar os punhos na mesa para estabilizar a ponta do pincel',
+      'Diluir a tinta acrílica até textura de leite sem empastar',
+      'Descarregar o excesso de umidade em papel antes de tocar a peça',
+    ],
   },
   {
     id: 'camadas-wash',
@@ -52,6 +119,18 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
     accent: '#d4933b',
     lessonPath: '/academia/cursos/fundamentos/wash',
     toolTarget: 'colors',
+    video: {
+      id: 'mADYQQOH9a8',
+      title: 'How To Use Washes & Shades: A Step-By-Step Guide',
+      creator: 'Brushstroke Painting Guides',
+      language: 'en',
+    },
+    colors: ['#3a2518', '#9e5325', '#d99b52'],
+    checkpoints: [
+      'Cobrir cada área com 2 demãos finas e uniformes de cor-base',
+      'Direcionar o wash somente para vincos e reentrâncias',
+      'Suggar poças em áreas planas com pincel limpo antes de secar',
+    ],
   },
   {
     id: 'luz-arestas',
@@ -61,6 +140,19 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
     accent: '#ff6b4a',
     lessonPath: '/academia/cursos/fundamentos/drybrush',
     toolTarget: 'cel',
+    video: {
+      id: 'kxuY2NXeI2M',
+      title: 'Drybrushing: A Complete Guide',
+      creator: 'Artis Opus',
+      language: 'en',
+    },
+    pdf: pdfLexicon,
+    colors: ['#20242b', '#6d7785', '#dfe4ea'],
+    checkpoints: [
+      'Testar luzes e 5 tons no módulo Pintura 2D & 3D antes de pintar',
+      'Fazer drybrush suave nas texturas altas com pincel quase seco',
+      'Marcar quinas expostas à luz com a lateral da ponta do pincel',
+    ],
   },
 ];
 
@@ -77,6 +169,18 @@ export const skillBranchNodes: Record<
       accent: '#ff6b4a',
       lessonPath: '/academia/cursos/cel/color-blocking',
       toolTarget: 'cel',
+      video: {
+        id: 'G3rfgSaheGA',
+        title: 'Comic Style Miniature Painting - Borderlands Style Minis',
+        creator: 'Epic Duck Studios',
+        language: 'en',
+      },
+      colors: ['#8c3816', '#d46b26', '#f3a45e'],
+      checkpoints: [
+        'Definir uma direção única de luz antes de bloquear as cores',
+        'Separar sombra fria e cor-base saturada sem degradê no meio',
+        'Preencher todos os planos principais com acabamento liso',
+      ],
     },
     {
       id: 'cel-cinco-tons',
@@ -86,6 +190,18 @@ export const skillBranchNodes: Record<
       accent: '#f7a541',
       lessonPath: '/academia/cursos/cel/values',
       toolTarget: 'cel',
+      video: {
+        id: 'CgOZihDQZeU',
+        title: 'Guia básico de LUZ e SOMBRA para pintura de miniaturas',
+        creator: 'Pintando Miniaturas',
+        language: 'pt-BR',
+      },
+      colors: ['#2f1b30', '#963b42', '#ff875e', '#fff0de'],
+      checkpoints: [
+        'Gerar a escala de 5 tons em Pintura 2D & 3D para cada zona da peça',
+        'Conferir a leitura de valores em P&B (modo P&B no estúdio 3D)',
+        'Salvar a tríade principal no Meu ateliê para repetir com precisão',
+      ],
     },
     {
       id: 'cel-lineart',
@@ -95,6 +211,18 @@ export const skillBranchNodes: Record<
       accent: '#e85d75',
       lessonPath: '/academia/cursos/cel/lines',
       toolTarget: 'ai',
+      video: {
+        id: 'D0RQLzNgKrc',
+        title: 'Como pintar estilo Anime (Cell Shading)',
+        creator: 'Pintando Miniaturas',
+        language: 'pt-BR',
+      },
+      colors: ['#16161a', '#d94862', '#fde3c8'],
+      checkpoints: [
+        'Traçar linhas escuras finas apenas onde planos e tecidos se separam',
+        'Adicionar pequenas hachuras gráficas nas sombras de manga ou capa',
+        'Finalizar com 2 demãos de verniz 100% fosco para anular reflexo real',
+      ],
     },
   ],
   nmm: [
@@ -106,6 +234,18 @@ export const skillBranchNodes: Record<
       accent: '#7295da',
       lessonPath: '/academia/cursos/efeitos/zenithal',
       toolTarget: 'ai',
+      video: {
+        id: '6PgGh6MxPSg',
+        title: 'Dica da Forja - Por que usar o Zenital',
+        creator: 'FORJA PINTADA',
+        language: 'pt-BR',
+      },
+      colors: ['#14161a', '#7c8491', '#f5f6f8'],
+      checkpoints: [
+        'Fotografar a peça com luz forte de topo após o primer escuro',
+        'Aplicar pré-iluminação cinza a 45° e branco puro somente de cima',
+        'Marcar no Estúdio 3D ou Estilos com IA onde nascem os brilhos principais',
+      ],
     },
     {
       id: 'nmm-glaze',
@@ -115,6 +255,19 @@ export const skillBranchNodes: Record<
       accent: '#91b4f2',
       lessonPath: '/academia/cursos/realismo/glaze',
       toolTarget: 'lab',
+      video: {
+        id: 'rEcDL8mLZzo',
+        title: 'Ultimate Guide to Glazing - HC 391',
+        creator: 'Vince Venturella',
+        language: 'en',
+      },
+      pdf: pdfLexicon,
+      colors: ['#2b4059', '#5a82ad', '#b7d0ea'],
+      checkpoints: [
+        'Preparar uma escala intermediária entre sombra e luz no Misturador',
+        'Diluir em glaze quase translúcido (~1:3) e secar bem no papel',
+        'Unir degraus de camada pintando na direção do brilho final',
+      ],
     },
     {
       id: 'nmm-aco-ouro',
@@ -123,7 +276,19 @@ export const skillBranchNodes: Record<
       parentIds: ['nmm-glaze'],
       accent: '#f5d27a',
       lessonPath: '/academia/cursos/efeitos/nmm-steel',
-      toolTarget: 'colors',
+      toolTarget: 'cel',
+      video: {
+        id: 'fCKkKrWafZM',
+        title: 'Ultimate Guide to Non Metallic Metal - HC 493',
+        creator: 'Vince Venturella',
+        language: 'en',
+      },
+      colors: ['#2b313a', '#7c8b9e', '#eef3f8', '#6b4214', '#f9e39b'],
+      checkpoints: [
+        'Usar contraste máximo entre sombra quase preta e brilho branco puro',
+        'Testar acabamento NMM Aço e NMM Ouro no Estúdio 3D interativo',
+        'Posicionar reflexo secundário (bounce light) na face oposta da lâmina',
+      ],
     },
   ],
   grimdark: [
@@ -133,8 +298,20 @@ export const skillBranchNodes: Record<
       tier: 4,
       parentIds: ['luz-arestas'],
       accent: '#a38262',
-      lessonPath: '/academia/projetos/fantasy',
+      lessonPath: '/academia/cursos/realismo/layers',
       toolTarget: 'ai',
+      video: {
+        id: 'rVDOMVnJdd0',
+        title: 'Como pintar miniaturas de RPG - Luz, sombra e verniz',
+        creator: 'Tenda Arcana RPG',
+        language: 'pt-BR',
+      },
+      colors: ['#261d17', '#5e4634', '#9e8466'],
+      checkpoints: [
+        'Aplicar cores-base dessaturadas e terrosas nas armaduras e tecidos',
+        'Filtrar as fendas com sombras quentes/sujas sem cobrir os topos',
+        'Gerar variação Grimdark em Estilos com IA para mapear sujeira natural',
+      ],
     },
     {
       id: 'grim-desgaste',
@@ -142,8 +319,20 @@ export const skillBranchNodes: Record<
       tier: 5,
       parentIds: ['grim-oleos'],
       accent: '#c47b4b',
-      lessonPath: '/academia/dicas/retoques-e-bases',
+      lessonPath: '/academia/cursos/fundamentos/finish',
       toolTarget: 'colors',
+      video: {
+        id: 'DKIPS5N5f0E',
+        title: '5 Beginner Mistakes RUINING Your Miniature Painting',
+        creator: 'Lyla Mev - The Mini Witch',
+        language: 'en',
+      },
+      colors: ['#3d2b22', '#8f4324', '#c9935b'],
+      checkpoints: [
+        'Criar micro-lascados nas bordas com esponja fina em cinza escuro',
+        'Adicionar pontinhos claros na borda inferior de cada arranhão',
+        'Ambientar a base com pigmentos terrosos conectando pés e cenário',
+      ],
     },
     {
       id: 'grim-osl',
@@ -153,6 +342,18 @@ export const skillBranchNodes: Record<
       accent: '#ff8a3d',
       lessonPath: '/academia/cursos/efeitos/osl',
       toolTarget: 'ai',
+      video: {
+        id: 'OxVBsBpFOjw',
+        title: 'Como pintar efeitos de luz - OSL',
+        creator: 'Pintando Miniaturas',
+        language: 'pt-BR',
+      },
+      colors: ['#0f4f5c', '#23b5c4', '#b8f7ff'],
+      checkpoints: [
+        'Manter o restante da miniatura escuro para o brilho saltar à vista',
+        'Pintar o núcleo da fonte de luz próximo do branco puro',
+        'Diminuir a saturação do halo colorido conforme se afasta da fonte',
+      ],
     },
   ],
   airbrush: [
@@ -162,8 +363,21 @@ export const skillBranchNodes: Record<
       tier: 4,
       parentIds: ['luz-arestas'],
       accent: '#3fb89a',
-      lessonPath: '/academia/dicas/aerografo',
+      lessonPath: '/academia/cursos/materiais/aerografo',
       toolTarget: 'lab',
+      video: {
+        id: 'JQiF1a0MG4U',
+        title: 'Primeiros passos com aerógrafo',
+        creator: 'Pintando Miniaturas',
+        language: 'pt-BR',
+      },
+      pdf: pdfWimpel,
+      colors: ['#1e3f3a', '#3fb89a', '#cdebe2'],
+      checkpoints: [
+        'Regular compressor entre 15 e 22 PSI e usar filtro de umidade',
+        'Diluir a tinta com thinner no modo Aerógrafo do Misturador',
+        'Praticar o ritmo em 4 tempos (ar → tinta → fecha tinta → fecha ar)',
+      ],
     },
     {
       id: 'aero-zenital',
@@ -171,8 +385,21 @@ export const skillBranchNodes: Record<
       tier: 5,
       parentIds: ['aero-pressao'],
       accent: '#59d2b5',
-      lessonPath: '/academia/cursos/materiais/aerografo',
+      lessonPath: '/academia/cursos/efeitos/slapchop',
       toolTarget: 'lab',
+      video: {
+        id: 'UhV1rybMP9Q',
+        title: 'Demonstração de diluição para aerógrafo e pincel',
+        creator: 'Artesanato Impresso 3D',
+        language: 'pt-BR',
+      },
+      pdf: pdfIwata,
+      colors: ['#121316', '#72767e', '#f2efe9'],
+      checkpoints: [
+        'Aplicar camada fina preta seguida de névoa branca a 45° e 90°',
+        'Cobrir com tinta translúcida preservando o pré-sombreamento abaixo',
+        'Limpar bico e agulha entre trocas de cor evitando ponta seca (tip dry)',
+      ],
     },
     {
       id: 'aero-verniz',
@@ -182,6 +409,18 @@ export const skillBranchNodes: Record<
       accent: '#7fe3c9',
       lessonPath: '/academia/dicas/verniz',
       toolTarget: 'colors',
+      video: {
+        id: 'Q4tpccNvLnE',
+        title: 'Aplicação de verniz em spray',
+        creator: 'Mini Custom Rafa',
+        language: 'pt-BR',
+      },
+      colors: ['#2b2d33', '#606673', '#d4d8df'],
+      checkpoints: [
+        'Aplicar filtros suaves uniformes sobre armaduras grandes ou mantos',
+        'Aguardar secagem total das tintas antes de selar com verniz',
+        'Combinar verniz fosco na peça com toques acetinados em couros e joias',
+      ],
     },
   ],
 };

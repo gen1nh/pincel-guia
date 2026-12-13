@@ -46,7 +46,11 @@
     "errorBoundaryDesc": "Ocorreu uma falha inesperada ao abrir esta área. Suas receitas e rascunhos salvos no navegador continuam preservados.",
     "sessionOnlyStorage": "Progresso disponível apenas nesta sessão.",
     "writeError": "Não foi possível gravar no navegador.",
-    "opensInNewTab": " (abre em nova aba)"
+    "opensInNewTab": " (abre em nova aba)",
+    "close": "Fechar",
+    "scrollControlsLabel": "Atalhos de rolagem",
+    "scrollTop": "Ir para o topo",
+    "scrollBottom": "Ir para o rodapé"
   },
   "examples": {
     "heading": "Ou teste agora com um exemplo de miniatura:",
@@ -104,8 +108,8 @@
     ],
     "resetButton": "Restaurar padrão",
     "closeButton": "Concluir",
-    "soundEffects": "Sons sutis de interação",
-    "soundEffectsHint": "Toca retornos suaves em Web Audio ao ajustar gotas e concluir metas.",
+    "soundEffects": "Sons de conclusão e erro",
+    "soundEffectsHint": "Toca retorno sonoro ao concluir etapas, salvar ou detectar falha (sem cliques irritantes).",
     "testSound": "Testar som"
   },
   "home": {
@@ -133,7 +137,7 @@
   "shortcuts": {
     "lab": {
       "title": "Misturar tintas",
-      "description": "Monte uma mistura e ajuste as gotas."
+      "description": "Monte uma mistura, ajuste as gotas e abra suas receitas salvas do ateliê."
     },
     "colors": {
       "title": "Encontrar cores",
@@ -442,7 +446,7 @@
     "downloadStudy": "Baixar estudo",
     "bridgeTitle": "Prefere testar 5 tons manualmente em regiões?",
     "bridgeDesc": "Ajuste sombras e luzes no boneco 2D ou modelo 3D local.",
-    "bridgeBtn": "Abrir prévia manual 2D e 3D",
+    "bridgeBtn": "Abrir em Pintura 2D & 3D",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -517,7 +521,15 @@
     "finishGroupLabel": "Acabamento e palco",
     "undoBrush": "Desfazer pincelada",
     "mixToneBtn": "Misturar",
-    "guideTitle": "Como aplicar os 5 tons na peça"
+    "guideTitle": "Como aplicar os 5 tons na peça",
+    "theaterModeBtn": "Modo cinema",
+    "exitTheaterBtn": "Sair do modo cinema",
+    "relatedCourseBtn": "Curso relacionado",
+    "relatedCourseShort": "Ver curso",
+    "findToneBtn": "Buscar tinta",
+    "hotspotGroupLabel": "Pontos de cor na ilustração",
+    "cameraGroupLabel": "Câmera e orientação",
+    "stageGroupLabel": "Acabamento e palco"
   },
   "budget": {
     "previewShortcut": "Ir para a prévia",
@@ -749,8 +761,8 @@
         "description": "Demonstrações e treinos de anime, realismo e fantasia."
       },
       "tips": {
-        "title": "Dicas práticas",
-        "description": "Consulte técnicas de bancada e manuais em PDF."
+        "title": "Dicas práticas e bancada",
+        "description": "Consulte técnicas rápidas, fichas e etapas de pintura e manuais em PDF."
       },
       "bench": {
         "title": "Fichas e etapas de pintura",
@@ -789,7 +801,7 @@
     "labPracticeTitle": "Prática no laboratório",
     "primerTool": "Comparar sobre primer",
     "mixerTool": "Abrir misturador",
-    "shadingTool": "Testar luz e sombra no Cel shading",
+    "shadingTool": "Testar luz e sombra em Pintura 2D & 3D",
     "complementaryMaterial": "Material complementar",
     "starterKitChecklistTitle": "Checklist do kit essencial",
     "coursePaletteLabel": "Paleta da aula",
@@ -843,7 +855,7 @@
       "lab": "Misturar tintas",
       "colors": "Encontrar cores",
       "ai": "Estilos com IA",
-      "cel": "Cel shading 2D/3D"
+      "cel": "Pintura 2D & 3D"
     },
     "nodes": {
       "preparo": {
@@ -947,12 +959,12 @@
   "guides": {
     "laboratory": {
       "title": "Como funciona o Laboratório de cores",
-      "purpose": "Centraliza as ferramentas práticas de pintura: misturar tintas, encontrar tons no catálogo, gerar estilos com IA e estudar luz em Cel Shading.",
+      "purpose": "Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estilos com IA e Pintura 2D & 3D.",
       "whenToUse": "Quando você já vai para a bancada preparar cores, comparar receitas ou planejar acabamentos.",
       "steps": [
-        "Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor ou estudar luz).",
+        "Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, gerar estudo visual ou simular luz).",
         "As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.",
-        "Salve as fórmulas aprovadas no Meu ateliê para reutilizar depois."
+        "Salve as fórmulas aprovadas na aba Meu ateliê dentro do Misturador."
       ]
     },
     "mixer": {
@@ -1031,12 +1043,12 @@
     },
     "celShading": {
       "title": "Como funciona Pintura 2D & 3D",
-      "purpose": "Calcula 5 tons em degraus bem definidos (Sombra profunda, Sombra, Base, Luz e Brilho) de qualquer tinta sobre um boneco 2D ou modelos 3D.",
-      "whenToUse": "Para planejar pintura estilo anime/HQs sem degradês suaves ou comparar o ângulo da luz em superfícies 3D.",
+      "purpose": "Calcula 5 tons em degraus definidos (Sombra profunda, Sombra, Base, Luz e Brilho) sobre a ilustração 2D com tooltips interativos ou em modelos 3D e .STL.",
+      "whenToUse": "Para planejar pintura estilo anime/HQs, testar shaders (Cel Toon, NMM, Fosco) e ampliar o palco no Modo cinema.",
       "steps": [
-        "Escolha uma região ou parte do modelo 3D e selecione sua tinta base.",
-        "Ajuste contraste e temperatura da luz (quente, fria ou neutra).",
-        "Clique nos 5 tons gerados para localizar tintas comerciais equivalentes."
+        "Escolha uma região (ou parte do modelo 3D) e selecione sua tinta-base.",
+        "Ajuste contraste e temperatura da luz e use os pontos interativos na imagem 2D para buscar tintas, misturar ou abrir o curso.",
+        "Ative o Modo cinema sempre que precisar de uma área de visualização maior."
       ]
     },
     "atelier": {
@@ -1071,12 +1083,12 @@
     },
     "academyHome": {
       "title": "Como funciona a Academia",
-      "purpose": "Organiza trilhas gratuitas de estudo, vídeos por estilo e referências de bancada sempre creditando os autores originais.",
+      "purpose": "Organiza trilhas gratuitas de estudo, projetos por estilo e guias práticos de bancada sempre creditando os autores originais.",
       "whenToUse": "Quando quiser aprender pintura de miniaturas de forma estruturada sem se perder em vídeos soltos.",
       "steps": [
-        "Abra o Roadmap interativo para ver toda a evolução do zero às especializações.",
-        "Explore Cursos para aulas ordenadas ou Dicas para guias de bancada.",
-        "Navegue em Projetos para estudar referências de anime, realismo e fantasia."
+        "Abra o Roadmap interativo para seguir etapa por etapa do zero às especializações.",
+        "Explore Cursos para aulas ordenadas ou Dicas práticas e bancada para fichas e PDFs.",
+        "Navegue em Projetos por estilo para estudar referências de anime, realismo e fantasia."
       ]
     },
     "academyCourses": {
@@ -1111,12 +1123,12 @@
     },
     "academyRoadmap": {
       "title": "Como funciona o Roadmap interativo",
-      "purpose": "Mostra a árvore genealógica completa do aprendizado: do tronco comum de fundamentos até as quatro especializações (Cel Shading, NMM, Grimdark e Aerógrafo).",
-      "whenToUse": "Quando você está começando do zero ou quer planejar quais aulas e exercícios fazer para dominar um estilo.",
+      "purpose": "Organiza a evolução do zero até Cel Shading, NMM, Grimdark e Aerógrafo com vídeo sob demanda, checklist prático e paletas ligadas ao Laboratório.",
+      "whenToUse": "Quando você está começando do zero ou quer planejar quais etapas praticar para dominar um estilo.",
       "steps": [
-        "Filtre por trilha ou clique em qualquer nó da árvore para inspecionar objetivos e exercício de bancada.",
-        "Abra a aula conectada ou a ferramenta prática direto do painel de detalhes.",
-        "Marque cada etapa concluída para acender os ramos da árvore e salvar seu progresso no navegador."
+        "Filtre por trilha ou toque em qualquer etapa para carregar vídeo e checklist prático.",
+        "Marque os 3 passos de bancada e toque nas cores sugeridas para buscar tintas.",
+        "Conclua a etapa para avançar sua barra de evolução e abrir a aula ou ferramenta."
       ]
     }
   },

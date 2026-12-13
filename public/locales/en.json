@@ -46,7 +46,11 @@
     "errorBoundaryDesc": "An unexpected issue occurred here. Your saved recipes and drafts remain safe in this browser.",
     "sessionOnlyStorage": "Progress saved for this session only.",
     "writeError": "Could not save in this browser.",
-    "opensInNewTab": " (opens in new tab)"
+    "opensInNewTab": " (opens in new tab)",
+    "close": "Close",
+    "scrollControlsLabel": "Scroll shortcuts",
+    "scrollTop": "Scroll to top",
+    "scrollBottom": "Scroll to bottom"
   },
   "examples": {
     "heading": "Or try right away with a miniature sample:",
@@ -104,8 +108,8 @@
     ],
     "resetButton": "Reset defaults",
     "closeButton": "Done",
-    "soundEffects": "Subtle interaction sounds",
-    "soundEffectsHint": "Plays gentle Web Audio feedback when adjusting drops or finishing goals.",
+    "soundEffects": "Completion & error sounds",
+    "soundEffectsHint": "Plays Web Audio chimes for completions, milestones, and errors without button clicks.",
     "testSound": "Test sound"
   },
   "home": {
@@ -133,7 +137,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mix paints",
-      "description": "Build a formula and fine-tune drop ratios."
+      "description": "Build a formula, fine-tune drop ratios, and access your saved studio recipes."
     },
     "colors": {
       "title": "Find colors",
@@ -442,7 +446,7 @@
     "downloadStudy": "Download study",
     "bridgeTitle": "Prefer dialing 5 tones manually per region?",
     "bridgeDesc": "Adjust shadows and highlights on the local 2D or 3D preview.",
-    "bridgeBtn": "Open manual 2D & 3D preview",
+    "bridgeBtn": "Open in 2D & 3D Painting",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -517,7 +521,15 @@
     "finishGroupLabel": "Finish and stage",
     "undoBrush": "Undo brushstroke",
     "mixToneBtn": "Mix",
-    "guideTitle": "How to apply these 5 tones"
+    "guideTitle": "How to apply these 5 tones",
+    "theaterModeBtn": "Theater mode",
+    "exitTheaterBtn": "Exit theater",
+    "relatedCourseBtn": "Related course",
+    "relatedCourseShort": "Open course",
+    "findToneBtn": "Find paint",
+    "hotspotGroupLabel": "Illustration color hotspots",
+    "cameraGroupLabel": "Camera & framing",
+    "stageGroupLabel": "Stage & finish"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
@@ -749,8 +761,8 @@
         "description": "Showcase paint-alongs covering anime, realism, and fantasy."
       },
       "tips": {
-        "title": "Practical tips",
-        "description": "Desk techniques and credited external PDF manuals."
+        "title": "Practical tips & bench",
+        "description": "Desk techniques, paint cards & stages, and credited external PDF manuals."
       },
       "bench": {
         "title": "Paint cards & stages",
@@ -789,7 +801,7 @@
     "labPracticeTitle": "Bench practice tool",
     "primerTool": "Compare over primer",
     "mixerTool": "Open mixer",
-    "shadingTool": "Test light & shadow in Cel shading",
+    "shadingTool": "Test light & shadow in 2D & 3D Painting",
     "complementaryMaterial": "Reference PDFs",
     "starterKitChecklistTitle": "Starter kit checklist",
     "coursePaletteLabel": "Lesson palette",
@@ -843,7 +855,7 @@
       "lab": "Paint Mixer",
       "colors": "Find Colors",
       "ai": "AI Styles",
-      "cel": "Cel Shading 2D/3D"
+      "cel": "2D & 3D Painting"
     },
     "nodes": {
       "preparo": {
@@ -947,12 +959,12 @@
   "guides": {
     "laboratory": {
       "title": "How the Color Laboratory works",
-      "purpose": "Groups practical painting tools: drop mixer, catalog finder, AI finish study, and Cel Shading.",
+      "purpose": "Groups practical painting tools: Mix paints (with My studio), Find colors, AI paint styles, and 2D & 3D Painting.",
       "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
       "steps": [
         "Choose the tool matching your current goal.",
         "Drafts, owned paints, and preferences stay saved locally in your browser.",
-        "Save proven recipes to My studio for quick reuse later."
+        "Save proven recipes under the My studio tab inside Mix paints."
       ]
     },
     "mixer": {
@@ -1031,12 +1043,12 @@
     },
     "celShading": {
       "title": "How 2D & 3D Painting works",
-      "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) from any base paint onto an interactive 2D or 3D model.",
-      "whenToUse": "For anime/comic cel shading without smooth gradients or inspecting directional light over 3D geometry.",
+      "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) onto the interactive 2D illustration or 3D/.STL models.",
+      "whenToUse": "For anime/comic shading, 3D shaders (Cel Toon, NMM, Matte), and wide Theater mode inspection.",
       "steps": [
-        "Select a region or 3D part and assign its base paint.",
-        "Dial contrast and light temperature (warm, neutral, cool).",
-        "Click any generated swatch to find matching catalog paints."
+        "Select a region or 3D part, assign its base paint, and dial contrast and light temperature.",
+        "Tap interactive hotspots on the 2D figure to find paints, mix tones, or jump to the related course.",
+        "Toggle Theater mode whenever you want a wider horizontal preview stage."
       ]
     },
     "atelier": {
@@ -1075,7 +1087,7 @@
       "whenToUse": "To learn step by step without hunting scattered tutorials.",
       "steps": [
         "Open the Interactive Roadmap to follow progression from scratch to specializations.",
-        "Explore Courses for structured tracking or Tips for bench guides.",
+        "Explore Courses for structured tracks or Practical tips & bench for cards and PDFs.",
         "Browse Projects by style to compare real painter workflows."
       ]
     },
@@ -1111,12 +1123,12 @@
     },
     "academyRoadmap": {
       "title": "How Interactive Roadmap works",
-      "purpose": "Visualizes your complete painting skill tree from zero through common fundamentals to Cel Shading, NMM, Grimdark, and Airbrush.",
-      "whenToUse": "When starting from zero or planning your path to master a specific painting finish.",
+      "purpose": "Guides your progression from scratch into Cel Shading, NMM, Grimdark, and Airbrush with embedded videos, checklists, and palettes.",
+      "whenToUse": "When starting from zero or planning which steps to practice for a specific painting finish.",
       "steps": [
-        "Filter by specialization branch or click any node to read objectives and bench drill.",
-        "Open linked lessons or practice tools directly from the inspector card.",
-        "Mark milestones done to illuminate your progression and save locally."
+        "Filter by branch or select any milestone to watch its video and inspect the 3 bench tasks.",
+        "Check off practice items and click recommended color dots to find matching paints.",
+        "Complete each milestone to update your progress bar and jump to full lessons or tools."
       ]
     }
   },

@@ -441,7 +441,7 @@ test('keeps correction results open while adjusting drops and resets cleanly', a
   await expect(
     page.getByRole('heading', { name: /Para 8 gotas de/ }),
   ).toBeVisible();
-  await expect(page.getByText(/8 gotas \+/).first()).toBeVisible();
+  await expect(page.locator('.studio-stat-grid').first()).toContainText('8 +');
   await page.getByRole('button', { name: 'Reiniciar' }).click();
   await expect(
     page.getByRole('heading', { name: /Para 8 gotas de/ }),
@@ -542,6 +542,8 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
     page.getByRole('heading', { name: 'Roadmap interativo', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('0 de 16 etapas concluídas')).toBeVisible();
+  await expect(page.locator('.skill-checklist input[type="checkbox"]')).toHaveCount(3);
+  await page.locator('.skill-checklist input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: /Concluir etapa/ }).click();
   await expect(page.getByText('1 de 16 etapas concluídas')).toBeVisible();
 
@@ -649,6 +651,13 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   page,
 }) => {
   await page.goto('/cel-shading');
+  await page.getByRole('button', { name: 'Modo cinema' }).click();
+  await expect(page.locator('.cel-workbench')).toHaveClass(/is-theater/);
+  await page.locator('.cel-hotspot').first().click();
+  await expect(page.locator('.cel-artwork-tooltip')).toBeVisible();
+  await expect(
+    page.locator('.cel-artwork-tooltip').getByRole('button', { name: 'Ver curso' }),
+  ).toBeVisible();
   await page.locator('.cel-tone-mix-btn').first().click();
   await expect(page).toHaveURL(/\/misturar-tintas$/);
   await expect(page.locator('.mix-origin-banner')).toBeVisible();
@@ -662,13 +671,13 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   await expect(page.locator('.academy-course-complete-pill')).toContainText('4/4');
 
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
-  const soundToggle = page.getByRole('checkbox', { name: /Sons sutis de interação/ });
+  const soundToggle = page.getByRole('checkbox', { name: /Sons de conclusão e erro/ });
   await expect(soundToggle).toBeChecked();
   await soundToggle.uncheck();
   await page.getByRole('button', { name: 'Concluir' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
   await expect(
-    page.getByRole('checkbox', { name: /Sons sutis de interação/ }),
+    page.getByRole('checkbox', { name: /Sons de conclusão e erro/ }),
   ).not.toBeChecked();
 });

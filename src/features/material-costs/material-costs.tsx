@@ -32,6 +32,7 @@ import {
   type MaterialEntry,
 } from '../../infrastructure/material-cost-draft-store';
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -641,6 +642,7 @@ export function MaterialCosts({
         },
       };
     });
+    playStudioSound('complete');
     requestAnimationFrame(() => proposalHeading.current?.focus());
   }
 
@@ -691,7 +693,9 @@ export function MaterialCosts({
         currency.format(proposalTotal),
         unitTotal,
       );
+      playStudioSound('success');
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof RangeError
           ? error.message
@@ -722,7 +726,9 @@ export function MaterialCosts({
         currency.format(proposalTotal),
         unitTotal,
       );
+      playStudioSound('success');
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof Error && error.message
           ? error.message
@@ -738,6 +744,7 @@ export function MaterialCosts({
       const dataUrl = await normalizeLogoFile(file);
       setProposalField('quoteLogo', dataUrl);
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof RangeError
           ? error.message

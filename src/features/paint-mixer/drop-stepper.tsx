@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import { playStudioSound } from '../../infrastructure/studio-sound';
 
 export function DropStepper({
   value,
@@ -35,10 +34,7 @@ export function DropStepper({
         type="button"
         aria-label={decreaseLabel}
         disabled={value <= min}
-        onClick={() => {
-          playStudioSound('drop');
-          onChange(value - 1);
-        }}
+        onClick={() => onChange(value - 1)}
       >
         <Minus size={19} aria-hidden="true" />
       </button>
@@ -62,10 +58,7 @@ export function DropStepper({
         type="button"
         aria-label={increaseLabel}
         disabled={value >= maximum}
-        onClick={() => {
-          playStudioSound('drop');
-          onChange(value + 1);
-        }}
+        onClick={() => onChange(value + 1)}
       >
         <Plus size={19} aria-hidden="true" />
       </button>

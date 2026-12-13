@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpRight,
+  Droplet,
   ImagePlus,
   Pipette,
   RotateCcw,
@@ -626,19 +627,29 @@ export function Corrector({
                         </li>
                       ))}
                     </ul>
-                    <div className="correction-card-meta-row">
-                      <small className="correction-total-hint">
-                        {amount}{' '}
-                        {amount === 1
-                          ? t.common.dropSingular
-                          : t.common.dropsPlural}{' '}
-                        + {entry.added} = {amount + entry.added}{' '}
-                        {t.common.dropsPlural}
-                      </small>
-                      <span className="studio-tag-pill">
-                        {closenessLabel(delta)}
-                      </span>
-                    </div>
+                    <dl className="studio-stat-grid" aria-label="Resumo de gotas">
+                      <div>
+                        <dt>
+                          <Droplet size={15} aria-hidden="true" /> + Ajuste
+                        </dt>
+                        <dd>
+                          <strong>+{entry.added}</strong>{' '}
+                          {entry.added === 1
+                            ? t.common.dropSingular
+                            : t.common.dropsPlural}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>
+                          <Pipette size={15} aria-hidden="true" /> Final ({amount} +{' '}
+                          {entry.added})
+                        </dt>
+                        <dd>
+                          <strong>{amount + entry.added}</strong>{' '}
+                          {t.common.dropsPlural} · {closenessLabel(delta)}
+                        </dd>
+                      </div>
+                    </dl>
                     <div className="correction-comparison">
                       {[
                         ['Atual', current],

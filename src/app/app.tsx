@@ -31,6 +31,7 @@ import { StudioShortcuts, type LabTool } from './studio-shortcuts';
 import { StudioHome } from './studio-home';
 import { StudioLoader } from '../ui/studio-loader';
 import { PageBackButton } from '../ui/page-back';
+import { ScrollControls } from '../ui/scroll-controls';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { StudioHeading } from '../ui/studio-heading';
@@ -335,7 +336,7 @@ function StudioApp() {
       academy: 'Voltar à aula',
       lab: 'Voltar à mistura',
       ai: 'Voltar aos estilos',
-      cel: 'Voltar ao cel shading',
+      cel: 'Voltar à pintura 2D & 3D',
       colors: 'Voltar à busca de cores',
       atelier: 'Voltar ao ateliê',
     };
@@ -592,7 +593,29 @@ function StudioApp() {
                 </div>
               }
             >
-            {visited.has('lab') && (
+            {(page === 'lab' || page === 'atelier') && (
+              <div
+                className="tool-modes paint-studio-tabs"
+                role="group"
+                aria-label={t.shortcuts.lab.title}
+              >
+                <button
+                  type="button"
+                  aria-pressed={page === 'lab'}
+                  onClick={() => go('lab', undefined, 'misturar-tintas', false)}
+                >
+                  {t.shortcuts.lab.title}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={page === 'atelier'}
+                  onClick={() => go('atelier', undefined, 'meu-atelie', false)}
+                >
+                  {t.shortcuts.atelier.title}
+                </button>
+              </div>
+            )}
+            {(visited.has('lab') || visited.has('atelier')) && (
               <div className="page-panel" hidden={page !== 'lab'}>
                 <Mixer
                   key={mixVersion}
@@ -684,6 +707,9 @@ function StudioApp() {
                     });
                     go('costs');
                   }}
+                  onOpenCourse={(coursePath) =>
+                    go('academy', undefined, coursePath.replace(/^\//, ''))
+                  }
                 />
               </div>
             )}
@@ -900,6 +926,7 @@ function StudioApp() {
             setPendingMix(null);
           }}
         />
+        <ScrollControls />
       </StudioNoticeProvider>
     </div>
     </MotionConfig>

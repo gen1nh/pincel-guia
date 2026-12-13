@@ -46,7 +46,11 @@
     "errorBoundaryDesc": "Ocurrió un error inesperado al abrir esta zona. Tus recetas y borradores guardados siguen intactos.",
     "sessionOnlyStorage": "Progreso disponible solo en esta sesión.",
     "writeError": "No se pudo guardar en este navegador.",
-    "opensInNewTab": " (abre en pestaña nueva)"
+    "opensInNewTab": " (abre en pestaña nueva)",
+    "close": "Cerrar",
+    "scrollControlsLabel": "Atajos de desplazamiento",
+    "scrollTop": "Ir arriba",
+    "scrollBottom": "Ir abajo"
   },
   "examples": {
     "heading": "O prueba ahora con una miniatura de ejemplo:",
@@ -104,8 +108,8 @@
     ],
     "resetButton": "Restaurar valores",
     "closeButton": "Listo",
-    "soundEffects": "Sonidos sutiles de interacción",
-    "soundEffectsHint": "Reproduce avisos suaves con Web Audio al ajustar gotas y completar metas.",
+    "soundEffects": "Sonidos de logro y error",
+    "soundEffectsHint": "Reproduce tonos al completar metas, guardar o detectar fallos sin sonar en cada clic.",
     "testSound": "Probar sonido"
   },
   "home": {
@@ -133,7 +137,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mezclar pinturas",
-      "description": "Arma una mezcla y ajusta las gotas."
+      "description": "Arma una mezcla, ajusta las gotas y abre tus recetas guardadas en el taller."
     },
     "colors": {
       "title": "Encontrar colores",
@@ -442,7 +446,7 @@
     "downloadStudy": "Descargar estudio",
     "bridgeTitle": "¿Prefieres ajustar 5 tonos manualmente por región?",
     "bridgeDesc": "Configura sombras y luces en ilustración 2D o modelo 3D.",
-    "bridgeBtn": "Abrir vista previa 2D y 3D",
+    "bridgeBtn": "Abrir en Pintura 2D y 3D",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -517,7 +521,15 @@
     "finishGroupLabel": "Acabado y escenario",
     "undoBrush": "Deshacer pincelada",
     "mixToneBtn": "Mezclar",
-    "guideTitle": "Cómo aplicar los 5 tonos en la pieza"
+    "guideTitle": "Cómo aplicar los 5 tonos en la pieza",
+    "theaterModeBtn": "Modo cine",
+    "exitTheaterBtn": "Salir del modo cine",
+    "relatedCourseBtn": "Curso relacionado",
+    "relatedCourseShort": "Ver curso",
+    "findToneBtn": "Buscar pintura",
+    "hotspotGroupLabel": "Puntos de color en la ilustración",
+    "cameraGroupLabel": "Cámara y encuadre",
+    "stageGroupLabel": "Escenario y acabado"
   },
   "budget": {
     "previewShortcut": "Ir a vista previa",
@@ -749,8 +761,8 @@
         "description": "Demostraciones guiadas de anime, realismo y fantasía."
       },
       "tips": {
-        "title": "Consejos prácticos",
-        "description": "Técnicas de mesa y manuales PDF gratuitos acreditados."
+        "title": "Consejos y taller",
+        "description": "Técnicas rápidas, fichas y etapas de pintura y manuales PDF acreditados."
       },
       "bench": {
         "title": "Fichas y etapas",
@@ -789,7 +801,7 @@
     "labPracticeTitle": "Práctica en laboratorio",
     "primerTool": "Comparar sobre imprimación",
     "mixerTool": "Abrir mezclador",
-    "shadingTool": "Probar luz y sombra en Cel shading",
+    "shadingTool": "Probar luz y sombra en Pintura 2D y 3D",
     "complementaryMaterial": "Material complementario",
     "starterKitChecklistTitle": "Lista del kit esencial",
     "coursePaletteLabel": "Paleta de la clase",
@@ -843,7 +855,7 @@
       "lab": "Mezclador",
       "colors": "Buscar colores",
       "ai": "Estilos IA",
-      "cel": "Cel Shading 2D/3D"
+      "cel": "Pintura 2D y 3D"
     },
     "nodes": {
       "preparo": {
@@ -947,12 +959,12 @@
   "guides": {
     "laboratory": {
       "title": "Cómo funciona el Laboratorio de color",
-      "purpose": "Reúne todas las herramientas prácticas: mezclador por gotas, buscador de catálogos, estilos con IA y Cel Shading.",
+      "purpose": "Reúne Mezclar pinturas (con Mi taller), Encontrar colores, Estilos con IA y Pintura 2D y 3D.",
       "whenToUse": "Cuando vas a la mesa de pintura a preparar colores, comparar recetas o planificar luces.",
       "steps": [
         "Elige la herramienta según tu objetivo actual.",
         "Los borradores y el inventario se guardan localmente en el navegador.",
-        "Guarda fórmulas aprobadas en Mi taller para reutilizarlas."
+        "Guarda fórmulas aprobadas en la pestaña Mi taller dentro del Mezclador."
       ]
     },
     "mixer": {
@@ -1031,12 +1043,12 @@
     },
     "celShading": {
       "title": "Cómo funciona Pintura 2D y 3D",
-      "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D o modelos 3D.",
-      "whenToUse": "Para pintar estilo anime/cómic sin degradados suaves o estudiar ángulos de luz.",
+      "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D interactiva o modelos 3D y .STL.",
+      "whenToUse": "Para pintar estilo anime/cómic, probar shaders 3D (Cel Toon, NMM, Mate) y ampliar en Modo cine.",
       "steps": [
-        "Elige una región y asigna su pintura base.",
-        "Ajusta el contraste y la temperatura de luz.",
-        "Haz clic en cualquier tono generado para buscar su pintura comercial."
+        "Elige una región o pieza 3D, asigna su pintura base y ajusta contraste y temperatura.",
+        "Toca los puntos interactivos de la figura 2D para buscar pinturas, mezclar o ir al curso relacionado.",
+        "Activa el Modo cine cuando necesites una vista previa panorámica."
       ]
     },
     "atelier": {
@@ -1075,7 +1087,7 @@
       "whenToUse": "Para estudiar pintura de forma ordenada sin buscar vídeos dispersos.",
       "steps": [
         "Abre el Roadmap interactivo para seguir desde cero hasta las especializaciones.",
-        "Explora Cursos o Consejos para guías prácticas.",
+        "Explora Cursos o Consejos y taller para fichas de color y manuales en PDF.",
         "Navega en Proyectos para ver acabados reales por estilo."
       ]
     },
@@ -1111,12 +1123,12 @@
     },
     "academyRoadmap": {
       "title": "Cómo funciona el Roadmap interactivo",
-      "purpose": "Visualiza todo tu árbol de aprendizaje desde cero pasando por fundamentos hasta Cel Shading, NMM, Grimdark y Aerógrafo.",
+      "purpose": "Organiza tu ruta desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo con vídeos integrados, lista práctica y paletas.",
       "whenToUse": "Cuando empiezas desde cero o planeas dominar una técnica concreta.",
       "steps": [
-        "Filtra por rama o pulsa cualquier nodo para leer objetivos y práctica.",
-        "Abre clases y herramientas directamente desde los detalles.",
-        "Marca etapas completadas para iluminar el árbol."
+        "Filtra por rama o pulsa cualquier etapa para ver el vídeo y los 3 pasos prácticos.",
+        "Marca las tareas y pulsa los puntos de color para buscar pinturas comerciales.",
+        "Completa cada etapa para avanzar tu progreso y abrir la lección o herramienta."
       ]
     }
   },

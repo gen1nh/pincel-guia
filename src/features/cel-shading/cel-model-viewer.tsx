@@ -264,7 +264,7 @@ export default function CelModelViewer({
           </select>
         </label>
 
-        <label className="studio-file-btn">
+        <label className="tool-secondary tool-compact studio-file-btn">
           <Upload size={14} aria-hidden="true" />
           <span>{cs.uploadModel}</span>
           <input
@@ -281,7 +281,7 @@ export default function CelModelViewer({
         {customSource?.ext === 'stl' && onOpenInBudget && (
           <button
             type="button"
-            className="cel-tool-btn"
+            className="tool-secondary tool-compact"
             onClick={() => onOpenInBudget(customSource)}
           >
             <Calculator size={14} aria-hidden="true" /> {cs.estimateInBudget}
@@ -377,7 +377,8 @@ export default function CelModelViewer({
         role="group"
         aria-label="Controles rápidos do 3D"
       >
-        <div className="cel-control-row">
+        <div className="cel-control-section">
+          <span className="cel-control-label">{cs.cameraGroupLabel}</span>
           <div className="studio-filter-pills" aria-label="Câmera e enquadramento">
             <button
               type="button"
@@ -430,7 +431,10 @@ export default function CelModelViewer({
               </button>
             )}
           </div>
+        </div>
 
+        <div className="cel-control-section">
+          <span className="cel-control-label">{cs.stageGroupLabel}</span>
           <div className="studio-filter-pills" aria-label="Opções do palco">
             {multiZone && (
               <button

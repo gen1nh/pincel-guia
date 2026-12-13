@@ -6,7 +6,14 @@ import {
   readStudioHistory,
   readStudioPath,
 } from '../../infrastructure/studio-navigation';
-import { ArrowUpRight, Pipette, RotateCcw } from 'lucide-react';
+import {
+  ArrowUpRight,
+  GraduationCap,
+  Maximize2,
+  Minimize2,
+  Pipette,
+  RotateCcw,
+} from 'lucide-react';
 import type { CustomCelModelSource } from './cel-model';
 import { celPalette } from '../../domain/color/cel-palette';
 import { CatalogPicker } from '../../ui/catalog-picker';
@@ -47,17 +54,20 @@ export function CelShading({
   onMixTone,
   incomingCustomModel,
   onOpenInBudget,
+  onOpenCourse,
 }: {
   onFind: (hex: string, context: string, trigger: string) => void;
   onMixTone?: (hex: string, label: string) => void;
   incomingCustomModel?: CustomCelModelSource;
   onOpenInBudget?: (source: CustomCelModelSource) => void;
+  onOpenCourse?: (coursePath: string) => void;
 }) {
   const { t } = useStudioPreferences();
   const initialRoute = readCelRoute();
   const [threeDimensional, setThreeDimensional] = useState(
     initialRoute.threeDimensional,
   );
+  const [theaterMode, setTheaterMode] = useState(false);
   const [modelId, setModelId] = useState(
     initialRoute.modelId ?? celModels[0]!.id,
   );
@@ -129,7 +139,7 @@ export function CelShading({
         description={t.pages.celShading.description}
         guide={moduleGuides.celShading}
       />
-      <div className="cel-workbench">
+      <div className={`cel-workbench ${theaterMode ? 'is-theater' : ''}`}>
         <section
           className="tool-surface cel-preview"
           aria-label={t.celShading.previewTitle}
@@ -139,6 +149,22 @@ export function CelShading({
               <h2>{t.celShading.previewTitle}</h2>
             </div>
             <div className="cel-preview-actions">
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                aria-pressed={theaterMode}
+                onClick={() => setTheaterMode((v) => !v)}
+                title={t.celShading.theaterModeBtn}
+              >
+                {theaterMode ? (
+                  <Minimize2 size={14} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={14} aria-hidden="true" />
+                )}{' '}
+                {theaterMode
+                  ? t.celShading.exitTheaterBtn
+                  : t.celShading.theaterModeBtn}
+              </button>
               {Object.keys(settings).length > 0 && (
                 <button
                   type="button"
@@ -237,14 +263,45 @@ export function CelShading({
               />
             </Suspense>
           ) : (
-            <CelArtwork palettes={palettes} />
+            <CelArtwork
+              palettes={palettes}
+              activePalette={palette}
+              regionLabel={activeLabel}
+              onFindTone={(hex, context) =>
+                onFind(hex, context, 'cel-artwork-tooltip')
+              }
+              onMixTone={onMixTone}
+              onOpenCourse={
+                onOpenCourse
+                  ? () => onOpenCourse('/academia/cursos/cel/values')
+                  : undefined
+              }
+            />
           )}
         </section>
 
         <section className="tool-surface cel-tones">
           <div className="studio-card-head">
             <h2>{t.celShading.step2Title}</h2>
-            <span className="studio-tag-pill">{activeLabel}</span>
+            <div className="cel-preview-actions">
+              <span className="studio-tag-pill">{activeLabel}</span>
+              {onOpenCourse && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={() =>
+                    onOpenCourse(
+                      threeDimensional
+                        ? '/academia/cursos/efeitos/zenithal'
+                        : '/academia/cursos/cel/values',
+                    )
+                  }
+                >
+                  <GraduationCap size={14} aria-hidden="true" />{' '}
+                  {t.celShading.relatedCourseBtn}
+                </button>
+              )}
+            </div>
           </div>
           <ul ref={tonesRef} className="swatch-grid cel-palette">
             {palette.map(({ role, hex }, index) => (

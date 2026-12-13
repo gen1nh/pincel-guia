@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Check, Info, X } from 'lucide-react';
+import { playStudioSound } from '../infrastructure/studio-sound';
 
 type Notify = (message: string, error?: boolean) => void;
 const NoticeContext = createContext<Notify>(() => {});
@@ -28,6 +29,7 @@ export function StudioNoticeProvider({ children }: { children: ReactNode }) {
         return;
       }
       setNotice({ message, error });
+      if (error) playStudioSound('error');
       if (!error) timer.current = window.setTimeout(dismiss, 6000);
     },
     [dismiss],

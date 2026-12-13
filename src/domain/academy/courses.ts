@@ -208,7 +208,7 @@ export const courses: Course[] = [
         summary:
           'Identifique os cinco erros mais comuns (tinta grossa, borrões em fivelas, falta de contraste, excesso de wash e brilho desigual) e limpe cada contorno.',
         drill:
-          'Olhe a peça à distância de um braço sob luz neutra, limpe invazões com a cor-base e finalize com verniz fosco ou acetinado.',
+          'Olhe a peça à distância de um braço sob luz neutra, limpe borrões com a cor-base e finalize com verniz fosco ou acetinado.',
         resources: [lexicon],
         video: {
           id: 'DKIPS5N5f0E',

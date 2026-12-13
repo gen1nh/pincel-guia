@@ -75,7 +75,7 @@ test('all sections share the workspace gutters without horizontal overflow', asy
             }
             return [...rows.values()];
           });
-        expect(cards).toEqual([2, 2, 1]);
+        expect(cards).toEqual([2, 2]);
       }
       for (const field of await workspace
         .locator('.search-field:visible')

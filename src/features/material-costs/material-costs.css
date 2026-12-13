@@ -730,9 +730,32 @@
 
 .quote-price-summary {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 8px;
-  padding: 14px 16px;
+  margin: 0;
+}
+
+.quote-price-summary > div {
   border-radius: var(--radius-control);
+  padding: 10px 12px;
+  background: var(--field);
+  box-shadow: inset 0 1px 0 var(--rim);
+}
+
+.quote-price-summary dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.quote-price-summary dd {
+  margin: 2px 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.quote-price-summary[data-ready='true'] > div:first-of-type {
   background:
     radial-gradient(
       95% 140% at 100% 0%,
@@ -743,19 +766,9 @@
   box-shadow: inset 0 1px 0 var(--rim-strong);
 }
 
-.quote-price-summary dt {
-  color: var(--muted);
-  font-size: 0.84rem;
-}
-
-.quote-price-summary dd {
-  font-size: 1.15rem;
-}
-
-.quote-price-summary[data-ready='true'] dd:first-of-type {
-  font-size: clamp(1.45rem, 2.5vw, 1.8rem);
-  letter-spacing: -0.025em;
-  color: var(--text);
+.quote-price-summary[data-ready='true'] > div:first-of-type dd {
+  font-size: clamp(1.3rem, 2.2vw, 1.55rem);
+  letter-spacing: -0.02em;
 }
 
 .quote-document {
@@ -1225,18 +1238,27 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  box-shadow: inset 0 1px 0 var(--rim);
 }
 
 .budget-mesh-metrics dt {
-  font-size: 0.74rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
 .budget-mesh-metrics dd {
-  margin: 3px 0 0;
-  font-family: var(--font-code);
-  font-size: 0.9rem;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-mesh-metrics dd strong {
+  color: var(--text);
+  font-size: 1.05rem;
   font-weight: 700;
 }
 

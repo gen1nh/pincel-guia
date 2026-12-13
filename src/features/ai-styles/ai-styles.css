@@ -107,16 +107,16 @@
 
 .ai-style-presets {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .ai-style-preset {
   display: grid;
   align-content: start;
-  gap: 7px;
-  padding: 8px 8px 11px;
-  min-height: 62px;
+  gap: 5px;
+  padding: 6px 7px 8px;
+  min-height: 52px;
   border-radius: var(--radius-control);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -131,9 +131,10 @@
 .ai-style-preset-thumb {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
+  max-height: 64px;
   object-fit: cover;
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--field);
 }
 
@@ -141,13 +142,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   width: 100%;
-  padding-inline: 2px;
+  padding-inline: 1px;
 }
 
 .ai-style-preset small {
-  padding-inline: 2px;
+  padding-inline: 1px;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
 
 .ai-style-swatches {
@@ -175,14 +178,14 @@
 }
 
 .ai-style-preset strong {
-  font-size: 0.9rem;
-  line-height: 1.25;
+  font-size: 0.8rem;
+  line-height: 1.2;
 }
 
 .ai-style-preset small {
   color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.3;
+  font-size: 0.72rem;
+  line-height: 1.25;
   font-weight: 500;
 }
 
@@ -611,7 +614,9 @@
 }
 
 @media (max-width: 600px) {
-  .ai-style-presets,
+  .ai-style-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ai-styles-gallery.is-compare {
     grid-template-columns: minmax(0, 1fr);
   }

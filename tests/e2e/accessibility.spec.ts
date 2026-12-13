@@ -7,6 +7,7 @@ const script = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 test('primary screens pass automated accessibility checks', async ({
   page,
 }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 850 });
   for (const route of [

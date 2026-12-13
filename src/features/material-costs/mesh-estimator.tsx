@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Check, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { Box, Check, Droplet, Layers, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import type { BufferGeometry, Object3D } from 'three';
 import {
   computeMeshMetrics,
@@ -11,6 +11,7 @@ import {
 import { formatMessage } from '../../domain/i18n';
 import { MESH_LIMITS } from '../../domain/site-config';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import type {
   MeshWorkerRequest,
   MeshWorkerResponse,
@@ -194,9 +195,11 @@ export function MeshEstimator({
         setMetrics(computed);
       }
       setFileName(rawName);
+      playStudioSound('success');
     } catch {
       setMetrics(undefined);
       lastStlRef.current = null;
+      playStudioSound('error');
       setError(me.parseError);
     } finally {
       delete document.body.dataset.cursorBusy;
@@ -234,10 +237,12 @@ export function MeshEstimator({
         ? '3mf'
         : undefined;
     if (!ext) {
+      playStudioSound('error');
       setError(me.invalidFormat);
       return;
     }
     if (file.size > MAX_MESH_BYTES) {
+      playStudioSound('error');
       setError(me.fileTooLarge);
       return;
     }
@@ -248,6 +253,7 @@ export function MeshEstimator({
       await processMeshBuffer(rawName, ext, buffer);
     } catch {
       setMetrics(undefined);
+      playStudioSound('error');
       setError(me.parseError);
       setLoading(false);
     }
@@ -271,11 +277,6 @@ export function MeshEstimator({
         <span>
           <Box size={16} aria-hidden="true" /> {me.summaryTitle}
         </span>
-        {estimate && (
-          <span className="studio-tag-pill is-accent">
-            ~{estimate.amount} {estimate.unit}
-          </span>
-        )}
       </summary>
       <div className="budget-mesh-body">
         {loading ? (
@@ -355,20 +356,32 @@ export function MeshEstimator({
 
             <dl className="budget-mesh-metrics">
               <div>
-                <dt>{me.dimensions}</dt>
+                <dt>
+                  <Box size={14} aria-hidden="true" /> {me.dimensions}
+                </dt>
                 <dd>
-                  {Math.round(metrics.widthMm)} × {Math.round(metrics.depthMm)}{' '}
-                  × {Math.round(metrics.heightMm)} mm
+                  <strong>
+                    {Math.round(metrics.widthMm)} ×{' '}
+                    {Math.round(metrics.depthMm)} ×{' '}
+                    {Math.round(metrics.heightMm)}
+                  </strong>{' '}
+                  mm
                 </dd>
               </div>
               <div>
-                <dt>{me.meshVolume}</dt>
-                <dd>{metrics.volumeCm3.toFixed(1)} cm³</dd>
+                <dt>
+                  <Layers size={14} aria-hidden="true" /> {me.meshVolume}
+                </dt>
+                <dd>
+                  <strong>{metrics.volumeCm3.toFixed(1)}</strong> cm³
+                </dd>
               </div>
               <div>
-                <dt>{me.estimatedConsume}</dt>
+                <dt>
+                  <Droplet size={14} aria-hidden="true" /> {me.estimatedConsume}
+                </dt>
                 <dd>
-                  ~{estimate.amount} {estimate.unit}
+                  <strong>~{estimate.amount}</strong> {estimate.unit}
                 </dd>
               </div>
             </dl>
