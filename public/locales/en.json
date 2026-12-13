@@ -85,13 +85,27 @@
     "reducedMotionHint": "Turns off entrance motion, animated background, and GSAP.",
     "shortcutsHeading": "Keyboard navigation",
     "shortcuts": [
-      { "keys": "Tab / Shift + Tab", "description": "Move across interactive controls" },
-      { "keys": "← → / ↑ ↓", "description": "Switch tool tabs and style presets" },
-      { "keys": "Alt + A", "description": "Open Accessibility & language" },
-      { "keys": "Esc", "description": "Close open dialogs or pickers" }
+      {
+        "keys": "Tab / Shift + Tab",
+        "description": "Move across interactive controls"
+      },
+      {
+        "keys": "← → / ↑ ↓",
+        "description": "Switch tool tabs and style presets"
+      },
+      {
+        "keys": "Alt + A",
+        "description": "Open Accessibility & language"
+      },
+      {
+        "keys": "Esc",
+        "description": "Close open dialogs or pickers"
+      }
     ],
     "resetButton": "Reset defaults",
-    "closeButton": "Done"
+    "closeButton": "Done",
+    "soundEffects": "Subtle interaction sounds",
+    "soundEffectsHint": "Plays gentle Web Audio feedback when adjusting drops or finishing goals."
   },
   "home": {
     "heroLine1": "Paint your",
@@ -209,7 +223,9 @@
     "scaleHint": "Tap a swatch to view its exact ratio.",
     "scaleBack": "Back to mix",
     "scaleRatioTitle": "Sample ratio",
-    "originTitle": "Mix sent from Fix mix"
+    "originTitle": "Mix sent from Fix mix",
+    "applyRatioBtn": "Apply this ratio to the mix",
+    "appliedRatioNotice": "Ratio applied to the active paints."
   },
   "dilution": {
     "sectionAria": "Application & dilution",
@@ -264,7 +280,8 @@
   "nearestPaint": {
     "title": "Closest paint",
     "empty": "No paints loaded in catalog.",
-    "approxNote": "Approximate digital match."
+    "approxNote": "Approximate digital match.",
+    "findEquivalents": "Find equivalents / catalog"
   },
   "benchPhotos": {
     "legend": "Bench log",
@@ -304,7 +321,9 @@
     "showMixes": "See mixes",
     "calculatingMixes": "Calculating mixes…",
     "openInMixer": "Open in mixer",
-    "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting."
+    "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting.",
+    "markOwned": "In stock",
+    "allOwnedBadge": "100% on your bench"
   },
   "brandCatalog": {
     "title": "Brand catalog",
@@ -368,7 +387,9 @@
     "paletteHint": "Click any color to compare against the catalog",
     "isolateBtn": "Isolate mini (local AI)",
     "isolatingBtn": "Isolating background…",
-    "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually."
+    "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually.",
+    "sendToAiBtn": "Study in AI Styles",
+    "correctThisColor": "Correct mix to this color"
   },
   "corrector": {
     "heading": "What color do you have and want to reach?",
@@ -452,7 +473,8 @@
         "subtitle": "Clean matte finish keeping original tones",
         "description": "Softens blends into a clean matte vinyl studio look respecting your photo colors."
       }
-    }
+    },
+    "extractPaletteBtn": "Extract palette from image"
   },
   "celShading": {
     "step1Title": "1 · Region & base paint",
@@ -482,14 +504,27 @@
     "exportGlb": "Export .GLB",
     "outlineBtn": "Outline",
     "rotateBtn": "Auto-rotate",
-    "grayscaleBtn": "B&W"
+    "grayscaleBtn": "B&W",
+    "viewportLabel": "3D miniature viewport preview",
+    "loadingModel": "Loading 3D model…",
+    "loadError": "Could not open the 3D viewer. Switch back to illustration while loading.",
+    "invalidModelFile": "Please select a valid .STL, .GLB, or .VRM file.",
+    "modelTooLarge": "Please choose a 3D model up to 200 MB.",
+    "estimateInBudget": "Estimate .STL in Budget",
+    "zoomOutLabel": "Zoom out",
+    "flipAxisBtn": "Rotate Z/Y",
+    "finishGroupLabel": "Finish and stage",
+    "undoBrush": "Undo brushstroke",
+    "mixToneBtn": "Mix",
+    "guideTitle": "How to apply these 5 tones"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
     "itemsTitle": "Materials used",
     "addSupply": "Add supply",
     "popularTitle": "Popular supplies",
-    "quickHint": "Quick-pick below or type to filter commercial paints and supplies:"
+    "quickHint": "Quick-pick below or type to filter commercial paints and supplies:",
+    "commercialPaintsPrefix": "Commercial paints"
   },
   "budgetFull": {
     "removeItem": "Remove item",
@@ -556,10 +591,10 @@
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
     "description": "Reads mesh geometry directly in your browser (zero upload) to estimate resin milliliters or filament grams.",
     "pickFile": "Select .STL or .3MF file",
-    "fileHint": "100% browser-side · up to 100 MB",
+    "fileHint": "100% local in browser · up to 350 MB",
     "readingFile": "Measuring 3D mesh volume…",
     "invalidFormat": "Choose a valid .STL or .3MF mesh file.",
-    "fileTooLarge": "Maximum file size is 100 MB.",
+    "fileTooLarge": "Please choose a file up to 350 MB.",
     "parseError": "Could not read this 3D file. Ensure it is a valid STL or 3MF mesh.",
     "dimensions": "Dimensions",
     "meshVolume": "Mesh volume",
@@ -575,7 +610,10 @@
     "infillLabel": "Infill density ({pct}%)",
     "supportsLabel": "Support allowance (+{pct}%)",
     "applyButton": "Add ~{amount} {unit} to materials",
-    "appliedNotice": "Estimated mesh consumption added to materials."
+    "appliedNotice": "Estimated mesh consumption added to materials.",
+    "openIn3dButton": "Preview .STL in 3D",
+    "trianglesSuffix": "triangles · 100% local",
+    "changeFile": "Change file"
   },
   "atelier": {
     "newMix": "Mix paints",
@@ -632,7 +670,11 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
-    "roles": ["Shadow", "Base", "Highlight"],
+    "roles": [
+      "Shadow",
+      "Base",
+      "Highlight"
+    ],
     "openSr": "Open {role} for {card} in mixer",
     "cards": {
       "orc": {

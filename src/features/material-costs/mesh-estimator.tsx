@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Box, Check, Upload } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Check, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import type { BufferGeometry, Object3D } from 'three';
 import {
   computeMeshMetrics,
@@ -9,10 +9,15 @@ import {
   type PrintTechnology,
 } from '../../domain/mesh/mesh-metrics';
 import { formatMessage } from '../../domain/i18n';
+import { MESH_LIMITS } from '../../domain/site-config';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import type {
+  MeshWorkerRequest,
+  MeshWorkerResponse,
+} from '../../infrastructure/mesh-worker';
 import { StudioLoader } from '../../ui/studio-loader';
 
-const MAX_MESH_BYTES = 100 * 1024 * 1024;
+const MAX_MESH_BYTES = MESH_LIMITS.maxEstimatorBytes;
 
 function combineMeshMetrics(geometries: BufferGeometry[]): MeshMetrics {
   let triangleCount = 0;
@@ -67,10 +72,30 @@ function collectGeometries(root: Object3D): BufferGeometry[] {
   return result;
 }
 
+export type IncomingMeshHandoff = {
+  id: number;
+  name: string;
+  ext: 'stl' | '3mf';
+  buffer: ArrayBuffer;
+};
+
+async function computeStlOnMainThread(buffer: ArrayBuffer): Promise<MeshMetrics> {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const { STLLoader } = await import('three/examples/jsm/loaders/STLLoader.js');
+  const geom = new STLLoader().parse(buffer);
+  const computed = combineMeshMetrics([geom]);
+  if (computed.triangleCount === 0) throw new Error('empty');
+  return computed;
+}
+
 export function MeshEstimator({
   onApply,
+  incomingMesh,
+  onOpenIn3d,
 }: {
   onApply: (estimate: PrintMaterialEstimate, fileName: string) => void;
+  incomingMesh?: IncomingMeshHandoff;
+  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
 }) {
   const { t } = useStudioPreferences();
   const me = t.meshEstimator;
@@ -83,6 +108,107 @@ export function MeshEstimator({
   const [infillPct, setInfillPct] = useState(15);
   const [supportsPct, setSupportsPct] = useState(15);
   const [applied, setApplied] = useState(false);
+  const [disclosureOpen, setDisclosureOpen] = useState(Boolean(incomingMesh));
+  const lastStlRef = useRef<{ name: string; buffer: ArrayBuffer } | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const workerReqId = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
+  }, []);
+
+  function parseStlWithWorker(buffer: ArrayBuffer): Promise<MeshMetrics> {
+    if (typeof Worker === 'undefined') {
+      return computeStlOnMainThread(buffer);
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        if (!workerRef.current) {
+          workerRef.current = new Worker(
+            new URL('../../infrastructure/mesh-worker.ts', import.meta.url),
+            { type: 'module' },
+          );
+        }
+        const worker = workerRef.current;
+        const id = ++workerReqId.current;
+        const cleanup = () => {
+          worker.removeEventListener('message', onMessage);
+          worker.removeEventListener('error', onError);
+        };
+        const onMessage = (event: MessageEvent<MeshWorkerResponse>) => {
+          if (event.data.id !== id) return;
+          cleanup();
+          if (event.data.ok && event.data.metrics.triangleCount > 0) {
+            resolve(event.data.metrics);
+          } else {
+            reject(new Error('empty'));
+          }
+        };
+        const onError = () => {
+          cleanup();
+          workerRef.current?.terminate();
+          workerRef.current = null;
+          void computeStlOnMainThread(buffer).then(resolve, reject);
+        };
+        worker.addEventListener('message', onMessage);
+        worker.addEventListener('error', onError);
+        const copyForWorker = buffer.slice(0);
+        worker.postMessage(
+          { id, buffer: copyForWorker } satisfies MeshWorkerRequest,
+          [copyForWorker],
+        );
+      } catch {
+        void computeStlOnMainThread(buffer).then(resolve, reject);
+      }
+    });
+  }
+
+  async function processMeshBuffer(
+    rawName: string,
+    ext: 'stl' | '3mf',
+    buffer: ArrayBuffer,
+  ) {
+    setError('');
+    setApplied(false);
+    setLoading(true);
+    document.body.dataset.cursorBusy = 'true';
+    try {
+      if (ext === 'stl') {
+        lastStlRef.current = { name: rawName, buffer };
+        const computed = await parseStlWithWorker(buffer);
+        setMetrics(computed);
+      } else {
+        lastStlRef.current = null;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const { ThreeMFLoader } = await import(
+          'three/examples/jsm/loaders/3MFLoader.js'
+        );
+        const group = new ThreeMFLoader().parse(buffer);
+        const geometries = collectGeometries(group);
+        if (geometries.length === 0) throw new Error('empty');
+        const computed = combineMeshMetrics(geometries);
+        if (computed.triangleCount === 0) throw new Error('empty');
+        setMetrics(computed);
+      }
+      setFileName(rawName);
+    } catch {
+      setMetrics(undefined);
+      lastStlRef.current = null;
+      setError(me.parseError);
+    } finally {
+      delete document.body.dataset.cursorBusy;
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!incomingMesh) return;
+    setDisclosureOpen(true);
+    void processMeshBuffer(incomingMesh.name, incomingMesh.ext, incomingMesh.buffer);
+  }, [incomingMesh?.id]);
 
   const estimate = useMemo(
     () =>
@@ -102,7 +228,12 @@ export function MeshEstimator({
     setError('');
     setApplied(false);
     const lower = file.name.toLowerCase();
-    if (!lower.endsWith('.stl') && !lower.endsWith('.3mf')) {
+    const ext = lower.endsWith('.stl')
+      ? 'stl'
+      : lower.endsWith('.3mf')
+        ? '3mf'
+        : undefined;
+    if (!ext) {
       setError(me.invalidFormat);
       return;
     }
@@ -113,36 +244,29 @@ export function MeshEstimator({
     setLoading(true);
     try {
       const buffer = await file.arrayBuffer();
-      if (lower.endsWith('.stl')) {
-        const { STLLoader } = await import(
-          'three/examples/jsm/loaders/STLLoader.js'
-        );
-        const geom = new STLLoader().parse(buffer);
-        const computed = combineMeshMetrics([geom]);
-        if (computed.triangleCount === 0) throw new Error('empty');
-        setMetrics(computed);
-      } else {
-        const { ThreeMFLoader } = await import(
-          'three/examples/jsm/loaders/3MFLoader.js'
-        );
-        const group = new ThreeMFLoader().parse(buffer);
-        const geometries = collectGeometries(group);
-        if (geometries.length === 0) throw new Error('empty');
-        const computed = combineMeshMetrics(geometries);
-        if (computed.triangleCount === 0) throw new Error('empty');
-        setMetrics(computed);
-      }
-      setFileName(file.name.replace(/\.(stl|3mf)$/i, ''));
+      const rawName = file.name.replace(/\.(stl|3mf)$/i, '');
+      await processMeshBuffer(rawName, ext, buffer);
     } catch {
       setMetrics(undefined);
       setError(me.parseError);
-    } finally {
       setLoading(false);
     }
   }
 
+  function resetMesh() {
+    setMetrics(undefined);
+    setFileName('');
+    setError('');
+    setApplied(false);
+    lastStlRef.current = null;
+  }
+
   return (
-    <details className="studio-disclosure budget-mesh-disclosure">
+    <details
+      className="studio-disclosure budget-mesh-disclosure"
+      open={disclosureOpen}
+      onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
+    >
       <summary>
         <span>
           <Box size={16} aria-hidden="true" /> {me.summaryTitle}
@@ -154,30 +278,81 @@ export function MeshEstimator({
         )}
       </summary>
       <div className="budget-mesh-body">
-        <p className="budget-status-hint">{me.description}</p>
-        <label className="image-upload is-loaded">
-          <span className="image-upload-badge" aria-hidden="true">
-            <Upload size={16} />
-          </span>
-          <strong>{fileName || me.pickFile}</strong>
-          <small>{me.fileHint}</small>
-          <input
-            type="file"
-            accept=".stl,.3mf"
-            disabled={loading}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void readMeshFile(file);
-              event.target.value = '';
-            }}
+        {loading ? (
+          <StudioLoader
+            variant="stage"
+            label={me.readingFile}
+            hint={me.fileHint}
           />
-        </label>
-
-        {loading && <StudioLoader label={me.readingFile} />}
-        {error && <p role="alert">{error}</p>}
-
-        {metrics && estimate && (
+        ) : !metrics || !estimate ? (
           <>
+            <p className="budget-status-hint">{me.description}</p>
+            <label className="image-upload budget-mesh-drop">
+              <span className="image-upload-badge" aria-hidden="true">
+                <Upload size={22} />
+              </span>
+              <strong>{me.pickFile}</strong>
+              <small>{me.fileHint}</small>
+              <input
+                type="file"
+                accept=".stl,.3mf"
+                disabled={loading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void readMeshFile(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            {error && <p className="studio-alert" role="alert">{error}</p>}
+          </>
+        ) : (
+          <div className="budget-mesh-card">
+            <div className="budget-mesh-filebar">
+              <div className="budget-mesh-filemeta">
+                <span className="budget-mesh-fileicon" aria-hidden="true">
+                  <Box size={16} />
+                </span>
+                <div>
+                  <strong>{fileName}</strong>
+                  <small>
+                    {metrics.triangleCount.toLocaleString('pt-BR')} {me.trianglesSuffix}
+                  </small>
+                </div>
+              </div>
+              <div className="budget-mesh-fileactions">
+                <label
+                  className="tool-secondary tool-compact studio-file-btn"
+                  aria-label={me.pickFile}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>{me.changeFile}</span>
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept=".stl,.3mf"
+                    disabled={loading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void readMeshFile(file);
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  aria-label={t.common.reset}
+                  title={t.common.reset}
+                  onClick={resetMesh}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {error && <p className="studio-alert" role="alert">{error}</p>}
+
             <dl className="budget-mesh-metrics">
               <div>
                 <dt>{me.dimensions}</dt>
@@ -215,6 +390,23 @@ export function MeshEstimator({
                 </select>
               </label>
 
+              <label className="studio-range">
+                <span>
+                  {formatMessage(me.supportsLabel, { pct: supportsPct })}
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={40}
+                  step={5}
+                  value={supportsPct}
+                  onChange={(event) => {
+                    setSupportsPct(Number(event.target.value));
+                    setApplied(false);
+                  }}
+                />
+              </label>
+
               {technology === 'resin' ? (
                 <label className="inline-check budget-mesh-hollow">
                   <input
@@ -228,8 +420,8 @@ export function MeshEstimator({
                   {me.hollowLabel}
                 </label>
               ) : (
-                <label>
-                  {formatMessage(me.infillLabel, { pct: infillPct })}
+                <label className="studio-range">
+                  <span>{formatMessage(me.infillLabel, { pct: infillPct })}</span>
                   <input
                     type="range"
                     min={5}
@@ -243,38 +435,43 @@ export function MeshEstimator({
                   />
                 </label>
               )}
-
-              <label>
-                {formatMessage(me.supportsLabel, { pct: supportsPct })}
-                <input
-                  type="range"
-                  min={0}
-                  max={40}
-                  step={5}
-                  value={supportsPct}
-                  onChange={(event) => {
-                    setSupportsPct(Number(event.target.value));
-                    setApplied(false);
-                  }}
-                />
-              </label>
             </div>
 
-            <button
-              type="button"
-              className="tool-primary"
-              onClick={() => {
-                onApply(estimate, fileName);
-                setApplied(true);
-              }}
-            >
-              {applied && <Check size={16} aria-hidden="true" />}
-              {formatMessage(me.applyButton, {
-                amount: estimate.amount,
-                unit: estimate.unit,
-              })}
-            </button>
-          </>
+            <div className="budget-mesh-actions">
+              <button
+                type="button"
+                className="tool-primary"
+                onClick={() => {
+                  onApply(estimate, fileName);
+                  setApplied(true);
+                }}
+              >
+                {applied && <Check size={16} aria-hidden="true" />}
+                {formatMessage(me.applyButton, {
+                  amount: estimate.amount,
+                  unit: estimate.unit,
+                })}
+              </button>
+              {onOpenIn3d && lastStlRef.current && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => {
+                    const current = lastStlRef.current;
+                    if (current) {
+                      onOpenIn3d({
+                        name: current.name,
+                        ext: 'stl',
+                        buffer: current.buffer.slice(0),
+                      });
+                    }
+                  }}
+                >
+                  <Sparkles size={15} aria-hidden="true" /> {me.openIn3dButton}
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </details>

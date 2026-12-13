@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 type CursorVariant = 'default' | 'interactive' | 'swatch';
 
@@ -14,7 +15,7 @@ function readTargetState(target: EventTarget | null): {
   }
 
   const colorHolder = target.closest<HTMLElement>(
-    '[data-cursor-color], .swatch, .swatch-block, .swatch-button, .color-field-sample, .studio-live-swatch, .cel-region-chip, .paint-chip',
+    '[data-cursor-color], .swatch-block, .swatch-button, .color-field-sample, .image-live-swatch, .paint-square-swatch, .atelier-card-swatch, .cel-region-chip, .paint-chip, .catalog-swatch',
   );
   if (colorHolder) {
     const explicit = colorHolder.getAttribute('data-cursor-color');
@@ -39,7 +40,9 @@ function readTargetState(target: EventTarget | null): {
 
 /** Desktop-only zero-delay optical reticle cursor that stays above native modal dialogs via the Top Layer. */
 export function StudioCursor() {
-  const reduceMotion = useReducedMotion();
+  const osReduceMotion = useReducedMotion();
+  const { prefs } = useStudioPreferences();
+  const reduceMotion = osReduceMotion || prefs.reducedMotion === 'reduce';
   const layerRef = useRef<HTMLDivElement>(null);
   const [eligible, setEligible] = useState(
     () =>
@@ -75,6 +78,11 @@ export function StudioCursor() {
         })
       | null;
     let topLayerSupported = false;
+    let visibleNow = false;
+    let bodyHasClass = false;
+    let lastTarget: EventTarget | null = null;
+    let lastVariant: CursorVariant = 'default';
+    let lastSwatch: string | null = null;
 
     const promoteToTopLayer = () => {
       if (!layer || typeof layer.showPopover !== 'function') return false;
@@ -89,31 +97,34 @@ export function StudioCursor() {
 
     topLayerSupported = promoteToTopLayer();
 
+    const releaseCursor = () => {
+      lastTarget = null;
+      setPressed(false);
+      if (visibleNow) {
+        visibleNow = false;
+        setVisible(false);
+      }
+      if (bodyHasClass) {
+        bodyHasClass = false;
+        document.body.classList.remove('has-studio-cursor');
+      }
+    };
+
     const syncDialogCursor = () => {
       const hasOpenModal = Boolean(document.querySelector('dialog[open]'));
       if (hasOpenModal) {
         const promoted = promoteToTopLayer();
         if (!promoted && !topLayerSupported) {
-          document.body.classList.remove('has-studio-cursor');
-          setVisible(false);
+          releaseCursor();
         }
       }
     };
 
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (
-          mutation.type === 'attributes' ||
-          mutation.addedNodes.length > 0
-        ) {
-          syncDialogCursor();
-          break;
-        }
-      }
+    const observer = new MutationObserver(() => {
+      syncDialogCursor();
     });
     observer.observe(document.body, {
       subtree: true,
-      childList: true,
       attributes: true,
       attributeFilter: ['open'],
     });
@@ -121,31 +132,70 @@ export function StudioCursor() {
     const onMove = (event: PointerEvent) => {
       if (event.pointerType && event.pointerType !== 'mouse') return;
       if (
-        !topLayerSupported &&
-        document.querySelector('dialog[open]')
+        (!topLayerSupported && document.querySelector('dialog[open]')) ||
+        document.body.dataset.cursorBusy === 'true'
       ) {
-        document.body.classList.remove('has-studio-cursor');
-        setVisible(false);
+        releaseCursor();
         return;
       }
       rawX.set(event.clientX);
       rawY.set(event.clientY);
-      setVisible(true);
-      document.body.classList.add('has-studio-cursor');
+      if (!visibleNow) {
+        visibleNow = true;
+        setVisible(true);
+      }
+      if (!bodyHasClass) {
+        bodyHasClass = true;
+        document.body.classList.add('has-studio-cursor');
+      }
 
-      const state = readTargetState(event.target);
-      setVariant(state.variant);
-      setSwatchColor(state.swatchColor);
+      if (event.target !== lastTarget) {
+        lastTarget = event.target;
+        const state = readTargetState(event.target);
+        if (state.variant !== lastVariant) {
+          lastVariant = state.variant;
+          setVariant(state.variant);
+        }
+        if (state.swatchColor !== lastSwatch) {
+          lastSwatch = state.swatchColor;
+          setSwatchColor(state.swatchColor);
+        }
+      }
     };
 
-    const onDown = () => setPressed(true);
+    const onDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest(
+          'label:has(input[type="file"]), .studio-file-btn, .image-upload, .budget-mesh-drop, input[type="file"]',
+        )
+      ) {
+        releaseCursor();
+        return;
+      }
+      setPressed(true);
+    };
     const onUp = () => setPressed(false);
-    const onLeave = () => setVisible(false);
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.target instanceof HTMLInputElement &&
+        event.target.type === 'file'
+      ) {
+        releaseCursor();
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) releaseCursor();
+    };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
-    document.addEventListener('mouseleave', onLeave);
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('blur', releaseCursor);
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('mouseleave', releaseCursor);
 
     return () => {
       observer.disconnect();
@@ -158,7 +208,11 @@ export function StudioCursor() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
-      document.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', releaseCursor);
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('mouseleave', releaseCursor);
     };
   }, [eligible, reduceMotion, rawX, rawY]);
 

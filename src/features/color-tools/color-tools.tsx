@@ -18,7 +18,9 @@ import {
   readStudioPath,
 } from '../../infrastructure/studio-navigation';
 import {
+  ArrowLeftRight,
   ArrowUpRight,
+  Check,
   Grid2x2,
   ImagePlus,
   Pipette,
@@ -26,9 +28,13 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import { EquivalentsDialog } from '../../ui/equivalents-dialog';
+import { playStudioSound } from '../../infrastructure/studio-sound';
+import type { ImageHandoffPayload } from './image-extractor';
 import { useCatalog } from '../../infrastructure/use-catalog';
 import { closenessLabel, matchPaints } from '../../domain/color/match';
 import { StudioLoader } from '../../ui/studio-loader';
+import { CatalogStatus } from '../../ui/catalog-status';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { usePaintCalculation } from './use-paint-calculation';
 import type { MixSearchRequest } from './paint-calculation';
@@ -40,6 +46,7 @@ import { BrandCatalog } from './brand-catalog';
 import { PaintInventory } from './paint-inventory';
 import {
   paintKey,
+  setOwnedPaint,
   useOwnedPaints,
 } from '../../infrastructure/use-owned-paints';
 import { ColorField } from '../../ui/color-field';
@@ -57,11 +64,11 @@ const Corrector = lazy(() =>
 );
 
 const modes = [
-  { id: 'search', label: 'Buscar tinta', Icon: Search },
-  { id: 'brands', label: 'Catálogo por marca', Icon: Grid2x2 },
-  { id: 'inventory', label: 'Minhas tintas', Icon: SlidersHorizontal },
-  { id: 'image', label: 'Extrair de imagem', Icon: ImagePlus },
-  { id: 'correct', label: 'Corrigir mistura', Icon: Pipette },
+  { id: 'search', Icon: Search },
+  { id: 'brands', Icon: Grid2x2 },
+  { id: 'inventory', Icon: SlidersHorizontal },
+  { id: 'image', Icon: ImagePlus },
+  { id: 'correct', Icon: Pipette },
 ] as const;
 type Mode = (typeof modes)[number]['id'];
 
@@ -84,7 +91,9 @@ function readColorMode(): Mode {
 
 export function ColorTools({
   request,
+  incomingExtractorImage,
   onMix,
+  onSendToAi,
 }: {
   request?: {
     hex: string;
@@ -93,10 +102,20 @@ export function ColorTools({
     drops?: number;
     paints?: RecipePaint[];
   };
+  incomingExtractorImage?: ImageHandoffPayload;
   onMix: (paints: RecipePaint[], origin?: MixOriginNote) => void;
+  onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
 }) {
   const { t } = useStudioPreferences();
   const { paints, status, brands, retry } = useCatalog();
+  const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
+  const equivDialog = useRef<HTMLDialogElement>(null);
+  const [localCorrectorRequest, setLocalCorrectorRequest] = useState<{
+    hex: string;
+    targetHex?: string;
+    drops?: number;
+    paints?: RecipePaint[];
+  }>();
   const [{ mode, opened }, setTool] = useState<{
     mode: Mode;
     opened: ReadonlySet<Mode>;
@@ -333,24 +352,7 @@ export function ColorTools({
                 <p className="muted">
                   {context ?? t.colorSearch.defaultContext}
                 </p>
-                {(status || retry) && (
-                  <div className="color-search-status">
-                    {status && (
-                      <span role="status" className="muted">
-                        {status}
-                      </span>
-                    )}
-                    {retry && (
-                      <button
-                        className="tool-secondary"
-                        type="button"
-                        onClick={retry}
-                      >
-                        {t.common.retry}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <CatalogStatus status={status} retry={retry} />
               </div>
               <div className="color-search-actions">
                 <button
@@ -543,78 +545,150 @@ export function ColorTools({
                             : 'color-catalog-list'
                         }
                       >
-                        {items.map(({ paint }, index) => (
-                          <li key={paint.code || paint.name + index}>
-                            <button
-                              className="swatch-action color-swatch-row"
-                              onClick={() =>
-                                onMix([
-                                  {
-                                    ...paint,
-                                    drops: 1,
-                                  },
-                                ])
-                              }
+                        {items.map(({ paint }, index) => {
+                          const k = paintKey(paint);
+                          const isOwned = owned.has(k);
+                          return (
+                            <li
+                              key={paint.code || paint.name + index}
+                              className="color-result-item"
                             >
-                              <span
-                                className="swatch-block"
-                                style={{ background: paint.hex }}
-                                aria-hidden="true"
-                              />
-                              <span className="color-swatch-meta">
-                                <strong>{paint.name}</strong>
-                                <small>
-                                  {[paint.code, paint.range]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </small>
-                              </span>
-                              <span className="sr-only"> · Usar tinta</span>
-                              <ArrowUpRight
-                                className="color-swatch-arrow"
-                                size={15}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </li>
-                        ))}
+                              <button
+                                className="swatch-action color-swatch-row"
+                                onClick={() =>
+                                  onMix([
+                                    {
+                                      ...paint,
+                                      drops: 1,
+                                    },
+                                  ])
+                                }
+                              >
+                                <span
+                                  className="swatch-block"
+                                  style={{ background: paint.hex }}
+                                  aria-hidden="true"
+                                />
+                                <span className="color-swatch-meta">
+                                  <strong>{paint.name}</strong>
+                                  <small>
+                                    {[paint.code, paint.range]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </small>
+                                </span>
+                                <span className="sr-only"> · Usar tinta</span>
+                                <ArrowUpRight
+                                  className="color-swatch-arrow"
+                                  size={15}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <div className="color-result-tools">
+                                <button
+                                  type="button"
+                                  className="paint-square-action"
+                                  aria-pressed={isOwned}
+                                  onClick={() => {
+                                    playStudioSound('tap');
+                                    setOwnedPaint(paint, !isOwned);
+                                  }}
+                                >
+                                  {isOwned && (
+                                    <Check size={12} aria-hidden="true" />
+                                  )}
+                                  {isOwned
+                                    ? t.brandCatalog.inStockLabel
+                                    : t.colorSearch.markOwned}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="paint-square-action"
+                                  aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                                  onClick={() => {
+                                    setEquivPaint(paint);
+                                    equivDialog.current?.showModal();
+                                  }}
+                                >
+                                  <ArrowLeftRight
+                                    size={12}
+                                    aria-hidden="true"
+                                  />
+                                  {t.brandCatalog.equivalentsBtn}
+                                </button>
+                              </div>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </section>
                   ))}
                 </div>
               ) : (
                 <ul className="color-catalog-list is-featured">
-                  {matches.slice(0, 1).map(({ paint }, index) => (
-                    <li key={index}>
-                      <button
-                        className="swatch-action color-swatch-row"
-                        onClick={() =>
-                          onMix([
-                            {
-                              ...paint,
-                              drops: 1,
-                            },
-                          ])
-                        }
-                      >
-                        <span
-                          className="swatch-block"
-                          style={{ background: paint.hex }}
-                          aria-hidden="true"
-                        />
-                        <span className="color-swatch-meta">
-                          <strong>{paint.name}</strong>
-                          <small>{formatPaintMeta(paint)}</small>
-                        </span>
-                        <span className="sr-only"> · Usar tinta</span>
-                        <ArrowUpRight
-                          className="color-swatch-arrow"
-                          size={15}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </li>
-                  ))}
+                  {matches.slice(0, 1).map(({ paint }, index) => {
+                    const k = paintKey(paint);
+                    const isOwned = owned.has(k);
+                    return (
+                      <li key={index} className="color-result-item">
+                        <button
+                          className="swatch-action color-swatch-row"
+                          onClick={() =>
+                            onMix([
+                              {
+                                ...paint,
+                                drops: 1,
+                              },
+                            ])
+                          }
+                        >
+                          <span
+                            className="swatch-block"
+                            style={{ background: paint.hex }}
+                            aria-hidden="true"
+                          />
+                          <span className="color-swatch-meta">
+                            <strong>{paint.name}</strong>
+                            <small>{formatPaintMeta(paint)}</small>
+                          </span>
+                          <span className="sr-only"> · Usar tinta</span>
+                          <ArrowUpRight
+                            className="color-swatch-arrow"
+                            size={15}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <div className="color-result-tools">
+                          <button
+                            type="button"
+                            className="paint-square-action"
+                            aria-pressed={isOwned}
+                            onClick={() => {
+                              playStudioSound('tap');
+                              setOwnedPaint(paint, !isOwned);
+                            }}
+                          >
+                            {isOwned && <Check size={12} aria-hidden="true" />}
+                            {isOwned
+                              ? t.brandCatalog.inStockLabel
+                              : t.colorSearch.markOwned}
+                          </button>
+                          <button
+                            type="button"
+                            className="paint-square-action"
+                            aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                            onClick={() => {
+                              setEquivPaint(paint);
+                              equivDialog.current?.showModal();
+                            }}
+                          >
+                            <ArrowLeftRight size={12} aria-hidden="true" />
+                            {t.brandCatalog.equivalentsBtn}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -697,52 +771,64 @@ export function ColorTools({
                     </p>
                   )}
                   <ul ref={mixesListRef} className="formula-list">
-                    {recipes.map((recipe, index) => (
-                      <li key={index}>
-                        <span
-                          className="swatch-block"
-                          style={{ background: recipe.hex }}
-                          aria-hidden="true"
-                        />
-                        <div>
-                          <strong>{recipe.hex}</strong> · cor estimada
-                          <p>
-                            Alvo {target}{' '}
-                            <span
-                              className="catalog-swatch"
-                              style={{ background: target }}
-                              aria-hidden="true"
-                            />
-                          </p>
-                          <ul>
-                            {recipe.ingredients.map(
-                              ({ paint, drops }, ingredient) => (
-                                <li key={ingredient}>
-                                  {drops} gotas · {paint.brand} {paint.name}{' '}
-                                  {[paint.range, paint.code]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </li>
-                              ),
+                    {recipes.map((recipe, index) => {
+                      const allOwned =
+                        recipe.ingredients.length > 0 &&
+                        recipe.ingredients.every(({ paint }) =>
+                          owned.has(paintKey(paint)),
+                        );
+                      return (
+                        <li key={index}>
+                          <span
+                            className="swatch-block"
+                            style={{ background: recipe.hex }}
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <strong>{recipe.hex}</strong> · cor estimada{' '}
+                            {allOwned && (
+                              <span className="studio-tag-pill is-sky">
+                                {t.colorSearch.allOwnedBadge}
+                              </span>
                             )}
-                          </ul>
-                        </div>
-                        <button
-                          className="tool-secondary"
-                          onClick={() =>
-                            onMix(
-                              recipe.ingredients.map(({ paint, drops }) => ({
-                                ...paint,
-                                drops,
-                              })),
-                            )
-                          }
-                        >
-                          {t.colorSearch.openInMixer}{' '}
-                          <ArrowUpRight size={16} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
+                            <p>
+                              Alvo {target}{' '}
+                              <span
+                                className="catalog-swatch"
+                                style={{ background: target }}
+                                aria-hidden="true"
+                              />
+                            </p>
+                            <ul>
+                              {recipe.ingredients.map(
+                                ({ paint, drops }, ingredient) => (
+                                  <li key={ingredient}>
+                                    {drops} gotas · {paint.brand} {paint.name}{' '}
+                                    {[paint.range, paint.code]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          </div>
+                          <button
+                            className="tool-secondary"
+                            onClick={() =>
+                              onMix(
+                                recipe.ingredients.map(({ paint, drops }) => ({
+                                  ...paint,
+                                  drops,
+                                })),
+                              )
+                            }
+                          >
+                            {t.colorSearch.openInMixer}{' '}
+                            <ArrowUpRight size={16} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               )}
@@ -793,6 +879,7 @@ export function ColorTools({
           >
             <ImageExtractor
               paints={paints}
+              incomingImage={incomingExtractorImage}
               onMix={onMix}
               onPick={(hex) => {
                 imageTransfer.current = true;
@@ -800,6 +887,11 @@ export function ColorTools({
                 setShowAll(true);
                 setMode('search');
               }}
+              onCorrectHex={(hex) => {
+                setLocalCorrectorRequest({ hex, targetHex: hex });
+                setMode('correct');
+              }}
+              onSendToAi={onSendToAi}
             />
           </Suspense>
         </div>
@@ -816,12 +908,22 @@ export function ColorTools({
             }
           >
             <Corrector
-              request={request?.drops === undefined ? undefined : request}
+              request={
+                localCorrectorRequest ??
+                (request?.drops === undefined ? undefined : request)
+              }
               onMix={onMix}
             />
           </Suspense>
         </div>
       )}
+      <EquivalentsDialog
+        dialogRef={equivDialog}
+        paint={equivPaint}
+        paints={paints}
+        onClose={() => setEquivPaint(undefined)}
+        onMix={(mixPaints) => onMix(mixPaints)}
+      />
     </div>
   );
 }

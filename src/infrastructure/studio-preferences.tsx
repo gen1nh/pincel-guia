@@ -15,12 +15,15 @@ import {
   type UiDictionary,
 } from '../domain/i18n';
 
+import { setStudioSoundEnabled } from './studio-sound';
+
 export type StudioPreferences = {
   language: StudioLanguage;
   textScale: TextScaleOption;
   highContrast: boolean;
   wideSpacing: boolean;
   reducedMotion: MotionPreference;
+  soundEnabled: boolean;
 };
 
 const defaultPreferences: StudioPreferences = {
@@ -29,6 +32,7 @@ const defaultPreferences: StudioPreferences = {
   highContrast: false,
   wideSpacing: false,
   reducedMotion: 'system',
+  soundEnabled: true,
 };
 
 const storageKey = 'minipaint:preferences:v1';
@@ -75,6 +79,7 @@ function readStoredPreferences(): StudioPreferences {
       highContrast: Boolean(parsed.highContrast),
       wideSpacing: Boolean(parsed.wideSpacing),
       reducedMotion: parsed.reducedMotion === 'reduce' ? 'reduce' : 'system',
+      soundEnabled: parsed.soundEnabled !== false,
     };
   } catch {
     return defaultPreferences;
@@ -134,6 +139,7 @@ export function StudioPreferencesProvider({
     else delete root.dataset.reading;
     if (prefs.reducedMotion === 'reduce') root.dataset.motion = 'reduce';
     else delete root.dataset.motion;
+    setStudioSoundEnabled(prefs.soundEnabled);
 
     try {
       localStorage.setItem(storageKey, JSON.stringify(prefs));

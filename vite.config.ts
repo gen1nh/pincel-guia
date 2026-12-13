@@ -42,6 +42,34 @@ function catalogAsset(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), catalogAsset(), publicHtml()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replaceAll('\\', '/');
+          if (
+            normalized.includes('node_modules/react/') ||
+            normalized.includes('node_modules/react-dom/') ||
+            normalized.includes('node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (
+            normalized.includes('node_modules/motion/') ||
+            normalized.includes('node_modules/framer-motion/')
+          ) {
+            return 'vendor-motion';
+          }
+          if (normalized.includes('node_modules/gsap/')) {
+            return 'vendor-gsap';
+          }
+          if (normalized.includes('node_modules/spectral.js/')) {
+            return 'vendor-color';
+          }
+        },
+      },
+    },
+  },
   optimizeDeps: {
     include: [
       'dexie',

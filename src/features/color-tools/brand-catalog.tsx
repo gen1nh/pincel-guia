@@ -7,14 +7,13 @@ import {
 } from '../../domain/color/catalog';
 import {
   classifyPaintFinish,
-  findCrossBrandEquivalents,
   paintFinishOrder,
   type PaintFinish,
 } from '../../domain/color/finish';
-import { closenessLabel } from '../../domain/color/match';
 import { paintKey, setOwnedPaint } from '../../infrastructure/use-owned-paints';
+import { CatalogStatus } from '../../ui/catalog-status';
+import { EquivalentsDialog } from '../../ui/equivalents-dialog';
 import { FilterBar } from '../../ui/filter-bar';
-import { StudioDialog } from '../../ui/studio-dialog';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
@@ -153,11 +152,6 @@ export function BrandCatalog({
   const [storageError, setStorageError] = useState('');
   const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
   const equivDialog = useRef<HTMLDialogElement>(null);
-
-  const equivalents = useMemo(
-    () => (equivPaint ? findCrossBrandEquivalents(equivPaint, paints) : []),
-    [equivPaint, paints],
-  );
 
   const brandSummaries = useMemo(() => {
     const map = new Map<string, CatalogPaint[]>();
@@ -352,13 +346,8 @@ export function BrandCatalog({
         }
       />
 
-      {status && <p role="status">{status}</p>}
-      {storageError && <p role="alert">{storageError}</p>}
-      {retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          {t.common.retry}
-        </button>
-      )}
+      <CatalogStatus status={status} retry={retry} />
+      {storageError && <p className="studio-alert" role="alert">{storageError}</p>}
 
       {!status && filtered.length === 0 ? (
         <p className="muted">
@@ -383,77 +372,13 @@ export function BrandCatalog({
             }}
             onError={setStorageError}
           />
-          <StudioDialog
+          <EquivalentsDialog
             dialogRef={equivDialog}
-            title={
-              equivPaint
-                ? `${t.brandCatalog.equivalentsTitle} · ${equivPaint.name}`
-                : t.brandCatalog.equivalentsTitle
-            }
+            paint={equivPaint}
+            paints={paints}
             onClose={() => setEquivPaint(undefined)}
-          >
-            {equivPaint && (
-              <div className="equivalents-dialog-body">
-                <div className="equivalents-source-card">
-                  <span
-                    className="catalog-swatch"
-                    style={{ background: equivPaint.hex }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <strong>{equivPaint.name}</strong>
-                    <small>
-                      {formatPaintMeta(equivPaint)} ·{' '}
-                      {t.brandCatalog.finishes[classifyPaintFinish(equivPaint)]}
-                    </small>
-                  </div>
-                </div>
-                <p className="muted">{t.brandCatalog.equivalentsSubtitle}</p>
-                {equivalents.length === 0 ? (
-                  <p role="status">{t.brandCatalog.equivalentsEmpty}</p>
-                ) : (
-                  <ul className="equivalents-list">
-                    {equivalents.map((item) => {
-                      const k = paintKey(item.paint);
-                      return (
-                        <li key={k} className="equivalents-row">
-                          <span
-                            className="catalog-swatch"
-                            style={{ background: item.paint.hex }}
-                            aria-hidden="true"
-                          />
-                          <div className="equivalents-row-info">
-                            <strong>{item.paint.name}</strong>
-                            <small>{formatPaintMeta(item.paint)}</small>
-                            <div className="equivalents-row-tags">
-                              <span className="studio-tag-pill is-neutral">
-                                {closenessLabel(item.distance)}
-                              </span>
-                              <span className="studio-tag-pill">
-                                {item.sameFinish
-                                  ? t.brandCatalog.equivalentsSameFinish
-                                  : `${t.brandCatalog.finishes[item.finish]}`}
-                              </span>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="tool-secondary tool-compact"
-                            onClick={() => {
-                              equivDialog.current?.close();
-                              onMix([{ ...item.paint, drops: 1 }]);
-                            }}
-                          >
-                            {t.common.usePaint}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
-          </StudioDialog>
+            onMix={(mixPaints) => onMix(mixPaints)}
+          />
           {limit < filtered.length && (
             <div className="brand-catalog-more">
               <button

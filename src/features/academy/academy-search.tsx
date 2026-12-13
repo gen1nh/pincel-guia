@@ -55,7 +55,7 @@ const studioToolEntries = [
     kind: 'Ferramenta' as const,
     context:
       'Capturar cores de imagem, miniatura, conta-gotas, recorte e lupinha de precisão',
-    url: '/encontrar-cores/extrair-de-imagem',
+    url: '/encontrar-cores/extrair-imagem',
   },
   {
     title: 'Corrigir mistura pronta por gotas',

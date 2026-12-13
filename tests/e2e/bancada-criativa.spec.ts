@@ -631,4 +631,40 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   });
   await expect(page.getByText('Carregando modelo…')).toBeHidden({ timeout: 20000 });
   await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Girar Z\/Y/ })).toBeVisible();
+  await page.getByRole('button', { name: /Girar Z\/Y/ }).click();
+  await page.getByRole('button', { name: /Orçar \.STL no Orçamento/ }).click();
+  await expect(page).toHaveURL(/\/orcamento$/);
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await page.getByRole('button', { name: /Testar \.STL no 3D/ }).click();
+  await expect(page).toHaveURL(/\/cel-shading\/3d$/);
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+});
+
+test('module connections, academy course progress fix, and Web Audio sound preference work', async ({
+  page,
+}) => {
+  await page.goto('/cel-shading');
+  await page.locator('.cel-tone-mix-btn').first().click();
+  await expect(page).toHaveURL(/\/misturar-tintas$/);
+  await expect(page.locator('.mix-origin-banner')).toBeVisible();
+
+  for (const lessonId of ['preparo', 'primeira-pintura', 'acabamento', 'aerografo']) {
+    await page.goto(`/academia/cursos/materiais/${lessonId}`);
+    const markBtn = page.getByRole('button', { name: 'Marcar como visto', exact: true });
+    await markBtn.click();
+    await expect(page.getByRole('button', { name: /Desmarcar|Marcar/ })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('.academy-course-complete-pill')).toContainText('4/4');
+
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  const soundToggle = page.getByRole('checkbox', { name: /Sons sutis de interação/ });
+  await expect(soundToggle).toBeChecked();
+  await soundToggle.uncheck();
+  await page.getByRole('button', { name: 'Concluir' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: /Sons sutis de interação/ }),
+  ).not.toBeChecked();
 });

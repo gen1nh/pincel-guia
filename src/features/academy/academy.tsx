@@ -16,6 +16,8 @@ import { SectionCallout } from '../../ui/section-callout';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { StudioHeading } from '../../ui/studio-heading';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
+import { readLocalStringArray } from '../../infrastructure/local-string-list';
 import { animateCourseCelebration } from '../../ui/studio-gsap';
 import { useEffect, useRef, useState } from 'react';
 import { withStorageLock } from '../../infrastructure/storage-lock';
@@ -138,16 +140,7 @@ const moduleDefs = [
 
 const checklistKey = 'minipaint:material-roadmap-checklist:v1';
 function readChecklist(): string[] {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(checklistKey) ?? '[]',
-    );
-    return Array.isArray(saved)
-      ? saved.filter((entry): entry is string => typeof entry === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  return readLocalStringArray(checklistKey);
 }
 
 const key = 'minipaint:academy:v1';
@@ -161,14 +154,7 @@ function readResume() {
 }
 
 function readProgress(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((x): x is string => typeof x === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  return readLocalStringArray(key);
 }
 export function Academy({
   onFind,
@@ -409,7 +395,7 @@ export function Academy({
     : undefined;
   const completeButtonRef = useRef<HTMLButtonElement>(null);
   const finishedCourseCount = course.lessons.filter((item) =>
-    done.includes(item.id),
+    done.includes(`${course.id}/${item.id}`),
   ).length;
   const courseFinished = finishedCourseCount === course.lessons.length;
 
@@ -433,10 +419,11 @@ export function Academy({
     }
     if (mark) {
       const completedCourseNow = course.lessons.every((item) =>
-        updated.includes(item.id),
+        updated.includes(`${course.id}/${item.id}`),
       );
       animateCourseCelebration(completeButtonRef.current, completedCourseNow);
       if (completedCourseNow) {
+        playStudioSound('success');
         notify(
           formatMessage(t.academyExtra.completedTrackToast, {
             title: course.title,

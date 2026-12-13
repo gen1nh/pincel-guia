@@ -56,6 +56,11 @@ Os três vídeos adicionais foram verificados no YouTube em 28 de novembro de 20
 - [Tutorial Básico: Efeito de Metal Dourado (Metal não metálico ou NMM)](https://www.youtube.com/watch?v=f9InRPE2gFk), Pintando Miniaturas (Português, intermediário).
 - [Como pintar efeitos de luz - OSL](https://www.youtube.com/watch?v=OxVBsBpFOjw), Pintando Miniaturas (Português, avançado).
 
+## Recursos adicionais verificados em 12 de dezembro de 2026
+- [Wet Pallete: como fazer e para que serve (Paleta Molhada)](https://www.youtube.com/watch?v=TMNq9ebhCGI), Pintando Miniaturas (Português, iniciante).
+- [How To THIN YOUR PAINTS: A Step-By-Step Guide](https://www.youtube.com/watch?v=sBDVPoNXyVI), Brushstroke Painting Guides (Inglês, iniciante).
+- [How To Make & Use A Wet Palette: A Step-By-Step Guide](https://www.youtube.com/watch?v=NLcuicvJFKo), Brushstroke Painting Guides (Inglês, iniciante).
+
 As capas dos módulos da Academia, das cinco trilhas e das seis ferramentas do Laboratório foram geradas para o Pincel Guia. São imagens WebP de 480 × 270, com fundo de bancada escuro e um tema visual próprio por destino. As miniaturas de vídeos continuam ligadas aos vídeos originais.
 
 O orçamento também usa os tamanhos publicados para [Resina Elegoo ABS-Like V3.0](https://us.elegoo.com/products/elegoo-abs-like-resin-v-3-0) e [Verniz Acrílico Fosco Acrilex](https://acrilex.com.br/produto/verniz-acrilico-fosco/).

@@ -6,7 +6,8 @@ import {
   readStudioHistory,
   readStudioPath,
 } from '../../infrastructure/studio-navigation';
-import { ArrowUpRight, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Pipette, RotateCcw } from 'lucide-react';
+import type { CustomCelModelSource } from './cel-model';
 import { celPalette } from '../../domain/color/cel-palette';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import type { CatalogPaint } from '../../domain/color/catalog';
@@ -18,6 +19,7 @@ import {
 import { celModels } from './model-catalog';
 import CelArtwork from './cel-artwork';
 import { StudioHeading } from '../../ui/studio-heading';
+import { StudioLoader } from '../../ui/studio-loader';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
@@ -42,8 +44,14 @@ function readCelRoute() {
 
 export function CelShading({
   onFind,
+  onMixTone,
+  incomingCustomModel,
+  onOpenInBudget,
 }: {
   onFind: (hex: string, context: string, trigger: string) => void;
+  onMixTone?: (hex: string, label: string) => void;
+  incomingCustomModel?: CustomCelModelSource;
+  onOpenInBudget?: (source: CustomCelModelSource) => void;
 }) {
   const { t } = useStudioPreferences();
   const initialRoute = readCelRoute();
@@ -280,7 +288,13 @@ export function CelShading({
           </div>
 
           {threeDimensional ? (
-            <Suspense fallback={<p role="status">Abrindo visualizador…</p>}>
+            <Suspense
+              fallback={
+                <div className="cel-stage-loading">
+                  <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+                </div>
+              }
+            >
               <CelModelViewer
                 palettes={palettes}
                 activePalette={palette.map(({ hex }) => hex)}
@@ -288,7 +302,9 @@ export function CelShading({
                 activeLabel={paint?.name ?? activeLabel}
                 modelId={modelId}
                 paintOnClick={paintOnClick}
+                incomingCustomModel={incomingCustomModel}
                 onPaintOnClickChange={setPaintOnClick}
+                onOpenInBudget={onOpenInBudget}
                 onPickRegion={(picked) => {
                   if (paintOnClick && picked !== active.id) {
                     const sourceSetting = settings[active.id];
@@ -355,6 +371,15 @@ export function CelShading({
                     {hex} <ArrowUpRight size={15} aria-hidden="true" />
                   </small>
                 </button>
+                {onMixTone && (
+                  <button
+                    type="button"
+                    className="tool-secondary tool-compact cel-tone-mix-btn"
+                    onClick={() => onMixTone(hex, `${role} · ${activeLabel}`)}
+                  >
+                    <Pipette size={13} aria-hidden="true" /> {t.celShading.mixToneBtn}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -362,26 +387,29 @@ export function CelShading({
             Toque em um tom para buscar tintas próximas no catálogo. A paleta
             é um estudo digital de luz.
           </p>
-          <ol className="cel-application-guide">
-            <li>
-              <strong>1. Preencha a área com Base</strong>
-              <span>
-                Aplique a cor principal limpa antes de recortar sombras ou brilhos.
-              </span>
-            </li>
-            <li>
-              <strong>2. Recorte Sombra e Sombra profunda</strong>
-              <span>
-                Pinte dobras e áreas voltadas para baixo mantendo bordas bem definidas.
-              </span>
-            </li>
-            <li>
-              <strong>3. Finalize com Luz, Brilho e contorno</strong>
-              <span>
-                Marque os planos voltados à luz e feche os volumes com linhas finas de contorno.
-              </span>
-            </li>
-          </ol>
+          <details className="studio-disclosure cel-guide-disclosure">
+            <summary>{t.celShading.guideTitle}</summary>
+            <ol className="cel-application-guide">
+              <li>
+                <strong>1. Preencha a área com Base</strong>
+                <span>
+                  Aplique a cor principal limpa antes de recortar sombras ou brilhos.
+                </span>
+              </li>
+              <li>
+                <strong>2. Recorte Sombra e Sombra profunda</strong>
+                <span>
+                  Pinte dobras e áreas voltadas para baixo mantendo bordas bem definidas.
+                </span>
+              </li>
+              <li>
+                <strong>3. Finalize com Luz, Brilho e contorno</strong>
+                <span>
+                  Marque os planos voltados à luz e feche os volumes com linhas finas de contorno.
+                </span>
+              </li>
+            </ol>
+          </details>
         </section>
       </div>
     </div>

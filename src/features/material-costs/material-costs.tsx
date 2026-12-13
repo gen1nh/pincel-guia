@@ -49,7 +49,7 @@ import {
   type QuoteThemeId,
 } from './quote-template';
 import { MaterialCatalog } from './material-catalog';
-import { MeshEstimator } from './mesh-estimator';
+import { MeshEstimator, type IncomingMeshHandoff } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
 import './material-costs.css';
 
@@ -369,7 +369,15 @@ function MaterialEditor({
   );
 }
 
-export function MaterialCosts({ active }: { active: boolean }) {
+export function MaterialCosts({
+  active,
+  incomingMesh,
+  onOpenIn3d,
+}: {
+  active: boolean;
+  incomingMesh?: IncomingMeshHandoff;
+  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
+}) {
   const { t } = useStudioPreferences();
   const bf = t.budgetFull;
   const [draft, setDraft] = useState(
@@ -810,6 +818,8 @@ export function MaterialCosts({ active }: { active: boolean }) {
               iguais.
             </p>
             <MeshEstimator
+              incomingMesh={incomingMesh}
+              onOpenIn3d={onOpenIn3d}
               onApply={(estimate, meshName) => {
                 save((current) => ({
                   ...current,

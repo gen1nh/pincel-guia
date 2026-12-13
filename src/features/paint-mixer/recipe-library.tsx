@@ -18,11 +18,12 @@ import { FilterBar } from '../../ui/filter-bar';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { paintBrandLabel } from '../../domain/color/saved-recipe';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Archive, ArrowUpRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArrowUpRight, Pencil, Pipette, Plus, Trash2, Upload } from 'lucide-react';
 import {
   isSavedRecipe,
   mergeRecipeBackup,
   recipeKey,
+  type RecipePaint,
   type SavedRecipe,
 } from '../../domain/color/saved-recipe';
 import {
@@ -98,9 +99,11 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
 export function RecipeLibrary({
   onLoad,
   onMix,
+  onCorrect,
 }: {
   onLoad: (recipe: SavedRecipe) => void;
   onMix: () => void;
+  onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
 }) {
   const { t } = useStudioPreferences();
   const [initial] = useState(() => {
@@ -456,6 +459,19 @@ export function RecipeLibrary({
                     {t.atelier.compareToggle}
                   </label>
                   <div className="atelier-icon-actions">
+                    {onCorrect && (
+                      <button
+                        type="button"
+                        className="paint-square-action"
+                        aria-label={`${t.mixer.correctThisMix}: ${recipe.name}`}
+                        title={t.mixer.correctThisMix}
+                        onClick={() =>
+                          onCorrect(recipe.hex, Math.max(1, totalDrops), recipe.paints)
+                        }
+                      >
+                        <Pipette size={15} aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="paint-square-action"
@@ -544,10 +560,12 @@ export function RecipeLibrary({
         >
           {t.atelier.exportRecipesOnly}
         </button>
-        <label>
-          {t.atelier.importBackup}
+        <label className="tool-secondary studio-file-btn">
+          <Upload size={14} aria-hidden="true" />
+          <span>{t.atelier.importBackup}</span>
           <input
             type="file"
+            className="sr-only"
             accept=".json,application/json"
             onChange={(event) => {
               const file = event.target.files?.[0];

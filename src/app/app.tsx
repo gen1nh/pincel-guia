@@ -28,6 +28,8 @@ import './workspace.css';
 import { publicPages } from './public-pages';
 import { applyPageMetadata } from '../infrastructure/page-metadata';
 import { StudioShortcuts, type LabTool } from './studio-shortcuts';
+import { StudioHome } from './studio-home';
+import { StudioLoader } from '../ui/studio-loader';
 import { PageBackButton } from '../ui/page-back';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
@@ -44,7 +46,6 @@ import { celModels } from '../features/cel-shading/model-catalog';
 type Page =
   'home' | 'laboratory' | 'academy' | 'search' | 'not-found' | LabTool;
 const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
-  home: () => import('./studio-home'),
   academy: () => import('../features/academy/academy'),
   atelier: () => import('../features/paint-mixer/recipe-library'),
   lab: () => import('../features/paint-mixer/mixer'),
@@ -57,9 +58,6 @@ const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
 const preloadPage = (target: Page) => {
   void loaders[target]?.();
 };
-const StudioHome = lazy(() =>
-  import('./studio-home').then(({ StudioHome }) => ({ default: StudioHome })),
-);
 const Academy = lazy(() =>
   import('../features/academy/academy').then(({ Academy }) => ({
     default: Academy,
@@ -186,10 +184,28 @@ function StudioApp() {
               : path;
       const entry = publicPages[canonical as keyof typeof publicPages];
       if (!entry && path.startsWith('/academia/')) return;
+      const ogImage =
+        canonical === '/orcamento'
+          ? '/artwork/laboratorio/orcamento.webp'
+          : canonical === '/misturar-tintas'
+            ? '/artwork/laboratorio/mistura.webp'
+            : canonical?.startsWith('/encontrar-cores')
+              ? '/artwork/laboratorio/cores.webp'
+              : canonical === '/estilos-ia'
+                ? '/artwork/laboratorio/estilos-ia.webp'
+                : canonical?.startsWith('/cel-shading')
+                  ? '/artwork/laboratorio/cel-shading.webp'
+                  : canonical === '/meu-atelie'
+                    ? '/artwork/laboratorio/atelie.webp'
+                    : canonical?.startsWith('/academia')
+                      ? '/artwork/academia/cursos.webp'
+                      : '/artwork/home-hero-800.webp';
       applyPageMetadata(
         entry?.title ?? 'Página indisponível | Pincel Guia',
         entry?.description,
         entry ? canonical : undefined,
+        ogImage,
+        path === '/buscar' || !entry,
       );
     }
     syncMetadata();
@@ -213,6 +229,27 @@ function StudioApp() {
     [initialOrigin, setInitialOrigin] = useState<MixOriginNote>(),
     [mixVersion, setMixVersion] = useState(0);
   const [draft, setDraft] = useState(readMixDraft);
+  const [aiIncomingImage, setAiIncomingImage] = useState<{
+    id: number;
+    dataUrl: string;
+    fileName: string;
+  }>();
+  const [extractorIncomingImage, setExtractorIncomingImage] = useState<{
+    id: number;
+    dataUrl: string;
+    fileName: string;
+  }>();
+  const [celIncomingModel, setCelIncomingModel] = useState<{
+    name: string;
+    ext: 'stl' | 'glb' | 'vrm';
+    buffer: ArrayBuffer;
+  }>();
+  const [budgetIncomingMesh, setBudgetIncomingMesh] = useState<{
+    id: number;
+    name: string;
+    ext: 'stl' | '3mf';
+    buffer: ArrayBuffer;
+  }>();
   const [colorRequest, setColorRequest] = useState<{
     hex: string;
     automatic: boolean;
@@ -551,7 +588,7 @@ function StudioApp() {
             <Suspense
               fallback={
                 <div className="workspace-loading">
-                  <p role="status">{t.loadingTool}</p>
+                  <StudioLoader variant="fullscreen" label={t.loadingTool} />
                 </div>
               }
             >
@@ -571,6 +608,9 @@ function StudioApp() {
                       'encontrar-cores/corrigir-mistura',
                     );
                   }}
+                  onFindSimilar={(hex, context) =>
+                    find(hex, true, context, 'mix-nearest-paint')
+                  }
                   initialPaints={initialPaints}
                   initialThinner={initialThinner}
                   initialPreparation={initialPreparation}
@@ -584,29 +624,79 @@ function StudioApp() {
               <div className="page-panel" hidden={page !== 'colors'}>
                 <ColorTools
                   request={colorRequest}
+                  incomingExtractorImage={extractorIncomingImage}
                   onMix={(paints, origin) =>
                     openMix(paints, 0, undefined, undefined, origin)
                   }
+                  onSendToAi={(img) => {
+                    setAiIncomingImage({ id: Date.now(), ...img });
+                    go('ai');
+                  }}
                 />
               </div>
             )}
             {visited.has('ai') && (
               <div className="page-panel" hidden={page !== 'ai'}>
-                <AiStyles onCel={() => go('cel')} />
+                <AiStyles
+                  onCel={() => go('cel')}
+                  incomingImage={aiIncomingImage}
+                  onExtractPalette={(img) => {
+                    setExtractorIncomingImage({ id: Date.now(), ...img });
+                    go('colors', undefined, 'encontrar-cores/extrair-imagem');
+                  }}
+                />
               </div>
             )}
             {visited.has('cel') && (
               <div className="page-panel" hidden={page !== 'cel'}>
                 <CelShading
+                  incomingCustomModel={celIncomingModel}
                   onFind={(hex, context, trigger) =>
                     find(hex, true, context, trigger)
                   }
+                  onMixTone={(hex, label) =>
+                    openMix(
+                      [
+                        {
+                          name: label,
+                          brand: '',
+                          hex,
+                          drops: 2,
+                        },
+                      ],
+                      0,
+                      undefined,
+                      undefined,
+                      {
+                        source: 'correction-fresh',
+                        targetHex: hex,
+                        targetName: label,
+                      },
+                    )
+                  }
+                  onOpenInBudget={(source) => {
+                    if (source.ext !== 'stl') return;
+                    setBudgetIncomingMesh({
+                      id: Date.now(),
+                      name: source.name,
+                      ext: 'stl',
+                      buffer: source.buffer.slice(0),
+                    });
+                    go('costs');
+                  }}
                 />
               </div>
             )}
             {visited.has('costs') && (
               <div className="page-panel" hidden={page !== 'costs'}>
-                <MaterialCosts active={page === 'costs'} />
+                <MaterialCosts
+                  active={page === 'costs'}
+                  incomingMesh={budgetIncomingMesh}
+                  onOpenIn3d={(source) => {
+                    setCelIncomingModel(source);
+                    go('cel', undefined, 'cel-shading/3d');
+                  }}
+                />
               </div>
             )}
             {page === 'not-found' ? (
@@ -708,6 +798,14 @@ function StudioApp() {
                     )
                   }
                   onMix={() => go('lab')}
+                  onCorrect={(hex, drops, paints) => {
+                    setColorRequest({ hex, drops, paints, automatic: false });
+                    go(
+                      'colors',
+                      'correct-saved-recipe',
+                      'encontrar-cores/corrigir-mistura',
+                    );
+                  }}
                 />
               </motion.div>
             ) : (

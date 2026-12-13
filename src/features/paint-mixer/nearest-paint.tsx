@@ -1,10 +1,17 @@
 import { useDeferredValue, useMemo } from 'react';
-import { formatPaintMeta } from '../../domain/color/catalog';
+import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
 import { matchPaints } from '../../domain/color/match';
 import { useCatalog } from '../../infrastructure/use-catalog';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { CatalogStatus } from '../../ui/catalog-status';
 
-export function NearestPaint({ hex }: { hex: string }) {
+export function NearestPaint({
+  hex,
+  onFindSimilar,
+}: {
+  hex: string;
+  onFindSimilar?: (paint: CatalogPaint) => void;
+}) {
   const { t } = useStudioPreferences();
   const np = t.nearestPaint;
   const target = useDeferredValue(hex);
@@ -18,12 +25,7 @@ export function NearestPaint({ hex }: { hex: string }) {
   return (
     <section className="mix-nearest" aria-label={np.title}>
       <h3>{np.title}</h3>
-      {status && <p role="status">{status}</p>}
-      {retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          {t.common.retry}
-        </button>
-      )}
+      <CatalogStatus status={status} retry={retry} />
       {!status && !closest && <p role="status">{np.empty}</p>}
       {closest && (
         <>
@@ -38,6 +40,15 @@ export function NearestPaint({ hex }: { hex: string }) {
               <small>{formatPaintMeta(closest)}</small>
             </span>
           </div>
+          {onFindSimilar && (
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              onClick={() => onFindSimilar(closest)}
+            >
+              {np.findEquivalents}
+            </button>
+          )}
           <p className="muted">{np.approxNote}</p>
         </>
       )}

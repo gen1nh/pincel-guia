@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { CatalogPaint } from '../domain/color/catalog';
+import { parseStringArray } from './local-string-list';
 
 const key = 'minipaint:owned-paints:v1';
 const eventName = 'owned-paints-change';
@@ -26,14 +27,7 @@ function subscribe(callback: () => void) {
 }
 
 function parse(raw: string): Set<string> {
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (Array.isArray(value))
-      return new Set(value.filter((entry) => typeof entry === 'string'));
-  } catch {
-    // Invalid inventory data is treated as empty.
-  }
-  return new Set();
+  return new Set(parseStringArray(raw));
 }
 
 export function useOwnedPaints() {

@@ -5,6 +5,8 @@ import {
   type CatalogPaint,
 } from '../../domain/color/catalog';
 import { IMAGE_LIMITS } from '../../domain/site-config';
+import { downscaleImageFile } from '../../infrastructure/file-io';
+import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
 import {
   paintKey,
@@ -16,33 +18,8 @@ import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe
 import { PaintSwatchGrid } from './brand-catalog';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
-async function normalizeOcrInput(file: File): Promise<Blob | File> {
-  if (file.size > IMAGE_LIMITS.maxBytes) {
-    throw new RangeError('Use uma foto de até 20 MB.');
-  }
-  if (typeof createImageBitmap !== 'function') return file;
-  const bitmap = await createImageBitmap(file);
-  try {
-    const maxEdge = 1600;
-    const largest = Math.max(bitmap.width, bitmap.height);
-    if (largest <= maxEdge) return file;
-    const scale = maxEdge / largest;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (blob) =>
-          blob ? resolve(blob) : reject(new Error('Falha ao preparar imagem')),
-        'image/png',
-      ),
-    );
-  } finally {
-    bitmap.close();
-  }
+function normalizeOcrInput(file: File): Promise<Blob | File> {
+  return downscaleImageFile(file, 1600, IMAGE_LIMITS.maxBytes);
 }
 
 export function PaintInventory({
@@ -182,12 +159,7 @@ export function PaintInventory({
 
       {reading && <StudioLoader label={t.inventory.readingStatus} />}
       {!reading && message && <p role="status">{message}</p>}
-      {status && <p role="status">{status}</p>}
-      {retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          {t.common.retry}
-        </button>
-      )}
+      <CatalogStatus status={status} retry={retry} />
       {!status && !results.length && (
         <div className="inventory-empty-box">
           <p className="muted">

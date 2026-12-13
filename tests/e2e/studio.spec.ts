@@ -939,7 +939,7 @@ test('academy keeps video, PDFs and progress together in each course lesson', as
   await expect(
     lesson.getByRole('heading', { name: 'Controle do pincel' }),
   ).toBeVisible();
-  await expect(page.getByText('1 de 8 aulas vistas')).toBeVisible();
+  await expect(page.getByText('1 de 10 aulas vistas')).toBeVisible();
 });
 
 test('academy filters sixty project videos and sorts by views or likes on mobile', async ({

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
 import { moduleGuides } from '../../domain/module-guides';
 import { animateInkRipple, useGsapStagger } from '../../ui/studio-gsap';
@@ -48,6 +49,7 @@ export function Mixer({
   restoredDraft,
   onDraftChange,
   onCorrect,
+  onFindSimilar,
 }: {
   initialPaints?: RecipePaint[];
   initialThinner?: number;
@@ -60,6 +62,7 @@ export function Mixer({
   restoredDraft?: MixDraft;
   onDraftChange?: (draft?: MixDraft) => void;
   onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
+  onFindSimilar?: (hex: string, context: string) => void;
 } = {}) {
   const { t } = useStudioPreferences();
   const [originBanner, setOriginBanner] = useState<MixOriginNote | undefined>(
@@ -506,7 +509,18 @@ export function Mixer({
                     </small>
                   </output>
                 </div>
-                <NearestPaint hex={spectralHex} />
+                <NearestPaint
+                  hex={spectralHex}
+                  onFindSimilar={
+                    onFindSimilar
+                      ? (paint) =>
+                          onFindSimilar(
+                            paint.hex,
+                            `${paint.name} (${paint.brand})`,
+                          )
+                      : undefined
+                  }
+                />
                 <div className="mix-proportions" aria-hidden="true">
                   {paints.map((p) => (
                     <span
@@ -742,6 +756,30 @@ export function Mixer({
                 Prévia estimada em 8 gotas de tinta. Sua fórmula em edição fica
                 preservada.
               </p>
+              <button
+                type="button"
+                className="tool-primary"
+                onClick={() => {
+                  const firstId = pair[0].id;
+                  const secondId = pair[1].id;
+                  setPaints((old) =>
+                    old.map((item) => {
+                      if (item.id === firstId) {
+                        return { ...item, drops: Math.max(0, sample.drops[0]) };
+                      }
+                      if (item.id === secondId) {
+                        return { ...item, drops: Math.max(0, sample.drops[1]) };
+                      }
+                      return item;
+                    }),
+                  );
+                  setSelectedStep(null);
+                  playStudioSound('success');
+                  notify(t.mixer.appliedRatioNotice);
+                }}
+              >
+                {t.mixer.applyRatioBtn}
+              </button>
             </div>
           </div>
         </section>

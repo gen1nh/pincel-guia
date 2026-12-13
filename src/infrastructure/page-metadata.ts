@@ -18,20 +18,26 @@ function upsertMeta(
   node.setAttribute('content', content);
 }
 
+function removeMeta(selector: string) {
+  document.querySelector(selector)?.remove();
+}
+
 export function applyPageMetadata(
   title: string,
   description?: string,
   path?: string,
+  imagePath?: string,
+  noIndex = false,
 ) {
   const nextDescription = description ?? defaultDescription;
   document.title = title;
+  let canonical = document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
+  const baseOrigin = canonical?.href
+    ? new URL(canonical.href).origin
+    : DEFAULT_PUBLIC_ORIGIN;
   if (path) {
-    let canonical = document.querySelector<HTMLLinkElement>(
-      'link[rel="canonical"]',
-    );
-    const baseOrigin = canonical?.href
-      ? new URL(canonical.href).origin
-      : DEFAULT_PUBLIC_ORIGIN;
     const url = new URL(path, baseOrigin).href;
     if (!canonical) {
       canonical = document.createElement('link');
@@ -40,6 +46,19 @@ export function applyPageMetadata(
     }
     canonical.href = url;
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', url);
+  }
+  if (imagePath) {
+    upsertMeta(
+      'meta[property="og:image"]',
+      'property',
+      'og:image',
+      new URL(imagePath, baseOrigin).href,
+    );
+  }
+  if (noIndex) {
+    upsertMeta('meta[name="robots"]', 'name', 'robots', 'noindex, follow');
+  } else {
+    removeMeta('meta[name="robots"]');
   }
   upsertMeta(
     'meta[name="description"]',

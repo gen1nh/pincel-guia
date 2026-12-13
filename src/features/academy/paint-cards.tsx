@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useGsapStagger } from '../../ui/studio-gsap';
 import { useCatalog } from '../../infrastructure/use-catalog';
+import { CatalogStatus } from '../../ui/catalog-status';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
@@ -120,12 +121,7 @@ export function PaintCards({
     <section className="tool-surface">
       <h2>{pc.title}</h2>
       <p>{pc.subtitle}</p>
-      {status && <p role="status">{status}</p>}
-      {retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          {t.common.retry}
-        </button>
-      )}
+      <CatalogStatus status={status} retry={retry} />
       <div ref={cardsGridRef} className="academy-paint-card-grid">
         {resolvedCards.map((card) => (
           <article

@@ -85,13 +85,27 @@
     "reducedMotionHint": "Desactiva transiciones, fondo animado y GSAP.",
     "shortcutsHeading": "Navegación con teclado",
     "shortcuts": [
-      { "keys": "Tab / Shift + Tab", "description": "Moverse entre botones y campos" },
-      { "keys": "← → / ↑ ↓", "description": "Cambiar pestañas y tarjetas de estilo" },
-      { "keys": "Alt + A", "description": "Abrir Accesibilidad e idioma" },
-      { "keys": "Esc", "description": "Cerrar diálogos o listas abiertas" }
+      {
+        "keys": "Tab / Shift + Tab",
+        "description": "Moverse entre botones y campos"
+      },
+      {
+        "keys": "← → / ↑ ↓",
+        "description": "Cambiar pestañas y tarjetas de estilo"
+      },
+      {
+        "keys": "Alt + A",
+        "description": "Abrir Accesibilidad e idioma"
+      },
+      {
+        "keys": "Esc",
+        "description": "Cerrar diálogos o listas abiertas"
+      }
     ],
     "resetButton": "Restaurar valores",
-    "closeButton": "Listo"
+    "closeButton": "Listo",
+    "soundEffects": "Sonidos sutiles de interacción",
+    "soundEffectsHint": "Reproduce avisos suaves con Web Audio al ajustar gotas y completar metas."
   },
   "home": {
     "heroLine1": "Pinta tus",
@@ -209,7 +223,9 @@
     "scaleHint": "Toca un tono para ver las proporciones.",
     "scaleBack": "Volver a mezcla",
     "scaleRatioTitle": "Proporción de muestra",
-    "originTitle": "Mezcla traída de Corregir mezcla"
+    "originTitle": "Mezcla traída de Corregir mezcla",
+    "applyRatioBtn": "Aplicar esta proporción a la mezcla",
+    "appliedRatioNotice": "Proporción aplicada a las pinturas activas."
   },
   "dilution": {
     "sectionAria": "Aplicación y dilución",
@@ -264,7 +280,8 @@
   "nearestPaint": {
     "title": "Pintura más cercana",
     "empty": "Ninguna pintura en el catálogo.",
-    "approxNote": "Coincidencia digital aproximada."
+    "approxNote": "Coincidencia digital aproximada.",
+    "findEquivalents": "Buscar equivalentes / catálogo"
   },
   "benchPhotos": {
     "legend": "Cuaderno de mesa",
@@ -304,7 +321,9 @@
     "showMixes": "Ver mezclas",
     "calculatingMixes": "Calculando mezclas…",
     "openInMixer": "Abrir en mezclador",
-    "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar."
+    "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar.",
+    "markOwned": "La tengo",
+    "allOwnedBadge": "100% en tu mesa"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
@@ -368,7 +387,9 @@
     "paletteHint": "Haz clic en cualquier color para comparar en catálogo",
     "isolateBtn": "Aislar miniatura (IA)",
     "isolatingBtn": "Aislando fondo…",
-    "isolateError": "No se pudo aislar el fondo localmente. Verifica la conexión en la primera carga o recorta manualmente."
+    "isolateError": "No se pudo aislar el fondo localmente. Verifica la conexión en la primera carga o recorta manualmente.",
+    "sendToAiBtn": "Estudiar en Estilos con IA",
+    "correctThisColor": "Corregir mezcla hacia este color"
   },
   "corrector": {
     "heading": "¿Qué color tienes y cuál quieres lograr?",
@@ -452,7 +473,8 @@
         "subtitle": "Acabado mate limpio en tonos actuales",
         "description": "Suaviza transiciones hacia un acabado mate de colección manteniendo los colores de la foto."
       }
-    }
+    },
+    "extractPaletteBtn": "Extraer paleta de esta imagen"
   },
   "celShading": {
     "step1Title": "1 · Región y color base",
@@ -482,14 +504,27 @@
     "exportGlb": "Exportar .GLB",
     "outlineBtn": "Contorno",
     "rotateBtn": "Girar",
-    "grayscaleBtn": "B/N"
+    "grayscaleBtn": "B/N",
+    "viewportLabel": "Vista previa del modelo 3D",
+    "loadingModel": "Cargando modelo…",
+    "loadError": "No se pudo abrir el visor 3D. Vuelve a la ilustración mientras carga.",
+    "invalidModelFile": "Usa un archivo .STL, .GLB o .VRM válido.",
+    "modelTooLarge": "Elige un modelo 3D de hasta 200 MB.",
+    "estimateInBudget": "Presupuestar .STL",
+    "zoomOutLabel": "Alejar modelo",
+    "flipAxisBtn": "Girar Z/Y",
+    "finishGroupLabel": "Acabado y escenario",
+    "undoBrush": "Deshacer pincelada",
+    "mixToneBtn": "Mezclar",
+    "guideTitle": "Cómo aplicar los 5 tonos en la pieza"
   },
   "budget": {
     "previewShortcut": "Ir a vista previa",
     "itemsTitle": "Materiales usados",
     "addSupply": "Añadir insumo",
     "popularTitle": "Insumos populares",
-    "quickHint": "Elige rápido abajo o escribe para filtrar pinturas e insumos:"
+    "quickHint": "Elige rápido abajo o escribe para filtrar pinturas e insumos:",
+    "commercialPaintsPrefix": "Pinturas comerciales"
   },
   "budgetFull": {
     "removeItem": "Quitar ítem",
@@ -556,10 +591,10 @@
     "summaryTitle": "Calcular volumen desde archivo .STL o .3MF",
     "description": "Analiza la malla 3D en tu navegador (sin subidas) para estimar mililitros de resina o gramos de filamento.",
     "pickFile": "Elegir archivo .STL o .3MF",
-    "fileHint": "Procesado 100% en navegador · hasta 100 MB",
+    "fileHint": "100% local en el navegador · hasta 350 MB",
     "readingFile": "Midiendo volumen de la malla…",
     "invalidFormat": "Usa un archivo .STL o .3MF válido.",
-    "fileTooLarge": "El archivo debe pesar hasta 100 MB.",
+    "fileTooLarge": "Elige un archivo de hasta 350 MB.",
     "parseError": "No se pudo leer este archivo 3D. Verifica que sea STL o 3MF válido.",
     "dimensions": "Dimensiones",
     "meshVolume": "Volumen de pieza",
@@ -575,7 +610,10 @@
     "infillLabel": "Relleno ({pct}%)",
     "supportsLabel": "Margen p/ soportes (+{pct}%)",
     "applyButton": "Añadir ~{amount} {unit} a materiales",
-    "appliedNotice": "Consumo estimado añadido a la lista de materiales."
+    "appliedNotice": "Consumo estimado añadido a la lista de materiales.",
+    "openIn3dButton": "Probar .STL en 3D",
+    "trianglesSuffix": "polígonos · 100% local",
+    "changeFile": "Cambiar archivo"
   },
   "atelier": {
     "newMix": "Mezclar pinturas",
@@ -632,7 +670,11 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en el mezclador antes de pintar.",
-    "roles": ["Sombra", "Base", "Luz"],
+    "roles": [
+      "Sombra",
+      "Base",
+      "Luz"
+    ],
     "openSr": "Abrir {role} de {card} en el mezclador",
     "cards": {
       "orc": {

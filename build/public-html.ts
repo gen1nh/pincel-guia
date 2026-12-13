@@ -4,6 +4,8 @@ import type { Plugin } from 'vite';
 import { studioHeroMedia } from '../src/app/studio-hero-media';
 import { publicPages } from '../src/app/public-pages';
 import { academyPublicPages } from '../src/domain/academy/public-pages';
+import { DEFAULT_PUBLIC_ORIGIN } from '../src/domain/site-config';
+import { celModels } from '../src/features/cel-shading/model-catalog';
 
 const escapeHtml = (value: string) =>
   value
@@ -23,38 +25,124 @@ const routeModules: Record<string, string> = {
   '/estilos-ia': '/src/features/ai-styles/ai-styles.tsx',
   '/cel-shading': '/src/features/cel-shading/cel-shading.tsx',
   '/orcamento': '/src/features/material-costs/material-costs.tsx',
-  '/custos-de-materiais': '/src/features/material-costs/material-costs.tsx',
 };
 
 const canonicalAliases: Record<string, string> = {
   '/custos-de-materiais': '/orcamento',
   '/encontrar-cores/buscar-tinta': '/encontrar-cores',
+  '/academia/dicas/todos': '/academia/dicas',
+  '/academia/projetos/todos': '/academia/projetos',
+  '/academia/primeira-miniatura': '/academia/cursos/fundamentos',
+  ...Object.fromEntries(
+    Object.keys(academyPublicPages)
+      .filter((path) => path.startsWith('/academia/materiais/'))
+      .map((path) => [
+        path,
+        '/academia/cursos/materiais/' +
+          path.slice('/academia/materiais/'.length),
+      ]),
+  ),
 };
+
+const noIndexPaths = new Set(['/buscar']);
+
+const cel3dPages = Object.fromEntries(
+  celModels.map((model) => [
+    '/cel-shading/3d/' + model.id,
+    {
+      title: `${model.title} · Cel Shading 3D | Pincel Guia`,
+      heading: `${model.title} — Cel Shading 3D`,
+      description: publicPages['/cel-shading/3d'].description,
+    },
+  ]),
+);
 
 function ogImageFor(path: string): string {
   if (path === '/academia/trilha') return '/artwork/academia/trilhas/cel.webp';
-  if (path.startsWith('/academia/projetos')) return '/artwork/academia/projetos.webp';
+  if (path.startsWith('/academia/projetos'))
+    return '/artwork/academia/projetos.webp';
   if (path.startsWith('/academia/dicas')) return '/artwork/academia/dicas.webp';
-  if (path.startsWith('/academia/bancada')) return '/artwork/academia/etapas.webp';
+  if (path.startsWith('/academia/bancada'))
+    return '/artwork/academia/etapas.webp';
   if (path.startsWith('/academia')) return '/artwork/academia/cursos.webp';
   if (path === '/misturar-tintas') return '/artwork/laboratorio/mistura.webp';
-  if (path.startsWith('/encontrar-cores')) return '/artwork/laboratorio/cores.webp';
+  if (path.startsWith('/encontrar-cores'))
+    return '/artwork/laboratorio/cores.webp';
   if (path === '/estilos-ia') return '/artwork/laboratorio/estilos-ia.webp';
-  if (path.startsWith('/cel-shading')) return '/artwork/laboratorio/cel-shading.webp';
+  if (path.startsWith('/cel-shading'))
+    return '/artwork/laboratorio/cel-shading.webp';
   if (path === '/meu-atelie') return '/artwork/laboratorio/atelie.webp';
   if (path === '/orcamento' || path === '/custos-de-materiais')
     return '/artwork/laboratorio/orcamento.webp';
   return '/artwork/home-hero-800.webp';
 }
 
+function structuredDataFor(
+  path: string,
+  title: string,
+  description: string,
+  url: string,
+): string {
+  if (path === '/academia') {
+    return (
+      '<script type="application/ld+json">' +
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Course',
+        name: title,
+        description,
+        url,
+        inLanguage: 'pt-BR',
+        isAccessibleForFree: true,
+        provider: {
+          '@type': 'Organization',
+          name: 'Pincel Guia',
+          sameAs: DEFAULT_PUBLIC_ORIGIN,
+        },
+      }) +
+      '</script>'
+    );
+  }
+  if (
+    [
+      '/misturar-tintas',
+      '/encontrar-cores',
+      '/estilos-ia',
+      '/cel-shading',
+      '/orcamento',
+    ].includes(path)
+  ) {
+    return (
+      '<script type="application/ld+json">' +
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: title,
+        description,
+        url,
+        applicationCategory: 'DesignApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'pt-BR',
+        isAccessibleForFree: true,
+      }) +
+      '</script>'
+    );
+  }
+  return '';
+}
+
 export function publicHtml(): Plugin {
   const host =
     process.env.VERCEL_ENV === 'production' &&
     process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const preview = process.env.VERCEL_ENV === 'preview';
   const configuredUrl =
     process.env.SITE_URL || (host ? 'https://' + host : undefined);
-  const origin = configuredUrl ? new URL(configuredUrl).origin : undefined;
-  const preview = process.env.VERCEL_ENV === 'preview';
+  const origin = configuredUrl
+    ? new URL(configuredUrl).origin
+    : preview
+      ? undefined
+      : DEFAULT_PUBLIC_ORIGIN;
 
   return {
     name: 'pincel-public-html',
@@ -62,8 +150,13 @@ export function publicHtml(): Plugin {
     writeBundle(output, bundle) {
       const directory = resolve(output.dir ?? 'dist');
       const entry = readFileSync(resolve(directory, 'index.html'), 'utf8');
-      const pages = Object.entries({ ...publicPages, ...academyPublicPages });
+      const pages = Object.entries({
+        ...publicPages,
+        ...academyPublicPages,
+        ...cel3dPages,
+      });
       const links = Object.entries(publicPages)
+        .filter(([path]) => !Object.hasOwn(canonicalAliases, path))
         .map(
           ([path, page]) =>
             '<li><a href="' +
@@ -75,6 +168,10 @@ export function publicHtml(): Plugin {
         .join('');
       for (const [path, page] of pages) {
         const canonicalPath = canonicalAliases[path] ?? path;
+        const isNoIndex =
+          preview ||
+          Object.hasOwn(canonicalAliases, path) ||
+          noIndexPaths.has(path);
         const title = escapeHtml(page.title);
         const description = escapeHtml(page.description);
         const url = origin ? escapeHtml(origin + canonicalPath) : undefined;
@@ -97,7 +194,11 @@ export function publicHtml(): Plugin {
                 '<meta property="og:url" content="' + url + '">',
               ]
             : []),
-          ...(preview ? ['<meta name="robots" content="noindex">'] : []),
+          ...(isNoIndex
+            ? [
+                `<meta name="robots" content="${preview ? 'noindex' : 'noindex, follow'}">`,
+              ]
+            : []),
         ];
         const content =
           '<main><h1>' +
@@ -132,7 +233,7 @@ export function publicHtml(): Plugin {
           : undefined;
         const preload =
           chunk && chunk.type === 'chunk'
-            ? '<link rel="modulepreload" crossorigin fetchpriority="low" href="/' +
+            ? '<link rel="modulepreload" crossorigin href="/' +
               escapeHtml(chunk.fileName) +
               '">'
             : '';
@@ -141,7 +242,7 @@ export function publicHtml(): Plugin {
             ? [...(chunk.viteMetadata?.importedCss ?? [])]
                 .map(
                   (file) =>
-                    '<link rel="preload" as="style" crossorigin fetchpriority="low" href="/' +
+                    '<link rel="preload" as="style" crossorigin href="/' +
                     escapeHtml(file) +
                     '">',
                 )
@@ -149,10 +250,19 @@ export function publicHtml(): Plugin {
             : '';
         const imagePreload =
           path === '/'
-            ? `<link rel="preload" as="image" media="(min-width: 661px)" imagesrcset="${escapeHtml(studioHeroMedia.srcSet)}" imagesizes="${escapeHtml(studioHeroMedia.sizes)}" fetchpriority="high">`
+            ? `<link rel="preload" as="image" imagesrcset="${escapeHtml(studioHeroMedia.srcSet)}" imagesizes="${escapeHtml(studioHeroMedia.sizes)}" fetchpriority="high">`
             : path === '/academia'
               ? '<link rel="preload" as="image" href="/artwork/academia/cursos.webp" fetchpriority="high">'
               : '';
+        const extraLd =
+          path !== '/' && url
+            ? structuredDataFor(
+                canonicalPath,
+                page.title,
+                page.description,
+                url,
+              )
+            : '';
         const html = entry
           .replace(
             '</head>',
@@ -170,7 +280,7 @@ export function publicHtml(): Plugin {
           )
           .replace(
             /<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/,
-            (match) => (path === '/' ? match : ''),
+            (match) => (path === '/' ? match : extraLd),
           )
           .replace(
             '<div id="root"></div>',
@@ -206,7 +316,10 @@ export function publicHtml(): Plugin {
       if (origin && !preview) {
         const lastmod = new Date().toISOString().slice(0, 10);
         const urls = pages
-          .filter(([path]) => !Object.hasOwn(canonicalAliases, path))
+          .filter(
+            ([path]) =>
+              !Object.hasOwn(canonicalAliases, path) && !noIndexPaths.has(path),
+          )
           .map(
             ([path]) =>
               '<url><loc>' +

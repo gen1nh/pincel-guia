@@ -22,6 +22,7 @@ import { ColorField } from '../../ui/color-field';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioNotice } from '../../ui/studio-notice';
+import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
 import { useGsapStagger } from '../../ui/studio-gsap';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -56,7 +57,12 @@ export function Corrector({
   request,
   onMix,
 }: {
-  request?: { hex: string; drops?: number; paints?: RecipePaint[] };
+  request?: {
+    hex: string;
+    targetHex?: string;
+    drops?: number;
+    paints?: RecipePaint[];
+  };
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
 }) {
   const { t } = useStudioPreferences();
@@ -104,10 +110,16 @@ export function Corrector({
   }>({});
 
   useLayoutEffect(() => {
-    if (request?.drops === undefined) return;
-    setCurrent(request.hex);
-    setCurrentPaint(undefined);
-    setDrops(String(request.drops));
+    if (!request) return;
+    if (request.targetHex) {
+      setTarget(request.targetHex);
+      setTargetPaint(undefined);
+    }
+    if (request.drops !== undefined) {
+      setCurrent(request.hex);
+      setCurrentPaint(undefined);
+      setDrops(String(request.drops));
+    }
     setHasCalculated(false);
     setCalculation(null);
     setLastResults(undefined);
@@ -275,13 +287,16 @@ export function Corrector({
               <RotateCcw size={16} aria-hidden="true" />
               {t.common.reset}
             </button>
-            <label className="tool-secondary correction-photo-btn">
+            <label className="tool-secondary studio-file-btn correction-photo-btn">
               <ImagePlus size={16} aria-hidden="true" />
-              {photoReady
-                ? t.corrector.changePhoto
-                : t.corrector.pickFromPhoto}
+              <span>
+                {photoReady
+                  ? t.corrector.changePhoto
+                  : t.corrector.pickFromPhoto}
+              </span>
               <input
                 type="file"
+                className="sr-only"
                 aria-label="Foto da mistura ou referência"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(event) => {
@@ -549,15 +564,12 @@ export function Corrector({
           </button>
         </div>
 
-        {status && <p role="status">{status}</p>}
+        <CatalogStatus status={status} retry={retry} />
         {calculating && <StudioLoader label={t.corrector.calculating} />}
         {calculationFailed && (
-          <p role="alert">{t.correctorExtra.calcError}</p>
-        )}
-        {retry && (
-          <button className="tool-secondary" type="button" onClick={retry}>
-            {t.common.retry}
-          </button>
+          <p className="studio-alert" role="alert">
+            {t.correctorExtra.calcError}
+          </p>
         )}
         {ownedOnly && candidatePool.length === 0 && paints.length > 0 && (
           <p role="status" className="muted">

@@ -6,8 +6,10 @@ import {
   ArrowUpRight,
   Crosshair,
   ImagePlus,
+  Pipette,
   RotateCcw,
   Scissors,
+  Sparkles,
 } from 'lucide-react';
 import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import { ColorField } from '../../ui/color-field';
@@ -46,14 +48,26 @@ function closestDistinctPaints(
   return unique;
 }
 
+export type ImageHandoffPayload = {
+  id: number;
+  dataUrl: string;
+  fileName: string;
+};
+
 export function ImageExtractor({
   paints = [],
+  incomingImage,
   onPick,
   onMix,
+  onCorrectHex,
+  onSendToAi,
 }: {
   paints?: readonly CatalogPaint[];
+  incomingImage?: ImageHandoffPayload;
   onPick: (hex: string) => void;
   onMix?: (paints: RecipePaint[]) => void;
+  onCorrectHex?: (hex: string) => void;
+  onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
 }) {
   const { t } = useStudioPreferences();
   const notify = useStudioNotice();
@@ -144,6 +158,26 @@ export function ImageExtractor({
     if (!hover || !paints.length) return undefined;
     return matchPaints(hover.hex, paints, 1)[0];
   }, [hover, paints]);
+
+  useEffect(() => {
+    if (!incomingImage) return;
+    let active = true;
+    void fetch(incomingImage.dataUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (!active) return;
+        const file = new File(
+          [blob],
+          incomingImage.fileName || 'estudo.png',
+          { type: blob.type || 'image/png' },
+        );
+        void load(file);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [incomingImage?.id]);
 
   function closeCrop() {
     setCropping(false);
@@ -393,6 +427,23 @@ export function ImageExtractor({
                       ? t.imageExtractor.isolatingBtn
                       : t.imageExtractor.isolateBtn}
                   </button>
+                  {onSendToAi && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() => {
+                        const c = canvas.current;
+                        if (!c) return;
+                        onSendToAi({
+                          dataUrl: c.toDataURL('image/png'),
+                          fileName: 'referencia-cores.png',
+                        });
+                      }}
+                    >
+                      <Sparkles size={15} aria-hidden="true" />{' '}
+                      {t.imageExtractor.sendToAiBtn}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="tool-secondary"
@@ -547,6 +598,16 @@ export function ImageExtractor({
               {t.imageExtractor.searchThisColor}{' '}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
+            {onCorrectHex && (
+              <button
+                type="button"
+                className="tool-secondary image-search-btn"
+                onClick={() => onCorrectHex(picked)}
+              >
+                <Pipette size={16} aria-hidden="true" />{' '}
+                {t.imageExtractor.correctThisColor}
+              </button>
+            )}
           </div>
 
           {pickedMatches.length > 0 && (

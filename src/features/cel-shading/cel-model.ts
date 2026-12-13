@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import {
   type CelModelEntry,
@@ -32,12 +33,14 @@ export type CelModelReadState = {
   brushSize?: number;
   onPickRegion?: (region: Region) => void;
   onHoverRegion?: (region: Region | null) => void;
-  onBrushStroke?: (hasPaint: boolean) => void;
+  onBrushStroke?: (hasPaint: boolean, canUndo?: boolean) => void;
 };
 
 export type CelModelCameraHandle = {
   setView: (preset: 'front' | 'top' | 'side') => void;
   zoomBy: (factor: number) => void;
+  flipUpAxis: () => void;
+  undoBrush: () => void;
   clearBrush: () => void;
   exportGlb: () => Promise<void>;
 };
@@ -247,6 +250,54 @@ export function mountCelModel(
     needsRender = true;
   });
   let model: THREE.Object3D | undefined;
+  let customPivot: THREE.Group | undefined;
+  let customPitchStep = 0;
+  const brushHistory: Array<Map<THREE.Mesh, Float32Array>> = [];
+
+  function hasAnyBrushPaint(): boolean {
+    return paintedMeshes.some((mesh) => {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (!(attr instanceof THREE.BufferAttribute)) return false;
+      const arr = attr.array as Float32Array;
+      for (let i = 3; i < arr.length; i += 4) {
+        if ((arr[i] ?? 0) > 0.005) return true;
+      }
+      return false;
+    });
+  }
+
+  function pushBrushSnapshot() {
+    let totalFloats = 0;
+    for (const mesh of paintedMeshes) {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (attr instanceof THREE.BufferAttribute) totalFloats += attr.array.length;
+    }
+    if (totalFloats === 0 || totalFloats > 1_200_000) return;
+    const snap = new Map<THREE.Mesh, Float32Array>();
+    for (const mesh of paintedMeshes) {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (attr instanceof THREE.BufferAttribute) {
+        snap.set(mesh, new Float32Array(attr.array as Float32Array));
+      }
+    }
+    brushHistory.push(snap);
+    if (brushHistory.length > 8) brushHistory.shift();
+  }
+
+  function undoBrush() {
+    const snap = brushHistory.pop();
+    if (!snap) return;
+    for (const mesh of paintedMeshes) {
+      const prev = snap.get(mesh);
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (prev && attr instanceof THREE.BufferAttribute) {
+        (attr.array as Float32Array).set(prev);
+        attr.needsUpdate = true;
+      }
+    }
+    needsRender = true;
+    read().onBrushStroke?.(hasAnyBrushPaint(), brushHistory.length > 0);
+  }
   const resize = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
@@ -283,6 +334,7 @@ export function mountCelModel(
   }
 
   function clearBrush() {
+    brushHistory.length = 0;
     for (const mesh of paintedMeshes) {
       const attr = mesh.geometry.getAttribute('paintOverlay');
       if (attr instanceof THREE.BufferAttribute) {
@@ -291,7 +343,32 @@ export function mountCelModel(
       }
     }
     needsRender = true;
-    read().onBrushStroke?.(false);
+    read().onBrushStroke?.(false, false);
+  }
+
+  function syncCustomOrientation() {
+    if (!customPivot) return;
+    const angles = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+    customPivot.position.set(0, 0, 0);
+    customPivot.rotation.set(angles[customPitchStep % 4] ?? 0, 0, 0);
+    customPivot.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(customPivot);
+    const center = box.getCenter(new THREE.Vector3());
+    customPivot.position.set(-center.x, -box.min.y, -center.z);
+    if (model) {
+      model.updateMatrixWorld(true);
+      const fullBox = new THREE.Box3().setFromObject(model);
+      modelCenter = fullBox.getCenter(new THREE.Vector3());
+      const size = fullBox.getSize(new THREE.Vector3());
+      modelExtent = Math.max(size.y, size.x, size.z, 0.1);
+      positionCamera('front');
+    }
+  }
+
+  function flipUpAxis() {
+    if (!customPivot) return;
+    customPitchStep = (customPitchStep + 1) % 4;
+    syncCustomOrientation();
   }
 
   async function exportGlb() {
@@ -382,6 +459,8 @@ export function mountCelModel(
         controls.update();
         needsRender = true;
       },
+      flipUpAxis,
+      undoBrush,
       clearBrush,
       exportGlb,
     };
@@ -527,7 +606,9 @@ export function mountCelModel(
     viewLight.copy(dir).transformDirection(camera.matrixWorldInverse);
 
     for (const [regionKey, material] of replacements) {
-      const colors = palettes[regionKey as Region];
+      const colors =
+        palettes[regionKey as Region] ??
+        (customSource || regionKey === activeRegion ? activePalette : undefined);
       material.uniforms.light!.value.copy(viewLight);
       material.uniforms.grayscale!.value = grayscale ? 1 : 0;
       material.uniforms.shaderMode!.value = shaderModeToIndex[shaderMode];
@@ -551,7 +632,9 @@ export function mountCelModel(
         const materials = original.map((value, index) => {
           const band = bands[index];
           if (!band) return value;
-          return palettes[band.regionKey as Region] ? band.shader : value;
+          return palettes[band.regionKey as Region] || customSource
+            ? band.shader
+            : value;
         });
         mesh.material = multiple ? materials : materials[0]!;
       }
@@ -574,17 +657,49 @@ export function mountCelModel(
   if (customSource) {
     if (customSource.ext === 'stl') {
       void import('three/examples/jsm/loaders/STLLoader.js')
-        .then(({ STLLoader }) => {
+        .then(async ({ STLLoader }) => {
           if (stopped) return;
-          const geometry = new STLLoader().parse(customSource.buffer);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (stopped) return;
+          let geometry = new STLLoader().parse(customSource.buffer);
+          const posAttr = geometry.getAttribute('position');
+          if (!posAttr || posAttr.count === 0) {
+            geometry.dispose();
+            updateStatus('error');
+            return;
+          }
+          if (posAttr.count <= 450_000) {
+            geometry.deleteAttribute('normal');
+            const welded = mergeVertices(geometry, 1e-4);
+            geometry.dispose();
+            geometry = welded;
+          }
+          geometry.center();
+          geometry.computeBoundingBox();
+          const rawSize = new THREE.Vector3();
+          geometry.boundingBox?.getSize(rawSize);
           geometry.computeVertexNormals();
           const mesh = new THREE.Mesh(
             geometry,
             new THREE.MeshStandardMaterial({ color: '#c4c2bd', roughness: 0.78 }),
           );
           mesh.userData.paintRegion = 'body';
+          const pivot = new THREE.Group();
+          pivot.add(mesh);
+          customPivot = pivot;
+          customPitchStep = rawSize.z > rawSize.y * 1.25 ? 1 : 0;
+          const angles = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+          pivot.rotation.set(angles[customPitchStep] ?? 0, 0, 0);
+          pivot.updateMatrixWorld(true);
+          const orientedBox = new THREE.Box3().setFromObject(pivot);
+          const orientedCenter = orientedBox.getCenter(new THREE.Vector3());
+          pivot.position.set(
+            -orientedCenter.x,
+            -orientedBox.min.y,
+            -orientedCenter.z,
+          );
           const group = new THREE.Group();
-          group.add(mesh);
+          group.add(pivot);
           attach(group);
         })
         .catch(() => {
@@ -604,7 +719,17 @@ export function mountCelModel(
               node.userData.paintRegion = 'body';
             }
           });
-          attach(modelScene);
+          const pivot = new THREE.Group();
+          pivot.add(modelScene);
+          customPivot = pivot;
+          customPitchStep = 0;
+          pivot.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(pivot);
+          const center = box.getCenter(new THREE.Vector3());
+          pivot.position.set(-center.x, -box.min.y, -center.z);
+          const group = new THREE.Group();
+          group.add(pivot);
+          attach(group);
         })
         .catch(() => {
           if (!stopped) updateStatus('error');
@@ -770,7 +895,7 @@ export function mountCelModel(
     if (touched) {
       overlay.needsUpdate = true;
       needsRender = true;
-      read().onBrushStroke?.(true);
+      read().onBrushStroke?.(true, brushHistory.length > 0);
     }
     return true;
   }
@@ -812,8 +937,13 @@ export function mountCelModel(
     downX = event.clientX;
     downY = event.clientY;
     if (read().freeBrush) {
+      pushBrushSnapshot();
       isBrushing = paintBrushAt(event.clientX, event.clientY);
-      if (isBrushing) controls.enabled = false;
+      if (isBrushing) {
+        controls.enabled = false;
+      } else {
+        brushHistory.pop();
+      }
     }
   }
 

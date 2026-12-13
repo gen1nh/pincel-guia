@@ -21,7 +21,9 @@ import {
   type SkillToolTarget,
 } from '../../domain/academy/skill-tree';
 import { formatMessage } from '../../domain/i18n';
+import { readLocalStringArray } from '../../infrastructure/local-string-list';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import { FilterBar } from '../../ui/filter-bar';
 import { animateCourseCelebration, useGsapStagger } from '../../ui/studio-gsap';
 import { useStudioNotice } from '../../ui/studio-notice';
@@ -29,16 +31,7 @@ import { useStudioNotice } from '../../ui/studio-notice';
 const skillStorageKey = 'minipaint:skill-tree:v1';
 
 function readCompletedSkills(): string[] {
-  try {
-    const raw: unknown = JSON.parse(
-      localStorage.getItem(skillStorageKey) ?? '[]',
-    );
-    return Array.isArray(raw)
-      ? raw.filter((item): item is string => typeof item === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  return readLocalStringArray(skillStorageKey);
 }
 
 export function SkillTree({
@@ -101,11 +94,14 @@ export function SkillTree({
       const finishedBranch = branchPeers.every((item) => nextSet.has(item.id));
       animateCourseCelebration(completeBtnRef.current, finishedBranch);
       if (finishedBranch) {
+        playStudioSound('success');
         notify(
           formatMessage(st.branchCompletedToast, {
             branch: st.branchNames[node.branch],
           }),
         );
+      } else {
+        playStudioSound('tap');
       }
     }
   }

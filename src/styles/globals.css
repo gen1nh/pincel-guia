@@ -54,9 +54,10 @@
   --rim-strong: rgb(243 239 230 / 22%);
   --accent-tint: rgb(255 107 74 / 12%);
   --accent-violet-tint: rgb(243 239 230 / 6%);
+  --accent-sky: #7cc4ff;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 50%);
   --shadow-floating: 0 28px 72px rgb(0 0 0 / 68%);
-  --shadow-notice: 0 12px 32px rgb(0 0 0 / 48%);
   --workspace-width: 82rem;
   --workspace-gutter: 32px;
 }
@@ -627,10 +628,12 @@ input[type='color'] {
   line-height: 1.45;
 }
 
-/* Keep the footer below the first screen while the current route loads. */
+/* Keep the footer below the first screen while centering route loaders. */
 .workspace-loading {
-  min-height: 100svh;
-  padding-block-start: var(--space-group);
+  min-height: 78svh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-section);
 }
 
 .studio-ambient-bg {

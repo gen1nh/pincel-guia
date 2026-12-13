@@ -144,6 +144,20 @@ export function AccessibilityPanel() {
                 <small>{t.a11y.reducedMotionHint}</small>
               </span>
             </label>
+
+            <label className="a11y-toggle-row">
+              <input
+                type="checkbox"
+                checked={prefs.soundEnabled}
+                onChange={(event) =>
+                  updatePrefs({ soundEnabled: event.target.checked })
+                }
+              />
+              <span>
+                <strong>{t.a11y.soundEffects}</strong>
+                <small>{t.a11y.soundEffectsHint}</small>
+              </span>
+            </label>
           </section>
 
           <section className="a11y-section" aria-label={t.a11y.shortcutsHeading}>

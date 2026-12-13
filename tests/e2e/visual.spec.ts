@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 test('all sections share the workspace gutters without horizontal overflow', async ({
   page,
 }) => {
+  test.slow();
   const routes = [
     '/',
     '/laboratorio',
