@@ -1117,3 +1117,79 @@
   flex: 1 1 12rem;
   min-width: 0;
 }
+
+.budget-mesh-disclosure {
+  margin-top: 2px;
+}
+
+.budget-mesh-disclosure summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.budget-mesh-disclosure summary > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-mesh-body {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.budget-mesh-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.budget-mesh-metrics div {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+.budget-mesh-metrics dt {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.budget-mesh-metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.budget-mesh-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.budget-mesh-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+.budget-mesh-hollow {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .budget-mesh-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

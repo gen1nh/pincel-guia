@@ -1,0 +1,282 @@
+import { useMemo, useState } from 'react';
+import { Box, Check, Upload } from 'lucide-react';
+import type { BufferGeometry, Object3D } from 'three';
+import {
+  computeMeshMetrics,
+  estimatePrintMaterial,
+  type MeshMetrics,
+  type PrintMaterialEstimate,
+  type PrintTechnology,
+} from '../../domain/mesh/mesh-metrics';
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { StudioLoader } from '../../ui/studio-loader';
+
+const MAX_MESH_BYTES = 100 * 1024 * 1024;
+
+function combineMeshMetrics(geometries: BufferGeometry[]): MeshMetrics {
+  let triangleCount = 0;
+  let volumeCm3 = 0;
+  let surfaceAreaCm2 = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+
+  for (const geom of geometries) {
+    const pos = geom.getAttribute('position');
+    if (!pos) continue;
+    const idx = geom.getIndex();
+    const part = computeMeshMetrics(pos.array as Float32Array, idx?.array);
+    triangleCount += part.triangleCount;
+    volumeCm3 += part.volumeCm3;
+    surfaceAreaCm2 += part.surfaceAreaCm2;
+    geom.computeBoundingBox();
+    if (geom.boundingBox) {
+      minX = Math.min(minX, geom.boundingBox.min.x);
+      minY = Math.min(minY, geom.boundingBox.min.y);
+      minZ = Math.min(minZ, geom.boundingBox.min.z);
+      maxX = Math.max(maxX, geom.boundingBox.max.x);
+      maxY = Math.max(maxY, geom.boundingBox.max.y);
+      maxZ = Math.max(maxZ, geom.boundingBox.max.z);
+    }
+    geom.dispose();
+  }
+
+  const valid = Number.isFinite(minX);
+  return {
+    triangleCount,
+    volumeCm3,
+    surfaceAreaCm2,
+    widthMm: valid ? Math.max(0, maxX - minX) : 0,
+    depthMm: valid ? Math.max(0, maxY - minY) : 0,
+    heightMm: valid ? Math.max(0, maxZ - minZ) : 0,
+  };
+}
+
+function collectGeometries(root: Object3D): BufferGeometry[] {
+  const result: BufferGeometry[] = [];
+  root.traverse((obj) => {
+    const candidate = obj as { isMesh?: boolean; geometry?: BufferGeometry };
+    if (candidate.isMesh && candidate.geometry) {
+      result.push(candidate.geometry);
+    }
+  });
+  return result;
+}
+
+export function MeshEstimator({
+  onApply,
+}: {
+  onApply: (estimate: PrintMaterialEstimate, fileName: string) => void;
+}) {
+  const { t } = useStudioPreferences();
+  const me = t.meshEstimator;
+  const [fileName, setFileName] = useState('');
+  const [metrics, setMetrics] = useState<MeshMetrics>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [technology, setTechnology] = useState<PrintTechnology>('resin');
+  const [hollowResin, setHollowResin] = useState(false);
+  const [infillPct, setInfillPct] = useState(15);
+  const [supportsPct, setSupportsPct] = useState(15);
+  const [applied, setApplied] = useState(false);
+
+  const estimate = useMemo(
+    () =>
+      metrics
+        ? estimatePrintMaterial(metrics, {
+            technology,
+            hollowResin,
+            wallThicknessMm: technology === 'resin' ? 2.2 : 1.2,
+            infillPct,
+            supportsPct,
+          })
+        : undefined,
+    [metrics, technology, hollowResin, infillPct, supportsPct],
+  );
+
+  async function readMeshFile(file: File) {
+    setError('');
+    setApplied(false);
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.stl') && !lower.endsWith('.3mf')) {
+      setError(me.invalidFormat);
+      return;
+    }
+    if (file.size > MAX_MESH_BYTES) {
+      setError(me.fileTooLarge);
+      return;
+    }
+    setLoading(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      if (lower.endsWith('.stl')) {
+        const { STLLoader } = await import(
+          'three/examples/jsm/loaders/STLLoader.js'
+        );
+        const geom = new STLLoader().parse(buffer);
+        const computed = combineMeshMetrics([geom]);
+        if (computed.triangleCount === 0) throw new Error('empty');
+        setMetrics(computed);
+      } else {
+        const { ThreeMFLoader } = await import(
+          'three/examples/jsm/loaders/3MFLoader.js'
+        );
+        const group = new ThreeMFLoader().parse(buffer);
+        const geometries = collectGeometries(group);
+        if (geometries.length === 0) throw new Error('empty');
+        const computed = combineMeshMetrics(geometries);
+        if (computed.triangleCount === 0) throw new Error('empty');
+        setMetrics(computed);
+      }
+      setFileName(file.name.replace(/\.(stl|3mf)$/i, ''));
+    } catch {
+      setMetrics(undefined);
+      setError(me.parseError);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <details className="studio-disclosure budget-mesh-disclosure">
+      <summary>
+        <span>
+          <Box size={16} aria-hidden="true" /> {me.summaryTitle}
+        </span>
+        {estimate && (
+          <span className="studio-tag-pill is-accent">
+            ~{estimate.amount} {estimate.unit}
+          </span>
+        )}
+      </summary>
+      <div className="budget-mesh-body">
+        <p className="budget-status-hint">{me.description}</p>
+        <label className="image-upload is-loaded">
+          <span className="image-upload-badge" aria-hidden="true">
+            <Upload size={16} />
+          </span>
+          <strong>{fileName || me.pickFile}</strong>
+          <small>{me.fileHint}</small>
+          <input
+            type="file"
+            accept=".stl,.3mf"
+            disabled={loading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void readMeshFile(file);
+              event.target.value = '';
+            }}
+          />
+        </label>
+
+        {loading && <StudioLoader label={me.readingFile} />}
+        {error && <p role="alert">{error}</p>}
+
+        {metrics && estimate && (
+          <>
+            <dl className="budget-mesh-metrics">
+              <div>
+                <dt>{me.dimensions}</dt>
+                <dd>
+                  {Math.round(metrics.widthMm)} × {Math.round(metrics.depthMm)}{' '}
+                  × {Math.round(metrics.heightMm)} mm
+                </dd>
+              </div>
+              <div>
+                <dt>{me.meshVolume}</dt>
+                <dd>{metrics.volumeCm3.toFixed(1)} cm³</dd>
+              </div>
+              <div>
+                <dt>{me.estimatedConsume}</dt>
+                <dd>
+                  ~{estimate.amount} {estimate.unit}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="budget-mesh-controls">
+              <label>
+                {me.technology}
+                <select
+                  value={technology}
+                  onChange={(event) => {
+                    setTechnology(event.target.value as PrintTechnology);
+                    setApplied(false);
+                  }}
+                >
+                  <option value="resin">{me.techOptions.resin}</option>
+                  <option value="pla">{me.techOptions.pla}</option>
+                  <option value="petg">{me.techOptions.petg}</option>
+                  <option value="abs">{me.techOptions.abs}</option>
+                </select>
+              </label>
+
+              {technology === 'resin' ? (
+                <label className="inline-check budget-mesh-hollow">
+                  <input
+                    type="checkbox"
+                    checked={hollowResin}
+                    onChange={(event) => {
+                      setHollowResin(event.target.checked);
+                      setApplied(false);
+                    }}
+                  />
+                  {me.hollowLabel}
+                </label>
+              ) : (
+                <label>
+                  {formatMessage(me.infillLabel, { pct: infillPct })}
+                  <input
+                    type="range"
+                    min={5}
+                    max={100}
+                    step={5}
+                    value={infillPct}
+                    onChange={(event) => {
+                      setInfillPct(Number(event.target.value));
+                      setApplied(false);
+                    }}
+                  />
+                </label>
+              )}
+
+              <label>
+                {formatMessage(me.supportsLabel, { pct: supportsPct })}
+                <input
+                  type="range"
+                  min={0}
+                  max={40}
+                  step={5}
+                  value={supportsPct}
+                  onChange={(event) => {
+                    setSupportsPct(Number(event.target.value));
+                    setApplied(false);
+                  }}
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              className="tool-primary"
+              onClick={() => {
+                onApply(estimate, fileName);
+                setApplied(true);
+              }}
+            >
+              {applied && <Check size={16} aria-hidden="true" />}
+              {formatMessage(me.applyButton, {
+                amount: estimate.amount,
+                unit: estimate.unit,
+              })}
+            </button>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}

@@ -49,6 +49,7 @@ import {
   type QuoteThemeId,
 } from './quote-template';
 import { MaterialCatalog } from './material-catalog';
+import { MeshEstimator } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
 import './material-costs.css';
 
@@ -808,6 +809,31 @@ export function MaterialCosts({ active }: { active: boolean }) {
               Um lote é o conjunto de peças deste trabalho — ex.: 5 miniaturas
               iguais.
             </p>
+            <MeshEstimator
+              onApply={(estimate, meshName) => {
+                save((current) => ({
+                  ...current,
+                  materials: [
+                    ...current.materials,
+                    {
+                      id: newMaterialId(),
+                      name: meshName
+                        ? `${estimate.defaultName} (${meshName})`
+                        : estimate.defaultName,
+                      unit: estimate.unit,
+                      price: estimate.estimatedPrice,
+                      packageSize: estimate.packageSize,
+                      used: quantityFormat.format(estimate.amount),
+                      includeInQuote: true,
+                    },
+                  ],
+                  proposal: current.proposal.project.trim()
+                    ? current.proposal
+                    : { ...current.proposal, project: meshName },
+                }));
+                notify(t.meshEstimator.appliedNotice);
+              }}
+            />
             {presets.length > 0 && (
               <div className="budget-presets">
                 <label>
