@@ -319,7 +319,23 @@
     "emptyOwned": "No saved paints match this filter yet.",
     "emptySearch": "No paints matched that filter.",
     "showMorePrefix": "Show more paints",
-    "remainingSuffix": "remaining"
+    "remainingSuffix": "remaining",
+    "finishLabel": "Finish",
+    "allFinishes": "All finishes",
+    "finishes": {
+      "standard": "Matte / Base",
+      "metallic": "Metallic",
+      "wash": "Wash / Shade",
+      "contrast": "Contrast / Speedpaint",
+      "air": "Airbrush ready",
+      "primer": "Primer"
+    },
+    "equivalentsBtn": "Cross-brand equivalents",
+    "equivalentsTitle": "Equivalents in other brands",
+    "equivalentsSubtitle": "Closest cross-manufacturer alternatives sorted by perceptual distance and finish match.",
+    "equivalentsSameFinish": "Matching finish",
+    "equivalentsDiffFinish": "Different finish",
+    "equivalentsEmpty": "No equivalents found in other catalogs."
   },
   "inventory": {
     "title": "My paints",
@@ -349,7 +365,10 @@
     "searchThisColor": "Find this color",
     "closestTitle": "Closest paints to this point",
     "paletteTitle": "Dominant colors in photo",
-    "paletteHint": "Click any color to compare against the catalog"
+    "paletteHint": "Click any color to compare against the catalog",
+    "isolateBtn": "Isolate mini (local AI)",
+    "isolatingBtn": "Isolating background…",
+    "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually."
   },
   "corrector": {
     "heading": "What color do you have and want to reach?",
@@ -448,7 +467,22 @@
     "tempWarm": "Warm",
     "tempCool": "Cool",
     "pickPaint": "Choose paint",
-    "changePaint": "Change paint"
+    "changePaint": "Change paint",
+    "shaderLabel": "3D Shader",
+    "shaders": {
+      "cel": "Cel Toon",
+      "nmm-steel": "NMM Steel",
+      "nmm-gold": "NMM Gold",
+      "matte": "Matte"
+    },
+    "freeBrush": "Free 3D brush",
+    "brushSize": "Brush size",
+    "clearBrush": "Clear brush",
+    "uploadModel": "Load .STL / .GLB",
+    "exportGlb": "Export .GLB",
+    "outlineBtn": "Outline",
+    "rotateBtn": "Auto-rotate",
+    "grayscaleBtn": "B&W"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
@@ -517,6 +551,31 @@
     "downloadPdf": "Export PDF",
     "printPdf": "Print",
     "exportWhatsapp": "WhatsApp PNG Card"
+  },
+  "meshEstimator": {
+    "summaryTitle": "Auto-estimate from .STL or .3MF file",
+    "description": "Reads mesh geometry directly in your browser (zero upload) to estimate resin milliliters or filament grams.",
+    "pickFile": "Select .STL or .3MF file",
+    "fileHint": "100% browser-side · up to 100 MB",
+    "readingFile": "Measuring 3D mesh volume…",
+    "invalidFormat": "Choose a valid .STL or .3MF mesh file.",
+    "fileTooLarge": "Maximum file size is 100 MB.",
+    "parseError": "Could not read this 3D file. Ensure it is a valid STL or 3MF mesh.",
+    "dimensions": "Dimensions",
+    "meshVolume": "Mesh volume",
+    "estimatedConsume": "Estimated material",
+    "technology": "Print material",
+    "techOptions": {
+      "resin": "3D Resin (mL)",
+      "pla": "PLA Filament (g)",
+      "petg": "PETG Filament (g)",
+      "abs": "ABS Filament (g)"
+    },
+    "hollowLabel": "Hollowed (~2.2mm wall)",
+    "infillLabel": "Infill density ({pct}%)",
+    "supportsLabel": "Support allowance (+{pct}%)",
+    "applyButton": "Add ~{amount} {unit} to materials",
+    "appliedNotice": "Estimated mesh consumption added to materials."
   },
   "atelier": {
     "newMix": "Mix paints",

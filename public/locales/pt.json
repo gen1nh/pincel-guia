@@ -319,7 +319,23 @@
     "emptyOwned": "Nenhuma tinta marcada no estoque para este filtro.",
     "emptySearch": "Nenhuma tinta encontrada com esse filtro.",
     "showMorePrefix": "Mostrar mais tintas",
-    "remainingSuffix": "restantes"
+    "remainingSuffix": "restantes",
+    "finishLabel": "Acabamento",
+    "allFinishes": "Todos os acabamentos",
+    "finishes": {
+      "standard": "Fosca / Base",
+      "metallic": "Metálica",
+      "wash": "Wash / Sombra",
+      "contrast": "Contrast / Speedpaint",
+      "air": "Aerógrafo (Air)",
+      "primer": "Primer"
+    },
+    "equivalentsBtn": "Equivalentes entre marcas",
+    "equivalentsTitle": "Equivalentes em outras marcas",
+    "equivalentsSubtitle": "Alternativas próximas em outros fabricantes com base na cor perceptual e acabamento.",
+    "equivalentsSameFinish": "Mesmo acabamento",
+    "equivalentsDiffFinish": "Acabamento diferente",
+    "equivalentsEmpty": "Nenhuma equivalente encontrada em outros catálogos."
   },
   "inventory": {
     "title": "Minhas tintas",
@@ -349,7 +365,10 @@
     "searchThisColor": "Buscar esta cor",
     "closestTitle": "Tintas próximas deste ponto",
     "paletteTitle": "Cores principais da foto",
-    "paletteHint": "Clique em uma cor para comparar com o catálogo"
+    "paletteHint": "Clique em uma cor para comparar com o catálogo",
+    "isolateBtn": "Isolar miniatura (IA)",
+    "isolatingBtn": "Isolando fundo…",
+    "isolateError": "Não foi possível isolar o fundo localmente. Confira sua conexão na primeira execução ou recorte manualmente."
   },
   "corrector": {
     "heading": "Qual cor você tem e qual quer chegar?",
@@ -448,7 +467,22 @@
     "tempWarm": "Quente",
     "tempCool": "Fria",
     "pickPaint": "Escolher tinta",
-    "changePaint": "Trocar tinta"
+    "changePaint": "Trocar tinta",
+    "shaderLabel": "Acabamento 3D",
+    "shaders": {
+      "cel": "Cel Toon",
+      "nmm-steel": "NMM Aço",
+      "nmm-gold": "NMM Ouro",
+      "matte": "Fosco"
+    },
+    "freeBrush": "Pincel livre 3D",
+    "brushSize": "Tamanho do pincel",
+    "clearBrush": "Limpar pincel",
+    "uploadModel": "Subir .STL / .GLB",
+    "exportGlb": "Exportar .GLB",
+    "outlineBtn": "Contorno",
+    "rotateBtn": "Girar",
+    "grayscaleBtn": "P&B"
   },
   "budget": {
     "previewShortcut": "Ir para a prévia",
@@ -517,6 +551,31 @@
     "downloadPdf": "Baixar PDF",
     "printPdf": "Exportar PDF",
     "exportWhatsapp": "Imagem WhatsApp (PNG)"
+  },
+  "meshEstimator": {
+    "summaryTitle": "Calcular volume por arquivo .STL ou .3MF",
+    "description": "Analisa a malha 3D localmente no navegador (sem upload) para estimar mililitros de resina ou gramas de filamento.",
+    "pickFile": "Selecionar arquivo .STL ou .3MF",
+    "fileHint": "Processado 100% no navegador · até 100 MB",
+    "readingFile": "Medindo volume da malha 3D…",
+    "invalidFormat": "Use um arquivo .STL ou .3MF válido.",
+    "fileTooLarge": "Escolha um arquivo de até 100 MB.",
+    "parseError": "Não foi possível ler este arquivo 3D. Confira se é um STL ou 3MF válido.",
+    "dimensions": "Dimensões",
+    "meshVolume": "Volume da peça",
+    "estimatedConsume": "Consumo estimado",
+    "technology": "Material da impressão",
+    "techOptions": {
+      "resin": "Resina 3D (mL)",
+      "pla": "Filamento PLA (g)",
+      "petg": "Filamento PETG (g)",
+      "abs": "Filamento ABS (g)"
+    },
+    "hollowLabel": "Peça oca (parede ~2,2 mm)",
+    "infillLabel": "Preenchimento ({pct}%)",
+    "supportsLabel": "Margem p/ suportes (+{pct}%)",
+    "applyButton": "Incluir ~{amount} {unit} nos materiais",
+    "appliedNotice": "Consumo estimado pela malha 3D incluído nos materiais."
   },
   "atelier": {
     "newMix": "Misturar tintas",

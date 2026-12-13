@@ -63,6 +63,8 @@ O orçamento também usa os tamanhos publicados para [Resina Elegoo ABS-Like V3.
 ## Visualizador 3D, arquivos locais e exportação
 
 - Three.js (MIT) e @pixiv/three-vrm (MIT) renderizam os modelos sob demanda.
+- Loaders e exportadores embutidos do Three.js (`STLLoader`, `3MFLoader`, `GLTFExporter`, MIT) leem malhas `.stl`/`.3mf` no navegador para estimativa local de volume e exportam `.glb`.
+- `@huggingface/transformers` (Apache-2.0) executa segmentação de fundo (`Xenova/modnet`, sob demanda no navegador) sem envio para servidores terceiros.
 - O modelo **VRM1 Constraint Twist Sample**, de pixiv Inc. (2022), vem do repositório oficial [vrm-c/vrm-specification](https://github.com/vrm-c/vrm-specification/tree/master/samples) sob a [VRM Public License 1.0](https://vrm.dev/en/licenses/1.0/). Os metadados permitem redistribuição e modificação. As texturas embutidas maiores foram redimensionadas para o site.
 - Dexie.js (Apache-2.0) armazena fotos no IndexedDB. Tesseract.js (Apache-2.0) processa imagens de rótulos no navegador com dados de reconhecimento carregados sob demanda. pdf-lib (MIT) cria o arquivo de proposta para download local.
 - O arquivo de idioma inglês usa [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) (Apache-2.0). O reconhecimento usa recursos hospedados no próprio site.

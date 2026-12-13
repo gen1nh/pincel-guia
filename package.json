@@ -20,6 +20,7 @@
     "test:lighthouse": "lhci autorun"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@pixiv/three-vrm": "^3.6.1",
     "dexie": "^4.4.7",
     "embla-carousel-react": "8.6.0",
