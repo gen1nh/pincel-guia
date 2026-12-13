@@ -7,7 +7,9 @@ import {
   Crosshair,
   ImagePlus,
   RotateCcw,
+  Scissors,
 } from 'lucide-react';
+import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import { ColorField } from '../../ui/color-field';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dominantColors } from '../../domain/color/image-palette';
@@ -85,6 +87,7 @@ export function ImageExtractor({
   } | null>(null);
   const [transparent, setTransparent] = useState(false);
   const [ready, setReady] = useState(false);
+  const [isolating, setIsolating] = useState(false);
   const [picked, setPicked] = useState('#808080');
   const paletteGridRef = useRef<HTMLDivElement>(null);
   useGsapStagger(paletteGridRef, '.image-palette-card', palette.join(','));
@@ -278,6 +281,22 @@ export function ImageExtractor({
     setPoint({ x: 0, y: 0, width: 1, height: 1, sampled: false });
   }
 
+  async function isolateMiniature() {
+    const c = canvas.current;
+    if (!c || isolating || !ready) return;
+    setIsolating(true);
+    try {
+      const isolatedFile = await isolateMiniatureSubject(
+        c.toDataURL('image/png'),
+      );
+      await load(isolatedFile);
+    } catch {
+      notify(t.imageExtractor.isolateError, true);
+    } finally {
+      setIsolating(false);
+    }
+  }
+
   return (
     <section className="tool-surface image-workbench">
       <div className="image-workbench-main">
@@ -363,6 +382,17 @@ export function ImageExtractor({
                       {t.imageExtractor.wholeImageBtn}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    disabled={isolating}
+                    onClick={() => void isolateMiniature()}
+                  >
+                    <Scissors size={15} aria-hidden="true" />{' '}
+                    {isolating
+                      ? t.imageExtractor.isolatingBtn
+                      : t.imageExtractor.isolateBtn}
+                  </button>
                   <button
                     type="button"
                     className="tool-secondary"

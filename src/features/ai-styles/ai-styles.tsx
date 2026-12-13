@@ -6,8 +6,10 @@ import {
   Download,
   ImagePlus,
   RotateCcw,
+  Scissors,
   Sparkles,
 } from 'lucide-react';
+import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import {
   buildStylePrompt,
   findStylePreset,
@@ -61,6 +63,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [isolating, setIsolating] = useState(false);
 
   const localRunId = useRef(0);
   const photoRunId = useRef(0);
@@ -242,6 +245,25 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
     }
   }
 
+  async function handleIsolateBackground() {
+    if (!source || isolating) return;
+    setIsolating(true);
+    setErrorMessage('');
+    setStatusMessage(t.imageExtractor.isolatingBtn);
+    try {
+      const isolated = await isolateMiniatureSubject(
+        source.previewUrl,
+        `isolated-${source.fileName.replace(/\.[^.]+$/, '')}.png`,
+      );
+      await handleFileSelect(isolated);
+    } catch {
+      setErrorMessage(t.imageExtractor.isolateError);
+      setStatusMessage('');
+    } finally {
+      setIsolating(false);
+    }
+  }
+
   const displayedResultUrl =
     activeSource === 'ai' && aiResult ? aiResult.imageDataUrl : localUrl;
   const displayedResultLabel =
@@ -284,22 +306,35 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                     </small>
                   </div>
                 </div>
-                <label className="image-upload is-loaded">
-                  <span className="image-upload-badge" aria-hidden="true">
-                    <ImagePlus size={16} />
-                  </span>
-                  <strong>{t.aiStyles.changePhoto}</strong>
-                  <input
-                    type="file"
-                    aria-label="Foto da miniatura ou peça"
-                    accept="image/png,image/jpeg,image/webp,image/*"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) void handleFileSelect(file);
-                      event.target.value = '';
-                    }}
-                  />
-                </label>
+                <div className="ai-styles-photo-actions">
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    disabled={isolating || busyPhoto}
+                    onClick={() => void handleIsolateBackground()}
+                  >
+                    <Scissors size={15} aria-hidden="true" />{' '}
+                    {isolating
+                      ? t.imageExtractor.isolatingBtn
+                      : t.imageExtractor.isolateBtn}
+                  </button>
+                  <label className="image-upload is-loaded">
+                    <span className="image-upload-badge" aria-hidden="true">
+                      <ImagePlus size={16} />
+                    </span>
+                    <strong>{t.aiStyles.changePhoto}</strong>
+                    <input
+                      type="file"
+                      aria-label="Foto da miniatura ou peça"
+                      accept="image/png,image/jpeg,image/webp,image/*"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void handleFileSelect(file);
+                        event.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             ) : (
               <label className="image-upload ai-styles-upload-compact">

@@ -45,6 +45,13 @@
   flex-shrink: 0;
 }
 
+.ai-styles-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .ai-styles-photo-meta {
   display: flex;
   align-items: center;

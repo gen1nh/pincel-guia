@@ -561,3 +561,74 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'WhatsApp PNG Card' })).toBeVisible();
 });
+
+function createBinaryStlCube(sizeMm: number): Buffer {
+  const s = sizeMm;
+  const tris: Array<[[number, number, number], [number, number, number], [number, number, number]]> = [
+    [[0, 0, 0], [0, s, 0], [s, s, 0]],
+    [[0, 0, 0], [s, s, 0], [s, 0, 0]],
+    [[0, 0, s], [s, 0, s], [s, s, s]],
+    [[0, 0, s], [s, s, s], [0, s, s]],
+    [[0, 0, 0], [s, 0, 0], [s, 0, s]],
+    [[0, 0, 0], [s, 0, s], [0, 0, s]],
+    [[0, s, 0], [s, s, s], [s, s, 0]],
+    [[0, s, 0], [0, s, s], [s, s, s]],
+    [[0, 0, 0], [0, 0, s], [0, s, s]],
+    [[0, 0, 0], [0, s, s], [0, s, 0]],
+    [[s, 0, 0], [s, s, 0], [s, s, s]],
+    [[s, 0, 0], [s, s, s], [s, 0, s]],
+  ];
+  const buf = Buffer.alloc(84 + tris.length * 50);
+  buf.write('Pincel Guia STL Test Cube', 0);
+  buf.writeUInt32LE(tris.length, 80);
+  let offset = 84;
+  for (const [a, b, c] of tris) {
+    offset += 12; // normal zeroed (Three STLLoader computes or reads vertices)
+    for (const v of [a, b, c]) {
+      buf.writeFloatLE(v[0], offset);
+      buf.writeFloatLE(v[1], offset + 4);
+      buf.writeFloatLE(v[2], offset + 8);
+      offset += 12;
+    }
+    offset += 2;
+  }
+  return buf;
+}
+
+test('open-source upgrades: finish filter, cross-brand equivalents, STL volume estimator and 3D shaders/brush', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores/marcas');
+  await page.getByLabel('Acabamento').selectOption('metallic');
+  await expect(page.locator('.paint-finish-pill').first()).toBeVisible();
+  await page.getByRole('button', { name: /Equivalentes entre marcas/ }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByText(/Alternativas próximas em outros fabricantes/)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goto('/orcamento');
+  await page.getByText('Calcular volume por arquivo .STL ou .3MF').click();
+  await page.getByLabel(/Selecionar arquivo \.STL/).setInputFiles({
+    name: 'mini-cube.stl',
+    mimeType: 'application/sla',
+    buffer: createBinaryStlCube(20),
+  });
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await page.getByRole('button', { name: /Incluir ~9\.2 mL nos materiais/ }).click();
+  await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toBeVisible();
+
+  await page.goto('/cel-shading');
+  await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'NMM Aço' }).click();
+  await expect(page.getByRole('button', { name: 'NMM Aço' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Pincel livre 3D' }).click();
+  await expect(page.getByLabel(/Tamanho do pincel/)).toBeVisible();
+  await page.getByLabel(/Subir \.STL/).setInputFiles({
+    name: 'custom-part.stl',
+    mimeType: 'application/sla',
+    buffer: createBinaryStlCube(20),
+  });
+  await expect(page.getByText('Carregando modelo…')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+});
