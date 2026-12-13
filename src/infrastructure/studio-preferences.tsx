@@ -183,7 +183,11 @@ export function StudioPreferencesProvider({
       t: dictionary,
       updatePrefs: (patch) =>
         setPrefs((current) => ({ ...current, ...patch })),
-      resetPrefs: () => setPrefs(defaultPreferences),
+      resetPrefs: () =>
+        setPrefs((current) => ({
+          ...defaultPreferences,
+          language: current.language,
+        })),
     }),
     [prefs, dictionary],
   );

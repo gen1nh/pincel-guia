@@ -4,61 +4,55 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { useCallback, useEffect, useState } from 'react';
 import { FilterBar } from '../ui/filter-bar';
 import { VideoCover, youtubeEmbedUrl, youtubeWatchUrl } from '../ui/media-card';
+import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 const studies = [
   {
-    title: 'Pincel seco com Acrilex e Decorfix',
+    id: 'drybrushAcrilex',
     video: 'lhIJQlVcwsc',
     credit: 'Pintando Miniaturas',
-    language: 'Português',
-    technique: 'Pincel seco',
+    languageKey: 'pt',
+    techniqueKey: 'drybrush',
   },
   {
-    title: 'Batman realista',
+    id: 'batman',
     video: 'VjUy1T7t6Hg',
     credit: 'Print&Paint Studio',
-    language: 'Espanhol',
-    technique: 'Aerógrafo',
+    languageKey: 'es',
+    techniqueKey: 'airbrush',
   },
   {
-    title: 'Goku em cel shading',
+    id: 'goku',
     video: 'wEua0gUq44k',
     credit: 'Pintando Miniaturas',
-    language: 'Português',
-    technique: 'Cel shading',
+    languageKey: 'pt',
+    techniqueKey: 'cel',
   },
   {
-    title: 'Primeira miniatura de Warhammer',
+    id: 'warhammer',
     video: 'rz76A0Jpp7E',
     credit: 'Duncan Rhodes Painting Academy',
-    language: 'Inglês',
-    technique: 'Pincel',
+    languageKey: 'en',
+    techniqueKey: 'brush',
   },
   {
-    title: 'Primeiros passos com aerógrafo',
+    id: 'airbrushIntro',
     video: 'JQiF1a0MG4U',
     credit: 'Pintando Miniaturas',
-    language: 'Português',
-    technique: 'Aerógrafo',
+    languageKey: 'pt',
+    techniqueKey: 'airbrush',
   },
   {
-    title: 'Gundam Assemble em cel shading',
+    id: 'gundam',
     video: 'BG7vyv0xUno',
     credit: 'Erik Swinson',
-    language: 'Inglês',
-    technique: 'Cel shading',
+    languageKey: 'en',
+    techniqueKey: 'cel',
   },
 ] as const;
 
 const filters = ['all', 'brush', 'drybrush', 'airbrush', 'cel'] as const;
-
-const techniqueToFilterKey: Record<string, (typeof filters)[number]> = {
-  Pincel: 'brush',
-  'Pincel seco': 'drybrush',
-  Aerógrafo: 'airbrush',
-  'Cel shading': 'cel',
-};
 
 export function StudioGallery() {
   const { t } = useStudioPreferences();
@@ -69,7 +63,7 @@ export function StudioGallery() {
   const visible =
     filter === 'all'
       ? studies
-      : studies.filter((study) => techniqueToFilterKey[study.technique] === filter);
+      : studies.filter((study) => study.techniqueKey === filter);
 
   const focusPlayer = useCallback(
     (frame: HTMLIFrameElement | null) => frame?.focus(),
@@ -123,9 +117,13 @@ export function StudioGallery() {
         id="studio-gallery-videos"
       >
         <ul className="studio-gallery-track">
-          {visible.map((study, index) => (
+          {visible.map((study, index) => {
+            const studyTitle = t.home.galleryStudyTitles[study.id];
+            const studyLanguage = t.home.galleryLanguages[study.languageKey];
+            const studyTechnique = t.home.galleryTechniques[study.techniqueKey];
+            return (
             <motion.li
-              key={study.title}
+              key={study.id}
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -140,7 +138,7 @@ export function StudioGallery() {
                     className="studio-study-video"
                     ref={focusPlayer}
                     src={youtubeEmbedUrl(study.video)}
-                    title={study.title}
+                    title={studyTitle}
                     allow="autoplay; encrypted-media; picture-in-picture"
                     allowFullScreen
                   />
@@ -148,7 +146,9 @@ export function StudioGallery() {
                   <motion.button
                     className="studio-study-video"
                     type="button"
-                    aria-label={'Reproduzir ' + study.title}
+                    aria-label={formatMessage(t.home.playStudyAria, {
+                      title: studyTitle,
+                    })}
                     onClick={() => setPlaying(study.video)}
                     whileHover={reduceMotion ? undefined : { scale: 1.02 }}
                     transition={{ duration: 0.2 }}
@@ -162,52 +162,56 @@ export function StudioGallery() {
                 <figcaption>
                   <div className="studio-study-meta">
                     <small className="studio-study-technique">
-                      {study.technique}
+                      {studyTechnique}
                     </small>
                     <small>
-                      {study.credit} · {study.language}
+                      {study.credit} · {studyLanguage}
                     </small>
                   </div>
-                  <h3>{study.title}</h3>
+                  <h3>{studyTitle}</h3>
                   <a
                     className="studio-study-link"
                     href={youtubeWatchUrl(study.video)}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={'Ver no YouTube: ' + study.title}
+                    aria-label={formatMessage(t.home.watchYoutubeAria, {
+                      title: studyTitle,
+                    })}
                   >
-                    <Youtube size={15} aria-hidden="true" /> Ver no YouTube
+                    <Youtube size={15} aria-hidden="true" />{' '}
+                    {t.home.watchYoutube}
                   </a>
                 </figcaption>
               </figure>
             </motion.li>
-          ))}
+            );
+          })}
         </ul>
       </div>
       <div
         className="studio-gallery-controls"
         role="group"
-        aria-label="Navegar pelos vídeos"
+        aria-label={t.home.galleryNavAria}
       >
         <button
           type="button"
           className="tool-secondary"
           aria-controls="studio-gallery-videos"
-          aria-label="Vídeo anterior"
+          aria-label={t.home.galleryPrevAria}
           disabled={!navigation.previous}
           onClick={() => carousel?.scrollPrev(reduceMotion === true)}
         >
-          <ArrowLeft aria-hidden="true" size={18} /> Anterior
+          <ArrowLeft aria-hidden="true" size={18} /> {t.home.galleryPrev}
         </button>
         <button
           type="button"
           className="tool-secondary"
           aria-controls="studio-gallery-videos"
-          aria-label="Próximo vídeo"
+          aria-label={t.home.galleryNextAria}
           disabled={!navigation.next}
           onClick={() => carousel?.scrollNext(reduceMotion === true)}
         >
-          Próximo <ArrowRight aria-hidden="true" size={18} />
+          {t.home.galleryNext} <ArrowRight aria-hidden="true" size={18} />
         </button>
       </div>
     </section>

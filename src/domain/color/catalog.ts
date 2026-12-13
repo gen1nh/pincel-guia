@@ -40,7 +40,11 @@ const keywordCache = new WeakMap<
   { text: string; normalized: string }
 >();
 
-export function searchCatalog(paints: CatalogPaint[], query: string) {
+export function searchCatalog(
+  paints: CatalogPaint[],
+  query: string,
+  limit = 30,
+) {
   const terms = searchTerms(query);
   const matches: CatalogPaint[] = [];
   for (const paint of paints) {
@@ -52,7 +56,7 @@ export function searchCatalog(paints: CatalogPaint[], query: string) {
     }
     if (!terms.every((term) => cached.normalized.includes(term))) continue;
     matches.push(paint);
-    if (matches.length === 30) break;
+    if (matches.length >= limit) break;
   }
   return matches;
 }

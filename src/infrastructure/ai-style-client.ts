@@ -34,6 +34,28 @@ export function saveAiWorkerUrl(url: string) {
   }
 }
 
+const AI_REQUEST_TIMEOUT_MS = 45_000;
+
+export function validateAiWorkerUrl(rawUrl: string): URL {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(rawUrl.trim());
+  } catch {
+    throw new RangeError('Informe uma URL válida para o Worker de IA.');
+  }
+  const isLocalHost =
+    endpoint.hostname === 'localhost' || endpoint.hostname === '127.0.0.1';
+  if (
+    endpoint.protocol !== 'https:' &&
+    !(endpoint.protocol === 'http:' && isLocalHost)
+  ) {
+    throw new RangeError(
+      'Por segurança, a URL do Worker precisa usar HTTPS (exceto localhost).',
+    );
+  }
+  return endpoint;
+}
+
 export async function generateAiStyleImage({
   workerUrl,
   imageBase64,
@@ -41,7 +63,9 @@ export async function generateAiStyleImage({
   note,
   width,
   height,
+  turnstileToken,
   signal,
+  timeoutMs = AI_REQUEST_TIMEOUT_MS,
 }: {
   workerUrl: string;
   imageBase64: string;
@@ -49,37 +73,55 @@ export async function generateAiStyleImage({
   note?: string;
   width?: number;
   height?: number;
+  turnstileToken?: string;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }): Promise<AiStyleResponse> {
-  let endpoint: URL;
-  try {
-    endpoint = new URL(workerUrl.trim());
-  } catch {
-    throw new RangeError('Informe uma URL válida para o Worker de IA.');
+  const endpoint = validateAiWorkerUrl(workerUrl);
+
+  const timeoutController = new AbortController();
+  let timedOut = false;
+  const onExternalAbort = () => timeoutController.abort();
+  if (signal?.aborted) {
+    throw new DOMException('Operação cancelada.', 'AbortError');
   }
-  if (!['https:', 'http:'].includes(endpoint.protocol)) {
-    throw new RangeError('A URL do Worker precisa usar HTTPS ou HTTP.');
-  }
+  signal?.addEventListener('abort', onExternalAbort, { once: true });
+  const timeoutId = globalThis.setTimeout(() => {
+    timedOut = true;
+    timeoutController.abort();
+  }, timeoutMs);
 
   let response: Response;
   try {
     response = await fetch(endpoint.toString(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
+      },
+      signal: timeoutController.signal,
       body: JSON.stringify({
         imageBase64,
         styleId,
         note: note?.trim() ?? '',
         width,
         height,
+        ...(turnstileToken ? { turnstileToken } : {}),
       }),
     });
   } catch (error) {
+    if (timedOut) {
+      throw new Error(
+        'A geração de IA demorou além do tempo limite. Tente novamente ou use a prévia local.',
+      );
+    }
     if (signal?.aborted) throw error;
     throw new Error(
       'Não foi possível conectar ao Worker de IA (verifique a URL, conexão ou CORS do Worker).',
     );
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onExternalAbort);
   }
 
   if (response.status === 429) {

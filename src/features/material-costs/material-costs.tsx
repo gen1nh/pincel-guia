@@ -37,17 +37,19 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { useStudioNotice } from '../../ui/studio-notice';
-import gsap from 'gsap';
 import {
   prefersReducedMotion,
   useAnimatedNumber,
 } from '../../ui/studio-gsap';
 import { calculateBatchQuote, materialCost, roundCents } from './material-cost';
 import {
+  formatQuoteIssueDate,
+  formatUnitBreakdown,
   normalizeLogoFile,
   quoteAccents,
   quoteThemes,
   studioInitials,
+  type QuoteExportCopy,
   type QuoteThemeId,
 } from './quote-template';
 import { MaterialCatalog } from './material-catalog';
@@ -227,7 +229,15 @@ function quoteEntryFromDraft(
   const fields = Object.fromEntries(
     proposalTextKeys.map((key) => [key, draft.proposal[key]]),
   ) as ArchivedProposal['fields'];
-  return { pieces: quote.pieces, total: quote.total, fields };
+  return {
+    pieces: quote.pieces,
+    total: quote.total,
+    savedAt: new Date().toISOString(),
+    batch: draft.batch,
+    materials: draft.materials.map((item) => ({ ...item })),
+    proposal: { ...draft.proposal },
+    fields,
+  };
 }
 
 const fields = [
@@ -396,6 +406,7 @@ export function MaterialCosts({
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [reopenedIssuedAt, setReopenedIssuedAt] = useState<string | undefined>();
   const [editor, setEditor] = useState<{
     initial: MaterialEntry | null;
   } | null>(null);
@@ -540,26 +551,72 @@ export function MaterialCosts({
 
   useEffect(() => {
     const doc = quoteDocRef.current;
-    if (!doc || reduceMotion || prefersReducedMotion()) return;
-    const tween = gsap.fromTo(
-      doc,
-      { y: 4, opacity: 0.86 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.22,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-      },
+    if (
+      !doc ||
+      reduceMotion ||
+      prefersReducedMotion() ||
+      typeof doc.animate !== 'function'
+    ) {
+      return;
+    }
+    const anim = doc.animate(
+      [
+        { transform: 'translateY(4px)', opacity: 0.86 },
+        { transform: 'translateY(0)', opacity: 1 },
+      ],
+      { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     );
     return () => {
-      tween.kill();
+      anim.cancel();
     };
   }, [proposal.quoteTheme, proposal.quoteAccent, reduceMotion]);
   const exportable =
     proposalTotal !== undefined &&
     proposalTotal > 0 &&
     Boolean(proposal.project.trim());
+
+  const effectiveIssuedAt = savedQuote
+    ? draft.prepared?.savedAt
+    : reopenedIssuedAt;
+  const unitBreakdown =
+    proposalTotal !== undefined && proposalPieces !== undefined
+      ? formatUnitBreakdown(
+          proposalPieces,
+          proposalTotal,
+          (val) => currency.format(val),
+          bf.perUnitWord,
+          bf.perUnitShort,
+        )
+      : undefined;
+
+  const quoteExportCopy: QuoteExportCopy = {
+    yourStudio: bf.yourStudio,
+    defaultSubtitle: bf.defaultSubtitle,
+    defaultProject: bf.defaultProject,
+    notSpecified: bf.notSpecified,
+    onRequest: bf.onRequest,
+    docEyebrow: bf.docEyebrow,
+    docTitle: bf.docTitle,
+    forClient: bf.forClient,
+    issuer: bf.issuer,
+    validity: bf.validity,
+    colService: bf.colService,
+    colPieces: bf.colPieces,
+    colTotal: bf.colTotal,
+    termsTitle: bf.termsTitle,
+    issuedAtPrefix: bf.issuedAtPrefix,
+    customOrderPrefix: bf.customOrderPrefix,
+    pieceSingular: bf.pieceSingular,
+    piecesPlural: bf.piecesPlural,
+    perUnitWord: bf.perUnitWord,
+    perUnitShort: bf.perUnitShort,
+    totalInvestmentLabel: bf.totalInvestmentLabel,
+    unitHeader: bf.unitHeader,
+    approvedByPrefix: bf.approvedByPrefix,
+    approvalDateLabel: bf.approvalDateLabel,
+    generatedFooter: bf.generatedFooter,
+    pageOfPages: bf.pageOfPages,
+  };
 
   function savePreset(item: MaterialEntry) {
     const id = newMaterialId();
@@ -574,38 +631,58 @@ export function MaterialCosts({
         presets: [...presets.filter(({ id }) => id !== next.id), next],
       };
     });
-    notify('Predefinição salva no catálogo rápido.');
+    notify(bf.presetSavedNotice);
   }
 
   function restoreProposal(index: number) {
+    const picked = draft.archive?.[index];
+    setReopenedIssuedAt(picked?.savedAt);
     save((current) => {
       const previous = current.archive?.[index];
       if (!previous) return current;
-      // A entrada a arquivar é calculada do rascunho gravado (`current`),
-      // não do estado da tela: o `save()` aplica as edições pendentes em
-      // ordem sob o lock, então `current` já inclui a última digitação —
-      // calcular fora daqui poderia arquivar o nome/valor anterior.
+      // Preserva a proposta reaberta no histórico e arquiva o rascunho atual
+      // caso tenha valor diferente antes de restaurar insumos e custos completos.
       const entry = quoteEntryFromDraft(current);
+      const existingArchive = current.archive ?? [];
+      const alreadyArchived =
+        entry &&
+        existingArchive.some(
+          (item) =>
+            item.pieces === entry.pieces &&
+            item.total === entry.total &&
+            proposalTextKeys.every((k) => item.fields[k] === entry.fields[k]),
+        );
+      const restoredMaterials = (previous.materials ?? []).map((item) => ({
+        ...item,
+      }));
+      const restoredProposal: ProposalFields = {
+        ...emptyMaterialCostDraft.proposal,
+        contact: current.proposal.contact,
+        quoteTheme: current.proposal.quoteTheme,
+        quoteAccent: current.proposal.quoteAccent,
+        quoteLogo: current.proposal.quoteLogo,
+        ...(previous.proposal ?? {}),
+        ...previous.fields,
+      };
+      const hasRestoredBreakdown =
+        restoredMaterials.length > 0 ||
+        quoteNumericKeys.some((key) => restoredProposal[key].trim() !== '');
       return {
         ...current,
-        materials: [],
-        batch: '1',
-        prepared: { pieces: previous.pieces, total: previous.total },
-        proposal: {
-          ...current.proposal,
-          ...previous.fields,
-          laborHours: '',
-          hourlyRate: '',
-          packaging: '',
-          shipping: '',
-          overhead: '',
-          fee: '',
-          margin: '',
-        },
-        archive: [
-          ...(entry ? [entry] : []),
-          ...(current.archive?.filter((_, item) => item !== index) ?? []),
-        ],
+        materials: restoredMaterials,
+        batch: previous.batch ?? String(previous.pieces),
+        prepared: hasRestoredBreakdown
+          ? undefined
+          : {
+              pieces: previous.pieces,
+              total: previous.total,
+              ...(previous.savedAt ? { savedAt: previous.savedAt } : {}),
+            },
+        proposal: restoredProposal,
+        archive:
+          entry && !alreadyArchived
+            ? [entry, ...existingArchive]
+            : existingArchive,
       };
     });
     notify('Proposta reaberta do histórico.');
@@ -625,6 +702,7 @@ export function MaterialCosts({
   function archiveAndStartNew() {
     if (!liveQuote || liveQuote.total <= 0) return;
     setConfirmArchive(false);
+    setReopenedIssuedAt(undefined);
     save((current) => {
       const entry = quoteEntryFromDraft(current);
       if (!entry) return current;
@@ -648,6 +726,7 @@ export function MaterialCosts({
 
   function clearCurrentBudget() {
     setConfirmClear(false);
+    setReopenedIssuedAt(undefined);
     save((current) => ({
       ...emptyMaterialCostDraft,
       presets: current.presets,
@@ -683,16 +762,14 @@ export function MaterialCosts({
     setDownloadError('');
     try {
       const { downloadQuote } = await import('./download-quote');
-      const unitTotal =
-        proposalPieces > 1
-          ? currency.format(roundCents(proposalTotal / proposalPieces))
-          : undefined;
-      await downloadQuote(
+      await downloadQuote({
         proposal,
-        proposalPieces,
-        currency.format(proposalTotal),
-        unitTotal,
-      );
+        pieces: proposalPieces,
+        totalAmount: proposalTotal,
+        formatCurrency: (val) => currency.format(val),
+        copy: quoteExportCopy,
+        issuedAtIso: effectiveIssuedAt,
+      });
       playStudioSound('success');
     } catch (error) {
       playStudioSound('error');
@@ -716,16 +793,14 @@ export function MaterialCosts({
     setDownloadError('');
     try {
       const { exportQuoteImage } = await import('./export-quote-image');
-      const unitTotal =
-        proposalPieces > 1
-          ? currency.format(roundCents(proposalTotal / proposalPieces))
-          : undefined;
-      await exportQuoteImage(
+      await exportQuoteImage({
         proposal,
-        proposalPieces,
-        currency.format(proposalTotal),
-        unitTotal,
-      );
+        pieces: proposalPieces,
+        totalAmount: proposalTotal,
+        formatCurrency: (val) => currency.format(val),
+        copy: quoteExportCopy,
+        issuedAtIso: effectiveIssuedAt,
+      });
       playStudioSound('success');
     } catch (error) {
       playStudioSound('error');
@@ -868,6 +943,10 @@ export function MaterialCosts({
               incomingMesh={incomingMesh}
               onOpenIn3d={onOpenIn3d}
               onApply={(estimate, meshName) => {
+                if (!Number.isFinite(estimate.amount) || estimate.amount <= 0) {
+                  return;
+                }
+                setReopenedIssuedAt(undefined);
                 save((current) => ({
                   ...current,
                   materials: [
@@ -1043,7 +1122,8 @@ export function MaterialCosts({
             className="tool-surface material-cost-config"
             aria-labelledby="budget-production-title"
           >
-            <h2 id="budget-production-title">Produção e precificação</h2>
+            <h2 id="budget-production-title">{bf.productionTitle}</h2>
+            <p className="budget-status-hint">{bf.currencyHint}</p>
             <div className="budget-primary-fields">
               <label>
                 {bf.pieceCount}
@@ -1057,7 +1137,7 @@ export function MaterialCosts({
                     }}
                     aria-invalid={!validPieces}
                   />
-                  <span aria-hidden="true">un</span>
+                  <span aria-hidden="true">{bf.unitPieceShort}</span>
                 </span>
               </label>
               <label>
@@ -1091,24 +1171,26 @@ export function MaterialCosts({
             </div>
             {!validPieces && (
               <p className="budget-status-hint is-pending">
-                Informe um número inteiro de peças maior que zero.
+                {bf.invalidPiecesHint}
               </p>
             )}
             <details className="studio-disclosure budget-extras-disclosure">
               <summary>
-                <span>Mão de obra e outros gastos</span>
+                <span>{bf.extrasDisclosureTitle}</span>
                 {activeExtrasCount > 0 && (
                   <span className="budget-summary-badge">
                     {activeExtrasCount}{' '}
-                    {activeExtrasCount === 1 ? 'ativo' : 'ativos'}
+                    {activeExtrasCount === 1
+                      ? bf.activeSingular
+                      : bf.activePlural}
                   </span>
                 )}
               </summary>
               <div className="quote-expenses budget-extras-grid">
                 {(
                   [
-                    ['packaging', 'Embalagem (R$)', 'R$', 'prefix'],
-                    ['shipping', 'Frete (R$)', 'R$', 'prefix'],
+                    ['packaging', bf.packagingLabel, 'R$', 'prefix'],
+                    ['shipping', bf.shippingLabel, 'R$', 'prefix'],
                     ['overhead', bf.extraCostLabel, 'R$', 'prefix'],
                     ['fee', bf.feePctLabel, '%', 'suffix'],
                     ['margin', bf.marginPctLabel, '%', 'suffix'],
@@ -1145,8 +1227,8 @@ export function MaterialCosts({
                 role={excessiveMarginOrFee ? 'alert' : undefined}
               >
                 {excessiveMarginOrFee
-                  ? 'A soma de taxas e margem chegou a 100% ou mais. Reduza abaixo de 100% para fechar o preço.'
-                  : 'Taxas e margem são percentuais do preço final. A soma precisa ser menor que 100%.'}
+                  ? bf.excessiveFeeMarginError
+                  : bf.feeMarginRuleHint}
               </p>
             </details>
           </section>
@@ -1252,7 +1334,7 @@ export function MaterialCosts({
                     <li key={index}>
                       <span>
                         {fields.project || bf.unnamedProject} ·{' '}
-                        {currency.format(total)}
+                        {currency.format(roundCents(total))}
                       </span>
                       <div className="quote-archive-actions">
                         <button
@@ -1524,12 +1606,14 @@ export function MaterialCosts({
                   <tr>
                     <td>
                       <strong>
-                        {proposal.project || 'Descreva seu projeto'}
+                        {proposal.project.trim() || bf.defaultProject}
                       </strong>
                       {proposalPieces !== undefined && (
                         <small>
-                          Item sob encomenda · {proposalPieces}{' '}
-                          {proposalPieces === 1 ? 'peça' : 'peças'}
+                          {bf.customOrderPrefix} · {proposalPieces}{' '}
+                          {proposalPieces === 1
+                            ? bf.pieceSingular
+                            : bf.piecesPlural}
                         </small>
                       )}
                     </td>
@@ -1544,23 +1628,15 @@ export function MaterialCosts({
               </table>
               <div className="quote-doc-total-box">
                 <div>
-                  <small>Total do investimento</small>
+                  <small>{bf.totalInvestmentLabel}</small>
                   <strong>
                     {proposalTotal === undefined
                       ? '—'
                       : currency.format(proposalTotal)}
                   </strong>
-                  {proposalTotal !== undefined &&
-                    proposalPieces !== undefined &&
-                    proposalPieces > 1 && (
-                      <span>
-                        {proposalPieces} ×{' '}
-                        {currency.format(
-                          roundCents(proposalTotal / proposalPieces),
-                        )}{' '}
-                        por unidade
-                      </span>
-                    )}
+                  {unitBreakdown?.summaryLine && (
+                    <span>{unitBreakdown.summaryLine}</span>
+                  )}
                 </div>
               </div>
               {proposal.terms && (
@@ -1575,14 +1651,20 @@ export function MaterialCosts({
                     ? `${bf.forClient} · ${proposal.client.trim()}`
                     : bf.forClient}
                 </span>
-                <span>Data: ____/____/______</span>
+                <span>{bf.signatureDatePlaceholder}</span>
               </footer>
             </article>
             <div className="quote-actions-footer">
+              {effectiveIssuedAt && (
+                <p className="budget-status-hint">
+                  {formatMessage(bf.savedDateHint, {
+                    date: formatQuoteIssueDate(effectiveIssuedAt),
+                  })}
+                </p>
+              )}
               {!exportable && (
                 <p className="budget-status-hint is-pending">
-                  Preencha o projeto e revise os custos para liberar a
-                  exportação.
+                  {bf.fillProjectHint}
                 </p>
               )}
               <div className="quote-export-row">
@@ -1601,7 +1683,7 @@ export function MaterialCosts({
                   onClick={() => void exportPdf()}
                 >
                   <Download size={16} aria-hidden="true" />{' '}
-                  {downloading ? '...' : bf.downloadPdf}
+                  {downloading ? bf.savingAction : bf.downloadPdf}
                 </button>
                 <button
                   type="button"
@@ -1622,10 +1704,7 @@ export function MaterialCosts({
               >
                 <Archive size={16} aria-hidden="true" /> {bf.saveProposal}
               </button>
-              <small className="budget-status-hint">
-                Salva esta proposta no histórico e limpa os custos para começar
-                um novo trabalho. Os materiais salvos como preset são mantidos.
-              </small>
+              <small className="budget-status-hint">{bf.archiveHelpHint}</small>
             </div>
           </section>
         </aside>
@@ -1647,9 +1726,9 @@ export function MaterialCosts({
       )}
       <ConfirmDialog
         open={confirmArchive}
-        title="Salvar no histórico e começar um novo trabalho?"
-        description="A proposta atual vai para o histórico e os custos deste trabalho serão limpos. Os materiais salvos como preset são mantidos."
-        confirmLabel="Salvar e começar novo trabalho"
+        title={bf.archiveConfirmTitle}
+        description={bf.archiveConfirmDesc}
+        confirmLabel={bf.archiveConfirmBtn}
         onCancel={() => setConfirmArchive(false)}
         onConfirm={archiveAndStartNew}
       />

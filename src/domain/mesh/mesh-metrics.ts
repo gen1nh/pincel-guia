@@ -7,6 +7,15 @@ export type MeshMetrics = {
   heightMm: number;
 };
 
+export type MeshUnit = 'mm' | 'cm' | 'm' | 'in';
+
+export const meshUnitToMmFactor: Record<MeshUnit, number> = {
+  mm: 1,
+  cm: 10,
+  m: 1000,
+  in: 25.4,
+};
+
 export type PrintTechnology = 'resin' | 'pla' | 'petg' | 'abs';
 
 export type PrintEstimateConfig = {
@@ -32,9 +41,49 @@ const filamentDensity: Record<Exclude<PrintTechnology, 'resin'>, number> = {
   abs: 1.04,
 };
 
+export function isFiniteMeshMetrics(metrics: MeshMetrics): boolean {
+  return (
+    Number.isSafeInteger(metrics.triangleCount) &&
+    metrics.triangleCount > 0 &&
+    Number.isFinite(metrics.volumeCm3) &&
+    metrics.volumeCm3 >= 0 &&
+    Number.isFinite(metrics.surfaceAreaCm2) &&
+    metrics.surfaceAreaCm2 >= 0 &&
+    Number.isFinite(metrics.widthMm) &&
+    metrics.widthMm >= 0 &&
+    Number.isFinite(metrics.depthMm) &&
+    metrics.depthMm >= 0 &&
+    Number.isFinite(metrics.heightMm) &&
+    metrics.heightMm >= 0
+  );
+}
+
+/** Scales linear mesh dimensions/area/volume when converting STL/3MF units to mm. */
+export function scaleMeshMetrics(
+  metrics: MeshMetrics,
+  unitOrFactor: MeshUnit | number,
+): MeshMetrics {
+  const factor =
+    typeof unitOrFactor === 'number'
+      ? unitOrFactor
+      : meshUnitToMmFactor[unitOrFactor];
+  if (!Number.isFinite(factor) || factor <= 0 || factor === 1) {
+    return metrics;
+  }
+  return {
+    triangleCount: metrics.triangleCount,
+    volumeCm3: metrics.volumeCm3 * factor ** 3,
+    surfaceAreaCm2: metrics.surfaceAreaCm2 * factor ** 2,
+    widthMm: metrics.widthMm * factor,
+    depthMm: metrics.depthMm * factor,
+    heightMm: metrics.heightMm * factor,
+  };
+}
+
 /**
  * Computes closed-mesh volume (signed tetrahedron sum), surface area, and bounding box
  * from vertex coordinates (usually millimeters in STL/3MF exports).
+ * Rejects geometries with non-finite (`NaN` / `Infinity`) vertices.
  */
 export function computeMeshMetrics(
   positions: ArrayLike<number>,
@@ -53,9 +102,19 @@ export function computeMeshMetrics(
 
   const getVertex = (vertexIdx: number): [number, number, number] => {
     const o = vertexIdx * 3;
-    const x = positions[o] ?? 0;
-    const y = positions[o + 1] ?? 0;
-    const z = positions[o + 2] ?? 0;
+    const x = positions[o];
+    const y = positions[o + 1];
+    const z = positions[o + 2];
+    if (
+      typeof x !== 'number' ||
+      typeof y !== 'number' ||
+      typeof z !== 'number' ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(z)
+    ) {
+      throw new RangeError('Malha 3D contém vértices inválidos (NaN ou infinito).');
+    }
     if (x < minX) minX = x;
     if (y < minY) minY = y;
     if (z < minZ) minZ = z;
@@ -92,10 +151,15 @@ export function computeMeshMetrics(
   }
 
   const validBox = Number.isFinite(minX) && count >= 3;
+  const volumeCm3 = Math.max(0, Math.abs(signedVolumeMm3) / 1000);
+  const surfaceAreaCm2 = Math.max(0, areaMm2 / 100);
+  if (!Number.isFinite(volumeCm3) || !Number.isFinite(surfaceAreaCm2)) {
+    throw new RangeError('Malha 3D gerou dimensões numéricas inválidas.');
+  }
   return {
     triangleCount: Math.floor(count / 3),
-    volumeCm3: Math.max(0, Math.abs(signedVolumeMm3) / 1000),
-    surfaceAreaCm2: Math.max(0, areaMm2 / 100),
+    volumeCm3,
+    surfaceAreaCm2,
     widthMm: validBox ? Math.max(0, maxX - minX) : 0,
     depthMm: validBox ? Math.max(0, maxY - minY) : 0,
     heightMm: validBox ? Math.max(0, maxZ - minZ) : 0,
@@ -106,6 +170,9 @@ export function estimatePrintMaterial(
   metrics: MeshMetrics,
   config: PrintEstimateConfig,
 ): PrintMaterialEstimate {
+  if (!isFiniteMeshMetrics(metrics)) {
+    throw new RangeError('Métricas da malha 3D inválidas.');
+  }
   const wallCm = Math.max(0.08, Math.min(0.8, config.wallThicknessMm / 10));
   const supportsFactor = 1 + Math.max(0, Math.min(80, config.supportsPct)) / 100;
   const shellCm3 = Math.min(metrics.volumeCm3, metrics.surfaceAreaCm2 * wallCm);

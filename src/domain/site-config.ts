@@ -18,6 +18,9 @@ export const IMAGE_LIMITS = {
 } as const;
 
 export const MESH_LIMITS = {
-  maxEstimatorBytes: 350 * 1024 * 1024,
-  maxViewerBytes: 200 * 1024 * 1024,
+  maxEstimatorBytes: 80 * 1024 * 1024,
+  maxViewerBytes: 64 * 1024 * 1024,
+  maxTriangles: 3_500_000,
+  max3mfExpandedBytes: 180 * 1024 * 1024,
+  parseTimeoutMs: 30_000,
 } as const;

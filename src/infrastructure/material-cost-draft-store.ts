@@ -1,6 +1,7 @@
 import { withStorageLock } from './storage-lock';
 
 export const materialCostDraftKey = 'minipaint:material-costs:v1';
+export const materialCostRecoveryKey = 'minipaint:material-costs:recovery:v1';
 export const materialUnits = ['g', 'kg', 'mL', 'L', 'un.'] as const;
 export type MaterialEntry = {
   id: number;
@@ -42,6 +43,10 @@ export const proposalTextKeys = [
 export type ArchivedProposal = {
   pieces: number;
   total: number;
+  savedAt?: string;
+  batch?: string;
+  materials?: MaterialEntry[];
+  proposal?: Partial<ProposalFields>;
   fields: Pick<ProposalFields, (typeof proposalTextKeys)[number]>;
 };
 export type MaterialCostDraft = {
@@ -49,7 +54,7 @@ export type MaterialCostDraft = {
   materials: MaterialEntry[];
   proposal: ProposalFields;
   presets?: MaterialEntry[];
-  prepared?: { pieces: number; total: number };
+  prepared?: { pieces: number; total: number; savedAt?: string };
   archive?: ArchivedProposal[];
 };
 
@@ -76,73 +81,138 @@ function isEntry(value: unknown): value is MaterialEntry {
   );
 }
 
+function sanitizeProposalFields(
+  raw: Partial<ProposalFields> | undefined,
+): Partial<ProposalFields> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const result: Partial<ProposalFields> = {};
+  for (const key of Object.keys(proposalDefaults) as (keyof ProposalFields)[]) {
+    const value = raw[key];
+    if (typeof value === 'string') result[key] = value;
+  }
+  return result;
+}
+
+function deduplicateEntries(entries: MaterialEntry[]): MaterialEntry[] {
+  return [...new Map(entries.map((row) => [row.id, row])).values()];
+}
+
+function backupCorruptedDraft(rawText: string) {
+  try {
+    if (rawText && rawText !== 'null') {
+      localStorage.setItem(materialCostRecoveryKey, rawText);
+    }
+  } catch {
+    // Recovery backup is best-effort when storage is full.
+  }
+}
+
 function cleanArchive(value: unknown): ArchivedProposal[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((raw) => {
     if (
       !raw ||
+      typeof raw !== 'object' ||
       !Number.isSafeInteger(raw.pieces) ||
       raw.pieces < 1 ||
       !Number.isFinite(raw.total) ||
       raw.total <= 0 ||
       !raw.fields ||
+      typeof raw.fields !== 'object' ||
       !proposalTextKeys.every((key) => typeof raw.fields[key] === 'string')
-    )
+    ) {
       return [];
-    return [
-      {
-        pieces: raw.pieces,
-        total: raw.total,
-        fields: raw.fields,
-      } as ArchivedProposal,
-    ];
+    }
+    const cleaned: ArchivedProposal = {
+      pieces: raw.pieces,
+      total: raw.total,
+      fields: Object.fromEntries(
+        proposalTextKeys.map((key) => [key, raw.fields[key]]),
+      ) as ArchivedProposal['fields'],
+    };
+    if (typeof raw.savedAt === 'string' && raw.savedAt) {
+      cleaned.savedAt = raw.savedAt;
+    }
+    if (typeof raw.batch === 'string' && raw.batch.trim()) {
+      cleaned.batch = raw.batch;
+    }
+    if (Array.isArray(raw.materials)) {
+      cleaned.materials = deduplicateEntries(raw.materials.filter(isEntry));
+    }
+    const cleanProps = sanitizeProposalFields(raw.proposal);
+    if (cleanProps) {
+      cleaned.proposal = cleanProps;
+    }
+    return [cleaned];
   });
 }
 
 export function readMaterialCostDraft(): MaterialCostDraft | undefined {
+  let rawText: string | null = null;
   try {
-    const decoded: unknown = JSON.parse(
-      localStorage.getItem(materialCostDraftKey) ?? 'null',
-    );
-    if (!decoded || typeof decoded !== 'object') return;
+    rawText = localStorage.getItem(materialCostDraftKey);
+    const decoded: unknown = JSON.parse(rawText ?? 'null');
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
+      if (rawText && rawText !== 'null') backupCorruptedDraft(rawText);
+      return undefined;
+    }
     const { batch, materials, proposal, presets, prepared, archive } =
       decoded as Partial<MaterialCostDraft>;
-    if (
-      typeof batch !== 'string' ||
-      !Array.isArray(materials) ||
-      !materials.every(isEntry) ||
-      new Set(materials.map(({ id }) => id)).size !== materials.length
-    )
-      return;
+
+    let hadCorruption = false;
+    const safeBatch =
+      typeof batch === 'string' && batch.length > 0 ? batch : '1';
+    if (typeof batch !== 'string') hadCorruption = true;
+
+    let safeMaterials: MaterialEntry[] = [];
+    if (Array.isArray(materials)) {
+      const valid = materials.filter(isEntry);
+      safeMaterials = deduplicateEntries(valid);
+      if (safeMaterials.length !== materials.length) hadCorruption = true;
+    } else if (materials !== undefined) {
+      hadCorruption = true;
+    }
+
     const cleanProposal = { ...proposalDefaults };
     for (const key of Object.keys(cleanProposal) as (keyof ProposalFields)[]) {
       const value = proposal?.[key];
       if (typeof value === 'string') cleanProposal[key] = value;
+      else if (value !== undefined) hadCorruption = true;
     }
+
     const clean: MaterialCostDraft = {
-      batch,
-      materials,
+      batch: safeBatch,
+      materials: safeMaterials,
       proposal: cleanProposal,
     };
-    if (Array.isArray(archive)) clean.archive = cleanArchive(archive);
+    if (Array.isArray(archive)) {
+      clean.archive = cleanArchive(archive);
+      if (clean.archive.length !== archive.length) hadCorruption = true;
+    }
     if (Array.isArray(presets)) {
-      clean.presets = [
-        ...new Map(
-          presets.filter(isEntry).map((row) => [row.id, row]),
-        ).values(),
-      ];
+      clean.presets = deduplicateEntries(presets.filter(isEntry));
+      if (clean.presets.length !== presets.length) hadCorruption = true;
     }
     if (
       prepared &&
+      typeof prepared === 'object' &&
       Number.isSafeInteger(prepared.pieces) &&
       prepared.pieces > 0 &&
       Number.isFinite(prepared.total) &&
       prepared.total >= 0
     ) {
-      clean.prepared = prepared;
+      clean.prepared = {
+        pieces: prepared.pieces,
+        total: prepared.total,
+        ...(typeof prepared.savedAt === 'string' && prepared.savedAt
+          ? { savedAt: prepared.savedAt }
+          : {}),
+      };
     }
+    if (hadCorruption && rawText) backupCorruptedDraft(rawText);
     return clean;
   } catch {
+    if (rawText) backupCorruptedDraft(rawText);
     return undefined;
   }
 }
@@ -151,7 +221,12 @@ export function updateMaterialCostDraft(
   update: (draft: MaterialCostDraft) => MaterialCostDraft,
 ) {
   return withStorageLock(materialCostDraftKey, () => {
-    const next = update(readMaterialCostDraft() ?? emptyMaterialCostDraft);
+    const rawText = localStorage.getItem(materialCostDraftKey);
+    const current = readMaterialCostDraft();
+    if (!current && rawText && rawText !== 'null') {
+      backupCorruptedDraft(rawText);
+    }
+    const next = update(current ?? emptyMaterialCostDraft);
     localStorage.setItem(materialCostDraftKey, JSON.stringify(next));
     return next;
   });

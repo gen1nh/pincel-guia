@@ -4,6 +4,9 @@ import {
   materialCost,
   roundCents,
 } from './material-cost';
+import { formatUnitBreakdown } from './quote-template';
+
+const formatBrl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 
 describe('materialCost and batch quote rounding', () => {
   it('computes fractional unit cost safely and rejects invalid inputs', () => {
@@ -26,5 +29,14 @@ describe('materialCost and batch quote rounding', () => {
     expect(
       roundCents(withMargin.productionCost + withMargin.feeAndMarginAmount),
     ).toBe(withMargin.sale);
+  });
+
+  it('clarifies non-divisible unit rounding instead of claiming mismatched multiplication', () => {
+    const exact = formatUnitBreakdown(2, 10, formatBrl);
+    expect(exact.summaryLine).toBe('2 × R$ 5,00 por unidade');
+
+    const uneven = formatUnitBreakdown(3, 10, formatBrl);
+    expect(uneven.unitFormatted).toBe('~R$ 3,33');
+    expect(uneven.summaryLine).toContain('3 un. = R$ 10,00');
   });
 });

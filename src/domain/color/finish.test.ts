@@ -18,7 +18,7 @@ const sampleCatalog: CatalogPaint[] = [
 ];
 
 describe('paint finish classification and cross-brand equivalents', () => {
-  it('classifies standard, shade/wash, contrast/speedpaint, metallic and primer ranges', () => {
+  it('classifies standard, shade/wash, contrast/speedpaint, metallic and primer ranges accurately', () => {
     expect(classifyPaintFinish(sampleCatalog[0]!)).toBe('standard');
     expect(classifyPaintFinish(sampleCatalog[1]!)).toBe('wash');
     expect(classifyPaintFinish(sampleCatalog[2]!)).toBe('contrast');
@@ -26,6 +26,15 @@ describe('paint finish classification and cross-brand equivalents', () => {
     expect(classifyPaintFinish(sampleCatalog[6]!)).toBe('primer');
     expect(classifyPaintFinish(sampleCatalog[7]!)).toBe('metallic');
     expect(classifyPaintFinish(sampleCatalog[10]!)).toBe('contrast');
+    expect(
+      classifyPaintFinish({ name: 'Fulgurite Copper', range: 'Layer' }),
+    ).toBe('metallic');
+    expect(
+      classifyPaintFinish({ name: 'Amarelo Ouro', range: 'Acrilex Paints' }),
+    ).toBe('standard');
+    expect(
+      classifyPaintFinish({ name: 'Steel Legion Drab', range: 'Base' }),
+    ).toBe('standard');
   });
 
   it('finds best cross-brand equivalents preferring same finish without including source brand', () => {

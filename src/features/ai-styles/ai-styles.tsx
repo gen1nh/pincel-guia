@@ -118,6 +118,9 @@ export function AiStyles({
   }, [incomingImage?.id]);
 
   const preset = findStylePreset(presetId);
+  const presetLabel =
+    t.aiStyles.presets[preset.id as keyof typeof t.aiStyles.presets]?.label ??
+    preset.label;
   const fullPrompt = buildStylePrompt(preset.id, note);
   const isCustomWorker = workerUrl.trim() !== defaultAiWorkerUrl;
 
@@ -282,12 +285,24 @@ export function AiStyles({
     if (!source || isolating) return;
     setIsolating(true);
     setErrorMessage('');
-    setStatusMessage(t.imageExtractor.isolatingBtn);
+    setStatusMessage(
+      `${t.imageExtractor.isolatingBtn} (~40 MB na primeira vez)`,
+    );
     try {
-      const isolated = await isolateMiniatureSubject(
-        source.previewUrl,
-        `isolated-${source.fileName.replace(/\.[^.]+$/, '')}.png`,
-      );
+      const isolated = await isolateMiniatureSubject(source.previewUrl, {
+        fileName: `isolated-${source.fileName.replace(/\.[^.]+$/, '')}.png`,
+        onProgress: ({ phase, pct }) => {
+          if (phase === 'downloading') {
+            setStatusMessage(
+              pct !== undefined && pct > 0
+                ? `Baixando recorte local (~40 MB na 1ª vez)… ${pct}%`
+                : 'Baixando recorte local (~40 MB na 1ª vez)…',
+            );
+          } else {
+            setStatusMessage(t.imageExtractor.isolatingBtn);
+          }
+        },
+      });
       await handleFileSelect(isolated);
     } catch {
       setErrorMessage(t.imageExtractor.isolateError);
@@ -492,17 +507,12 @@ export function AiStyles({
                   </button>
                 </div>
                 <textarea
-                  aria-label="Prompt completo do estilo"
+                  aria-label={t.aiStyles.promptAria}
                   rows={4}
                   readOnly
                   value={fullPrompt}
                 />
-                <p className="ai-styles-note">
-                  A IA gratuita integrada gera um estudo rápido com detalhe
-                  simplificado. Para acabamento mais detalhado e fiel,
-                  recomendamos copiar este prompt e usar junto da foto no
-                  ChatGPT, Gemini ou outra IA avançada.
-                </p>
+                <p className="ai-styles-note">{t.aiStyles.aiLimitNote}</p>
 
                 <div className="ai-worker-advanced">
                   <button
@@ -512,14 +522,14 @@ export function AiStyles({
                     onClick={() => setAdvancedOpen((prev) => !prev)}
                   >
                     {advancedOpen
-                      ? 'Ocultar servidor próprio (avançado)'
-                      : 'Usar servidor próprio (avançado)'}
+                      ? t.aiStyles.advancedHide
+                      : t.aiStyles.advancedShow}
                   </button>
 
                   {advancedOpen && (
                     <div className="ai-worker-advanced-fields">
                       <label className="ai-styles-field">
-                        <span>URL do Worker (Cloudflare)</span>
+                        <span>{t.aiStyles.workerUrlLabel}</span>
                         <input
                           type="url"
                           placeholder={defaultAiWorkerUrl}
@@ -540,7 +550,7 @@ export function AiStyles({
                             saveAiWorkerUrl('');
                           }}
                         >
-                          Restaurar servidor padrão
+                          {t.aiStyles.restoreWorker}
                         </button>
                       )}
                     </div>
@@ -549,7 +559,7 @@ export function AiStyles({
               </div>
             </details>
 
-            <div className="ai-style-actions is-single">
+            <div className={busyAi ? 'ai-style-actions' : 'ai-style-actions is-single'}>
               <button
                 type="button"
                 className="tool-primary ai-btn-generate"
@@ -560,6 +570,19 @@ export function AiStyles({
                 <Sparkles size={16} aria-hidden="true" />
                 {busyAi ? t.aiStyles.imaginingBtn : t.aiStyles.imagineBtn}
               </button>
+              {busyAi && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => {
+                    aiAbortRef.current?.abort();
+                    setBusyAi(false);
+                    setStatusMessage(t.common.close);
+                  }}
+                >
+                  {t.common.cancel}
+                </button>
+              )}
             </div>
             <p className="ai-styles-note" id="ai-upload-destination">
               {t.aiStyles.autoPreviewHint}{' '}
@@ -661,19 +684,16 @@ export function AiStyles({
 
           {!source ? (
             <div className="ai-styles-empty">
-              <h3>Compare sua peça antes de abrir os frascos</h3>
-              <p>
-                Suba a foto da miniatura ou escultura 3D ao lado. Ao carregar, o
-                estudo aparece aqui na hora.
-              </p>
+              <h3>{t.aiStyles.emptyTitle}</h3>
+              <p>{t.aiStyles.emptyDesc}</p>
               <ol className="ai-styles-steps">
                 <li>
                   <span className="ai-styles-step-num" aria-hidden="true">
                     1
                   </span>
                   <span>
-                    <strong>Prévia local gratuita:</strong> separa volumes de
-                    luz, temperatura e traços sem depender de servidor.
+                    <strong>{t.aiStyles.emptyStep1Title}</strong>{' '}
+                    {t.aiStyles.emptyStep1Desc}
                   </span>
                 </li>
                 <li>
@@ -681,10 +701,8 @@ export function AiStyles({
                     2
                   </span>
                   <span>
-                    <strong>Geração por IA gratuita:</strong> já vem pronta no
-                    site para visualização rápida de cores e luz. Para
-                    resultados mais detalhados, recomendamos copiar o prompt e
-                    usar no ChatGPT ou Gemini.
+                    <strong>{t.aiStyles.emptyStep2Title}</strong>{' '}
+                    {t.aiStyles.emptyStep2Desc}
                   </span>
                 </li>
               </ol>
@@ -703,12 +721,12 @@ export function AiStyles({
                     <div className="ai-styles-media-slot">
                       <img
                         src={source.previewUrl}
-                        alt="Foto original enviada para estudo"
+                        alt={t.aiStyles.originalAlt}
                         loading="eager"
                       />
                     </div>
                     <figcaption>
-                      <span>Original</span>
+                      <span>{t.aiStyles.originalLabel}</span>
                       <span>{source.fileName}</span>
                     </figcaption>
                   </figure>
@@ -730,7 +748,7 @@ export function AiStyles({
                           alt={
                             isGenerating
                               ? ''
-                              : `Estudo visual no estilo ${preset.label}`
+                              : t.aiStyles.studyAlt.replace('{preset}', presetLabel)
                           }
                           loading="eager"
                         />
@@ -753,12 +771,9 @@ export function AiStyles({
                             />
                             <span>
                               {busyAi
-                                ? [
-                                    'Imaginando com IA...',
-                                    'Mapeando volumes e sombras…',
-                                    'Finalizando acabamento…',
-                                  ][aiStageIndex]
-                                : 'Processando prévia…'}
+                                ? (t.aiStyles.loadingStages[aiStageIndex] ??
+                                    t.aiStyles.loadingStages[0])
+                                : t.aiStyles.loadingLocal}
                             </span>
                             <span
                               className="ai-styles-loading-track"
@@ -771,7 +786,10 @@ export function AiStyles({
                     <figcaption>
                       <span>
                         {busyAi
-                          ? `Gerando com IA · ${preset.label}`
+                          ? t.aiStyles.generatingTitle.replace(
+                              '{preset}',
+                              presetLabel,
+                            )
                           : displayedResultLabel}
                       </span>
                     </figcaption>
@@ -781,9 +799,7 @@ export function AiStyles({
 
               <div className="ai-styles-footer">
                 <p className="ai-styles-disclaimer">
-                  Estudo digital simplificado de luz e paleta (não mede
-                  cobertura física). Para traços mais detalhados, copie o prompt
-                  pronto e gere com sua foto no ChatGPT ou Gemini.
+                  {t.aiStyles.footerDisclaimer}
                 </p>
                 <div className="ai-styles-footer-actions">
                   {onExtractPalette && (displayedResultUrl || source.previewUrl) && !isGenerating && (

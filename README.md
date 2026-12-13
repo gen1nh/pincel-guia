@@ -29,7 +29,7 @@ Ateliê digital gratuito e de código aberto para estudar pintura de miniaturas,
 - **Cursos, Projetos por estilo, Dicas práticas, Biblioteca de PDFs e Fichas/Etapas de pintura** (`/academia/bancada`) com receitas clicáveis que abrem direto no Misturador e busca unificada (`/buscar`).
 
 ### Acessibilidade e Internacionalização
-- Interface multilíngue carregada externamente via JSON (`public/locales/pt.json`, `en.json` e `es.json`) com alternância de idioma em tempo real, ajuste de escala tipográfica, alto contraste, espaçamento ampliado, redução de movimento, **sons sutis opcionais via Web Audio**, suporte PWA (`manifest.webmanifest`) e navegação por teclado.
+- Interface multilíngue com fonte tipada única em português (`src/domain/locales/pt.json`, emitida no build em `/locales/pt.json`) e dicionários externos `public/locales/{en,es}.json` carregados sob demanda, alternância de idioma em tempo real, ajuste de escala tipográfica, alto contraste, espaçamento ampliado, redução de movimento (via Web Animations API e CSS), **sons sutis opcionais via Web Audio**, manifesto instalável (`public/manifest.webmanifest`, sem Service Worker) e navegação por teclado.
 - Integração direta entre módulos: envie arquivos `.STL` entre **Orçamento** e **Cel shading 3D**, passe referências entre **Estilos IA** e **Extrair de imagem**, envie tons do Cel shading ao **Misturador** e abra receitas salvas direto no **Corretor de mistura**.
 
 ---

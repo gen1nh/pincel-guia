@@ -44,7 +44,7 @@ const canonicalAliases: Record<string, string> = {
   ),
 };
 
-const noIndexPaths = new Set(['/buscar']);
+const noIndexPaths = new Set(['/buscar', '/meu-atelie']);
 
 const cel3dPages = Object.fromEntries(
   celModels.map((model) => [
@@ -74,7 +74,7 @@ function ogImageFor(path: string): string {
   if (path === '/meu-atelie') return '/artwork/laboratorio/atelie.webp';
   if (path === '/orcamento' || path === '/custos-de-materiais')
     return '/artwork/laboratorio/orcamento.webp';
-  return '/artwork/home-hero-800.webp';
+  return '/artwork/og-share.png';
 }
 
 function structuredDataFor(

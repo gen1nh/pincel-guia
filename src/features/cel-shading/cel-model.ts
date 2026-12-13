@@ -8,7 +8,15 @@ import {
   type Region,
   type RegionPalettes,
 } from './model-catalog';
+import { celPalette } from '../../domain/color/cel-palette';
 import { downloadBlob } from '../../infrastructure/file-io';
+
+const MAX_BRUSH_VERTICES_PER_MESH = 2_000_000;
+const MAX_BRUSH_TOTAL_FLOATS = 2_400_000;
+const MAX_BRUSH_UNDO_STEPS = 12;
+const MAX_USER_TEXTURE_SIDE = 2048;
+
+export type BrushStrokeNotice = 'undo-capped' | 'mesh-too-dense';
 
 export type CelShaderMode = 'cel' | 'nmm-steel' | 'nmm-gold' | 'matte';
 
@@ -33,7 +41,11 @@ export type CelModelReadState = {
   brushSize?: number;
   onPickRegion?: (region: Region) => void;
   onHoverRegion?: (region: Region | null) => void;
-  onBrushStroke?: (hasPaint: boolean, canUndo?: boolean) => void;
+  onBrushStroke?: (
+    hasPaint: boolean,
+    canUndo?: boolean,
+    notice?: BrushStrokeNotice,
+  ) => void;
 };
 
 export type CelModelCameraHandle = {
@@ -118,13 +130,14 @@ function toon() {
           if (spec > 0.22) color = mix(color, steelHigh, smoothstep(0.22, 0.58, spec));
         } else if (shaderMode < 2.5) {
           vec3 H = normalize(L + V);
-          float spec = pow(max(dot(N, H), 0.0), 28.0);
-          float bounce = smoothstep(-0.7, -0.15, shade) * 0.32 * (1.0 - smoothstep(0.0, 0.4, shade));
-          vec3 goldDark = vec3(0.24, 0.13, 0.04);
-          vec3 goldMid = mix(tones[2], vec3(0.76, 0.54, 0.18), 0.62);
-          vec3 goldHigh = vec3(1.0, 0.93, 0.7);
-          color = mix(goldDark, goldMid, smoothstep(-0.25, 0.55, shade)) + vec3(0.65, 0.4, 0.12) * bounce;
-          if (spec > 0.2) color = mix(color, goldHigh, smoothstep(0.2, 0.55, spec));
+          float spec = pow(max(dot(N, H), 0.0), 22.0);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.25;
+          float bounce = smoothstep(-0.7, -0.15, shade) * 0.36 * (1.0 - smoothstep(0.0, 0.4, shade));
+          vec3 goldDark = vec3(0.22, 0.12, 0.03);
+          vec3 goldMid = mix(tones[2], vec3(0.84, 0.61, 0.16), 0.78);
+          vec3 goldHigh = vec3(1.0, 0.94, 0.68);
+          color = mix(goldDark, goldMid, smoothstep(-0.3, 0.52, shade)) + vec3(0.72, 0.46, 0.12) * bounce + goldMid * fresnel;
+          if (spec > 0.16) color = mix(color, goldHigh, smoothstep(0.16, 0.52, spec));
         } else {
           float wrap = clamp((shade + 0.45) / 1.45, 0.0, 1.0);
           vec3 darkTint = tones[0];
@@ -137,9 +150,14 @@ function toon() {
 
         if (vPaintOverlay.a > 0.005) {
           float lightGain = shaderMode < 0.5
-            ? (shade < -0.35 ? 0.52 : shade < 0.05 ? 0.72 : shade < 0.48 ? 0.95 : shade < 0.78 ? 1.08 : 1.2)
-            : (0.42 + 0.72 * diffuse01);
+            ? (shade < -0.35 ? 0.50 : shade < 0.05 ? 0.68 : shade < 0.48 ? 0.88 : shade < 0.78 ? 0.98 : 1.06)
+            : (0.44 + 0.58 * diffuse01);
           vec3 brushed = vPaintOverlay.rgb * lightGain;
+          float surfaceLuma = dot(color, vec3(0.299, 0.587, 0.114));
+          float brushLuma = dot(vPaintOverlay.rgb, vec3(0.299, 0.587, 0.114));
+          if (surfaceLuma > 0.78 && brushLuma > 0.62) {
+            brushed = mix(brushed, brushed * vec3(0.82, 0.84, 0.88), 0.45);
+          }
           if (shaderMode >= 0.5 && shaderMode < 2.5) {
             vec3 H2 = normalize(L + V);
             float sp = pow(max(dot(N, H2), 0.0), 30.0);
@@ -193,12 +211,82 @@ function createOutlineMaterial(thickness: number) {
 
 function ensurePaintOverlay(geometry: THREE.BufferGeometry) {
   const pos = geometry.getAttribute('position');
-  if (!pos) return undefined;
+  if (!pos || pos.count > MAX_BRUSH_VERTICES_PER_MESH) return undefined;
   const existing = geometry.getAttribute('paintOverlay');
   if (existing instanceof THREE.BufferAttribute) return existing;
   const attr = new THREE.BufferAttribute(new Float32Array(pos.count * 4), 4);
   geometry.setAttribute('paintOverlay', attr);
   return attr;
+}
+
+type MeshSpatialGrid = {
+  cellSize: number;
+  cells: Map<string, number[]>;
+};
+
+const meshSpatialGrids = new WeakMap<THREE.BufferGeometry, MeshSpatialGrid>();
+
+function getSpatialGrid(
+  geometry: THREE.BufferGeometry,
+  cellSize: number,
+): MeshSpatialGrid | undefined {
+  const cached = meshSpatialGrids.get(geometry);
+  if (cached) return cached;
+  const pos = geometry.getAttribute('position');
+  if (!pos || pos.count === 0) return undefined;
+  const cells = new Map<string, number[]>();
+  const inv = 1 / cellSize;
+  for (let i = 0; i < pos.count; i += 1) {
+    const cx = Math.floor(pos.getX(i) * inv);
+    const cy = Math.floor(pos.getY(i) * inv);
+    const cz = Math.floor(pos.getZ(i) * inv);
+    const key = `${cx},${cy},${cz}`;
+    let bucket = cells.get(key);
+    if (!bucket) {
+      bucket = [];
+      cells.set(key, bucket);
+    }
+    bucket.push(i);
+  }
+  const grid = { cellSize, cells };
+  meshSpatialGrids.set(geometry, grid);
+  return grid;
+}
+
+function clampSceneTextures(root: THREE.Object3D, maxSide = MAX_USER_TEXTURE_SIDE) {
+  const seen = new Set<THREE.Texture>();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      for (const value of Object.values(mat)) {
+        if (!(value instanceof THREE.Texture) || seen.has(value)) continue;
+        seen.add(value);
+        const img = value.image as
+          | { width?: number; height?: number }
+          | undefined;
+        if (!img || !img.width || !img.height) continue;
+        if (Math.max(img.width, img.height) <= maxSide) continue;
+        const scale = maxSide / Math.max(img.width, img.height);
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img as CanvasImageSource, 0, 0, targetW, targetH);
+            value.image = canvas;
+            value.needsUpdate = true;
+          }
+        } catch {
+          // Non-drawImage sources keep original texture if resize is unsupported.
+        }
+      }
+    }
+  });
 }
 
 export function mountCelModel(
@@ -252,7 +340,9 @@ export function mountCelModel(
   let model: THREE.Object3D | undefined;
   let customPivot: THREE.Group | undefined;
   let customPitchStep = 0;
+  let previousFreeBrush: boolean | undefined;
   const brushHistory: Array<Map<THREE.Mesh, Float32Array>> = [];
+  let pendingBrushNotice: BrushStrokeNotice | undefined;
 
   function hasAnyBrushPaint(): boolean {
     return paintedMeshes.some((mesh) => {
@@ -272,7 +362,11 @@ export function mountCelModel(
       const attr = mesh.geometry.getAttribute('paintOverlay');
       if (attr instanceof THREE.BufferAttribute) totalFloats += attr.array.length;
     }
-    if (totalFloats === 0 || totalFloats > 1_200_000) return;
+    if (totalFloats === 0) return;
+    if (totalFloats > MAX_BRUSH_TOTAL_FLOATS) {
+      pendingBrushNotice = 'mesh-too-dense';
+      return;
+    }
     const snap = new Map<THREE.Mesh, Float32Array>();
     for (const mesh of paintedMeshes) {
       const attr = mesh.geometry.getAttribute('paintOverlay');
@@ -281,7 +375,10 @@ export function mountCelModel(
       }
     }
     brushHistory.push(snap);
-    if (brushHistory.length > 8) brushHistory.shift();
+    if (brushHistory.length > MAX_BRUSH_UNDO_STEPS) {
+      brushHistory.shift();
+      pendingBrushNotice = 'undo-capped';
+    }
   }
 
   function undoBrush() {
@@ -551,6 +648,13 @@ export function mountCelModel(
   let previousOutline: boolean | undefined;
   let previousShaderMode: CelShaderMode | undefined;
 
+  const fallbackPalettes: Partial<Record<Region, string[]>> = Object.fromEntries(
+    entry.zones.map((zone) => [
+      zone.id,
+      celPalette(zone.original, 0.8, 0).map(({ hex }) => hex),
+    ]),
+  );
+
   renderer.setAnimationLoop(() => {
     const {
       palettes,
@@ -562,6 +666,7 @@ export function mountCelModel(
       outline,
       autoRotate,
       shaderMode = 'cel',
+      freeBrush = false,
     } = read();
     controls.autoRotate = autoRotate;
     if (autoRotate) {
@@ -578,6 +683,7 @@ export function mountCelModel(
       grayscale === previousGrayscale &&
       outline === previousOutline &&
       shaderMode === previousShaderMode &&
+      freeBrush === previousFreeBrush &&
       activeRegion === previousRegion &&
       activePalette === previousActivePalette &&
       palettes === previousPalettes
@@ -605,10 +711,15 @@ export function mountCelModel(
       .addScaledVector(dir, modelExtent * 4);
     viewLight.copy(dir).transformDirection(camera.matrixWorldInverse);
 
+    const forceShaderAcrossModel =
+      shaderMode !== 'cel' || freeBrush || grayscale || Boolean(customSource);
+
     for (const [regionKey, material] of replacements) {
       const colors =
         palettes[regionKey as Region] ??
-        (customSource || regionKey === activeRegion ? activePalette : undefined);
+        (customSource || regionKey === activeRegion
+          ? activePalette
+          : fallbackPalettes[regionKey as Region]);
       material.uniforms.light!.value.copy(viewLight);
       material.uniforms.grayscale!.value = grayscale ? 1 : 0;
       material.uniforms.shaderMode!.value = shaderModeToIndex[shaderMode];
@@ -626,13 +737,16 @@ export function mountCelModel(
     if (
       previousPalettes !== palettes ||
       previousActivePalette !== activePalette ||
-      previousRegion !== activeRegion
+      previousRegion !== activeRegion ||
+      previousFreeBrush !== freeBrush ||
+      shaderMode !== 'cel' ||
+      grayscale
     ) {
       for (const { mesh, original, bands, multiple } of painted) {
         const materials = original.map((value, index) => {
           const band = bands[index];
           if (!band) return value;
-          return palettes[band.regionKey as Region] || customSource
+          return palettes[band.regionKey as Region] || forceShaderAcrossModel
             ? band.shader
             : value;
         });
@@ -641,6 +755,7 @@ export function mountCelModel(
       previousPalettes = palettes;
       previousActivePalette = activePalette;
       previousRegion = activeRegion;
+      previousFreeBrush = freeBrush;
     }
 
     for (const mesh of outlines) {
@@ -714,6 +829,7 @@ export function mountCelModel(
           if (stopped) return;
           const vrm = userData.vrm;
           if (vrm) VRMUtils.rotateVRM0(vrm);
+          clampSceneTextures(modelScene);
           modelScene.traverse((node) => {
             if (node instanceof THREE.Mesh && !node.userData.paintRegion) {
               node.userData.paintRegion = 'body';
@@ -861,41 +977,64 @@ export function mountCelModel(
 
     const pos = mesh.geometry.getAttribute('position');
     const overlay = ensurePaintOverlay(mesh.geometry);
-    if (!pos || !overlay) return false;
+    if (!pos || !overlay) {
+      read().onBrushStroke?.(hasAnyBrushPaint(), brushHistory.length > 0, 'mesh-too-dense');
+      return false;
+    }
+
+    const baseCell = Math.max(modelExtent * 0.055 / scaleFactor, localRadius * 0.85, 0.005);
+    const grid = getSpatialGrid(mesh.geometry, baseCell);
+    if (!grid) return false;
+
+    const inv = 1 / grid.cellSize;
+    const minCx = Math.floor((paintLocalPoint.x - localRadius) * inv);
+    const maxCx = Math.floor((paintLocalPoint.x + localRadius) * inv);
+    const minCy = Math.floor((paintLocalPoint.y - localRadius) * inv);
+    const maxCy = Math.floor((paintLocalPoint.y + localRadius) * inv);
+    const minCz = Math.floor((paintLocalPoint.z - localRadius) * inv);
+    const maxCz = Math.floor((paintLocalPoint.z + localRadius) * inv);
 
     let touched = false;
-    for (let i = 0; i < pos.count; i++) {
-      paintVertexPos.fromBufferAttribute(pos, i);
-      const distSq = paintVertexPos.distanceToSquared(paintLocalPoint);
-      if (distSq <= localRadiusSq) {
-        const falloff = 1 - Math.sqrt(distSq) / localRadius;
-        const alpha = THREE.MathUtils.clamp(0.42 + falloff * 0.58, 0, 1);
-        const prevW = overlay.getW(i);
-        const newW = Math.max(prevW, alpha);
-        const blend = prevW < 0.01 ? 1 : alpha;
-        const r = THREE.MathUtils.lerp(
-          overlay.getX(i),
-          paintBrushTmpColor.r,
-          blend,
-        );
-        const g = THREE.MathUtils.lerp(
-          overlay.getY(i),
-          paintBrushTmpColor.g,
-          blend,
-        );
-        const b = THREE.MathUtils.lerp(
-          overlay.getZ(i),
-          paintBrushTmpColor.b,
-          blend,
-        );
-        overlay.setXYZW(i, r, g, b, newW);
-        touched = true;
+    for (let cx = minCx; cx <= maxCx; cx += 1) {
+      for (let cy = minCy; cy <= maxCy; cy += 1) {
+        for (let cz = minCz; cz <= maxCz; cz += 1) {
+          const indices = grid.cells.get(`${cx},${cy},${cz}`);
+          if (!indices) continue;
+          for (const i of indices) {
+            paintVertexPos.fromBufferAttribute(pos, i);
+            const distSq = paintVertexPos.distanceToSquared(paintLocalPoint);
+            if (distSq <= localRadiusSq) {
+              const falloff = 1 - Math.sqrt(distSq) / localRadius;
+              const alpha = THREE.MathUtils.clamp(0.42 + falloff * 0.58, 0, 1);
+              const prevW = overlay.getW(i);
+              const newW = Math.max(prevW, alpha);
+              const blend = prevW < 0.01 ? 1 : alpha;
+              const r = THREE.MathUtils.lerp(
+                overlay.getX(i),
+                paintBrushTmpColor.r,
+                blend,
+              );
+              const g = THREE.MathUtils.lerp(
+                overlay.getY(i),
+                paintBrushTmpColor.g,
+                blend,
+              );
+              const b = THREE.MathUtils.lerp(
+                overlay.getZ(i),
+                paintBrushTmpColor.b,
+                blend,
+              );
+              overlay.setXYZW(i, r, g, b, newW);
+              touched = true;
+            }
+          }
+        }
       }
     }
     if (touched) {
       overlay.needsUpdate = true;
       needsRender = true;
-      read().onBrushStroke?.(true, brushHistory.length > 0);
+      read().onBrushStroke?.(true, brushHistory.length > 0, pendingBrushNotice);
     }
     return true;
   }

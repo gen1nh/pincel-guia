@@ -11,7 +11,6 @@ import { ConfirmDialog } from '../ui/studio-dialog';
 import { StudioNoticeProvider } from '../ui/studio-notice';
 import { StudioIcon } from '../ui/studio-icon';
 import {
-  lazy,
   type MouseEvent,
   Suspense,
   useCallback,
@@ -34,6 +33,7 @@ import { PageBackButton } from '../ui/page-back';
 import { ScrollControls } from '../ui/scroll-controls';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
+import { lazyWithRetry } from '../ui/lazy-retry';
 import { StudioHeading } from '../ui/studio-heading';
 import { AccessibilityPanel } from '../ui/accessibility-panel';
 import { StudioAmbientBg } from '../ui/studio-ambient-bg';
@@ -57,44 +57,44 @@ const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
   costs: () => import('../features/material-costs/material-costs'),
 };
 const preloadPage = (target: Page) => {
-  void loaders[target]?.();
+  void loaders[target]?.().catch(() => {});
 };
-const Academy = lazy(() =>
+const Academy = lazyWithRetry(() =>
   import('../features/academy/academy').then(({ Academy }) => ({
     default: Academy,
   })),
 );
-const RecipeLibrary = lazy(() =>
+const RecipeLibrary = lazyWithRetry(() =>
   import('../features/paint-mixer/recipe-library').then(
     ({ RecipeLibrary }) => ({ default: RecipeLibrary }),
   ),
 );
-const Mixer = lazy(() =>
+const Mixer = lazyWithRetry(() =>
   import('../features/paint-mixer/mixer').then(({ Mixer }) => ({
     default: Mixer,
   })),
 );
-const ColorTools = lazy(() =>
+const ColorTools = lazyWithRetry(() =>
   import('../features/color-tools/color-tools').then(({ ColorTools }) => ({
     default: ColorTools,
   })),
 );
-const AiStyles = lazy(() =>
+const AiStyles = lazyWithRetry(() =>
   import('../features/ai-styles/ai-styles').then(({ AiStyles }) => ({
     default: AiStyles,
   })),
 );
-const CelShading = lazy(() =>
+const CelShading = lazyWithRetry(() =>
   import('../features/cel-shading/cel-shading').then(({ CelShading }) => ({
     default: CelShading,
   })),
 );
-const AcademySearch = lazy(() =>
+const AcademySearch = lazyWithRetry(() =>
   import('../features/academy/academy-search').then(({ AcademySearch }) => ({
     default: AcademySearch,
   })),
 );
-const MaterialCosts = lazy(() =>
+const MaterialCosts = lazyWithRetry(() =>
   import('../features/material-costs/material-costs').then(
     ({ MaterialCosts }) => ({ default: MaterialCosts }),
   ),
@@ -179,11 +179,18 @@ function StudioApp() {
           ? '/orcamento'
           : path === '/encontrar-cores/buscar-tinta'
             ? '/encontrar-cores'
-            : path.startsWith('/cel-shading/3d/') &&
-                celModelIds.has(path.slice('/cel-shading/3d/'.length))
-              ? '/cel-shading/3d'
-              : path;
-      const entry = publicPages[canonical as keyof typeof publicPages];
+            : path === '/academia/primeira-miniatura'
+              ? '/academia/cursos/fundamentos'
+              : path.startsWith('/academia/materiais/')
+                ? '/academia/cursos/materiais/' +
+                  path.slice('/academia/materiais/'.length)
+                : path;
+      const isValidCel3d =
+        path.startsWith('/cel-shading/3d/') &&
+        celModelIds.has(path.slice('/cel-shading/3d/'.length));
+      const entry =
+        publicPages[canonical as keyof typeof publicPages] ??
+        (isValidCel3d ? publicPages['/cel-shading/3d'] : undefined);
       if (!entry && path.startsWith('/academia/')) return;
       const ogImage =
         canonical === '/orcamento'
@@ -200,13 +207,13 @@ function StudioApp() {
                     ? '/artwork/laboratorio/atelie.webp'
                     : canonical?.startsWith('/academia')
                       ? '/artwork/academia/cursos.webp'
-                      : '/artwork/home-hero-800.webp';
+                      : '/artwork/og-share.png';
       applyPageMetadata(
         entry?.title ?? 'Página indisponível | Pincel Guia',
         entry?.description,
         entry ? canonical : undefined,
         ogImage,
-        path === '/buscar' || !entry,
+        path === '/buscar' || path === '/meu-atelie' || !entry,
       );
     }
     syncMetadata();
@@ -585,7 +592,7 @@ function StudioApp() {
               }}
             />
           )}
-          <StudioErrorBoundary onHome={() => go('home')}>
+          <StudioErrorBoundary resetKey={page} onHome={() => go('home')}>
             <Suspense
               fallback={
                 <div className="workspace-loading">
@@ -617,114 +624,149 @@ function StudioApp() {
             )}
             {(visited.has('lab') || visited.has('atelier')) && (
               <div className="page-panel" hidden={page !== 'lab'}>
-                <Mixer
-                  key={mixVersion}
-                  active={page === 'lab'}
-                  onDirtyChange={onMixDirty}
-                  restoredDraft={draft}
-                  onDraftChange={setDraft}
-                  onCorrect={(hex, drops, paints) => {
-                    setColorRequest({ hex, drops, paints, automatic: false });
-                    go(
-                      'colors',
-                      'correct-current-mix',
-                      'encontrar-cores/corrigir-mistura',
-                    );
-                  }}
-                  onFindSimilar={(hex, context) =>
-                    find(hex, true, context, 'mix-nearest-paint')
-                  }
-                  initialPaints={initialPaints}
-                  initialThinner={initialThinner}
-                  initialPreparation={initialPreparation}
-                  initialPrimer={initialPrimer}
-                  initialOrigin={initialOrigin}
-                  primerRequest={primerRequest}
-                />
+                <StudioErrorBoundary
+                  key="lab"
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  <Mixer
+                    key={mixVersion}
+                    active={page === 'lab'}
+                    onDirtyChange={onMixDirty}
+                    restoredDraft={draft}
+                    onDraftChange={setDraft}
+                    onCorrect={(hex, drops, paints) => {
+                      setColorRequest({ hex, drops, paints, automatic: false });
+                      go(
+                        'colors',
+                        'correct-current-mix',
+                        'encontrar-cores/corrigir-mistura',
+                      );
+                    }}
+                    onFindSimilar={(hex, context) =>
+                      find(hex, true, context, 'mix-nearest-paint')
+                    }
+                    initialPaints={initialPaints}
+                    initialThinner={initialThinner}
+                    initialPreparation={initialPreparation}
+                    initialPrimer={initialPrimer}
+                    initialOrigin={initialOrigin}
+                    primerRequest={primerRequest}
+                  />
+                </StudioErrorBoundary>
               </div>
             )}
             {visited.has('colors') && (
               <div className="page-panel" hidden={page !== 'colors'}>
-                <ColorTools
-                  request={colorRequest}
-                  incomingExtractorImage={extractorIncomingImage}
-                  onMix={(paints, origin) =>
-                    openMix(paints, 0, undefined, undefined, origin)
-                  }
-                  onSendToAi={(img) => {
-                    setAiIncomingImage({ id: Date.now(), ...img });
-                    go('ai');
-                  }}
-                />
+                <StudioErrorBoundary
+                  key="colors"
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  <ColorTools
+                    request={colorRequest}
+                    incomingExtractorImage={extractorIncomingImage}
+                    onMix={(paints, origin) =>
+                      openMix(paints, 0, undefined, undefined, origin)
+                    }
+                    onSendToAi={(img) => {
+                      setAiIncomingImage({ id: Date.now(), ...img });
+                      go('ai');
+                    }}
+                  />
+                </StudioErrorBoundary>
               </div>
             )}
             {visited.has('ai') && (
               <div className="page-panel" hidden={page !== 'ai'}>
-                <AiStyles
-                  onCel={() => go('cel')}
-                  incomingImage={aiIncomingImage}
-                  onExtractPalette={(img) => {
-                    setExtractorIncomingImage({ id: Date.now(), ...img });
-                    go('colors', undefined, 'encontrar-cores/extrair-imagem');
-                  }}
-                />
+                <StudioErrorBoundary
+                  key="ai"
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  <AiStyles
+                    onCel={() => go('cel')}
+                    incomingImage={aiIncomingImage}
+                    onExtractPalette={(img) => {
+                      setExtractorIncomingImage({ id: Date.now(), ...img });
+                      go('colors', undefined, 'encontrar-cores/extrair-imagem');
+                    }}
+                  />
+                </StudioErrorBoundary>
               </div>
             )}
             {visited.has('cel') && (
               <div className="page-panel" hidden={page !== 'cel'}>
-                <CelShading
-                  incomingCustomModel={celIncomingModel}
-                  onFind={(hex, context, trigger) =>
-                    find(hex, true, context, trigger)
-                  }
-                  onMixTone={(hex, label) =>
-                    openMix(
-                      [
+                <StudioErrorBoundary
+                  key="cel"
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  <CelShading
+                    incomingCustomModel={celIncomingModel}
+                    onFind={(hex, context, trigger) =>
+                      find(hex, true, context, trigger)
+                    }
+                    onMixTone={(hex, label) =>
+                      openMix(
+                        [
+                          {
+                            name: label,
+                            brand: '',
+                            hex,
+                            drops: 2,
+                          },
+                        ],
+                        0,
+                        undefined,
+                        undefined,
                         {
-                          name: label,
-                          brand: '',
-                          hex,
-                          drops: 2,
+                          source: 'correction-fresh',
+                          targetHex: hex,
+                          targetName: label,
                         },
-                      ],
-                      0,
-                      undefined,
-                      undefined,
-                      {
-                        source: 'correction-fresh',
-                        targetHex: hex,
-                        targetName: label,
-                      },
-                    )
-                  }
-                  onOpenInBudget={(source) => {
-                    if (source.ext !== 'stl') return;
-                    setBudgetIncomingMesh({
-                      id: Date.now(),
-                      name: source.name,
-                      ext: 'stl',
-                      buffer: source.buffer.slice(0),
-                    });
-                    go('costs');
-                  }}
-                  onOpenCourse={(coursePath) =>
-                    go('academy', undefined, coursePath.replace(/^\//, ''))
-                  }
-                />
+                      )
+                    }
+                    onOpenInBudget={(source) => {
+                      if (source.ext !== 'stl') return;
+                      setBudgetIncomingMesh({
+                        id: Date.now(),
+                        name: source.name,
+                        ext: 'stl',
+                        buffer: source.buffer.slice(0),
+                      });
+                      go('costs');
+                    }}
+                    onOpenCourse={(coursePath) =>
+                      go('academy', undefined, coursePath.replace(/^\//, ''))
+                    }
+                  />
+                </StudioErrorBoundary>
               </div>
             )}
             {visited.has('costs') && (
               <div className="page-panel" hidden={page !== 'costs'}>
-                <MaterialCosts
-                  active={page === 'costs'}
-                  incomingMesh={budgetIncomingMesh}
-                  onOpenIn3d={(source) => {
-                    setCelIncomingModel(source);
-                    go('cel', undefined, 'cel-shading/3d');
-                  }}
-                />
+                <StudioErrorBoundary
+                  key="costs"
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  <MaterialCosts
+                    active={page === 'costs'}
+                    incomingMesh={budgetIncomingMesh}
+                    onOpenIn3d={(source) => {
+                      setCelIncomingModel(source);
+                      go('cel', undefined, 'cel-shading/3d');
+                    }}
+                  />
+                </StudioErrorBoundary>
               </div>
             )}
+            <StudioErrorBoundary
+              key={`route-${page}`}
+              resetKey={page}
+              onHome={() => go('home')}
+            >
             {page === 'not-found' ? (
               <motion.div
                 key="not-found"
@@ -760,7 +802,7 @@ function StudioApp() {
                     go(
                       'academy',
                       'home-first-lesson',
-                      'academia/primeira-miniatura',
+                      'academia/cursos/fundamentos',
                     )
                   }
                   onFind={(hex) => find(hex, true)}
@@ -856,6 +898,7 @@ function StudioApp() {
                 />
               </motion.div>
             )}
+            </StudioErrorBoundary>
           </Suspense>
           </StudioErrorBoundary>
         </main>

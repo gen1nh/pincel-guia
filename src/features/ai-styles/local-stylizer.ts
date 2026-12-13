@@ -6,6 +6,25 @@ const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const PREVIEW_MAX_EDGE = 768;
 const AI_MAX_EDGE = 512;
 
+export function fitProportionalDimensions(
+  naturalWidth: number,
+  naturalHeight: number,
+  maxEdge: number,
+  minEdge = 64,
+  step = 8,
+): { width: number; height: number } {
+  const scale = Math.min(1, maxEdge / Math.max(naturalWidth, naturalHeight));
+  const width = Math.max(
+    minEdge,
+    Math.round((naturalWidth * scale) / step) * step,
+  );
+  const height = Math.max(
+    minEdge,
+    Math.round((naturalHeight * scale) / step) * step,
+  );
+  return { width, height };
+}
+
 export async function preparePhotoForStylize(file: File): Promise<{
   previewUrl: string;
   aiBase64: string;
@@ -49,14 +68,10 @@ export async function preparePhotoForStylize(file: File): Promise<{
       );
     }
 
-    const scale = Math.min(
-      1,
-      PREVIEW_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight),
-    );
-    const width = Math.max(64, Math.round((img.naturalWidth * scale) / 8) * 8);
-    const height = Math.max(
-      64,
-      Math.round((img.naturalHeight * scale) / 8) * 8,
+    const { width, height } = fitProportionalDimensions(
+      img.naturalWidth,
+      img.naturalHeight,
+      PREVIEW_MAX_EDGE,
     );
 
     const canvas = document.createElement('canvas');
@@ -68,12 +83,11 @@ export async function preparePhotoForStylize(file: File): Promise<{
 
     const previewUrl = canvas.toDataURL('image/png');
 
-    const aiScale = Math.min(
-      1,
-      AI_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight),
+    const { width: aiW, height: aiH } = fitProportionalDimensions(
+      img.naturalWidth,
+      img.naturalHeight,
+      AI_MAX_EDGE,
     );
-    const aiW = Math.max(64, Math.round((img.naturalWidth * aiScale) / 8) * 8);
-    const aiH = Math.max(64, Math.round((img.naturalHeight * aiScale) / 8) * 8);
     const aiCanvas = document.createElement('canvas');
     aiCanvas.width = aiW;
     aiCanvas.height = aiH;

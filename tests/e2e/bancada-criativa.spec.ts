@@ -492,13 +492,14 @@ test('smart search indexes studio tools and accessibility panel switches languag
   ).toBeVisible();
   await page.getByRole('button', { name: 'Comfortable (112%)' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-text-scale', '112');
-  await page.getByRole('button', { name: 'Reset defaults' }).click();
+  await page.getByRole('button', { name: 'Reset visual defaults (keeps language)' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-text-scale', '112');
   await expect(
     page
-      .getByRole('navigation', { name: 'Principal' })
-      .getByRole('link', { name: 'Academia' }),
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Academy' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Concluir' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 });
 
 test('brand catalog renders square color tiles per manufacturer and full i18n translates main screens', async ({

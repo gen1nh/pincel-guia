@@ -21,9 +21,12 @@ export const paintFinishOrder: readonly PaintFinish[] = [
 const primerPattern = /\bprimer(s)?\b/i;
 const washPattern = /\b(wash(es)?|shade|tone|ink|inktensity|glaze)\b/i;
 const contrastPattern = /\b(xpress|speedpaint|contrast|instant colors)\b/i;
-const metallicRangePattern = /\b(metal(\s+color|\s+n\s+alchemy)?|metallic|liquid\s+gold)\b/i;
+const metallicRangePattern =
+  /\b(metal(\s+color|\s+n\s+alchemy)?|metallic|liquid\s+gold|true\s+metallic)\b/i;
+const nonMetallicCompoundName =
+  /\b(amarelo ouro|verde ouro|couro|golden (yellow|brown|ochre|olive|flesh|skin|sand)|gold (yellow|brown)|bronzed flesh|bronze (flesh|green)|steel legion|martian iron(crust|earth))\b/i;
 const metallicNamePattern =
-  /\b(silver|chrome|gunmetal|leadbelcher|ironbreaker|runefang|stormhost|mithril|retributor|auric|balthasar|sycorax|castellax|brass|bronze|steel|prata|ouro|alum[ií]nio|cromo|aço)\b/i;
+  /\b(silver|chrome|gun\s*metal|copper|leadbelcher|ironbreaker|iron warriors|iron hands|runefang|stormhost|mithril|retributor|auric|balthasar|sycorax|castellax|gehenna|liberator|relictor|thallax|valdor|screaming bell|warplock|gold|brass|bronze|steel|aluminium|aluminum|duraluminium|burnt iron|chain\s*mail|metallic|pewter|tin|prata|ouro|alum[ií]nio|cromo|aço)\b/i;
 const airPattern = /\b(model air|game air|airbrush|warpaints air|air \(3rd gen\)|^air$)\b/i;
 
 /**
@@ -36,7 +39,10 @@ export function classifyPaintFinish(paint: Pick<CatalogPaint, 'range' | 'name'>)
   if (primerPattern.test(range)) return 'primer';
   if (washPattern.test(range)) return 'wash';
   if (contrastPattern.test(range)) return 'contrast';
-  if (metallicRangePattern.test(range) || metallicNamePattern.test(name)) {
+  if (
+    metallicRangePattern.test(range) ||
+    (!nonMetallicCompoundName.test(name) && metallicNamePattern.test(name))
+  ) {
     return 'metallic';
   }
   if (airPattern.test(range)) return 'air';

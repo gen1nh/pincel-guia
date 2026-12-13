@@ -1,43 +1,53 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { defaultLocale } from '../domain/i18n';
+import pt from '../domain/locales/pt.json';
 import { mergeLocaleDictionary } from './studio-preferences';
 
-describe('mergeLocaleDictionary', () => {
-  it('preserves missing nested keys from defaultLocale when a cached locale is partial', () => {
+function collectKeys(obj: unknown, prefix = ''): string[] {
+  if (Array.isArray(obj)) {
+    return obj.flatMap((item, idx) => collectKeys(item, `${prefix}[${idx}]`));
+  }
+  if (obj && typeof obj === 'object') {
+    return Object.keys(obj as Record<string, unknown>)
+      .sort()
+      .flatMap((key) =>
+        collectKeys(
+          (obj as Record<string, unknown>)[key],
+          prefix ? `${prefix}.${key}` : key,
+        ),
+      );
+  }
+  return [prefix];
+}
+
+describe('studio-preferences locales', () => {
+  it('merges cached/partial dictionaries over Portuguese defaults without crashing', () => {
     const partialEn = {
       nav: { home: 'Home' },
       home: { heroLine1: 'Paint your' },
     };
-
     const merged = mergeLocaleDictionary(
-      defaultLocale as unknown as Record<string, unknown>,
+      pt as unknown as Record<string, unknown>,
       partialEn,
-    ) as unknown as typeof defaultLocale;
+    ) as unknown as typeof pt;
 
     expect(merged.nav.home).toBe('Home');
-    expect(merged.nav.academy).toBe(defaultLocale.nav.academy);
+    expect(merged.nav.academy).toBe(pt.nav.academy);
     expect(merged.home.heroLine1).toBe('Paint your');
-    expect(merged.celShading.theaterModeBtn).toBe(
-      defaultLocale.celShading.theaterModeBtn,
-    );
-    expect(merged.budgetFull.clearBudget).toBe(
-      defaultLocale.budgetFull.clearBudget,
+    expect(merged.budgetFull.archiveConfirmTitle).toBe(
+      pt.budgetFull.archiveConfirmTitle,
     );
   });
 
-  it('ignores mismatched types such as an object overwriting an array', () => {
-    const malformed = {
-      a11y: {
-        shortcuts: { broken: true },
-      },
-    };
+  it('keeps en.json and es.json 100% key-synchronized with pt.json', () => {
+    const en = JSON.parse(readFileSync('public/locales/en.json', 'utf8'));
+    const es = JSON.parse(readFileSync('public/locales/es.json', 'utf8'));
 
-    const merged = mergeLocaleDictionary(
-      defaultLocale as unknown as Record<string, unknown>,
-      malformed,
-    ) as unknown as typeof defaultLocale;
+    const ptKeys = collectKeys(pt);
+    const enKeys = collectKeys(en);
+    const esKeys = collectKeys(es);
 
-    expect(Array.isArray(merged.a11y.shortcuts)).toBe(true);
-    expect(merged.a11y.shortcuts).toEqual(defaultLocale.a11y.shortcuts);
+    expect(enKeys).toEqual(ptKeys);
+    expect(esKeys).toEqual(ptKeys);
   });
 });

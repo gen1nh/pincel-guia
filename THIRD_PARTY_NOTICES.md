@@ -17,7 +17,6 @@ O orçamento reutiliza esse catálogo de tintas. Os demais insumos de referênci
 ## Wikipe-tan
 
 [Wikipe-tan full length.svg](https://commons.wikimedia.org/wiki/File:Wikipe-tan_full_length.svg) by Kasuga, vector redraw by Editor at Large, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The [adapted SVG](src/features/cel-shading/wikipe-tan.svg) is shared under the same license. MiniPaint Lab cropped the image and added the hair palette and clipped highlight.
-## SVGs de Dragon Ball fornecidos via Figma
 
 
 ## Fuse.js
@@ -34,7 +33,7 @@ Fuse.js 7.5.0, Kiro Risk and contributors, under Apache-2.0. Used for typo-toler
 - Embla Carousel React 8.6.0, David Jerleke, MIT. Usado para gestos de arrastar e navegação na galeria. [Projeto](https://github.com/davidjerleke/embla-carousel) · [Licença](licenses/embla-carousel.txt).
 
 ## Fotografia da bancada
-- [Painting Miniatures](https://commons.wikimedia.org/wiki/File:Painting_Miniatures.jpg), Plexi83, 12 de abril de 2023, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). A cópia local em public/artwork/bancada-plexi83.webp foi redimensionada e convertida para WebP sob a mesma licença. O enquadramento na abertura é feito por CSS.
+- [Painting Miniatures](https://commons.wikimedia.org/wiki/File:Painting_Miniatures.jpg), Plexi83, 12 de abril de 2023, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). As cópias locais em `public/artwork/home-hero.webp` (e variantes responsivas `home-hero-480.webp` e `home-hero-800.webp`) foram redimensionadas e convertidas para WebP sob a mesma licença. O enquadramento na abertura é feito por CSS.
 
 ## Vídeos na galeria
 - [Batman com aerógrafo](https://www.youtube.com/watch?v=VjUy1T7t6Hg), Print&Paint Studio. Espanhol, aerógrafo, intermediário. Incorporação oficial sob demanda e link para o canal do autor. Conferido em 28 de novembro de 2026.

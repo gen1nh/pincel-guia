@@ -45,7 +45,7 @@ test('Academy search finds lessons and PDFs and preserves the term on reload', a
   await page.getByRole('button', { name: 'Voltar à busca' }).click();
   await expect(input).toHaveValue('primer');
   await expect(input).toBeFocused();
-  expect(new URL(page.url()).searchParams.get('buscar')).toBe('primer');
+  expect(new URL(page.url()).searchParams.get('q')).toBe('primer');
 });
 
 test('contextual back returns to the Home action and footer uses main destinations', async ({
@@ -56,7 +56,7 @@ test('contextual back returns to the Home action and footer uses main destinatio
     name: 'Pintar minha primeira miniatura',
   });
   await intro.click();
-  await expect(page).toHaveURL(/\/academia\/primeira-miniatura$/);
+  await expect(page).toHaveURL(/\/academia\/cursos\/fundamentos$/);
   await page.getByRole('button', { name: 'Voltar ao início' }).click();
   await expect(intro).toBeFocused();
   const footer = page

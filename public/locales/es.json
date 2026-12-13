@@ -86,7 +86,7 @@
     "wideSpacing": "Espaciado amplio de lectura",
     "wideSpacingHint": "Aumenta la altura de línea y separación entre palabras.",
     "reducedMotion": "Reducir animaciones y transiciones",
-    "reducedMotionHint": "Desactiva transiciones, fondo animado y GSAP.",
+    "reducedMotionHint": "Desactiva movimientos de entrada, fondo animado y transiciones.",
     "shortcutsHeading": "Navegación con teclado",
     "shortcuts": [
       {
@@ -106,7 +106,7 @@
         "description": "Cerrar diálogos o listas abiertas"
       }
     ],
-    "resetButton": "Restaurar valores",
+    "resetButton": "Restaurar ajustes visuales (mantiene idioma)",
     "closeButton": "Listo",
     "soundEffects": "Sonidos de logro y error",
     "soundEffectsHint": "Reproduce tonos al completar metas, guardar o detectar fallos sin sonar en cada clic.",
@@ -132,7 +132,43 @@
       "drybrush": "Pincel seco",
       "airbrush": "Aerógrafo",
       "cel": "Cel shading"
-    }
+    },
+    "suggestedTonesAria": "Tonos sugeridos",
+    "selectColorAria": "Seleccionar {name}",
+    "quickPigments": {
+      "vermilion": "Bermellón",
+      "crimson": "Carmesí",
+      "steelBlue": "Azul Acero",
+      "emerald": "Esmeralda",
+      "ochre": "Ocre"
+    },
+    "galleryLanguages": {
+      "pt": "Portugués",
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "galleryTechniques": {
+      "drybrush": "Pincel seco",
+      "airbrush": "Aerógrafo",
+      "cel": "Cel shading",
+      "brush": "Pincel"
+    },
+    "galleryStudyTitles": {
+      "drybrushAcrilex": "Pincel seco con Acrilex y Decorfix",
+      "batman": "Batman realista",
+      "goku": "Goku en cel shading",
+      "warhammer": "Primera miniatura de Warhammer",
+      "airbrushIntro": "Primeros pasos con aerógrafo",
+      "gundam": "Gundam Assemble en cel shading"
+    },
+    "playStudyAria": "Reproducir {title}",
+    "watchYoutube": "Ver en YouTube",
+    "watchYoutubeAria": "Ver en YouTube: {title}",
+    "galleryNavAria": "Navegar por los vídeos",
+    "galleryPrev": "Anterior",
+    "galleryPrevAria": "Vídeo anterior",
+    "galleryNext": "Siguiente",
+    "galleryNextAria": "Siguiente vídeo"
   },
   "shortcuts": {
     "lab": {
@@ -328,7 +364,9 @@
     "openInMixer": "Abrir en mezclador",
     "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar.",
     "markOwned": "La tengo",
-    "allOwnedBadge": "100% en tu mesa"
+    "allOwnedBadge": "100% en tu mesa",
+    "catalogSingular": "marca",
+    "catalogsPlural": "marcas"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
@@ -479,7 +517,30 @@
         "description": "Suaviza transiciones hacia un acabado mate de colección manteniendo los colores de la foto."
       }
     },
-    "extractPaletteBtn": "Extraer paleta de esta imagen"
+    "extractPaletteBtn": "Extraer paleta de esta imagen",
+    "promptAria": "Prompt completo del estilo",
+    "aiLimitNote": "La IA gratuita integrada genera un estudio rápido con detalle simplificado. Para un acabado más fiel y detallado, copia este prompt y úsalo junto con tu foto en ChatGPT o Gemini.",
+    "advancedShow": "Usar servidor propio (avanzado)",
+    "advancedHide": "Ocultar servidor propio (avanzado)",
+    "workerUrlLabel": "URL del Worker (Cloudflare)",
+    "restoreWorker": "Restaurar servidor estándar",
+    "emptyTitle": "Compara tu pieza antes de abrir los botes",
+    "emptyDesc": "Sube una foto de tu miniatura o impresión 3D a la izquierda para ver un estudio visual al instante.",
+    "emptyStep1Title": "Vista previa local gratuita:",
+    "emptyStep1Desc": "separa volúmenes de luz, temperatura y trazos en el navegador sin servidor.",
+    "emptyStep2Title": "Generación con IA gratuita:",
+    "emptyStep2Desc": "incluida para pruebas rápidas de color y luz. Para mayor detalle, copia el prompt y úsalo en ChatGPT o Gemini.",
+    "originalLabel": "Original",
+    "originalAlt": "Foto original subida para estudio",
+    "studyAlt": "Estudio visual en estilo {preset}",
+    "loadingStages": [
+      "Imaginando con IA...",
+      "Mapeando volúmenes y sombras…",
+      "Finalizando acabado…"
+    ],
+    "loadingLocal": "Procesando vista previa…",
+    "generatingTitle": "Generando con IA · {preset}",
+    "footerDisclaimer": "Estudio digital simplificado de luz y paleta (no mide cobertura física). Para trazos más detallados, copia el prompt y ejecútalo en ChatGPT o Gemini."
   },
   "celShading": {
     "step1Title": "Zona, pintura y luz",
@@ -514,7 +575,7 @@
     "loadingModel": "Cargando modelo…",
     "loadError": "No se pudo abrir el visor 3D. Vuelve a la ilustración mientras carga.",
     "invalidModelFile": "Usa un archivo .STL, .GLB o .VRM válido.",
-    "modelTooLarge": "Elige un modelo 3D de hasta 200 MB.",
+    "modelTooLarge": "Elige un modelo 3D de hasta 64 MB.",
     "estimateInBudget": "Presupuestar .STL",
     "zoomOutLabel": "Alejar modelo",
     "flipAxisBtn": "Girar Z/Y",
@@ -529,7 +590,27 @@
     "findToneBtn": "Buscar pintura",
     "hotspotGroupLabel": "Puntos de color en la ilustración",
     "cameraGroupLabel": "Cámara y encuadre",
-    "stageGroupLabel": "Escenario y acabado"
+    "stageGroupLabel": "Escenario y acabado",
+    "hairOnlyHint": "La ilustración 2D edita la paleta vectorial del cabello; cambia a Modelo 3D para pintar otras zonas y usar pincel libre.",
+    "brushUndoCapNotice": "Límite del historial de pincel alcanzado (últimos 12 trazos).",
+    "brushMeshTooDenseNotice": "Malla demasiado densa para pincel/deshacer en este dispositivo.",
+    "stageBgDark": "Fondo oscuro",
+    "stageBgNeutral": "Fondo gris",
+    "stageBgLight": "Fondo claro",
+    "camFront": "Frontal",
+    "camTop": "Cenital",
+    "camSide": "Lateral",
+    "zoomInLabel": "Acercar modelo",
+    "quickControlsAria": "Controles rápidos del 3D",
+    "cameraGroupAria": "Cámara y encuadre",
+    "stageGroupAria": "Opciones de escena",
+    "paintOnClickBtn": "Pintar al hacer clic",
+    "lightAngleLabel": "Dirección de luz",
+    "lightElevationLabel": "Altura cenital",
+    "hintFreeBrush": "Arrastra sobre la miniatura para pintar con el color elegido (o fuera para rotar).",
+    "hintMultiZone": "Haz clic en una zona para seleccionarla, arrastra para rotar o usa flechas y +/- con el visor enfocado.",
+    "hintDefault": "Arrastra para rotar, usa la rueda para zoom o flechas y +/- con el visor enfocado.",
+    "modelCreditPrefix": "Modelo por"
   },
   "budget": {
     "previewShortcut": "Ir a vista previa",
@@ -545,7 +626,9 @@
     "pieceCount": "Piezas del lote",
     "hourLabel": "Valor por hora",
     "hoursSpent": "Horas de pintura/impresión",
-    "extraCostLabel": "Extras y embalaje",
+    "extraCostLabel": "Otros extras / energía (R$)",
+    "packagingLabel": "Embalaje (R$)",
+    "shippingLabel": "Envío (R$)",
     "feePctLabel": "Comisiones de pago (%)",
     "marginPctLabel": "Margen de ganancia (%)",
     "clientCardTitle": "Datos de la propuesta para el cliente",
@@ -589,6 +672,9 @@
     "issuer": "Emisor",
     "yourStudio": "Tu taller",
     "defaultSubtitle": "Impresión 3D, pintura y modelado por encargo",
+    "defaultProject": "Servicio por encargo",
+    "issuedAtPrefix": "Emitido el",
+    "savedDateHint": "Se exporta con la fecha original de emisión ({date}).",
     "validity": "Validez",
     "onRequest": "A consultar",
     "colService": "Proyecto o servicio",
@@ -602,17 +688,56 @@
     "clearBudget": "Limpiar presupuesto",
     "clearConfirmTitle": "¿Limpiar el presupuesto actual?",
     "clearConfirmDesc": "Quita los materiales, horas y datos del cliente de este borrador. Tus predefinidos e historial se mantienen.",
-    "clearedNotice": "Presupuesto actual limpiado."
+    "clearedNotice": "Presupuesto actual limpiado.",
+    "productionTitle": "Producción y precio",
+    "invalidPiecesHint": "Indica un número entero de piezas mayor que cero.",
+    "extrasDisclosureTitle": "Mano de obra y otros gastos",
+    "activeSingular": "activo",
+    "activePlural": "activos",
+    "excessiveFeeMarginError": "La suma de comisiones y margen llegó al 100% o más. Redúcela por debajo del 100% para calcular.",
+    "feeMarginRuleHint": "Las comisiones y el margen se calculan sobre el precio final y deben sumar menos del 100%.",
+    "customOrderPrefix": "Ítem por encargo",
+    "pieceSingular": "pieza",
+    "piecesPlural": "piezas",
+    "unitPieceShort": "u",
+    "totalInvestmentLabel": "Total de la inversión",
+    "signatureDatePlaceholder": "Fecha: ____/____/______",
+    "fillProjectHint": "Completa el proyecto y revisa los costos para habilitar la exportación.",
+    "archiveHelpHint": "Guarda esta propuesta en el historial y limpia los costos para un trabajo nuevo. Los predefinidos se conservan.",
+    "archiveConfirmTitle": "¿Guardar en el historial y empezar un trabajo nuevo?",
+    "archiveConfirmDesc": "La propuesta actual pasará al historial y se limpiarán los campos del trabajo actual.",
+    "archiveConfirmBtn": "Guardar y empezar nuevo trabajo",
+    "perUnitWord": "por unidad",
+    "perUnitShort": "u.",
+    "approvedByPrefix": "Conforme",
+    "approvalDateLabel": "Fecha de aprobación",
+    "generatedFooter": "Propuesta generada en Pincel Guia",
+    "pageOfPages": "Página {current} de {total}",
+    "presetSavedNotice": "Predefinido guardado en el catálogo rápido.",
+    "savingAction": "...",
+    "unitHeader": "UNIT.",
+    "currencyHint": "Importes expresados en reales brasileños (R$)."
   },
   "meshEstimator": {
     "summaryTitle": "Calcular volumen desde archivo .STL o .3MF",
     "description": "Analiza la malla 3D en tu navegador (sin subidas) para estimar mililitros de resina o gramos de filamento.",
     "pickFile": "Elegir archivo .STL o .3MF",
-    "fileHint": "100% local en el navegador · hasta 350 MB",
+    "fileHint": "100% local en el navegador · hasta 80 MB",
     "readingFile": "Midiendo volumen de la malla…",
     "invalidFormat": "Usa un archivo .STL o .3MF válido.",
-    "fileTooLarge": "Elige un archivo de hasta 350 MB.",
+    "fileTooLarge": "Elige un archivo de hasta 80 MB.",
     "parseError": "No se pudo leer este archivo 3D. Verifica que sea STL o 3MF válido.",
+    "parseTimeoutError": "La lectura tardó demasiado. Prueba con una malla más ligera.",
+    "tooManyTrianglesError": "La malla supera el límite seguro de 3,5 millones de polígonos.",
+    "invalidGeometryError": "La malla 3D contiene coordenadas inválidas (NaN o infinito).",
+    "unitLabel": "Unidad original del archivo",
+    "unitDetectedNotice": "Unidad detectada en el .3MF: {unit}. Dimensiones convertidas a mm.",
+    "unitOptions": {
+      "mm": "Milímetros (mm)",
+      "cm": "Centímetros (cm)",
+      "in": "Pulgadas (in)",
+      "m": "Metros (m)"
+    },
     "dimensions": "Dimensiones",
     "meshVolume": "Volumen de pieza",
     "estimatedConsume": "Consumo estimado",
@@ -633,6 +758,8 @@
     "changeFile": "Cambiar archivo"
   },
   "atelier": {
+    "recipeSingular": "receta",
+    "recipesPlural": "recetas",
     "newMix": "Mezclar pinturas",
     "empty": "Aún no hay recetas guardadas.",
     "emptySearch": "No se encontraron recetas.",

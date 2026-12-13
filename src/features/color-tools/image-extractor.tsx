@@ -319,9 +319,17 @@ export function ImageExtractor({
     const c = canvas.current;
     if (!c || isolating || !ready) return;
     setIsolating(true);
+    notify('Preparando recorte local (~40 MB na 1ª vez)…');
     try {
       const isolatedFile = await isolateMiniatureSubject(
         c.toDataURL('image/png'),
+        {
+          onProgress: ({ phase, pct }) => {
+            if (phase === 'downloading' && pct && pct % 25 === 0) {
+              notify(`Baixando modelo local (~40 MB)… ${pct}%`);
+            }
+          },
+        },
       );
       await load(isolatedFile);
     } catch {
