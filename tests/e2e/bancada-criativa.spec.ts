@@ -18,7 +18,6 @@ test('saves owned paints and limits color matches after reload', async ({
     page.getByRole('checkbox', { name: /Amarelo Ouro/ }),
   ).toBeChecked();
   await page.getByRole('button', { name: 'Buscar tinta', exact: true }).click();
-  await page.getByText('Filtros de busca', { exact: true }).click();
   await page.getByRole('checkbox', { name: 'Somente minhas tintas' }).check();
   await page.getByRole('button', { name: 'Buscar tintas próximas' }).click();
   await expect(
@@ -428,4 +427,137 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
   await expect(
     page.getByRole('heading', { name: 'Mistura de cores' }),
   ).toBeVisible();
+});
+
+test('keeps correction results open while adjusting drops and resets cleanly', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores/corrigir-mistura');
+  await page.getByRole('button', { name: 'Calcular correção' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Para 5 gotas de/ }),
+  ).toBeVisible();
+  await page.getByLabel('Gotas de tinta existentes').fill('8');
+  await expect(
+    page.getByRole('heading', { name: /Para 8 gotas de/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/8 gotas \+/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Reiniciar' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Para 8 gotas de/ }),
+  ).toBeHidden();
+});
+
+test('offers quick supplies and visible client inputs in orcamento', async ({
+  page,
+}) => {
+  await page.goto('/orcamento');
+  const sellerInput = page.getByLabel('Seu nome ou ateliê');
+  await expect(sellerInput).toBeVisible();
+  await sellerInput.fill('Estúdio Teste');
+  await expect(sellerInput).toHaveValue('Estúdio Teste');
+  await page.getByRole('button', { name: 'Adicionar insumo' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Adicionar insumo' });
+  await expect(
+    dialog.getByRole('list', { name: 'Insumos populares' }),
+  ).toBeVisible();
+  await dialog
+    .getByRole('button', { name: /Selecionar Resina Anycubic/ })
+    .click();
+  await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue(
+    '1000',
+  );
+  await dialog.getByLabel('Preço da embalagem (R$)', { exact: true }).fill('120');
+  await dialog.getByLabel(/Quantidade gasta/).fill('25');
+  await dialog.getByRole('button', { name: 'Incluir neste trabalho' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Resina Anycubic Standard Resin V2' }),
+  ).toBeVisible();
+});
+
+test('smart search indexes studio tools and accessibility panel switches languages', async ({
+  page,
+}) => {
+  await page.goto('/buscar');
+  await page.getByRole('button', { name: 'Estilos com IA' }).click();
+  await expect(
+    page.getByRole('link', { name: /Estilos com IA/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/DragonFruit/i)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Academy' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Comfortable (112%)' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-text-scale', '112');
+  await page.getByRole('button', { name: 'Reset defaults' }).click();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('link', { name: 'Academia' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Concluir' }).click();
+});
+
+test('brand catalog renders square color tiles per manufacturer and full i18n translates main screens', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores/marcas');
+  await expect(
+    page.getByRole('heading', { name: 'Catálogo por marca' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Acrilex/ }).first().click();
+  const checkbox = page.getByRole('checkbox', { name: /Amarelo Ouro/ });
+  await expect(checkbox).toBeVisible();
+  await checkbox.check();
+  await expect(page.getByText(/Somente meu estoque \(1\)/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('heading', { name: 'Find colors' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'How it works' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Paint your/ }),
+  ).toBeVisible();
+});
+
+test('laboratory removes quote shortcut, ai-styles shows miniature style cards, and interactive skill-tree roadmap works end-to-end', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/laboratorio');
+  await expect(page.getByRole('link', { name: /Calcular orçamento/ })).toHaveCount(0);
+
+  await page.goto('/estilos-ia');
+  const styleButtons = page.locator('.ai-style-preset');
+  await expect(styleButtons).toHaveCount(6);
+  await expect(styleButtons.first().locator('img.ai-style-preset-thumb')).toBeVisible();
+
+  await page.goto('/academia/trilha');
+  await expect(
+    page.getByRole('heading', { name: 'Roadmap interativo', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('0 de 16 etapas concluídas')).toBeVisible();
+  await page.getByRole('button', { name: /Concluir etapa/ }).click();
+  await expect(page.getByText('1 de 16 etapas concluídas')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cel Shading / Anime', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Blocos Chapados/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Interactive Roadmap', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('1 of 16 milestones completed')).toBeVisible();
+
+  await page.goto('/orcamento');
+  await expect(page.getByRole('heading', { name: 'Project quote', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'WhatsApp PNG Card' })).toBeVisible();
 });
