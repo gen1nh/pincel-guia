@@ -32,6 +32,14 @@ import {
 } from '../../infrastructure/material-cost-draft-store';
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import { StudioHeading } from '../../ui/studio-heading';
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { useStudioNotice } from '../../ui/studio-notice';
+import gsap from 'gsap';
+import {
+  prefersReducedMotion,
+  useAnimatedNumber,
+} from '../../ui/studio-gsap';
 import { calculateBatchQuote, materialCost, roundCents } from './material-cost';
 import {
   normalizeLogoFile,
@@ -182,11 +190,12 @@ function quoteFromDraft(
     fee,
     margin,
   );
+  const excessiveMarginOrFee = fee + margin >= 100;
   const validQuote =
     validPieces &&
     complete &&
     expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    fee + margin < 100 &&
+    !excessiveMarginOrFee &&
     Number.isFinite(roundedSale) &&
     rawProductionCost > 0;
   if (validQuote)
@@ -360,6 +369,8 @@ function MaterialEditor({
 }
 
 export function MaterialCosts({ active }: { active: boolean }) {
+  const { t } = useStudioPreferences();
+  const bf = t.budgetFull;
   const [draft, setDraft] = useState(
     () => readMaterialCostDraft() ?? emptyMaterialCostDraft,
   );
@@ -379,7 +390,10 @@ export function MaterialCosts({ active }: { active: boolean }) {
   const addTrigger = useRef<HTMLButtonElement>(null);
   const editorTrigger = useRef<HTMLButtonElement | null>(null);
   const reduceMotion = useReducedMotion();
+  const notify = useStudioNotice();
   const proposalHeading = useRef<HTMLHeadingElement>(null);
+  const quotePreviewHeading = useRef<HTMLHeadingElement>(null);
+  const quoteDocRef = useRef<HTMLElement>(null);
   const [storageError, setStorageError] = useState(false);
   const [updatedInAnotherTab, setUpdatedInAnotherTab] = useState(false);
   useEffect(() => {
@@ -465,11 +479,12 @@ export function MaterialCosts({ active }: { active: boolean }) {
     sale: roundedSale,
     feeAndMarginAmount: rawFeeAndMargin,
   } = calculateBatchQuote(total, laborAndExtras, fee, margin);
+  const excessiveMarginOrFee = fee + margin >= 100;
   const validQuote =
     validPieces &&
     complete &&
     expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    fee + margin < 100 &&
+    !excessiveMarginOrFee &&
     Number.isFinite(roundedSale) &&
     rawProductionCost > 0;
   const feeAndMarginAmount = validQuote ? rawFeeAndMargin : 0;
@@ -498,6 +513,37 @@ export function MaterialCosts({ active }: { active: boolean }) {
   // A prévia mostra uma proposta salva (não o preço do lote atual) quando
   // não há custos atuais e só resta o fallback do `prepared`.
   const savedQuote = liveQuote?.source === 'saved' ? liveQuote : undefined;
+  const displayedTotal = useAnimatedNumber(
+    savedQuote ? savedQuote.total : validQuote ? roundedSale : undefined,
+    (value) => currency.format(roundCents(value)),
+  );
+  const displayedUnit = useAnimatedNumber(
+    savedQuote
+      ? roundCents(savedQuote.total / savedQuote.pieces)
+      : validQuote
+        ? roundCents(roundedSale / pieces)
+        : undefined,
+    (value) => currency.format(roundCents(value)),
+  );
+
+  useEffect(() => {
+    const doc = quoteDocRef.current;
+    if (!doc || reduceMotion || prefersReducedMotion()) return;
+    const tween = gsap.fromTo(
+      doc,
+      { y: 4, opacity: 0.86 },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.22,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [proposal.quoteTheme, proposal.quoteAccent, reduceMotion]);
   const exportable =
     proposalTotal !== undefined &&
     proposalTotal > 0 &&
@@ -516,6 +562,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
         presets: [...presets.filter(({ id }) => id !== next.id), next],
       };
     });
+    notify('Predefinição salva no catálogo rápido.');
   }
 
   function restoreProposal(index: number) {
@@ -549,7 +596,16 @@ export function MaterialCosts({ active }: { active: boolean }) {
         ],
       };
     });
+    notify('Proposta reaberta do histórico.');
     requestAnimationFrame(() => proposalHeading.current?.focus());
+  }
+
+  function removeArchivedProposal(index: number) {
+    save((current) => ({
+      ...current,
+      archive: current.archive?.filter((_, item) => item !== index) ?? [],
+    }));
+    notify('Proposta removida do histórico.');
   }
 
   // Arquiva a proposta atual e limpa os custos para começar um novo
@@ -628,8 +684,12 @@ export function MaterialCosts({ active }: { active: boolean }) {
         currency.format(proposalTotal),
         unitTotal,
       );
-    } catch {
-      setDownloadError('Não foi possível gerar a imagem. Tente novamente.');
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Não foi possível gerar a imagem. Tente novamente.',
+      );
     } finally {
       setDownloading(false);
     }
@@ -692,17 +752,16 @@ export function MaterialCosts({ active }: { active: boolean }) {
   return (
     <div className="tool-page quote-page">
       <StudioHeading
-        title="Orçamento"
-        description="Calcule os gastos deste trabalho, defina seu preço e monte a proposta para o cliente — tudo numa só tela."
+        title={t.pages.budget.title}
+        description={t.pages.budget.description}
+        guide={t.guides.budget}
       >
         <button
           type="button"
           className="tool-secondary quote-preview-shortcut"
-          onClick={() =>
-            document.getElementById('quote-preview-heading')?.focus()
-          }
+          onClick={() => quotePreviewHeading.current?.focus()}
         >
-          Ir para a prévia
+          {t.budget.previewShortcut}
         </button>
       </StudioHeading>
       {storageError && (
@@ -725,10 +784,10 @@ export function MaterialCosts({ active }: { active: boolean }) {
           >
             <div className="budget-list-header">
               <div className="budget-section-title">
-                <h2 id="material-cost-items">Materiais usados</h2>
+                <h2 id="material-cost-items">{t.budget.itemsTitle}</h2>
                 {materials.length > 0 && (
                   <span className="studio-tag-pill is-neutral">
-                    {`${materials.length} ${materials.length === 1 ? 'item' : 'itens'}`}
+                    {`${materials.length} ${materials.length === 1 ? t.common.itemSingular : t.common.itemsPlural}`}
                   </span>
                 )}
               </div>
@@ -742,7 +801,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   setEditor({ initial: null });
                 }}
               >
-                <Plus size={16} aria-hidden="true" /> Adicionar insumo
+                <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
               </button>
             </div>
             <p className="budget-status-hint">
@@ -904,7 +963,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
             <h2 id="budget-production-title">Produção e precificação</h2>
             <div className="budget-primary-fields">
               <label>
-                Quantas peças neste trabalho?
+                {bf.pieceCount}
                 <span className="budget-unit-input">
                   <input
                     inputMode="numeric"
@@ -919,7 +978,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                 </span>
               </label>
               <label>
-                Horas de trabalho
+                {bf.hoursSpent}
                 <span className="budget-unit-input">
                   <input
                     inputMode="decimal"
@@ -932,7 +991,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                 </span>
               </label>
               <label>
-                Valor por hora (R$)
+                {bf.hourLabel}
                 <span className="budget-unit-input">
                   <span className="budget-unit-prefix" aria-hidden="true">
                     R$
@@ -967,14 +1026,9 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   [
                     ['packaging', 'Embalagem (R$)', 'R$', 'prefix'],
                     ['shipping', 'Frete (R$)', 'R$', 'prefix'],
-                    [
-                      'overhead',
-                      'Energia e outros custos (R$)',
-                      'R$',
-                      'prefix',
-                    ],
-                    ['fee', 'Taxas sobre a venda (%)', '%', 'suffix'],
-                    ['margin', 'Margem sobre a venda (%)', '%', 'suffix'],
+                    ['overhead', bf.extraCostLabel, 'R$', 'prefix'],
+                    ['fee', bf.feePctLabel, '%', 'suffix'],
+                    ['margin', bf.marginPctLabel, '%', 'suffix'],
                   ] as const
                 ).map(([key, label, unit, placement]) => (
                   <label key={key}>
@@ -999,9 +1053,17 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   </label>
                 ))}
               </div>
-              <p className="budget-status-hint">
-                Taxas e margem são percentuais do preço final. A soma precisa
-                ser menor que 100%.
+              <p
+                className={
+                  excessiveMarginOrFee
+                    ? 'budget-status-hint is-pending'
+                    : 'budget-status-hint'
+                }
+                role={excessiveMarginOrFee ? 'alert' : undefined}
+              >
+                {excessiveMarginOrFee
+                  ? 'A soma de taxas e margem chegou a 100% ou mais. Reduza abaixo de 100% para fechar o preço.'
+                  : 'Taxas e margem são percentuais do preço final. A soma precisa ser menor que 100%.'}
               </p>
             </details>
           </section>
@@ -1011,7 +1073,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
             aria-labelledby="quote-editor-title"
           >
             <h2 id="quote-editor-title" ref={proposalHeading} tabIndex={-1}>
-              Dados para o cliente
+              {bf.clientCardTitle}
             </h2>
             {savedQuote && (
               <p className="budget-status-hint">
@@ -1022,11 +1084,11 @@ export function MaterialCosts({ active }: { active: boolean }) {
             <div className="quote-expenses">
               {(
                 [
-                  ['seller', 'Seu nome ou ateliê'],
-                  ['contact', 'Contato (WhatsApp, @ ou e-mail)'],
-                  ['client', 'Cliente'],
-                  ['validity', 'Válido até'],
-                  ['project', 'Projeto ou serviço'],
+                  ['seller', bf.sellerField],
+                  ['contact', bf.contactField],
+                  ['client', bf.clientField],
+                  ['validity', bf.validityField],
+                  ['project', bf.projectField],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -1065,9 +1127,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                     <Upload size={15} />
                   </span>
                   <strong>
-                    {proposal.quoteLogo
-                      ? 'Trocar logo do ateliê'
-                      : 'Enviar logo do ateliê'}
+                    {proposal.quoteLogo ? bf.changeLogo : bf.uploadLogo}
                   </strong>
                   <input
                     type="file"
@@ -1085,13 +1145,13 @@ export function MaterialCosts({ active }: { active: boolean }) {
                     className="tool-secondary"
                     onClick={() => setProposalField('quoteLogo', '')}
                   >
-                    Remover logo
+                    {bf.removeLogo}
                   </button>
                 )}
               </div>
             </div>
             <label>
-              Prazo, pagamento e condições
+              {bf.termsLabel}
               <textarea
                 value={proposal.terms}
                 onChange={(event) =>
@@ -1101,21 +1161,34 @@ export function MaterialCosts({ active }: { active: boolean }) {
             </label>
             {archive.length > 0 && (
               <details className="studio-disclosure">
-                <summary>Propostas anteriores ({archive.length})</summary>
+                <summary>
+                  {formatMessage(bf.archiveSummary, { count: archive.length })}
+                </summary>
                 <ul className="quote-archive-list">
                   {archive.map(({ fields, total }, index) => (
                     <li key={index}>
                       <span>
-                        {fields.project || 'Proposta sem nome'} ·{' '}
+                        {fields.project || bf.unnamedProject} ·{' '}
                         {currency.format(total)}
                       </span>
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() => restoreProposal(index)}
-                      >
-                        Reabrir {fields.project || 'proposta sem nome'}
-                      </button>
+                      <div className="quote-archive-actions">
+                        <button
+                          type="button"
+                          className="tool-secondary"
+                          onClick={() => restoreProposal(index)}
+                        >
+                          {bf.reopenPrefix}{' '}
+                          {fields.project || bf.unnamedProject}
+                        </button>
+                        <button
+                          type="button"
+                          className="tool-secondary"
+                          aria-label={`Remover ${fields.project || 'proposta sem nome'} do histórico`}
+                          onClick={() => removeArchivedProposal(index)}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -1130,10 +1203,10 @@ export function MaterialCosts({ active }: { active: boolean }) {
             aria-labelledby="material-cost-total"
           >
             <div className="studio-card-head">
-              <h2 id="material-cost-total">Resumo deste trabalho</h2>
+              <h2 id="material-cost-total">{bf.summaryTitle}</h2>
               {validQuote && feeAndMarginAmount > 0 && (
                 <span className="studio-tag-pill">
-                  +{currency.format(feeAndMarginAmount)} taxas/margem
+                  +{currency.format(feeAndMarginAmount)} {bf.feesMarginSuffix}
                 </span>
               )}
             </div>
@@ -1145,32 +1218,16 @@ export function MaterialCosts({ active }: { active: boolean }) {
             >
               <div>
                 <dt>
-                  {savedQuote
-                    ? 'Preço da proposta salva'
-                    : 'Preço final deste trabalho'}
+                  {savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}
                 </dt>
-                <dd>
-                  {savedQuote
-                    ? currency.format(savedQuote.total)
-                    : validQuote
-                      ? currency.format(roundedSale)
-                      : '—'}
-                </dd>
+                <dd>{displayedTotal}</dd>
               </div>
               {(savedQuote
                 ? savedQuote.pieces > 1
                 : validPieces && pieces > 1) && (
                 <div>
-                  <dt>Preço por peça</dt>
-                  <dd>
-                    {savedQuote
-                      ? currency.format(
-                          roundCents(savedQuote.total / savedQuote.pieces),
-                        )
-                      : validQuote
-                        ? currency.format(roundCents(roundedSale / pieces))
-                        : '—'}
-                  </dd>
+                  <dt>{bf.perPieceLabel}</dt>
+                  <dd>{displayedUnit}</dd>
                 </div>
               )}
             </dl>
@@ -1198,13 +1255,15 @@ export function MaterialCosts({ active }: { active: boolean }) {
                 </div>
                 <div className="budget-composition-legend">
                   <span>
-                    <i className="dot-materials" /> Materiais {materialsShare}%
+                    <i className="dot-materials" /> {bf.compMaterials}{' '}
+                    {materialsShare}%
                   </span>
                   <span>
-                    <i className="dot-labor" /> Produção {laborShare}%
+                    <i className="dot-labor" /> {bf.compLabor} {laborShare}%
                   </span>
                   <span>
-                    <i className="dot-margin" /> Margem/Taxas {marginShare}%
+                    <i className="dot-margin" /> {bf.compFeesMargin}{' '}
+                    {marginShare}%
                   </span>
                 </div>
               </div>
@@ -1229,23 +1288,29 @@ export function MaterialCosts({ active }: { active: boolean }) {
                 trabalho.
               </p>
             )}
+            {excessiveMarginOrFee && (
+              <p className="budget-status-hint is-pending" role="alert">
+                Taxas e margem somam 100% ou mais. Ajuste esses percentuais em
+                Produção para calcular o valor final.
+              </p>
+            )}
             <div
               className="budget-breakdown"
               hidden={!materials.length && !validQuote}
             >
               <dl id="quote-material-totals">
                 <div>
-                  <dt>Materiais deste trabalho</dt>
+                  <dt>{bf.materialsSubtotal}</dt>
                   <dd>{ready ? currency.format(total) : '—'}</dd>
                 </div>
                 <div>
-                  <dt>Materiais por peça</dt>
+                  <dt>{bf.perPieceLabel}</dt>
                   <dd>{ready ? currency.format(total / pieces) : '—'}</dd>
                 </div>
               </dl>
               <dl>
                 <div>
-                  <dt>Custo total de produção</dt>
+                  <dt>{bf.totalCost}</dt>
                   <dd>{validQuote ? currency.format(productionCost) : '—'}</dd>
                 </div>
               </dl>
@@ -1263,14 +1328,18 @@ export function MaterialCosts({ active }: { active: boolean }) {
             aria-label="Prévia e exportação"
           >
             <div className="quote-preview-head">
-              <h2 id="quote-preview-heading" tabIndex={-1}>
-                Prévia da proposta
+              <h2
+                id="quote-preview-heading"
+                ref={quotePreviewHeading}
+                tabIndex={-1}
+              >
+                {bf.previewTitle}
               </h2>
               <div className="quote-template-controls">
                 <div
                   className="quote-theme-pills"
                   role="group"
-                  aria-label="Estilo do orçamento"
+                  aria-label={bf.themeLabel}
                 >
                   {quoteThemes.map((item) => (
                     <button
@@ -1281,7 +1350,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                       }
                       onClick={() => setProposalField('quoteTheme', item.id)}
                     >
-                      {item.label}
+                      {bf.themes[item.id] ?? item.label}
                     </button>
                   ))}
                 </div>
@@ -1307,6 +1376,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
               </div>
             </div>
             <article
+              ref={quoteDocRef}
               className="quote-document"
               data-theme={(proposal.quoteTheme || 'editorial') as QuoteThemeId}
               style={
@@ -1330,44 +1400,41 @@ export function MaterialCosts({ active }: { active: boolean }) {
                     </span>
                   )}
                   <div>
-                    <strong>{proposal.seller.trim() || 'Seu ateliê'}</strong>
+                    <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
                     <span>
-                      {proposal.contact.trim() ||
-                        'Impressão 3D, pintura e modelagem sob encomenda'}
+                      {proposal.contact.trim() || bf.defaultSubtitle}
                     </span>
                   </div>
                 </div>
                 <div className="quote-doc-title">
-                  <small>PROPOSTA</small>
-                  <h3>Orçamento</h3>
+                  <small>{bf.docEyebrow}</small>
+                  <h3>{bf.docTitle}</h3>
                 </div>
               </header>
               <div className="quote-doc-meta">
                 <div>
-                  <small>Para o cliente</small>
-                  <strong>
-                    {proposal.client.trim() || 'Não especificado'}
-                  </strong>
+                  <small>{bf.forClient}</small>
+                  <strong>{proposal.client.trim() || bf.notSpecified}</strong>
                 </div>
                 <div>
-                  <small>Emissor</small>
-                  <strong>{proposal.seller.trim() || 'Seu ateliê'}</strong>
+                  <small>{bf.issuer}</small>
+                  <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
                 </div>
                 <div>
-                  <small>Validade</small>
+                  <small>{bf.validity}</small>
                   <strong>
                     {proposal.validity
                       ? proposal.validity.split('-').reverse().join('/')
-                      : 'Sob consulta'}
+                      : bf.onRequest}
                   </strong>
                 </div>
               </div>
               <table>
                 <thead>
                   <tr>
-                    <th>Projeto ou serviço</th>
-                    <th>Peças</th>
-                    <th>Total</th>
+                    <th>{bf.colService}</th>
+                    <th>{bf.colPieces}</th>
+                    <th>{bf.colTotal}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1415,15 +1482,15 @@ export function MaterialCosts({ active }: { active: boolean }) {
               </div>
               {proposal.terms && (
                 <div className="quote-doc-terms">
-                  <h4>Prazo, pagamento e condições</h4>
+                  <h4>{bf.termsTitle}</h4>
                   <p>{proposal.terms}</p>
                 </div>
               )}
               <footer className="quote-doc-signature">
                 <span>
                   {proposal.client.trim()
-                    ? `De acordo · ${proposal.client.trim()}`
-                    : 'Aceite do cliente'}
+                    ? `${bf.forClient} · ${proposal.client.trim()}`
+                    : bf.forClient}
                 </span>
                 <span>Data: ____/____/______</span>
               </footer>
@@ -1442,7 +1509,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   disabled={!exportable}
                   onClick={() => window.print()}
                 >
-                  <Printer size={16} aria-hidden="true" /> Exportar PDF
+                  <Printer size={16} aria-hidden="true" /> {bf.printPdf}
                 </button>
                 <button
                   type="button"
@@ -1451,7 +1518,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   onClick={() => void exportPdf()}
                 >
                   <Download size={16} aria-hidden="true" />{' '}
-                  {downloading ? 'Gerando…' : 'Baixar PDF'}
+                  {downloading ? '...' : bf.downloadPdf}
                 </button>
                 <button
                   type="button"
@@ -1459,7 +1526,8 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   disabled={!exportable || downloading}
                   onClick={() => void exportImage()}
                 >
-                  <ImageIcon size={16} aria-hidden="true" /> WhatsApp PNG
+                  <ImageIcon size={16} aria-hidden="true" />{' '}
+                  {bf.exportWhatsapp}
                 </button>
                 {downloadError && <p role="alert">{downloadError}</p>}
               </div>
@@ -1469,8 +1537,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
                 disabled={proposalTotal === undefined || proposalTotal <= 0}
                 onClick={() => setConfirmArchive(true)}
               >
-                <Archive size={16} aria-hidden="true" /> Salvar no histórico e
-                começar novo trabalho
+                <Archive size={16} aria-hidden="true" /> {bf.saveProposal}
               </button>
               <small className="budget-status-hint">
                 Salva esta proposta no histórico e limpa os custos para começar

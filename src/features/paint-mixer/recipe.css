@@ -1,6 +1,44 @@
 .mixer-content {
   container: mixing-layout / inline-size;
 }
+.mix-origin-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--accent-brand) 10%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-brand) 34%, var(--rim));
+}
+.mix-origin-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.mix-origin-swatches span {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.mix-origin-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.mix-origin-copy strong {
+  font-size: 0.92rem;
+}
+.mix-origin-copy span {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.mix-origin-dismiss {
+  margin-inline-start: auto;
+}
 .mix-workbench {
   display: grid;
   align-items: start;
@@ -41,7 +79,24 @@
 }
 
 .mix-result-swatch {
+  position: relative;
+  overflow: hidden;
   min-height: clamp(76px, 7.5vw, 108px);
+}
+.mix-ink-ripple {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(8px);
+}
+.mix-result-swatch output {
+  position: relative;
+  z-index: 1;
 }
 .mix-preview-panel > .mix-result-swatch {
   display: flex;
@@ -202,9 +257,20 @@
   overflow: hidden;
   gap: 2px;
   min-height: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
 }
 .mix-proportions span {
   flex-basis: 0;
+  transition:
+    flex-grow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mix-proportions span {
+    transition: none;
+  }
 }
 .ingredient {
   min-width: 0;
@@ -231,20 +297,20 @@
 .drop-stepper {
   border-radius: var(--radius-control);
   display: grid;
-  grid-template-columns: 44px minmax(46px, 66px) 44px;
+  grid-template-columns: 44px minmax(72px, 88px) 44px;
   align-items: center;
-  gap: 4px;
-  justify-self: start;
-  padding: 4px;
-
+  gap: 6px;
+  justify-self: center;
+  padding: 5px;
+  box-shadow: inset 0 0 0 1px var(--rim);
   background: var(--surface);
 }
 
 .ingredient-quantity > .drop-stepper {
-  justify-self: end;
-  padding: 0;
-  grid-template-columns: 44px minmax(48px, 58px) 44px;
-  background: transparent;
+  justify-self: center;
+  padding: 5px;
+  grid-template-columns: 44px minmax(72px, 88px) 44px;
+  background: var(--surface);
 }
 .drop-stepper button {
   border-radius: var(--radius-pill);
@@ -262,14 +328,15 @@
   background: var(--surface-hover);
 }
 .drop-stepper label {
+  display: grid;
   justify-items: center;
   align-content: center;
   gap: 2px;
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
 }
 .drop-stepper input {
-  font: 700 1.25rem/1 var(--font-brand);
+  font: 800 1.48rem/1.05 var(--font-brand);
   color: var(--text);
   text-align: center;
   width: 100%;
@@ -278,8 +345,9 @@
   font-variant-numeric: tabular-nums;
 }
 .drop-stepper small {
-  font-size: 0.7rem;
-  line-height: 1;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.1;
   color: var(--muted);
 }
 .ingredient-remove {

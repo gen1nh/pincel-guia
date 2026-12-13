@@ -7,6 +7,8 @@ import {
   type RGB,
 } from 'pdf-lib';
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
+import { PUBLIC_HOST, SITE_NAME } from '../../domain/site-config';
+import { downloadBlob } from '../../infrastructure/file-io';
 import {
   studioInitials,
   type QuoteThemeId,
@@ -630,7 +632,7 @@ export async function downloadQuote(
     });
     const footerBrand = rawSeller
       ? `${sellerText.slice(0, 38)} · Válido até ${validityText}`
-      : `Pincel Guia · pincel-guia.vercel.app`;
+      : `${SITE_NAME} · ${PUBLIC_HOST}`;
     p.drawText(footerBrand, {
       x: MARGIN_X,
       y: 30,
@@ -652,14 +654,8 @@ export async function downloadQuote(
   });
 
   const bytes = new Uint8Array(await doc.save());
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([bytes], { type: 'application/pdf' }),
+    'orcamento-pincel-guia.pdf',
   );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'orcamento-pincel-guia.pdf';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

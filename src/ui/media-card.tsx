@@ -1,4 +1,5 @@
-import { useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
+import { useBenchSpotlight, useGsapStagger } from './studio-gsap';
 
 export function youtubeThumbnail(id: string) {
   return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
@@ -14,15 +15,21 @@ export function youtubeEmbedUrl(id: string) {
 
 export function MediaGrid({
   columns = 2,
+  compact = false,
   className,
   children,
   ...props
-}: ComponentProps<'div'> & { columns?: 2 | 4 }) {
+}: ComponentProps<'div'> & { columns?: 2 | 4; compact?: boolean }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  useBenchSpotlight(gridRef, '.media-card');
+  useGsapStagger(gridRef, '.media-card', columns, { y: 0 });
   return (
     <div
+      ref={gridRef}
       {...props}
       className={className ? `media-grid ${className}` : 'media-grid'}
       data-columns={columns}
+      data-layout={compact ? 'compact' : undefined}
     >
       {children}
     </div>

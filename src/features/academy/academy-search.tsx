@@ -9,8 +9,10 @@ import {
   FileText,
   GraduationCap,
   Lightbulb,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useGsapStagger } from '../../ui/studio-gsap';
 import {
   academyCourseCover,
   academyLibrary,
@@ -21,15 +23,101 @@ import { benchGuides } from '../../domain/academy/workshop';
 import { searchText } from '../../domain/search-text';
 import { CoverImage, VideoCover } from '../../ui/media-card';
 import { FilterBar } from '../../ui/filter-bar';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import './academy.css';
 
 const kinds = {
+  Ferramenta: Wrench,
   Curso: GraduationCap,
   Aula: BookOpen,
   Dica: Lightbulb,
   Projeto: Clapperboard,
   PDF: FileText,
 };
+
+const studioToolEntries = [
+  {
+    title: 'Misturador de tintas por gotas',
+    kind: 'Ferramenta' as const,
+    context:
+      'Spectral.js, diluição, aerógrafo, airbrush, pincel, gotas, primer preto cinza branco, salvar receita e escala de mistura',
+    url: '/misturar-tintas',
+  },
+  {
+    title: 'Buscar tinta por cor (Acrilex, Vallejo, Citadel)',
+    kind: 'Ferramenta' as const,
+    context:
+      'Catálogo de tintas, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
+    url: '/encontrar-cores',
+  },
+  {
+    title: 'Extrair paleta e cores de foto de referência',
+    kind: 'Ferramenta' as const,
+    context:
+      'Capturar cores de imagem, miniatura, conta-gotas, recorte e lupinha de precisão',
+    url: '/encontrar-cores/extrair-de-imagem',
+  },
+  {
+    title: 'Corrigir mistura pronta por gotas',
+    kind: 'Ferramenta' as const,
+    context:
+      'Ajustar tinta errada na paleta, consertar mistura clara escura quente fria com contagem exata de gotas',
+    url: '/encontrar-cores/corrigir-mistura',
+  },
+  {
+    title: 'Minhas tintas e Leitor de rótulo por foto (OCR)',
+    kind: 'Ferramenta' as const,
+    context:
+      'Inventário de estoque pessoal, escanear frasco ou rótulo Acrilex Vallejo Citadel por foto',
+    url: '/encontrar-cores/minhas-tintas',
+  },
+  {
+    title: 'Catálogo completo de cores por marca',
+    kind: 'Ferramenta' as const,
+    context:
+      'Quadradinhos de todas as tintas por fabricante Acrilex Vallejo Citadel Tamiya AK Scale75 Army Painter',
+    url: '/encontrar-cores/marcas',
+  },
+  {
+    title: 'Estilos com IA (prévia local e Cloudflare Workers AI)',
+    kind: 'Ferramenta' as const,
+    context:
+      'Imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
+    url: '/estilos-ia',
+  },
+  {
+    title: 'Cel Shading e visualizador 2D / 3D',
+    kind: 'Ferramenta' as const,
+    context:
+      'Testar 5 tons de sombra a brilho por região no boneco 2D ou modelo 3D interativo',
+    url: '/cel-shading',
+  },
+  {
+    title: 'Orçamento de Pintura Personalizada e Impressão 3D',
+    kind: 'Ferramenta' as const,
+    context:
+      'Calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
+    url: '/orcamento',
+  },
+  {
+    title: 'Roadmap interativo de pintura (Árvore de evolução)',
+    kind: 'Curso' as const,
+    context:
+      'Árvore genealógica do zero para se especializar em cel shading, realismo NMM, grimdark e aerógrafo passo a passo',
+    url: '/academia/trilha',
+  },
+];
+
+const suggestedQueries = [
+  'Misturador',
+  'Orçamento 3D',
+  'Primer',
+  'Aerógrafo',
+  'Estilos com IA',
+  'Cel Shading',
+  'NMM',
+  'Pele de orc',
+];
 
 const techniques = [
   ['Preparo e primer', /primer|prepar|lixa|limpeza/],
@@ -55,6 +143,10 @@ function levelFor(url: string, keywords: string) {
 }
 
 const entries = [
+  ...studioToolEntries.map((tool) => ({
+    ...tool,
+    videoId: undefined,
+  })),
   ...courses.flatMap((course) => [
     {
       title: course.title,
@@ -132,6 +224,7 @@ function readFilter(name: string) {
 }
 
 export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
+  const { t } = useStudioPreferences();
   const [query, setQuery] = useState(
     () => new URLSearchParams(location.search).get('buscar') ?? '',
   );
@@ -149,6 +242,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const showResults = term.length >= 2 || hasFilters;
   const ranked =
     term.length >= 2 ? index.search(term).map(({ item }) => item) : entries;
+  useGsapStagger(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
   const results = showResults
     ? ranked.filter(
         (item) =>
@@ -180,13 +274,13 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         search={{
           id: 'academy-search-input',
           inputRef: input,
-          ariaLabel: 'Buscar na Academia',
-          placeholder: 'Buscar aulas, dicas, projetos e PDFs',
+          ariaLabel: t.academy.searchInputLabel,
+          placeholder: t.academy.searchPlaceholder,
           value: query,
           maxLength: 120,
           onChange: (buscar) => update({ buscar }),
           onClear: () => update({ buscar: '' }),
-          clearLabel: 'Limpar busca da Academia',
+          clearLabel: t.academy.clearSearchLabel,
           onKeyDown: (event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing)
               resultList.current?.querySelector('a')?.focus();
@@ -194,23 +288,23 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         }}
         selects={[
           {
-            label: 'Tipo de conteúdo',
+            label: t.academy.typeLabel,
             value: kind,
-            emptyLabel: 'Todos os tipos',
+            emptyLabel: t.academy.allTypes,
             options: Object.keys(kinds),
             onChange: (tipo) => update({ tipo }),
           },
           {
-            label: 'Técnica',
+            label: t.academy.techniqueLabel,
             value: technique,
-            emptyLabel: 'Todas as técnicas',
+            emptyLabel: t.academy.allTechniques,
             options: techniques.map(([name]) => name),
             onChange: (tecnica) => update({ tecnica }),
           },
           {
-            label: 'Nível',
+            label: t.academy.levelLabel,
             value: level,
-            emptyLabel: 'Todos os níveis',
+            emptyLabel: t.academy.allLevels,
             options: ['Iniciante', 'Intermediário', 'Avançado'],
             onChange: (nivel) => update({ nivel }),
           },
@@ -225,10 +319,24 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         }
       />
       {!showResults && (
-        <p>
-          Digite pelo menos duas letras. Experimente “primer”, “aerógrafo” ou
-          “Goku”.
-        </p>
+        <div className="academy-search-suggestions">
+          <p className="muted">{t.academy.searchEmptyHint}</p>
+          <div className="academy-suggestion-chips">
+            {suggestedQueries.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="academy-suggestion-chip"
+                onClick={() => {
+                  update({ buscar: chip });
+                  input.current?.focus();
+                }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       {showResults && (
         <>

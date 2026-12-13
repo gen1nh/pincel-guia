@@ -1,8 +1,12 @@
 import { useDeferredValue, useMemo } from 'react';
+import { formatPaintMeta } from '../../domain/color/catalog';
 import { matchPaints } from '../../domain/color/match';
 import { useCatalog } from '../../infrastructure/use-catalog';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 export function NearestPaint({ hex }: { hex: string }) {
+  const { t } = useStudioPreferences();
+  const np = t.nearestPaint;
   const target = useDeferredValue(hex);
   const { paints, status, retry } = useCatalog();
   const closest = useMemo(
@@ -12,15 +16,15 @@ export function NearestPaint({ hex }: { hex: string }) {
   );
 
   return (
-    <section className="mix-nearest" aria-label="Tinta mais próxima">
-      <h3>Tinta mais próxima</h3>
+    <section className="mix-nearest" aria-label={np.title}>
+      <h3>{np.title}</h3>
       {status && <p role="status">{status}</p>}
       {retry && (
         <button type="button" className="tool-secondary" onClick={retry}>
-          Tentar novamente
+          {t.common.retry}
         </button>
       )}
-      {!status && !closest && <p role="status">Nenhuma tinta no catálogo.</p>}
+      {!status && !closest && <p role="status">{np.empty}</p>}
       {closest && (
         <>
           <div className="mix-nearest-paint">
@@ -31,14 +35,10 @@ export function NearestPaint({ hex }: { hex: string }) {
             />
             <span>
               <strong>{closest.name}</strong>
-              <small>
-                {[closest.brand, closest.range, closest.code]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </small>
+              <small>{formatPaintMeta(closest)}</small>
             </span>
           </div>
-          <p className="muted">Correspondência digital aproximada.</p>
+          <p className="muted">{np.approxNote}</p>
         </>
       )}
     </section>

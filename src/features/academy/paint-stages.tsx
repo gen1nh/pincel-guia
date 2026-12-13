@@ -1,49 +1,38 @@
-const stages = [
-  {
-    id: 'primer',
-    name: 'Primer',
-    note: 'Observe se a cobertura está uniforme e os relevos continuam definidos.',
-  },
-  {
-    id: 'base',
-    name: 'Base',
-    note: 'Preencha cada região com seu tom principal, em camadas finas.',
-  },
-  {
-    id: 'sombras',
-    name: 'Sombras',
-    note: 'Escureça os vincos, as cavidades e as superfícies que recebem menos luz.',
-  },
-  {
-    id: 'luzes',
-    name: 'Luzes',
-    note: 'Realce as quinas e os planos voltados para a fonte de luz.',
-  },
-] as const;
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+
+const stageOrder = ['primer', 'base', 'sombras', 'luzes'] as const;
 
 export function PaintStages() {
+  const { t } = useStudioPreferences();
+  const ps = t.paintStages;
   return (
     <section className="tool-surface">
-      <h2>Uma peça em quatro etapas</h2>
-      <p>Imagens ilustrativas do mesmo busto, do primer às luzes.</p>
+      <h2>{ps.title}</h2>
+      <p>{ps.subtitle}</p>
       <ol className="academy-paint-stages">
-        {stages.map(({ id, name, note }) => (
-          <li key={id}>
-            <figure>
-              <img
-                src={`/artwork/academia/etapas/${id}.webp`}
-                alt={`Busto de orc na etapa de ${name.toLowerCase()}`}
-                width={480}
-                height={640}
-                loading="lazy"
-              />
-              <figcaption>
-                <strong>{name}</strong>
-                <p>{note}</p>
-              </figcaption>
-            </figure>
-          </li>
-        ))}
+        {stageOrder.map((id) => {
+          const stage = ps.stages[id];
+          return (
+            <li key={id}>
+              <figure>
+                <img
+                  src={`/artwork/academia/etapas/${id}.webp`}
+                  alt={formatMessage(ps.altTemplate, {
+                    name: stage.name.toLowerCase(),
+                  })}
+                  width={480}
+                  height={640}
+                  loading="lazy"
+                />
+                <figcaption>
+                  <strong>{stage.name}</strong>
+                  <p>{stage.note}</p>
+                </figcaption>
+              </figure>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

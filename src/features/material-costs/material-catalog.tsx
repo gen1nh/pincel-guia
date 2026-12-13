@@ -3,14 +3,28 @@ import { Plus } from 'lucide-react';
 import { searchCatalog } from '../../domain/color/catalog';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { useCatalog } from '../../infrastructure/use-catalog';
+import { FilterBar } from '../../ui/filter-bar';
 import { SearchField } from '../../ui/search-field';
 import { supplies, type MaterialChoice } from './material-supplies';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+
+const quickFilterTerms = [
+  'Resina',
+  'Primer',
+  'Verniz',
+  'Diluente',
+  'Álcool',
+  'Pincel',
+  'Lixa',
+  'Cola',
+];
 
 export function MaterialCatalog({
   onAdd,
 }: {
   onAdd: (choice: MaterialChoice) => void;
 }) {
+  const { t } = useStudioPreferences();
   const [query, setQuery] = useState('');
   const terms = searchTerms(query);
   const { paints, status, retry } = useCatalog(terms.length > 0);
@@ -21,6 +35,7 @@ export function MaterialCatalog({
       })
     : [];
   const paintResults = terms.length ? searchCatalog(paints, query) : [];
+  const quickPicks = supplies.slice(0, 6);
 
   function add(choice: MaterialChoice) {
     onAdd(choice);
@@ -38,8 +53,48 @@ export function MaterialCatalog({
           autoComplete="off"
         />
       </label>
+      <FilterBar
+        as="div"
+        variant="inline"
+        role="group"
+        ariaLabel={t.budget.popularTitle}
+        pills={quickFilterTerms.map((term) => ({
+          id: term,
+          label: term,
+          pressed: query.trim().toLowerCase() === term.toLowerCase(),
+          onSelect: () =>
+            setQuery((prev) =>
+              prev.trim().toLowerCase() === term.toLowerCase() ? '' : term,
+            ),
+        }))}
+      />
       {!terms.length && (
-        <p>Digite para buscar produtos ou preencha o insumo manualmente.</p>
+        <>
+          <p className="muted">{t.budget.quickHint}</p>
+          <ul
+            className="catalog-results budget-results"
+            aria-label={t.budget.popularTitle}
+          >
+            {quickPicks.map((material) => (
+              <li key={material.name + material.packageSize}>
+                <button
+                  type="button"
+                  onClick={() => add(material)}
+                  aria-label={`Selecionar ${material.name}, ${material.packageSize} ${material.unit}`}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>
+                    {material.name}
+                    <small>
+                      {material.packageSize} {material.unit}
+                    </small>
+                    <small className="budget-result-action">Adicionar</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {terms.length > 0 && status && (
         <p role="status">Tintas comerciais · {status}</p>

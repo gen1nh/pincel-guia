@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Contrast,
   Eye,
   Focus,
+  Paintbrush,
   RotateCw,
   Sun,
   ZoomIn,
@@ -28,11 +29,13 @@ function Viewport({
   model,
   readState,
   stageBg,
+  hoverHint,
   cameraHandleRef,
 }: {
   model: CelModelEntry;
   readState: CelModelReadState;
   stageBg: StageBackground;
+  hoverHint?: string;
   cameraHandleRef: { current: CelModelCameraHandle | null };
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -81,15 +84,22 @@ function Viewport({
           Tentar novamente
         </button>
       )}
-      <div
-        className="cel-model-viewport"
-        style={{ background: bgCss }}
-        ref={host}
-        role="region"
-        tabIndex={status === 'ready' ? 0 : -1}
-        aria-label="Prévia do modelo tridimensional"
-        aria-describedby="cel-keyboard-orbit"
-      />
+      <div className="cel-model-stage">
+        <div
+          className="cel-model-viewport"
+          style={{ background: bgCss }}
+          ref={host}
+          role="region"
+          tabIndex={status === 'ready' ? 0 : -1}
+          aria-label="Prévia do modelo tridimensional"
+          aria-describedby="cel-keyboard-orbit"
+        />
+        {hoverHint && (
+          <span className="cel-hover-pill" aria-live="polite">
+            {hoverHint}
+          </span>
+        )}
+      </div>
     </>
   );
 }
@@ -98,13 +108,21 @@ export default function CelModelViewer({
   palettes,
   activePalette,
   activeRegion,
+  activeLabel,
   modelId,
+  paintOnClick,
+  onPaintOnClickChange,
+  onPickRegion,
   onModelChange,
 }: {
   palettes: RegionPalettes;
   activePalette: readonly string[];
   activeRegion: Region;
+  activeLabel: string;
   modelId: string;
+  paintOnClick: boolean;
+  onPaintOnClickChange: (value: boolean) => void;
+  onPickRegion: (region: Region) => void;
   onModelChange: (id: string) => void;
 }) {
   const [angle, setAngle] = useState(30);
@@ -113,8 +131,21 @@ export default function CelModelViewer({
   const [outline, setOutline] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [stageBg, setStageBg] = useState<StageBackground>('dark');
+  const [hoveredRegion, setHoveredRegion] = useState<Region | null>(null);
   const cameraHandle = useRef<CelModelCameraHandle | null>(null);
   const model = celModels.find((item) => item.id === modelId) ?? celModels[0]!;
+  const multiZone = model.zones.length > 1;
+  const hoveredLabel = hoveredRegion
+    ? model.zones.find((zone) => zone.id === hoveredRegion)?.label
+    : undefined;
+  const hoverHint = hoveredLabel
+    ? paintOnClick
+      ? `Clicar para aplicar "${activeLabel}" em ${hoveredLabel}`
+      : `Clicar para selecionar: ${hoveredLabel}`
+    : undefined;
+  const handleHover = useCallback((region: Region | null) => {
+    setHoveredRegion(region);
+  }, []);
 
   return (
     <div className="cel-model">
@@ -122,7 +153,10 @@ export default function CelModelViewer({
         Modelo 3D
         <select
           value={model.id}
-          onChange={(event) => onModelChange(event.target.value)}
+          onChange={(event) => {
+            setHoveredRegion(null);
+            onModelChange(event.target.value);
+          }}
         >
           {celModels.map((item) => (
             <option key={item.id} value={item.id}>
@@ -136,6 +170,7 @@ export default function CelModelViewer({
         key={modelId}
         model={model}
         stageBg={stageBg}
+        hoverHint={hoverHint}
         cameraHandleRef={cameraHandle}
         readState={{
           palettes,
@@ -146,6 +181,8 @@ export default function CelModelViewer({
           grayscale,
           outline,
           autoRotate,
+          onPickRegion,
+          onHoverRegion: handleHover,
         }}
       />
 
@@ -215,6 +252,16 @@ export default function CelModelViewer({
           >
             Contorno
           </button>
+          {multiZone && (
+            <button
+              type="button"
+              className="cel-tool-btn"
+              aria-pressed={paintOnClick}
+              onClick={() => onPaintOnClickChange(!paintOnClick)}
+            >
+              <Paintbrush size={14} aria-hidden="true" /> Pintar ao clicar
+            </button>
+          )}
           <button
             type="button"
             className="cel-tool-btn"
@@ -270,8 +317,9 @@ export default function CelModelViewer({
       </div>
 
       <p id="cel-keyboard-orbit">
-        Arraste para girar, use o scroll para zoom ou as setas e +/- com a
-        prévia em foco.
+        {multiZone
+          ? 'Clique numa parte da peça para selecionar a região, arraste para girar ou use as setas e +/- com a prévia em foco.'
+          : 'Arraste para girar, use o scroll para zoom ou as setas e +/- com a prévia em foco.'}
       </p>
       <small>
         Modelo por{' '}

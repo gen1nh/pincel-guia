@@ -4,6 +4,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { useCallback, useEffect, useState } from 'react';
 import { FilterBar } from '../ui/filter-bar';
 import { VideoCover, youtubeEmbedUrl, youtubeWatchUrl } from '../ui/media-card';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 const studies = [
   {
@@ -50,23 +51,25 @@ const studies = [
   },
 ] as const;
 
-const filters = [
-  'Todos',
-  'Pincel',
-  'Pincel seco',
-  'Aerógrafo',
-  'Cel shading',
-] as const;
+const filters = ['all', 'brush', 'drybrush', 'airbrush', 'cel'] as const;
+
+const techniqueToFilterKey: Record<string, (typeof filters)[number]> = {
+  Pincel: 'brush',
+  'Pincel seco': 'drybrush',
+  Aerógrafo: 'airbrush',
+  'Cel shading': 'cel',
+};
 
 export function StudioGallery() {
-  const [filter, setFilter] = useState<(typeof filters)[number]>('Todos');
+  const { t } = useStudioPreferences();
+  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
   const [viewport, carousel] = useEmblaCarousel({ align: 'start' });
   const reduceMotion = useReducedMotion();
   const [playing, setPlaying] = useState<string>();
   const visible =
-    filter === 'Todos'
+    filter === 'all'
       ? studies
-      : studies.filter((study) => study.technique === filter);
+      : studies.filter((study) => techniqueToFilterKey[study.technique] === filter);
 
   const focusPlayer = useCallback(
     (frame: HTMLIFrameElement | null) => frame?.focus(),
@@ -96,16 +99,16 @@ export function StudioGallery() {
     <section className="studio-gallery" aria-labelledby="studio-gallery-title">
       <header className="studio-section-header">
         <h2 id="studio-gallery-title">
-          Galeria de <em>pintura</em>
+          {t.home.galleryEyebrow} <em>{t.home.galleryTitle}</em>
         </h2>
         <FilterBar
           as="div"
           variant="inline"
           role="group"
-          ariaLabel="Filtrar galeria por técnica"
+          ariaLabel={t.home.galleryFilterLabel}
           pills={filters.map((item) => ({
             id: item,
-            label: item,
+            label: t.home.galleryFilters[item],
             pressed: filter === item,
             onSelect: () => {
               setFilter(item);

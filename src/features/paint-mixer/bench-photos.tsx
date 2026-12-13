@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Dexie, { type EntityTable } from 'dexie';
+import { blobToDataUrl } from '../../infrastructure/file-io';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 type BenchPhoto = { id: string; file: Blob };
 type BenchContext = {
@@ -65,6 +67,8 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       setBusy(false);
     }
   }
+  const { t } = useStudioPreferences();
+  const bp = t.benchPhotos;
   return (
     <div>
       {url && <img src={url} alt={label} width={160} />}
@@ -88,7 +92,7 @@ function PhotoField({ id, label }: { id: string; label: string }) {
           disabled={busy}
           onClick={() => void update()}
         >
-          Remover foto
+          {bp.removePhoto}
         </button>
       )}
       {error && <p role="alert">{error}</p>}
@@ -104,6 +108,8 @@ export async function deleteBenchPhotos(recipeId: string) {
 }
 
 export default function BenchPhotos({ recipeId }: { recipeId: string }) {
+  const { t } = useStudioPreferences();
+  const bp = t.benchPhotos;
   const [context, setContext] = useState<BenchContext>({
     id: recipeId,
     piece: '',
@@ -122,22 +128,22 @@ export default function BenchPhotos({ recipeId }: { recipeId: string }) {
         setLoaded(true);
       })
       .catch(() => {
-        if (active) setStatus('Não foi possível carregar os dados de bancada.');
+        if (active) setStatus(bp.loadError);
       });
     return () => {
       active = false;
     };
-  }, [recipeId]);
+  }, [recipeId, bp.loadError]);
 
   return (
     <fieldset>
-      <legend>Caderno de bancada</legend>
-      <p>As fotos e os dados de bancada ficam neste navegador.</p>
+      <legend>{bp.legend}</legend>
+      <p>{bp.localNote}</p>
       {(
         [
-          ['piece', 'Peça testada'],
-          ['primer', 'Primer usado na peça'],
-          ['light', 'Iluminação do teste'],
+          ['piece', bp.piece],
+          ['primer', bp.primer],
+          ['light', bp.light],
         ] as const
       ).map(([key, title]) => (
         <label key={key}>
@@ -160,17 +166,15 @@ export default function BenchPhotos({ recipeId }: { recipeId: string }) {
         onClick={() => {
           void db.context
             .put(context)
-            .then(() => setStatus('Dados de bancada salvos.'))
-            .catch(() =>
-              setStatus('Não foi possível salvar os dados de bancada.'),
-            );
+            .then(() => setStatus(bp.savedStatus))
+            .catch(() => setStatus(bp.saveError));
         }}
       >
-        Salvar dados de bancada
+        {bp.saveButton}
       </button>
       {status && <p role="status">{status}</p>}
-      <PhotoField id={`${recipeId}:before`} label="Foto antes da pintura" />
-      <PhotoField id={`${recipeId}:after`} label="Foto depois da pintura" />
+      <PhotoField id={`${recipeId}:before`} label={bp.photoBefore} />
+      <PhotoField id={`${recipeId}:after`} label={bp.photoAfter} />
     </fieldset>
   );
 }
@@ -181,15 +185,6 @@ export type BenchBackupEntry = {
   before?: string;
   after?: string;
 };
-
-function dataUrl(file: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 export async function readBenchBackup(ids: string[]) {
   const [contexts, photos] = await Promise.all([
@@ -210,8 +205,8 @@ export async function readBenchBackup(ids: string[]) {
               light: context.light,
             }
           : undefined,
-        before: before ? await dataUrl(before.file) : undefined,
-        after: after ? await dataUrl(after.file) : undefined,
+        before: before ? await blobToDataUrl(before.file) : undefined,
+        after: after ? await blobToDataUrl(after.file) : undefined,
       };
     }),
   );
