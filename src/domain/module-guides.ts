@@ -1,0 +1,218 @@
+export type ModuleGuide = {
+  title: string;
+  purpose: string;
+  whenToUse: string;
+  steps: readonly string[];
+  note?: string;
+};
+
+export const moduleGuides = {
+  laboratory: {
+    title: 'Como funciona o Laboratório de cores',
+    purpose:
+      'Centraliza as ferramentas práticas de pintura: misturar tintas, encontrar tons no catálogo, gerar estilos com IA, estudar luz em Cel Shading e calcular orçamentos.',
+    whenToUse:
+      'Quando você já vai para a bancada preparar cores, comparar receitas ou precificar um trabalho.',
+    steps: [
+      'Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, estudar luz ou orçar).',
+      'As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.',
+      'Salve as fórmulas aprovadas no Meu ateliê para reutilizar depois.',
+    ],
+  },
+  mixer: {
+    title: 'Como funciona a Mistura de cores',
+    purpose:
+      'Simula o comportamento aproximado de pigmentos em gotas usando Spectral.js, permitindo equilibrar proporções, diluição e prévia sobre primer antes de gastar tinta.',
+    whenToUse:
+      'Para descobrir uma nova cor combinando 2 ou mais tintas, escalar gotas de uma receita ou testar cobertura sobre primer branco, cinza ou preto.',
+    steps: [
+      'Clique em + Adicionar tinta para escolher tintas comerciais ou usar amostras de exemplo.',
+      'Ajuste as gotas de cada frasco (ou mova a régua de proporção com duas tintas) e adicione diluente se usar aerógrafo.',
+      'Salve a receita aprovada no Meu ateliê ou clique em Corrigir esta mistura se precisar ajustar depois.',
+    ],
+    note: 'A prévia é uma estimativa digital para referência — brilho, opacidade e viscosidade reais variam por linha de tinta. Sempre teste 1 gota antes.',
+  },
+  colorSearch: {
+    title: 'Como funciona Buscar tinta',
+    purpose:
+      'Compara uma cor alvo contra todo o catálogo de tintas (ou só as suas) e calcula sugestões de misturas de 2 ou 3 tintas próximas.',
+    whenToUse:
+      'Quando você já tem uma cor em mente (ou código HEX) e quer saber qual frasco comprar ou quais tintas misturar para chegar nela.',
+    steps: [
+      'Escolha a cor no seletor, cole um HEX ou use os filtros de fabricante, linha e "Somente minhas tintas".',
+      'Veja as tintas comerciais mais próximas agrupadas por marca no catálogo.',
+      'Clique em "Ver misturas" (e marque 3 tintas se precisar) para gerar receitas proporcionais e abrir direto no Misturador.',
+    ],
+  },
+  colorBrands: {
+    title: 'Como funciona o Catálogo por marca',
+    purpose:
+      'Mostra visualmente todas as tintas de cada fabricante em quadradinhos de cor para você comparar linhas, descobrir tons e montar seu estoque.',
+    whenToUse:
+      'Para navegar por todas as cores de Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75 e Army Painter em um só mural.',
+    steps: [
+      'Escolha uma marca no topo ou filtre por nome, código ou linha de tinta.',
+      'Marque "Tenho" nos quadradinhos das tintas que você possui na bancada.',
+      'Use os botões de ação no cartão para buscar cores próximas ou abrir direto no Misturador.',
+    ],
+  },
+  colorInventory: {
+    title: 'Como funciona Minhas tintas',
+    purpose:
+      'Guarda localmente a lista de tintas que você já tem na bancada para que Busca e Correção sugiram apenas cores que estão ao seu alcance.',
+    whenToUse:
+      'Para cadastrar seus frascos (buscando por nome/código ou lendo o rótulo pela foto) e evitar receitas com tintas que você não comprou.',
+    steps: [
+      'Busque por marca, nome ou código — ou envie a foto do rótulo para leitura local no navegador.',
+      'Marque as caixas das tintas que pertencem ao seu estoque.',
+      'Ative "Somente minhas tintas" ao buscar ou corrigir cores.',
+    ],
+    note: 'Os dados ficam salvos apenas no navegador atual; você pode incluí-los no Backup completo pelo Meu ateliê.',
+  },
+  colorImage: {
+    title: 'Como funciona Extrair de imagem',
+    purpose:
+      'Captura cores reais de uma foto ou arte de referência e lista na hora as 3 tintas comerciais mais próximas do ponto selecionado.',
+    whenToUse:
+      'Quando você quer copiar o esquema de cores de uma miniatura pintada, ilustração, tecido ou referência fotográfica.',
+    steps: [
+      'Envie sua foto e, se quiser focar em uma área pequena, use Recortar referência.',
+      'Passe e clique direto sobre a área da foto ou escolha uma das cores dominantes extraídas abaixo.',
+      'Clique em Misturar em qualquer tinta sugerida para levar a cor direto ao Misturador.',
+    ],
+  },
+  colorCorrect: {
+    title: 'Como funciona Corrigir mistura',
+    purpose:
+      'Calcula exatamente quais tintas e quantas gotas você precisa pingar por cima de uma mistura pronta na paleta para puxá-la até a cor desejada.',
+    whenToUse:
+      'Ex.: você já tem 5 gotas de verde (ou de pele/azul) na paleta e quer levá-las até outro tom sem descartar o que já pingou.',
+    steps: [
+      'Em 1 · Cor atual na paleta, defina a cor que você quer alterar (ou clique em Pegar cor de foto) e quantas gotas já tem dela.',
+      'Em 2 · Cor desejada, escolha a cor final que você quer alcançar.',
+      'Clique em Calcular correção para ver a quantidade exata de cada tinta e, se quiser ajustar mais fino, clique em Abrir no Misturador.',
+    ],
+    note: 'Mudanças entre cores muito opostas (como verde para rosa) exigem várias gotas extras para cobrir o pigmento anterior — quando isso acontecer, o app também mostra receitas limpas do zero caso prefira economizar tinta.',
+  },
+  aiStyles: {
+    title: 'Como funciona Estilos com IA',
+    purpose:
+      'Gera uma referência rápida de acabamento (Cel Shading, NMM, Grimdark, OSL, Zenital, Estúdio) em cima da foto da sua própria peça cinza ou imprimada.',
+    whenToUse:
+      'Para planejar onde vão luzes, sombras e contrastes antes de começar a pintar a miniatura.',
+    steps: [
+      'Envie a foto da miniatura e escolha um dos estilos disponíveis.',
+      'Veja a prévia local imediata no navegador ou clique em Imaginar via IA para renderizar pelo Worker gratuito.',
+      'Se quiser mais fidelidade de traço em peças complexas, abra Ver ou copiar prompt e cole em um modelo mais avançado como GPT/Gemini.',
+    ],
+    note: 'A geração gratuita via Worker é voltada para estudo rápido de luz e paleta e tem limite por hora.',
+  },
+  celShading: {
+    title: 'Como funciona a Paleta cel shading',
+    purpose:
+      'Cria 5 tons em degraus definidos (Sombra profunda, Sombra, Base, Luz e Brilho) a partir de qualquer tinta e aplica em tempo real no modelo 2D ou 3D.',
+    whenToUse:
+      'Para pintar estilo anime/HQ (com recortes marcados sem degradê suave) ou estudar onde a luz bate em diferentes ângulos da escultura.',
+    steps: [
+      'Escolha uma região (cabelo, pele, roupa ou parte do modelo 3D) e selecione a tinta-base.',
+      'Ajuste o contraste e a temperatura da luz (quente, neutra ou fria) e gire o modelo 3D se desejar.',
+      'Clique em qualquer um dos 5 tons gerados para abrir as tintas comerciais equivalentes na busca.',
+    ],
+  },
+  atelier: {
+    title: 'Como funciona Meu ateliê',
+    purpose:
+      'Reúne todas as receitas salvas por você, com fotos da peça, primer utilizado, anotações de bancada, comparação lado a lado e backup completo.',
+    whenToUse:
+      'Para consultar misturas antigas, comparar duas receitas antes de retocar uma peça e exportar seu histórico em JSON.',
+    steps: [
+      'Use a barra de busca para localizar receitas por nome da fórmula, peça ou tinta usada.',
+      'Marque duas receitas para comparar gotas, cores e diluição lado a lado.',
+      'Abra Backup de receitas para exportar ou restaurar todo o ateliê em outro dispositivo.',
+    ],
+  },
+  budget: {
+    title: 'Como funciona o Orçamento',
+    purpose:
+      'Calcula o custo unitário e por lote somando resina/filamento, tintas, consumíveis, mão de obra, frete, taxas e margem — gerando a proposta pronta para envio.',
+    whenToUse:
+      'Antes de passar valor e prazo para clientes de impressão 3D ou pintura personalizada de miniaturas.',
+    steps: [
+      'Adicione materiais e insumos gastos no projeto (você pode salvar itens recorrentes como predefinição).',
+      'Informe quantas peças compõem o trabalho, horas de produção e percentuais extras de taxa/margem.',
+      'Personalize tema, cor e logo do ateliê e exporte o PDF formal ou a imagem pronta para WhatsApp.',
+    ],
+  },
+  search: {
+    title: 'Como funciona a Busca geral',
+    purpose:
+      'Indexa cursos, aulas em vídeo, guias de bancada, projetos e PDFs da Academia com tolerância a erros de digitação.',
+    whenToUse:
+      'Quando você sabe o nome de uma técnica (ex.: zenital, glaze, wet palette, verniz) e quer ir direto à aula ou ficha certa.',
+    steps: [
+      'Digite o termo desejado na busca.',
+      'Use os botões de filtro para restringir entre cursos, projetos, bancada ou biblioteca.',
+      'Clique em qualquer resultado para abrir direto no ponto indicado e voltar mantendo o termo buscado.',
+    ],
+  },
+  academyHome: {
+    title: 'Como funciona a Academia',
+    purpose:
+      'Organiza conteúdos gratuitos selecionados e creditados aos autores originais em trilhas de estudo, projetos por estilo e guias práticos de bancada.',
+    whenToUse:
+      'Para aprender técnicas do básico ao avançado sem precisar caçar vídeos soltos.',
+    steps: [
+      'Comece por Cursos se quiser uma sequência guiada com aulas, resumos e marcação de progresso.',
+      'Abra Dicas e Bancada para consultar materiais essenciais, preparação, fichas de tinta e PDFs gratuitos.',
+      'Explore Projetos por estilo para ver referências reais e comparar abordagens de pintores diferentes.',
+    ],
+  },
+  academyCourses: {
+    title: 'Como funcionam os Cursos',
+    purpose:
+      'Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático de bancada e links diretos para ferramentas e PDFs.',
+    whenToUse:
+      'Para estudar passo a passo em ordem lógica, registrando quais aulas você já concluiu.',
+    steps: [
+      'Escolha uma trilha pelo tema (Fundamentos, Materiais, Iluminação/NMM/OSL ou Cel Shading).',
+      'Assista ao vídeo na etapa principal, leia o resumo e marque "Marcar como visto" ao concluir a aula.',
+      'Use os atalhos integrados para testar as cores ou fichas da lição direto no Laboratório.',
+    ],
+  },
+  academyBench: {
+    title: 'Como funciona Dicas e Bancada',
+    purpose:
+      'Reúne o guia visual "Uma peça em quatro etapas", as Fichas de pintura conectadas ao Misturador, regras rápidas de diluição e PDFs originais gratuitos.',
+    whenToUse:
+      'Como consulta rápida enquanto você está com a miniatura na mão e precisa checar etapas, consistência da tinta ou fórmulas prontas.',
+    steps: [
+      'Compare as quatro etapas visuais do primer às luzes finais para entender a ordem de aplicação.',
+      'Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto no Misturador.',
+      'Acesse Dicas práticas ou Biblioteca de PDFs para checklists e referências externas creditadas.',
+    ],
+  },
+  academyProjects: {
+    title: 'Como funcionam Projetos e Treinos',
+    purpose:
+      'Galeria curada de pinturas completas e treinos curtos organizados por estilo (cel shading, grimdark, NMM, anime, velocidade) com créditos aos autores originais.',
+    whenToUse:
+      'Para buscar inspiração em um estilo específico ou encontrar estudos em português filtrando por visualizações e curtidas.',
+    steps: [
+      'Filtre por estilo, idioma ou palavra-chave para achar projetos parecidos com a peça que você vai pintar.',
+      'Ordene por relevância, mais vistos ou curtidos e abra o vídeo original com Player sob demanda.',
+      'Se quiser ampliar a pesquisa, use o atalho externo para buscar no YouTube mantendo os filtros.',
+    ],
+  },
+  academyRoadmap: {
+    title: 'Como funciona o Roadmap interativo',
+    purpose:
+      'Mostra a árvore genealógica completa do aprendizado: do tronco comum de fundamentos até as quatro especializações (Cel Shading, NMM, Grimdark e Aerógrafo).',
+    whenToUse:
+      'Quando você está começando do zero ou quer planejar quais aulas e exercícios fazer para dominar um estilo.',
+    steps: [
+      'Filtre por trilha ou clique em qualquer nó da árvore para inspecionar objetivos e exercício de bancada.',
+      'Abra a aula conectada ou a ferramenta prática direto do painel de detalhes.',
+      'Marque cada etapa concluída para acender os ramos da árvore e salvar seu progresso no navegador.',
+    ],
+  },
+} as const satisfies Record<string, ModuleGuide>;

@@ -8,6 +8,14 @@ export type CatalogPaint = {
   range: string;
   hex: string;
 };
+
+export function formatPaintMeta(paint: {
+  brand?: string;
+  code?: string;
+  range?: string;
+}): string {
+  return [paint.brand, paint.code, paint.range].filter(Boolean).join(' · ');
+}
 export function parseCatalog(data: unknown): CatalogPaint[] {
   if (!data || typeof data !== 'object') throw new Error('Invalid catalog');
   const { brand, rows } = data as { brand: unknown; rows: unknown };

@@ -11,6 +11,13 @@ export type RecipePaint = {
   code?: string;
   range?: string;
 };
+export type MixOriginNote = {
+  source: 'correction' | 'correction-fresh';
+  currentHex?: string;
+  currentDrops?: number;
+  targetHex: string;
+  targetName?: string;
+};
 export type RecipeFormula = {
   paints: RecipePaint[];
   thinner: number;

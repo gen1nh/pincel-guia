@@ -8,6 +8,10 @@ function academyPage(heading: string, description: string) {
 
 const academyPages = {
   '/academia/bancada': academyPage('Fichas e etapas de pintura', 'Compare as etapas da pintura e abra as receitas no misturador.'),
+  '/academia/trilha': academyPage(
+    'Roadmap de especialização',
+    'Árvore interativa do zero às técnicas avançadas de pintura de miniaturas.',
+  ),
   '/academia/cursos': academyPage(
     'Cursos de pintura de miniaturas',
     'Siga aulas de pintura em ordem.',
@@ -42,7 +46,7 @@ export const academyPublicPages: Record<
         [path, academyPage(course.title, course.description)],
         ...course.lessons.map((lesson) => [
           path + '/' + lesson.id,
-          academyPage(lesson.title, course.description),
+          academyPage(lesson.title, lesson.summary || course.description),
         ]),
       ];
     }),
