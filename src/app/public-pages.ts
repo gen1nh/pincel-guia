@@ -59,6 +59,36 @@ export const publicPages = {
     description:
       'Compare uma cor com tintas do catálogo e extraia uma paleta de cores de uma imagem de referência.',
   },
+  '/encontrar-cores/buscar-tinta': {
+    title: 'Buscar tinta próxima no catálogo | Pincel Guia',
+    heading: 'Buscar tinta para miniaturas',
+    description:
+      'Compare uma cor desejada com catálogos de tintas acrílicas e receitas de mistura.',
+  },
+  '/encontrar-cores/marcas': {
+    title: 'Catálogo de tintas por marca | Pincel Guia',
+    heading: 'Catálogo por marca',
+    description:
+      'Explore todas as cores de cada fabricante (Acrilex, Vallejo, Citadel, Tamiya, Scale75, Army Painter) em quadradinhos de cor.',
+  },
+  '/encontrar-cores/minhas-tintas': {
+    title: 'Minhas tintas salvas | Pincel Guia',
+    heading: 'Minhas tintas',
+    description:
+      'Gerencie seu estoque pessoal de tintas no navegador e leia rótulos por foto.',
+  },
+  '/encontrar-cores/extrair-imagem': {
+    title: 'Extrair cores de uma imagem | Pincel Guia',
+    heading: 'Extrair cores de imagem',
+    description:
+      'Inspecione uma foto com lupa, extraia a paleta principal e compare cada cor com tintas do catálogo.',
+  },
+  '/encontrar-cores/corrigir-mistura': {
+    title: 'Corrigir mistura de tinta | Pincel Guia',
+    heading: 'Corrigir mistura',
+    description:
+      'Calcule quais tintas e quantas gotas adicionar para aproximar uma mistura da cor desejada.',
+  },
   '/estilos-ia': {
     title: 'Estilos de pintura com IA | Pincel Guia',
     heading: 'Estilos com IA',
@@ -70,6 +100,12 @@ export const publicPages = {
     heading: 'Cel shading para miniaturas',
     description:
       'Crie tons de luz e sombra para uma miniatura estilo anime e teste as cores por região.',
+  },
+  '/cel-shading/3d': {
+    title: 'Prévia 3D de cel shading para miniaturas | Pincel Guia',
+    heading: 'Cel shading 3D para miniaturas',
+    description:
+      'Gire o modelo 3D, ajuste a luz e teste sua paleta de cel shading por região.',
   },
   '/meu-atelie': {
     title: 'Meu ateliê | Pincel Guia',

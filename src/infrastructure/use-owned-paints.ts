@@ -46,11 +46,15 @@ export function readOwnedPaintIds(): string[] {
 }
 
 export function mergeOwnedPaintIds(incoming: string[]) {
-  localStorage.setItem(
-    key,
-    JSON.stringify([...new Set([...readOwnedPaintIds(), ...incoming])]),
-  );
-  window.dispatchEvent(new Event(eventName));
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify([...new Set([...readOwnedPaintIds(), ...incoming])]),
+    );
+    window.dispatchEvent(new Event(eventName));
+  } catch {
+    /* Storage quota/access failure is handled by caller when critical. */
+  }
 }
 
 export function setOwnedPaint(paint: CatalogPaint, owned: boolean) {

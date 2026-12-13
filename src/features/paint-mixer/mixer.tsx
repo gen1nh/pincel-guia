@@ -8,9 +8,21 @@ import { DilutionControls } from './dilution-controls';
 import type { Preparation } from '../../domain/color/dilution';
 import { DropStepper } from './drop-stepper';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Droplet, Pipette, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Droplet,
+  Pipette,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { CatalogPicker } from '../../ui/catalog-picker';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioHeading } from '../../ui/studio-heading';
+import { moduleGuides } from '../../domain/module-guides';
+import { animateInkRipple, useGsapStagger } from '../../ui/studio-gsap';
 import { calculateRecipe } from '../../domain/color/recipe';
 import './recipe.css';
 import { mixPigments } from '../../domain/color/spectral-mix';
@@ -20,6 +32,7 @@ import { PrimerPreview } from './primer-preview';
 import {
   paintBrandLabel,
   recipePaint,
+  type MixOriginNote,
   type RecipePaint,
 } from '../../domain/color/saved-recipe';
 type Paint = RecipePaint & { id: number };
@@ -28,6 +41,7 @@ export function Mixer({
   initialThinner = 0,
   initialPreparation,
   initialPrimer,
+  initialOrigin,
   primerRequest = 0,
   active = true,
   onDirtyChange,
@@ -39,13 +53,18 @@ export function Mixer({
   initialThinner?: number;
   initialPreparation?: Preparation;
   initialPrimer?: PrimerSetup;
+  initialOrigin?: MixOriginNote;
   primerRequest?: number;
   active?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   restoredDraft?: MixDraft;
   onDraftChange?: (draft?: MixDraft) => void;
-  onCorrect?: (hex: string, drops: number) => void;
+  onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
 } = {}) {
+  const { t } = useStudioPreferences();
+  const [originBanner, setOriginBanner] = useState<MixOriginNote | undefined>(
+    () => (restoredDraft ? undefined : initialOrigin),
+  );
   const [paints, setPaints] = useState<Paint[]>(
     () =>
       (restoredDraft?.paints ?? initialPaints)?.map((p, i) => ({
@@ -151,7 +170,6 @@ export function Mixer({
     onDraftChange,
     notify,
   ]);
-  const paintDrops = result.paint;
   const [scaleStartId, setScaleStartId] = useState<number>();
   const [scaleEndId, setScaleEndId] = useState<number>();
   const scaleStart = paints.find(({ id }) => id === scaleStartId) ?? paints[0];
@@ -166,9 +184,11 @@ export function Mixer({
         : null;
   const [preview, setPreview] = useState<'mix' | 'primer'>('mix');
   const previewId = useId();
+  const resultSwatchRef = useRef<HTMLDivElement>(null);
   const [selectedStep, setSelectedStep] = useState<number | null>(null);
   const detailTitle = useRef<HTMLHeadingElement>(null);
   const scaleTrigger = useRef<HTMLButtonElement | null>(null);
+  const scaleListRef = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
     if (!primerRequest) return;
     scaleTrigger.current = null;
@@ -179,6 +199,11 @@ export function Mixer({
   const secondColor = pair?.[1].hex;
   const firstStrength = pair?.[0].tintingStrength;
   const secondStrength = pair?.[1].tintingStrength;
+  useGsapStagger(
+    scaleListRef,
+    'li',
+    `${firstColor ?? ''}:${secondColor ?? ''}`,
+  );
   const samples = useMemo(() => {
     if (!firstColor || !secondColor) return [];
     return Array.from({ length: 9 }, (_, step) => {
@@ -212,23 +237,91 @@ export function Mixer({
     }
   }, [selectedStep]);
   function change(id: number, patch: Partial<Paint>) {
+    const hit = paints.find((p) => p.id === id);
+    if (hit) animateInkRipple(resultSwatchRef.current, patch.hex ?? hit.hex);
     setPaints((old) => old.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }
+
+  function resetMix() {
+    nextId.current = 3;
+    setPaints([
+      {
+        id: 1,
+        name: 'Preto',
+        brand: 'Personalizada',
+        hex: '#202020',
+        drops: 2,
+      },
+      {
+        id: 2,
+        name: 'Vermelho',
+        brand: 'Personalizada',
+        hex: '#b82d32',
+        drops: 5,
+      },
+    ]);
+    setPreparation({ application: 'color' });
+    setThinner(0);
+    setPrimer(undefined);
+    setOriginBanner(undefined);
+    setSelectedStep(null);
+    setAdding(false);
+    try {
+      writeMixDraft();
+    } catch {
+      /* Ignorar falha ao limpar rascunho local. */
+    }
   }
   return (
     <>
       <div hidden={Boolean(sample)} className="tool-page mixer-content">
         <StudioHeading
-          title="Mistura de cores"
-          description="Escolha as tintas e ajuste as gotas para criar sua mistura."
+          title={t.pages.mixer.title}
+          description={t.pages.mixer.description}
+          guide={moduleGuides.mixer}
         />
+        {originBanner && (
+          <aside
+            className="tool-surface mix-origin-banner"
+            role="status"
+            aria-label="Origem do cálculo"
+          >
+            <div className="mix-origin-swatches" aria-hidden="true">
+              {originBanner.currentHex && (
+                <>
+                  <span style={{ background: originBanner.currentHex }} />
+                  <ArrowRight size={14} />
+                </>
+              )}
+              <span style={{ background: originBanner.targetHex }} />
+            </div>
+            <div className="mix-origin-copy">
+              <strong>{t.mixer.originTitle}</strong>
+              <span>
+                {originBanner.source === 'correction' && originBanner.currentHex
+                  ? `Cálculo gerado a partir de ${originBanner.currentDrops ?? ''} gotas de ${originBanner.currentHex} para aproximar ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`
+                  : `Receita limpa calculada para chegar em ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="tool-secondary mix-origin-dismiss"
+              aria-label="Fechar aviso de origem"
+              onClick={() => setOriginBanner(undefined)}
+            >
+              <X size={15} aria-hidden="true" />
+              Fechar
+            </button>
+          </aside>
+        )}
         <div className="mix-workbench">
           <div className="mix-editor">
             <section className="tool-surface">
               <div className="studio-card-head">
                 <div className="mix-title-group">
-                  <h2>1 · Escolha as tintas</h2>
+                  <h2>{t.mixer.step1Title}</h2>
                   <span className="studio-tag-pill is-neutral">
-                    {`${paints.length} ${paints.length === 1 ? 'tinta' : 'tintas'}`}
+                    {`${paints.length} ${paints.length === 1 ? t.common.paintSingular : t.common.paintsPlural}`}
                   </span>
                 </div>
                 <button
@@ -239,16 +332,18 @@ export function Mixer({
                   aria-expanded={adding}
                   onClick={() => setAdding((open) => !open)}
                 >
-                  <Plus size={18} aria-hidden="true" /> Adicionar tinta
+                  <Plus size={18} aria-hidden="true" /> {t.mixer.addPaint}
                 </button>
               </div>
               {adding && (
                 <fieldset className="ingredient-add">
-                  <legend className="sr-only">Tinta {paints.length + 1}</legend>
+                  <legend className="sr-only">
+                    {t.mixer.ingredientLabel} {paints.length + 1}
+                  </legend>
                   <CatalogPicker
                     selected={{ name: 'Nova tinta', brand: '', hex: '#ffffff' }}
-                    action="Fechar busca"
-                    fallbackDetails="Escolha no catálogo"
+                    action={t.mixer.closeSearch}
+                    fallbackDetails={t.mixer.chooseCatalog}
                     initiallyOpen
                     onDismiss={() => {
                       setAdding(false);
@@ -257,6 +352,7 @@ export function Mixer({
                     onSelect={(paint) => {
                       const id = nextId.current++;
                       focusPaint.current = id;
+                      animateInkRipple(resultSwatchRef.current, paint.hex);
                       setPaints((current) => [
                         ...current,
                         { ...paint, id, drops: 1 },
@@ -272,14 +368,16 @@ export function Mixer({
                     data-paint-id={p.id}
                     className="ingredient"
                   >
-                    <legend className="sr-only">Tinta {i + 1}</legend>
+                    <legend className="sr-only">
+                      {t.mixer.ingredientLabel} {i + 1}
+                    </legend>
                     <div className="ingredient-paint">
                       <CatalogPicker
                         selected={{ ...p, brand: paintBrandLabel(p.brand) }}
                         fallbackDetails={
                           p.name === 'Nova tinta'
-                            ? 'Escolha no catálogo'
-                            : 'Cor de exemplo'
+                            ? t.mixer.chooseCatalog
+                            : t.mixer.sampleColor
                         }
                         onSelect={(paint) =>
                           change(p.id, {
@@ -336,10 +434,7 @@ export function Mixer({
             aria-label="Prévia da mistura"
           >
             <div className="studio-card-head">
-              <h2>Prévia estimada da mistura</h2>
-              <span className="studio-tag-pill">
-                {`${result.paint} ${result.paint === 1 ? 'gota' : 'gotas'}`}
-              </span>
+              <h2>{t.mixer.previewTitle}</h2>
             </div>
             <div
               className="mix-preview-tabs"
@@ -381,7 +476,9 @@ export function Mixer({
                   tabIndex={preview === tab ? 0 : -1}
                   onClick={() => setPreview(tab)}
                 >
-                  {tab === 'mix' ? 'Mistura' : 'Sobre primer'}
+                  {tab === 'mix'
+                    ? t.mixer.previewTabMix
+                    : t.mixer.previewTabPrimer}
                 </button>
               ))}
             </div>
@@ -394,11 +491,19 @@ export function Mixer({
                 inert={preview !== 'mix'}
               >
                 <div
+                  ref={resultSwatchRef}
                   className="mix-result-swatch"
                   style={{ background: spectralHex }}
                 >
+                  <span className="mix-ink-ripple" aria-hidden="true" />
                   <output aria-live="polite">
-                    <span>Resultado estimado</span> {spectralHex}
+                    <span>{t.mixer.resultEstimated}</span> {spectralHex}{' '}
+                    <small className="mix-output-drops">
+                      · {result.paint}{' '}
+                      {result.paint === 1
+                        ? t.common.dropSingular
+                        : t.common.dropsPlural}
+                    </small>
                   </output>
                 </div>
                 <NearestPaint hex={spectralHex} />
@@ -416,7 +521,7 @@ export function Mixer({
                   result.paint < 20000 && (
                     <label className="mix-ratio">
                       <span>
-                        Proporção da mistura{' '}
+                        {t.mixer.proportionLabel}{' '}
                         <strong>
                           {pair[0].drops} : {pair[1].drops}
                         </strong>
@@ -471,23 +576,30 @@ export function Mixer({
               </div>
             </div>
             <div className="mix-actions">
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={resetMix}
+              >
+                <RotateCcw size={16} aria-hidden="true" /> {t.common.clearMix}
+              </button>
               {onCorrect && (
                 <button
                   type="button"
                   id="correct-current-mix"
                   className="tool-secondary"
-                  onClick={() => onCorrect(spectralHex, paintDrops)}
+                  onClick={() =>
+                    onCorrect(spectralHex, result.paint, paints.map(recipePaint))
+                  }
                 >
-                  Corrigir esta mistura
+                  {t.mixer.correctThisMix}
                 </button>
               )}
               <SaveRecipe
                 paints={paints}
                 thinner={thinner}
                 preparation={preparation}
-                primer={
-                  primer ?? (preview === 'primer' ? defaultPrimer : undefined)
-                }
+                primer={primer}
                 active={active}
                 onSaved={() => {
                   baseline.current = snapshot;
@@ -506,11 +618,11 @@ export function Mixer({
           </section>
           {pair && (
             <section className="tool-surface mix-scale">
-              <h2>Escala entre as tintas</h2>
+              <h2>{t.mixer.scaleTitle}</h2>
               {paints.length > 2 && (
                 <div className="mix-scale-paints">
                   <label>
-                    Tinta inicial da escala
+                    {t.mixer.scaleStart}
                     <select
                       value={pair[0].id}
                       onChange={(event) => {
@@ -528,7 +640,7 @@ export function Mixer({
                     </select>
                   </label>
                   <label>
-                    Tinta final da escala
+                    {t.mixer.scaleEnd}
                     <select
                       value={pair[1].id}
                       onChange={(event) =>
@@ -546,8 +658,11 @@ export function Mixer({
                   </label>
                 </div>
               )}
-              <p>Toque numa cor para ver as proporções.</p>
-              <ol aria-label={`Escala de ${pair[0].name} até ${pair[1].name}`}>
+              <p>{t.mixer.scaleHint}</p>
+              <ol
+                ref={scaleListRef}
+                aria-label={`Escala de ${pair[0].name} até ${pair[1].name}`}
+              >
                 {samples.map(({ hex }, step) => (
                   <li key={step}>
                     <button

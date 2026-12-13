@@ -1,3 +1,5 @@
+import { DEFAULT_PUBLIC_ORIGIN } from '../domain/site-config';
+
 const defaultDescription =
   'Cursos de pintura de miniaturas, guia de materiais e laboratório de cores.';
 
@@ -23,11 +25,19 @@ export function applyPageMetadata(
 ) {
   const nextDescription = description ?? defaultDescription;
   document.title = title;
-  const canonical = document.querySelector<HTMLLinkElement>(
-    'link[rel="canonical"]',
-  );
-  if (canonical && path) {
-    const url = new URL(path, canonical.href).href;
+  if (path) {
+    let canonical = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]',
+    );
+    const baseOrigin = canonical?.href
+      ? new URL(canonical.href).origin
+      : DEFAULT_PUBLIC_ORIGIN;
+    const url = new URL(path, baseOrigin).href;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
     canonical.href = url;
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', url);
   }

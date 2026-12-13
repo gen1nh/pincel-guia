@@ -18,6 +18,8 @@ export type StylePreset = {
   label: string;
   subtitle: string;
   description: string;
+  image: string;
+  swatches: readonly [string, string, string];
   prompt: string;
   negativePrompt: string;
   strength: number;
@@ -28,14 +30,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'cel-shading',
     label: 'Cel Shading / Anime',
-    subtitle: 'Cores vibrantes e traço fino',
+    subtitle: 'Cores fiéis em blocos e traço fino',
     description:
-      'Transforma sombras suaves em blocos limpos e vibrantes de cor com contorno sutil no estilo anime de estúdio.',
+      'Preserva as cores e traços originais da peça e transforma sombras suaves em blocos limpos no estilo anime.',
+    image: '/artwork/academia/trilhas/cel.webp',
+    swatches: ['#2b2e4a', '#e86a44', '#f7d08a'],
     prompt:
-      'Repaint only the surface finish of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, eyes, pose, clothing folds and original color hues over a clean neutral dark studio background: matte hand-painted cel shading with crisp stepped two-tone light and shadow planes and subtle delicate dark recess lining',
+      'Strictly preserve the exact miniature character, face, eyes, anatomy, hair, sculpted linework, pose, camera angle and every existing base color hue and placement from the reference photo (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over those exact original colors with clean stepped shadow planes and subtle delicate dark recess lining over a clean dark studio background',
     negativePrompt:
-      'blurry, thick scratchy black ink, heavy comic crosshatching, washed out pale colors, watermark, text, deformed geometry',
-    strength: 0.62,
+      'recolored areas, invented colors, changed hair or skin color, deformed face or eyes, blurry, thick heavy black outlines, washed out colors, watermark, text',
+    strength: 0.44,
     localEffect: {
       bands: 5,
       inkStrength: 0.26,
@@ -48,14 +52,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'grimdark',
     label: 'Grimdark / Envelhecido',
-    subtitle: 'Sombra profunda, sujeira e desgaste',
+    subtitle: 'Sombra profunda, óleos e desgaste',
     description:
-      'Visual sombrio de fantasia/wargame com tons terrosos, óleos escuros, batidas metálicas e contraste dramático.',
+      'Mantém a paleta original da miniatura com envelhecimento realista, óleos escuros nos recessos e batidas nas quinas.',
+    image: '/artwork/home-hero-480.webp',
+    swatches: ['#26211e', '#6f5b48', '#b89f82'],
     prompt:
-      'Repaint only the surface finish of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, pose and silhouette over a clean neutral dark studio background: dark grimdark Blanchitsu oil-wash finish with muted earthy pigments, weathered edges and deep atmospheric shadows',
+      'Strictly preserve the exact miniature character, face, eyes, sculpted details, pose, camera angle and original base color hues from the reference photo (do NOT replace the original outfit or skin colors); apply ONLY grimdark oil-wash shading over the existing colors with deep recess contrast, subtle weathering specks and atmospheric shadow over a clean dark studio background',
     negativePrompt:
-      'bright neon, cartoon cel shading, clean plastic toy, watermark, text',
-    strength: 0.64,
+      'changed base color scheme, changed face or pose, bright neon, cartoon cel shading, watermark, text',
+    strength: 0.46,
     localEffect: {
       bands: 7,
       inkStrength: 0.35,
@@ -68,14 +74,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'nmm',
     label: 'Metal Não Metálico (NMM)',
-    subtitle: 'Reflexos pintados com alto contraste',
+    subtitle: 'Reflexos pintados sobre a paleta atual',
     description:
-      'Simula brilho de aço e ouro apenas com tintas foscas, puxando luzes pontuais nas quinas e sombras profundas.',
+      'Realça os volumes e cores existentes da peça com brilhos direcionais e contrastes de luz pintados sem tinta metálica.',
+    image: '/artwork/academia/trilhas/realismo.webp',
+    swatches: ['#202632', '#70829c', '#eef3f9'],
     prompt:
-      'Repaint only the surface finish of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, pose and silhouette over a clean neutral dark studio background: display-level Non-Metallic Metal NMM finish with crisp matte specular highlights, high light-to-shadow contrast and smooth acrylic blending',
+      'Strictly preserve the exact miniature character, face, eyes, sculpted geometry, pose, camera angle and existing base color regions from the reference photo; apply ONLY crisp Non-Metallic Metal NMM specular highlights and smooth matte light-to-shadow transitions respecting the exact original color palette over a clean dark studio background',
     negativePrompt:
-      'grainy photo, flat uniform paint, blurry highlights, watermark, text',
-    strength: 0.6,
+      'recolored clothes or armor, changed face or pose, grainy photo, blurry highlights, watermark, text',
+    strength: 0.45,
     localEffect: {
       bands: 6,
       inkStrength: 0.2,
@@ -88,14 +96,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'osl',
     label: 'Luz Dramática / OSL',
-    subtitle: 'Brilho colorido direcionado na peça',
+    subtitle: 'Brilho lateral preservando a base',
     description:
-      'Imagina uma fonte de luz secundária (fogo, magia ou neon) banhando um dos lados da miniatura contra sombra fria.',
+      'Mantém as cores originais da peça e adiciona uma luz lateral direcionada banhando apenas um lado contra sombras frias.',
+    image: '/artwork/academia/etapas/luzes.webp',
+    swatches: ['#1d283a', '#d96b27', '#ffd18c'],
     prompt:
-      'Repaint only the lighting and surface shading of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, pose and silhouette over a clean neutral dark studio background: dramatic Object Source Lighting OSL with a warm glowing ember rim light across sculpted volumes against cool deep shadows',
+      'Strictly preserve the exact miniature character, face, eyes, sculpted details, pose, camera angle and original base colors from the reference photo; add ONLY subtle directional Object Source Lighting OSL rim reflections on one side and deeper cool ambient shadow on the opposite side while keeping true base hues intact over a clean dark studio background',
     negativePrompt:
-      'flat even studio lighting, washed out white background, watermark, text',
-    strength: 0.65,
+      'washed out whole figure in orange, changed base colors, changed face or pose, flat even lighting, watermark, text',
+    strength: 0.48,
     localEffect: {
       bands: 8,
       inkStrength: 0.12,
@@ -108,14 +118,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'slapchop',
     label: 'Zenital / Slapchop',
-    subtitle: 'Pincel seco P&B e filtro de cor vivo',
+    subtitle: 'Arestas marcadas sobre as cores da peça',
     description:
-      'Destaca as arestas claras e os recessos escuros antes da cor translúcida — ideal para planejar luz zenital.',
+      'Destaca todas as quinas com pincel seco e aprofunda os recessos mantendo os tons principais da referência.',
+    image: '/artwork/academia/etapas/sombras.webp',
+    swatches: ['#1c1c21', '#7d828c', '#f2f2f5'],
     prompt:
-      'Repaint only the surface finish of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, pose and original color regions over a clean neutral dark studio background: zenithal grisaille slapchop undercoat with crisp drybrushed edge highlights and translucent vibrant contrast glazes',
+      'Strictly preserve the exact miniature character, face, eyes, sculpted texture, pose, camera angle and original color placement from the reference photo; apply ONLY zenithal slapchop drybrushed edge highlights and translucent glaze shadows over those exact original hues over a clean dark studio background',
     negativePrompt:
-      'muddy low contrast, smooth airbrush blur, watermark, text',
-    strength: 0.58,
+      'grayscale monotone figure, erased colors, changed pose or face, muddy low contrast, watermark, text',
+    strength: 0.44,
     localEffect: {
       bands: 5,
       inkStrength: 0.45,
@@ -128,14 +140,16 @@ export const stylePresets: readonly StylePreset[] = [
   {
     id: 'toy-pastel',
     label: 'Estúdio / Toy Art Fosco',
-    subtitle: 'Cores limpas e transições suaves',
+    subtitle: 'Acabamento fosco limpo nas cores atuais',
     description:
-      'Acabamento limpo e vibrante de peça colecionável com luz difusa de estúdio e sombras suaves.',
+      'Suaviza transições com aparência de estatueta fosca de estúdio mantendo exatamente os tons e detalhes da foto.',
+    image: '/artwork/academia/trilhas/efeitos.webp',
+    swatches: ['#36323e', '#9b8ec2', '#f3e9e4'],
     prompt:
-      'Repaint only the surface finish of the exact 3D miniature character in the reference photo while keeping the identical camera angle, crop, face, pose and silhouette over a clean neutral dark studio background: ultra-clean matte designer art toy vinyl finish with soft diffused lighting, smooth gradients and harmonious vivid pastel tones',
+      'Strictly preserve the exact miniature character, face, eyes, sculpted geometry, pose, camera angle and every original color hue from the reference photo; render ONLY an ultra-clean matte studio vinyl paint finish with soft diffused lighting and smooth shading transitions over those exact original colors over a clean dark studio background',
     negativePrompt:
-      'gritty dirt, dark mud, harsh black ink lines, watermark, text',
-    strength: 0.58,
+      'recolored zones, gritty dirt, harsh thick black lines, changed face or pose, watermark, text',
+    strength: 0.42,
     localEffect: {
       bands: 12,
       inkStrength: 0,

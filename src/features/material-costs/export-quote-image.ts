@@ -1,4 +1,5 @@
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
+import { downloadBlob } from '../../infrastructure/file-io';
 import { studioInitials, type QuoteThemeId } from './quote-template';
 
 function wrapCanvasText(
@@ -382,12 +383,5 @@ export async function exportQuoteImage(
     canvas.toBlob(resolve, 'image/png'),
   );
   if (!blob) throw new Error('Falha ao gerar imagem PNG');
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'orcamento-whatsapp.png';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, 'orcamento-whatsapp.png');
 }

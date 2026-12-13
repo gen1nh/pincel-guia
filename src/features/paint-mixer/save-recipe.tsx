@@ -6,6 +6,8 @@ import { Bookmark } from 'lucide-react';
 import type { Preparation } from '../../domain/color/dilution';
 import { recipePaint, type RecipePaint } from '../../domain/color/saved-recipe';
 import { readRecipes, updateRecipes } from '../../infrastructure/recipe-store';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+
 export function SaveRecipe({
   paints,
   thinner,
@@ -23,6 +25,8 @@ export function SaveRecipe({
   onSaved: () => void;
   hex: string;
 }) {
+  const { t } = useStudioPreferences();
+  const s = t.saveRecipe;
   const [name, setName] = useState('');
   const [applicationNote, setApplicationNote] = useState('');
   const notify = useStudioNotice();
@@ -56,11 +60,11 @@ export function SaveRecipe({
           nameInput.current?.focus();
         }}
       >
-        <Bookmark size={18} aria-hidden="true" /> Salvar mistura
+        <Bookmark size={18} aria-hidden="true" /> {s.button}
       </button>
       <StudioDialog
         dialogRef={dialog}
-        title="Salvar esta mistura"
+        title={s.dialogTitle}
         onCancel={(event) => {
           if (saving) event.preventDefault();
         }}
@@ -89,16 +93,16 @@ export function SaveRecipe({
               setName('');
               setApplicationNote('');
               dialog.current?.close();
-              notify('Receitas atualizadas.');
+              notify(s.savedNotice);
             } catch {
-              setError('Não foi possível gravar no navegador.');
+              setError(t.common.writeError);
             } finally {
               setSaving(false);
             }
           }}
         >
           <label>
-            Nome da receita
+            {s.nameLabel}
             <input
               ref={nameInput}
               value={name}
@@ -107,23 +111,18 @@ export function SaveRecipe({
             />
           </label>
           <label>
-            Observação da aplicação (opcional)
+            {s.noteLabel}
             <textarea
               value={applicationNote}
               onChange={(event) => setApplicationNote(event.target.value)}
               maxLength={240}
               rows={2}
-              placeholder="Peça, região ou resultado do teste"
+              placeholder={s.notePlaceholder}
             />
           </label>
-          {storageError && (
-            <p role="alert">
-              Receitas locais indisponíveis. Abra Meu ateliê para baixar os
-              dados originais e recuperar as receitas válidas.
-            </p>
-          )}
+          {storageError && <p role="alert">{s.storageUnavailable}</p>}
           {error && <p role="alert">{error}</p>}
-          <small>A receita fica salva neste navegador.</small>
+          <small>{s.localNotice}</small>
           <div className="studio-dialog-actions">
             <button
               type="button"
@@ -131,14 +130,14 @@ export function SaveRecipe({
               disabled={saving}
               onClick={() => dialog.current?.close()}
             >
-              Cancelar
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               className="tool-primary"
               disabled={storageError || saving || !name.trim()}
             >
-              {saving ? 'Salvando…' : 'Salvar receita'}
+              {saving ? s.saving : s.saveButton}
             </button>
           </div>
         </form>

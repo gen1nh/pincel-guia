@@ -1,0 +1,1017 @@
+{
+  "skipToContent": "Ir para o conteúdo",
+  "skipToNav": "Ir para a navegação",
+  "navMainLabel": "Principal",
+  "navFooterLabel": "Rodapé",
+  "nav": {
+    "home": "Início",
+    "academy": "Academia",
+    "laboratoryLead": "Laboratório",
+    "laboratoryExtended": " de cores",
+    "laboratoryFull": "Laboratório de cores",
+    "costs": "Orçamento",
+    "search": "Buscar"
+  },
+  "ctaMix": "Misturar",
+  "ctaResumeMix": "Retomar mistura",
+  "backToLab": "Voltar ao laboratório",
+  "backToHome": "Voltar ao início",
+  "loadingTool": "Carregando ferramenta…",
+  "notFoundTitle": "Página indisponível",
+  "notFoundDesc": "Confira o endereço ou volte ao início.",
+  "guideTrigger": "Como funciona",
+  "guidePurpose": "Objetivo",
+  "guideWhen": "Quando usar",
+  "guideSteps": "Como usar em 3 passos",
+  "guideUnderstand": "Entendi",
+  "common": {
+    "reset": "Reiniciar",
+    "clearMix": "Zerar",
+    "retry": "Tentar novamente",
+    "clearFilters": "Limpar filtros",
+    "clearFilter": "Limpar filtro",
+    "dropSingular": "gota",
+    "dropsPlural": "gotas",
+    "paintSingular": "tinta",
+    "paintsPlural": "tintas",
+    "itemSingular": "item",
+    "itemsPlural": "itens",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "add": "Adicionar",
+    "choose": "Trocar",
+    "usePaint": "Usar tinta",
+    "errorBoundaryTitle": "Não foi possível carregar esta ferramenta",
+    "errorBoundaryDesc": "Ocorreu uma falha inesperada ao abrir esta área. Suas receitas e rascunhos salvos no navegador continuam preservados.",
+    "sessionOnlyStorage": "Progresso disponível apenas nesta sessão.",
+    "writeError": "Não foi possível gravar no navegador.",
+    "opensInNewTab": " (abre em nova aba)"
+  },
+  "examples": {
+    "heading": "Ou teste agora com um exemplo de miniatura:",
+    "items": {
+      "orc": "Busto Orc",
+      "cel": "Cel Shading",
+      "realism": "Realismo NMM",
+      "lights": "Luzes e sombras"
+    }
+  },
+  "footer": {
+    "about": "Projeto gratuito, comunitário e sem fins lucrativos para estudo de pintura de miniaturas. Todos os vídeos, PDFs e catálogos reúnem materiais abertos mantendo créditos, links originais e direitos dos respectivos autores.",
+    "navigationTitle": "Navegação",
+    "communityTitle": "Autor e comunidade",
+    "communityCopyPrefix": "Mantido por",
+    "communityCopySuffix": "com apoio da comunidade de pintura de miniaturas.",
+    "newTabHint": " (abre em nova aba)"
+  },
+  "a11y": {
+    "triggerLabel": "Acessibilidade e idioma",
+    "dialogTitle": "Acessibilidade e idioma",
+    "languageHeading": "Idioma da interface",
+    "languageHint": "Altera os textos da interface, ferramentas, guias e filtros sem modificar receitas ou estoque.",
+    "visualHeading": "Leitura, contraste e movimento",
+    "textSizeLabel": "Tamanho do texto",
+    "textSizes": {
+      "100": "Padrão (100%)",
+      "112": "Confortável (112%)",
+      "125": "Grande (125%)"
+    },
+    "highContrast": "Alto contraste nas bordas e textos",
+    "highContrastHint": "Preserva as cores fiéis das amostras e tintas.",
+    "wideSpacing": "Espaçamento amplo de leitura",
+    "wideSpacingHint": "Aumenta altura de linha e respiro entre palavras.",
+    "reducedMotion": "Reduzir animações e transições",
+    "reducedMotionHint": "Desativa movimentos de entrada, fundo animado e GSAP.",
+    "shortcutsHeading": "Navegação por teclado",
+    "shortcuts": [
+      { "keys": "Tab / Shift + Tab", "description": "Avançar ou voltar entre botões e campos" },
+      { "keys": "← → / ↑ ↓", "description": "Alternar abas de ferramentas e estilos" },
+      { "keys": "Alt + A", "description": "Abrir Acessibilidade e idioma" },
+      { "keys": "Esc", "description": "Fechar diálogos e listas abertas" }
+    ],
+    "resetButton": "Restaurar padrão",
+    "closeButton": "Concluir"
+  },
+  "home": {
+    "heroLine1": "Pinte suas",
+    "heroLine2": "miniaturas.",
+    "heroLead": "Simule misturas espectrais, compare tintas comerciais e planeje luz e sombra antes do primeiro traço.",
+    "ctaStartMix": "Misturar tintas",
+    "ctaResumeMix": "Retomar mistura",
+    "ctaFirstMini": "Pintar minha primeira miniatura",
+    "paletteTitle": "Escolha uma cor",
+    "paletteSubtitle": "Compare tintas próximas em dez catálogos.",
+    "paletteSearchButton": "Buscar tintas",
+    "paletteFieldLabel": "Escolher cor",
+    "galleryEyebrow": "Galeria de",
+    "galleryTitle": "pintura",
+    "galleryFilterLabel": "Filtrar galeria por técnica",
+    "galleryFilters": {
+      "all": "Todos",
+      "brush": "Pincel",
+      "drybrush": "Pincel seco",
+      "airbrush": "Aerógrafo",
+      "cel": "Cel shading"
+    }
+  },
+  "shortcuts": {
+    "lab": {
+      "title": "Misturar tintas",
+      "description": "Monte uma mistura e ajuste as gotas."
+    },
+    "colors": {
+      "title": "Encontrar cores",
+      "description": "Busque tintas, veja o catálogo por marca ou extraia de foto."
+    },
+    "ai": {
+      "title": "Estilos com IA",
+      "description": "Suba uma foto da miniatura e visualize estilos como cel shading, NMM e grimdark."
+    },
+    "atelier": {
+      "title": "Meu ateliê",
+      "description": "Abra suas receitas salvas."
+    },
+    "cel": {
+      "title": "Cel shading e 3D",
+      "description": "Ajuste 5 tons de luz e sombra por região no boneco 2D ou modelo 3D local."
+    },
+    "costs": {
+      "title": "Calcular orçamento",
+      "description": "Estime resina, tintas, mão de obra e exporte proposta em PDF ou imagem."
+    }
+  },
+  "pages": {
+    "laboratory": {
+      "title": "Laboratório de cores",
+      "description": "Misture tintas, explore paletas e organize suas receitas."
+    },
+    "mixer": {
+      "title": "Mistura de cores",
+      "description": "Escolha as tintas e ajuste as gotas para criar sua mistura."
+    },
+    "colorTools": {
+      "title": "Encontrar cores",
+      "description": "Busque tintas e misturas próximas, navegue pelas marcas, extraia de foto ou corrija uma mistura."
+    },
+    "aiStyles": {
+      "title": "Estilos com IA",
+      "description": "Envie a foto da miniatura ou peça impressa para imaginar acabamentos antes de ir para as tintas."
+    },
+    "celShading": {
+      "title": "Paleta cel shading",
+      "description": "Escolha uma tinta para gerar 5 tons de luz e sombra e teste o resultado na ilustração 2D ou nos modelos 3D."
+    },
+    "atelier": {
+      "title": "Meu ateliê",
+      "description": "Reabra e compare as misturas que você salvou."
+    },
+    "budget": {
+      "title": "Orçamento",
+      "description": "Calcule os gastos deste trabalho, defina seu preço e monte a proposta para o cliente — tudo numa só tela."
+    },
+    "search": {
+      "title": "Buscar no Pincel Guia",
+      "description": "Encontre uma aula, uma ferramenta, uma técnica, um projeto ou manual."
+    }
+  },
+  "colorModes": {
+    "search": "Buscar tinta",
+    "brands": "Catálogo por marca",
+    "inventory": "Minhas tintas",
+    "image": "Extrair de imagem",
+    "correct": "Corrigir mistura"
+  },
+  "catalogPicker": {
+    "searchLabel": "Buscar tinta comercial",
+    "searchPlaceholder": "Marca, nome ou código",
+    "onlyOwned": "Somente minhas tintas",
+    "matchingResults": "Tintas encontradas",
+    "suggestions": "Sugestões de tinta",
+    "noResults": "Nenhuma tinta encontrada."
+  },
+  "mixer": {
+    "step1Title": "1 · Escolha as tintas",
+    "ingredientLabel": "Tinta",
+    "addPaint": "Adicionar tinta",
+    "closeSearch": "Fechar busca",
+    "sampleColor": "Cor de exemplo",
+    "chooseCatalog": "Escolha no catálogo",
+    "previewTitle": "Prévia estimada da mistura",
+    "previewTabMix": "Mistura",
+    "previewTabPrimer": "Sobre primer",
+    "resultEstimated": "Resultado estimado",
+    "proportionLabel": "Proporção da mistura",
+    "correctThisMix": "Corrigir esta mistura",
+    "scaleTitle": "Escala entre as tintas",
+    "scaleStart": "Tinta inicial da escala",
+    "scaleEnd": "Tinta final da escala",
+    "scaleHint": "Toque numa cor para ver as proporções.",
+    "scaleBack": "Voltar à mistura",
+    "scaleRatioTitle": "Proporção da amostra",
+    "originTitle": "Mistura trazida de Corrigir mistura"
+  },
+  "dilution": {
+    "sectionAria": "Aplicação e diluição",
+    "applyPrompt": "Como você vai aplicar?",
+    "optionColor": "Só misturar a cor",
+    "optionBrush": "Pincel",
+    "optionAirbrush": "Aerógrafo",
+    "brushHint": "Teste uma pincelada. Se deixar marcas, dilua aos poucos. Se escorrer, reduza a diluição.",
+    "airbrushHint": "Teste a pulverização numa amostra. Se a tinta pronta já pulveriza bem, use sem diluição. Aditivos de fluxo têm orientação própria.",
+    "diluentLabel": "Diluente",
+    "noDiluent": "Sem diluente",
+    "unrecordedDiluent": "Diluente não registrado",
+    "waterOption": "Água, se indicada para a tinta",
+    "mediumOption": "Médium compatível",
+    "airbrushThinnerOption": "Diluente para a linha da tinta",
+    "vallejoGuide": "Guia da Vallejo",
+    "minDropsHint": "Use pelo menos {parts} gotas de tinta para aplicar a proporção.",
+    "useStartingPoint": "Usar como ponto de partida",
+    "dropsAria": "Quantidade de gotas de diluente",
+    "decreaseDiluent": "Diminuir diluente",
+    "increaseDiluent": "Aumentar diluente"
+  },
+  "primerPreview": {
+    "ariaLabel": "Cor do primer",
+    "primerPrefix": "Primer {name}",
+    "afterPainting": "Depois de pintar",
+    "paintLayers": "Camadas de tinta",
+    "layerSingular": "camada",
+    "layersPlural": "camadas",
+    "testedOnPiece": "Testei esta aplicação na peça",
+    "testedStatus": "Teste registrado",
+    "simulatedStatus": "Simulação",
+    "visualEstimateNote": "Estimativa visual (65% de cobertura por demão): fundos claros preservam a vibração da cor; fundos escuros exigem mais demãos para cobrir.",
+    "names": {
+      "#f2efe9": "Branco",
+      "#8a8d94": "Cinza",
+      "#1d1e22": "Preto"
+    }
+  },
+  "saveRecipe": {
+    "button": "Salvar mistura",
+    "dialogTitle": "Salvar esta mistura",
+    "nameLabel": "Nome da receita",
+    "noteLabel": "Observação da aplicação (opcional)",
+    "notePlaceholder": "Peça, região ou resultado do teste",
+    "storageUnavailable": "Receitas locais indisponíveis. Abra Meu ateliê para baixar os dados originais e recuperar as receitas válidas.",
+    "localNotice": "A receita fica salva neste navegador.",
+    "saving": "Salvando…",
+    "saveButton": "Salvar receita",
+    "savedNotice": "Receitas atualizadas."
+  },
+  "nearestPaint": {
+    "title": "Tinta mais próxima",
+    "empty": "Nenhuma tinta no catálogo.",
+    "approxNote": "Correspondência digital aproximada."
+  },
+  "benchPhotos": {
+    "legend": "Caderno de bancada",
+    "localNote": "As fotos e os dados de bancada ficam neste navegador.",
+    "piece": "Peça testada",
+    "primer": "Primer usado na peça",
+    "light": "Iluminação do teste",
+    "saveButton": "Salvar dados de bancada",
+    "savedStatus": "Dados de bancada salvos.",
+    "saveError": "Não foi possível salvar os dados de bancada.",
+    "loadError": "Não foi possível carregar os dados de bancada.",
+    "photoBefore": "Foto antes da pintura",
+    "photoAfter": "Foto depois da pintura",
+    "removePhoto": "Remover foto",
+    "fileError": "Use uma foto JPG, PNG ou WebP de até 8 MB.",
+    "storageError": "Não foi possível guardar a alteração neste navegador."
+  },
+  "colorSearch": {
+    "targetLabel": "Cor desejada",
+    "heading": "Que cor você quer pintar?",
+    "defaultContext": "Escolha a cor na amostra ao lado para comparar tintas próximas e receitas equivalentes.",
+    "searchBtn": "Buscar tintas próximas",
+    "brandLabel": "Fabricante",
+    "allBrands": "Todas as marcas",
+    "rangeLabel": "Linha da tinta",
+    "allRanges": "Todas as linhas",
+    "onlyOwned": "Somente minhas tintas",
+    "includeThree": "Incluir misturas de três tintas",
+    "resultsMultiple": "Tintas próximas",
+    "resultsSingle": "Tinta mais próxima",
+    "allCatalogs": "Todos os catálogos",
+    "showOnlyClosest": "Mostrar só a mais próxima",
+    "showMorePaints": "Ver mais tintas",
+    "mixesTitle": "Misturas sugeridas",
+    "mixesDesc": "Combine duas ou três tintas do catálogo em gotas para chegar nesta cor.",
+    "hideMixes": "Ocultar misturas",
+    "showMixes": "Ver misturas",
+    "calculatingMixes": "Calculando misturas…",
+    "openInMixer": "Abrir no misturador",
+    "approxNote": "Amostras digitais e misturas aproximadas. Teste em uma amostra antes de pintar."
+  },
+  "brandCatalog": {
+    "title": "Catálogo por marca",
+    "subtitle": "Explore todas as tintas de cada fabricante em quadradinhos de cor, marque o que já tem na bancada ou abra direto no misturador.",
+    "allBrands": "Todas as marcas",
+    "filterPlaceholder": "Filtrar cor, linha ou código",
+    "lineLabel": "Linha",
+    "allLines": "Todas as linhas",
+    "onlyStock": "Somente meu estoque",
+    "ownLabel": "Tenho",
+    "inStockLabel": "No estoque",
+    "emptyOwned": "Nenhuma tinta marcada no estoque para este filtro.",
+    "emptySearch": "Nenhuma tinta encontrada com esse filtro.",
+    "showMorePrefix": "Mostrar mais tintas",
+    "remainingSuffix": "restantes"
+  },
+  "inventory": {
+    "title": "Minhas tintas",
+    "subtitle": "Monte seu estoque da bancada (buscando ou lendo a foto do frasco) para filtrar buscas e correções só com tintas que você já possui.",
+    "savedSingular": "tinta no estoque",
+    "savedPlural": "tintas no estoque",
+    "searchLabel": "Buscar no catálogo",
+    "searchPlaceholder": "Marca, nome ou código",
+    "readLabel": "Ler rótulo de uma foto",
+    "readingLabel": "Lendo o rótulo…",
+    "readingStatus": "Lendo o rótulo da foto…",
+    "emptyOwned": "Seu estoque pessoal ainda está vazio. Busque um frasco acima, fotografe o rótulo ou explore todas as marcas em quadradinhos.",
+    "emptySearch": "Nenhuma tinta encontrada para essa busca.",
+    "exploreBrandsBtn": "Explorar catálogo por marca"
+  },
+  "imageExtractor": {
+    "pickImage": "Escolher imagem de referência",
+    "changeImage": "Trocar imagem",
+    "fileHint": "PNG, JPEG ou WebP · até 20 MB e 24 megapixels",
+    "cropBtn": "Recortar referência",
+    "applyCropBtn": "Extrair cores do recorte",
+    "cancelCropBtn": "Cancelar recorte",
+    "wholeImageBtn": "Usar imagem inteira",
+    "underCursor": "Sob o cursor",
+    "clickToLock": "Clique para travar esta cor",
+    "selectedPointLabel": "Cor selecionada",
+    "searchThisColor": "Buscar esta cor",
+    "closestTitle": "Tintas próximas deste ponto",
+    "paletteTitle": "Cores principais da foto",
+    "paletteHint": "Clique em uma cor para comparar com o catálogo"
+  },
+  "corrector": {
+    "heading": "Qual cor você tem e qual quer chegar?",
+    "subtitle": "Escolha a cor que já está na paleta, informe quantas gotas tem dela e qual cor deseja alcançar.",
+    "pickFromPhoto": "Pegar cor de foto",
+    "changePhoto": "Trocar foto",
+    "step1": "1 · Sua cor na paleta",
+    "step2": "2 · Onde você quer chegar",
+    "currentLabel": "Cor atual",
+    "targetLabel": "Cor desejada",
+    "catalogPlaceholder": "Ou escolher tinta do catálogo",
+    "catalogAction": "Trocar",
+    "dropsOwnedLabel": "Gotas que você já tem dessa cor",
+    "calcBtn": "Calcular correção",
+    "calculating": "Calculando correção…",
+    "openInMixer": "Abrir no Misturador"
+  },
+  "correctorExtra": {
+    "calcError": "Não foi possível calcular a correção. Confira as gotas e tente novamente.",
+    "ownedEmptyHint": "Nenhuma tinta salva para o filtro selecionado. Desmarque \"Somente minhas tintas\" ou salve cores na aba Minhas tintas.",
+    "forDropsHeader": "Para {amount} {unit} de {name}, adicione:",
+    "noMatchHint": "Não encontramos nenhuma combinação dentro desse filtro que aproxime mais do que a cor atual. Tente liberar \"Todas as marcas\" ou veja as receitas limpas abaixo.",
+    "additionsPrompt": "Quantidade exata de cada tinta para chegar o mais fiel possível em {name}:",
+    "cleanRecipesHeading": "Ou prefira uma receita limpa do zero",
+    "cleanRecipesSubtitle": "Se a cor estiver muito distante, misturar tintas novas evita gastar muita tinta corrigindo."
+  },
+  "aiStyles": {
+    "step1Title": "1 · Foto de referência",
+    "step2Title": "2 · Estilo de pintura",
+    "stageTitle": "Estudo visual",
+    "waitingBadge": "Aguardando foto",
+    "processingBadge": "Processando IA",
+    "pickPhoto": "Selecionar foto da miniatura ou impressão 3D",
+    "changePhoto": "Trocar foto",
+    "photoHint": "PNG, JPEG ou WebP · prévia local no navegador",
+    "noteLabel": "Preferência de paleta ou detalhe (opcional)",
+    "notePlaceholder": "Ex.: armadura azul com capa vermelha",
+    "promptSummary": "Ver ou copiar prompt do estilo",
+    "copyPrompt": "Copiar prompt",
+    "copiedPrompt": "Copiado",
+    "imagineBtn": "Imaginar com IA",
+    "imaginingBtn": "Imaginando...",
+    "autoPreviewHint": "A prévia instantânea aparece sozinha ao trocar de estilo (100% no navegador). Ao clicar em Imaginar com IA, enviamos a foto redimensionada para",
+    "viewCompare": "Lado a lado",
+    "viewResult": "Estudo",
+    "viewOriginal": "Original",
+    "sourceLocal": "Local",
+    "sourceAi": "IA",
+    "downloadStudy": "Baixar estudo",
+    "bridgeTitle": "Prefere testar 5 tons manualmente em regiões?",
+    "bridgeDesc": "Ajuste sombras e luzes no boneco 2D ou modelo 3D local.",
+    "bridgeBtn": "Abrir prévia manual 2D e 3D",
+    "presets": {
+      "cel-shading": {
+        "label": "Cel Shading / Anime",
+        "subtitle": "Cores fiéis em blocos e traço fino",
+        "description": "Preserva as cores e traços originais da peça e transforma sombras suaves em blocos limpos no estilo anime."
+      },
+      "grimdark": {
+        "label": "Grimdark / Envelhecido",
+        "subtitle": "Sombra profunda, óleos e desgaste",
+        "description": "Mantém a paleta original da miniatura com envelhecimento realista, óleos escuros nos recessos e batidas nas quinas."
+      },
+      "nmm": {
+        "label": "Metal Não Metálico (NMM)",
+        "subtitle": "Reflexos pintados sobre a paleta atual",
+        "description": "Realça os volumes e cores existentes da peça com brilhos direcionais e contrastes de luz pintados sem tinta metálica."
+      },
+      "osl": {
+        "label": "Luz Dramática / OSL",
+        "subtitle": "Brilho lateral preservando a base",
+        "description": "Mantém as cores originais da peça e adiciona uma luz lateral direcionada banhando apenas um lado contra sombras frias."
+      },
+      "slapchop": {
+        "label": "Zenital / Slapchop",
+        "subtitle": "Arestas marcadas sobre as cores da peça",
+        "description": "Destaca todas as quinas com pincel seco e aprofunda os recessos mantendo os tons principais da referência."
+      },
+      "toy-pastel": {
+        "label": "Estúdio / Toy Art Fosco",
+        "subtitle": "Acabamento fosco limpo nas cores atuais",
+        "description": "Suaviza transições com aparência de estatueta fosca de estúdio mantendo exatamente os tons e detalhes da foto."
+      }
+    }
+  },
+  "celShading": {
+    "step1Title": "1 · Região e tinta-base",
+    "step2Title": "2 · Da sombra ao brilho",
+    "previewTitle": "Prévia da pintura",
+    "mode2d": "Ilustração",
+    "mode3d": "Modelo 3D",
+    "lightSettings": "Luz e sombra",
+    "contrast": "Contraste",
+    "lightTemp": "Temperatura da luz",
+    "tempNeutral": "Neutra",
+    "tempWarm": "Quente",
+    "tempCool": "Fria",
+    "pickPaint": "Escolher tinta",
+    "changePaint": "Trocar tinta"
+  },
+  "budget": {
+    "previewShortcut": "Ir para a prévia",
+    "itemsTitle": "Materiais usados",
+    "addSupply": "Adicionar insumo",
+    "popularTitle": "Insumos populares",
+    "quickHint": "Escolha rápido abaixo ou digite para filtrar tintas comerciais e insumos:"
+  },
+  "budgetFull": {
+    "removeItem": "Remover item",
+    "addCustomBtn": "Adicionar item personalizado",
+    "pieceCount": "Quantas peças neste trabalho?",
+    "hourLabel": "Valor da hora (R$)",
+    "hoursSpent": "Horas de pintura/impressão",
+    "extraCostLabel": "Extras e embalagem (R$)",
+    "feePctLabel": "Taxas de pagamento / marketplace (%)",
+    "marginPctLabel": "Margem de lucro (%)",
+    "clientCardTitle": "Dados para o cliente",
+    "projectField": "Projeto ou serviço",
+    "clientField": "Cliente",
+    "sellerField": "Seu nome ou ateliê",
+    "contactField": "Contato (WhatsApp, @ ou e-mail)",
+    "validityField": "Válido até",
+    "logoLabel": "Logo do ateliê (opcional)",
+    "uploadLogo": "Subir logo",
+    "changeLogo": "Trocar logo",
+    "removeLogo": "Remover logo",
+    "termsLabel": "Prazo, pagamento e condições",
+    "archiveSummary": "Propostas anteriores ({count})",
+    "unnamedProject": "Proposta sem nome",
+    "reopenPrefix": "Reabrir",
+    "summaryTitle": "Resumo deste trabalho",
+    "feesMarginSuffix": "taxas/margem",
+    "savedPriceLabel": "Preço da proposta salva",
+    "finalPriceLabel": "Preço final deste trabalho",
+    "perPieceLabel": "Valor por peça",
+    "compositionTitle": "Composição do valor",
+    "compMaterials": "Materiais",
+    "compLabor": "Mão de obra + extras",
+    "compFeesMargin": "Taxas e margem",
+    "materialsSubtotal": "Subtotal de materiais",
+    "laborSubtotal": "Mão de obra",
+    "totalCost": "Custo base",
+    "previewTitle": "Prévia da proposta",
+    "themeLabel": "Estilo visual da proposta",
+    "themes": {
+      "editorial": "Editorial",
+      "studio": "Estúdio",
+      "minimal": "Minimal"
+    },
+    "accentLabel": "Cor de destaque do PDF",
+    "docEyebrow": "PROPOSTA",
+    "docTitle": "Orçamento",
+    "forClient": "Para o cliente",
+    "notSpecified": "Não especificado",
+    "issuer": "Emissor",
+    "yourStudio": "Seu ateliê",
+    "defaultSubtitle": "Impressão 3D, pintura e modelagem sob encomenda",
+    "validity": "Validade",
+    "onRequest": "Sob consulta",
+    "colService": "Projeto ou serviço",
+    "colPieces": "Peças",
+    "colTotal": "Total",
+    "termsTitle": "Condições e prazo",
+    "saveProposal": "Salvar no histórico e começar novo trabalho",
+    "downloadPdf": "Baixar PDF",
+    "printPdf": "Exportar PDF",
+    "exportWhatsapp": "Imagem WhatsApp (PNG)"
+  },
+  "atelier": {
+    "newMix": "Misturar tintas",
+    "empty": "Nenhuma receita salva.",
+    "emptySearch": "Nenhuma receita encontrada.",
+    "searchLabel": "Buscar receitas",
+    "searchPlaceholder": "Nome, peça, anotação ou tinta",
+    "savedSummaryAll": "{count} {unit} no ateliê",
+    "savedSummaryFiltered": "Mostrando {filtered} de {total}",
+    "compareTitle": "Comparação lado a lado",
+    "clearCompare": "Limpar comparação",
+    "thinnerDrops": "{drops} de diluente",
+    "compareHint": "Selecione mais uma receita nos cartões para comparar lado a lado.",
+    "compareActive": "Na comparação",
+    "compareToggle": "Comparar",
+    "noNotes": "Sem observações registradas.",
+    "editNotesAria": "Editar observação de {name}",
+    "editNotesTitle": "Observação da aplicação",
+    "editNotesLabel": "Observação da aplicação",
+    "saveNotesButton": "Salvar observação",
+    "deleteRecipeAria": "Excluir",
+    "openInMixer": "Abrir no misturador",
+    "backupTitle": "Backup de receitas",
+    "backupSubtitle": "Exporte todas as receitas, estoque de tintas, fotos de bancada e histórico em um único JSON portátil.",
+    "exportFull": "Exportar backup",
+    "exportRecipesOnly": "Só receitas",
+    "importBackup": "Importar backup (adiciona receitas)",
+    "deleteTitle": "Excluir receita",
+    "deleteConfirm": "Tem certeza que deseja excluir \"{name}\" do seu ateliê?"
+  },
+  "paintStages": {
+    "title": "Uma peça em quatro etapas",
+    "subtitle": "Imagens ilustrativas do mesmo busto, do primer às luzes.",
+    "altTemplate": "Busto de orc na etapa de {name}",
+    "stages": {
+      "primer": {
+        "name": "Primer",
+        "note": "Observe se a cobertura está uniforme e os relevos continuam definidos."
+      },
+      "base": {
+        "name": "Base",
+        "note": "Preencha cada região com seu tom principal, em camadas finas."
+      },
+      "sombras": {
+        "name": "Sombras",
+        "note": "Escureça os vincos, as cavidades e as superfícies que recebem menos luz."
+      },
+      "luzes": {
+        "name": "Luzes",
+        "note": "Realce as quinas e os planos voltados para a fonte de luz."
+      }
+    }
+  },
+  "paintCards": {
+    "title": "Fichas de pintura",
+    "subtitle": "Receitas alinhadas às cores do busto acima: teste as proporções no misturador antes de aplicar na peça.",
+    "roles": ["Sombra", "Base", "Luz"],
+    "openSr": "Abrir {role} de {card} no misturador",
+    "cards": {
+      "orc": {
+        "name": "Pele de orc",
+        "region": "Rosto, orelhas e peitoral",
+        "note": "Aplique o verde escuro nos vincos e construa as luzes nas maçãs do rosto e músculos."
+      },
+      "armor": {
+        "name": "Armadura e metal",
+        "region": "Ombreiras, fivela e pelos",
+        "note": "Mantenha os recessos quase pretos e puxe os rebites e bordas com cinza mais claro."
+      },
+      "horns": {
+        "name": "Chifres e presas",
+        "region": "Chifres curvos e dentes",
+        "note": "Escureça a base junto à cabeça com sépia e puxe estrias finas de creme para as pontas."
+      },
+      "leather": {
+        "name": "Couro escuro",
+        "region": "Correias, pelos e cinto",
+        "note": "Use preto carvão nos vincos profundos e puxe as bordas gastas com cinza grafite."
+      }
+    }
+  },
+  "academy": {
+    "homeTitle": "Academia",
+    "homeDesc": "Cursos, projetos e guias práticos para pintar miniaturas.",
+    "coursesTitle": "Cursos",
+    "coursesDesc": "Trilhas ordenadas em vídeo para evoluir da primeira peça às técnicas avançadas.",
+    "libraryTitle": "Biblioteca",
+    "libraryDesc": "Guias gratuitos em PDF para abrir e consultar na fonte original.",
+    "tipsTitle": "Dicas práticas",
+    "tipsDesc": "Consulte técnicas de bancada, controle do pincel, aerógrafo e manuais em PDF.",
+    "benchTitle": "Fichas e etapas de pintura",
+    "benchDesc": "Acompanhe uma peça do primer ao brilho e monte receitas de sombra, base e luz.",
+    "roadmapTitle": "Roadmap interativo",
+    "roadmapDesc": "Siga a árvore genealógica completa do zero até cel shading, NMM, grimdark e aerógrafo.",
+    "searchPlaceholder": "Buscar aulas, dicas, projetos e PDFs",
+    "searchInputLabel": "Buscar na Academia",
+    "clearSearchLabel": "Limpar busca da Academia",
+    "typeLabel": "Tipo de conteúdo",
+    "allTypes": "Todos os tipos",
+    "techniqueLabel": "Técnica",
+    "allTechniques": "Todas as técnicas",
+    "levelLabel": "Nível",
+    "allLevels": "Todos os níveis",
+    "completedBadge": "Trilha concluída",
+    "markWatched": "Marcar como visto",
+    "markRead": "Marcar como vista",
+    "unmarkWatched": "Desmarcar como visto",
+    "unmarkRead": "Desmarcar como vista",
+    "searchEmptyHint": "Digite pelo menos duas letras para buscar ferramentas, aulas, projetos e PDFs, ou escolha um atalho:"
+  },
+  "academyExtra": {
+    "modulesRegion": "Módulos da Academia",
+    "modules": {
+      "roadmap": {
+        "title": "Roadmap interativo",
+        "description": "Árvore genealógica do zero até Cel Shading, NMM, Grimdark e Aerógrafo."
+      },
+      "courses": {
+        "title": "Cursos",
+        "description": "Trilhas em ordem com aulas de fundamentos, materiais e kit inicial, cel shading e NMM."
+      },
+      "projects": {
+        "title": "Projetos por estilo",
+        "description": "Demonstrações e treinos de anime, realismo e fantasia."
+      },
+      "tips": {
+        "title": "Dicas práticas",
+        "description": "Consulte técnicas de bancada e manuais em PDF."
+      },
+      "bench": {
+        "title": "Fichas e etapas de pintura",
+        "description": "Acompanhe uma peça do primer ao brilho e monte receitas de sombra, base e luz."
+      }
+    },
+    "resumeCourse": "Retome seu curso",
+    "firstMini": "Primeira miniatura",
+    "continueWhereLeft": "Continuar de onde parei",
+    "startFundamentals": "Começar Fundamentos",
+    "openRoadmap": "Abrir Roadmap interativo",
+    "backToAcademy": "Voltar à Academia",
+    "backToCourses": "Voltar aos cursos",
+    "backToLesson": "Voltar à aula",
+    "backToTips": "Voltar às dicas",
+    "backToProjects": "Voltar aos projetos",
+    "seeEssentialKit": "Ver kit essencial",
+    "trainingBtn": "Treinos de pintura",
+    "cardsBtn": "Fichas e etapas de pintura",
+    "pdfLibraryBtn": "Biblioteca de PDFs",
+    "lessonLabel": "Aula",
+    "videosSuffix": "vídeos",
+    "lessonSeenSingle": "aula vista",
+    "lessonSeenPlural": "aulas vistas",
+    "continueTrack": "Continuar trilha",
+    "startCourse": "Iniciar curso",
+    "completedTrackToast": "Trilha \"{title}\" concluída!",
+    "watchVideo": "Assistir ao vídeo",
+    "watchYoutube": "Assistir no YouTube",
+    "courseContentTitle": "Conteúdo do curso",
+    "seenProgressAria": "Aulas vistas",
+    "seenSummary": "{viewed} de {total} aulas vistas",
+    "seenSuffix": ", vista",
+    "suggestedPaletteAria": "Cores sugeridas",
+    "searchPaintAria": "Buscar tinta",
+    "labPracticeTitle": "Prática no laboratório",
+    "primerTool": "Comparar sobre primer",
+    "mixerTool": "Abrir misturador",
+    "shadingTool": "Testar luz e sombra no Cel shading",
+    "complementaryMaterial": "Material complementar",
+    "starterKitChecklistTitle": "Checklist do kit essencial",
+    "coursePaletteLabel": "Paleta da aula",
+    "checklistError": "Não foi possível salvar a lista de materiais no navegador.",
+    "unavailableDesc": "Esse endereço não corresponde a uma aula ou seção da Academia.",
+    "videoLangs": {
+      "pt-BR": "Português (Brasil)",
+      "en": "Inglês",
+      "es": "Espanhol"
+    },
+    "workshopFilterStyle": "Estilo do projeto",
+    "workshopAllStyles": "Todos",
+    "workshopSortLabel": "Ordenar por",
+    "workshopPortugueseOnly": "Em português",
+    "workshopSortViews": "Mais vistos",
+    "workshopSortLikes": "Mais curtidos",
+    "workshopSortDefault": "Ordem padrão",
+    "workshopSearchLabel": "Buscar projetos",
+    "workshopSearchPlaceholder": "Buscar personagem, técnica ou criador",
+    "workshopAllTopics": "Todos os temas",
+    "workshopTopicLabel": "Tema"
+  },
+  "skillTree": {
+    "filterLabel": "Filtrar trilha de aprendizado",
+    "progressHeading": "Sua evolução na pintura",
+    "progressLabel": "{done} de {total} etapas concluídas",
+    "resetProgress": "Zerar progresso",
+    "branchAll": "Árvore completa",
+    "branchNames": {
+      "trunk": "Base universal",
+      "cel": "Cel Shading / Anime",
+      "nmm": "Realismo & NMM",
+      "grimdark": "Grimdark & Efeitos",
+      "airbrush": "Aerógrafo & Acabamento"
+    },
+    "trunkHeading": "1 · Tronco comum (do zero)",
+    "trunkSubtitle": "Domine estas quatro etapas fundamentais antes de escolher sua especialização.",
+    "branchesHeading": "2 · Ramos de especialização",
+    "branchesSubtitle": "Escolha um estilo ou avance por múltiplos ramos no seu ritmo.",
+    "statusDone": "Concluída",
+    "statusUnlocked": "Disponível",
+    "statusLocked": "Etapa anterior recomendada",
+    "prerequisitesLabel": "Depende de",
+    "drillLabel": "Treino de bancada",
+    "completeAction": "Concluir etapa",
+    "completedAction": "Etapa concluída",
+    "openLesson": "Ir para a aula",
+    "openTool": "Praticar em: {tool}",
+    "branchCompletedToast": "Ramo \"{branch}\" concluído!",
+    "toolNames": {
+      "lab": "Misturar tintas",
+      "colors": "Encontrar cores",
+      "ai": "Estilos com IA",
+      "cel": "Cel shading 2D/3D"
+    },
+    "nodes": {
+      "preparo": {
+        "title": "Preparo & Primer",
+        "badge": "Etapa 01",
+        "summary": "Lave suportes de resina/PVC, remova linhas de molde e aplique primer fino sem tapar detalhes.",
+        "drill": "Prepare uma figura inteira e teste primer branco, cinza ou preto no simulador."
+      },
+      "pincel-diluicao": {
+        "title": "Controle & Diluição",
+        "badge": "Etapa 02",
+        "summary": "Aprenda o ponto de leite na paleta úmida e como carregar só a ponta do pincel sem empoçar.",
+        "drill": "Teste no Misturador a proporção de diluente e aplique duas demãos finas sem textura."
+      },
+      "camadas-wash": {
+        "title": "Base & Washes",
+        "badge": "Etapa 03",
+        "summary": "Cubra regiões principais com fidelidade e use lavagens escuras apenas nos vincos profundos.",
+        "drill": "Compare tintas de base no catálogo e selecione sombra + tom principal."
+      },
+      "luz-arestas": {
+        "title": "Luz & Arestas",
+        "badge": "Etapa 04",
+        "summary": "Desenhe volumes usando drybrush controlado e edge highlights nos planos voltados para cima.",
+        "drill": "Simule 5 degraus de luz e sombra sobre um volume 3D antes de encostar na peça."
+      },
+      "cel-blocos": {
+        "title": "Blocos Chapados",
+        "badge": "Cel · Nível 1",
+        "summary": "Separe cada área de anime em planos puros sem degradê intermediário, definindo limite duro entre luz e sombra.",
+        "drill": "Pinte um cabelo ou jaqueta dividindo exatamente sombra fria e tom base saturado."
+      },
+      "cel-cinco-tons": {
+        "title": "Contraste 5 Tons",
+        "badge": "Cel · Nível 2",
+        "summary": "Posicione sombra profunda, sombra, base, luz e brilho especular branco onde a vista bate primeiro.",
+        "drill": "Ajuste contraste alto no visualizador Cel Shading e salve sua tríade no ateliê."
+      },
+      "cel-lineart": {
+        "title": "Traço Fino & Estilo",
+        "badge": "Cel · Mestre",
+        "summary": "Feche o visual de mangá pintando linhas escuras finas nas separações de tecido, olhos e quinas.",
+        "drill": "Gere um estudo Cel Shading com IA usando a foto da sua própria peça."
+      },
+      "nmm-zenital": {
+        "title": "Mapa Zenital",
+        "badge": "Realismo · Nível 1",
+        "summary": "Use iluminação de topo a 45° para mapear rapidamente onde nascem os reflexos naturais.",
+        "drill": "Analise sua referência com filtro Zenital e marque os picos de brilho."
+      },
+      "nmm-glaze": {
+        "title": "Glazing & Transições",
+        "badge": "Realismo · Nível 2",
+        "summary": "Construa degradês invisíveis usando tintas muito diluídas e múltiplas passadas translúcidas.",
+        "drill": "Misture uma cor intermediária por gotas e teste quantas demãos cobrem sobre o primer."
+      },
+      "nmm-aco-ouro": {
+        "title": "NMM Aço & Ouro",
+        "badge": "Realismo · Mestre",
+        "summary": "Simule reflexos metálicos reais apenas variando do quase preto ao branco puro em lâminas e ouros.",
+        "drill": "Monte uma escala sombra-ouro no catálogo combinando marrom escuro, ocre e marfim."
+      },
+      "grim-oleos": {
+        "title": "Óleos & Lavagens",
+        "badge": "Grimdark · Nível 1",
+        "summary": "Aplique washes escuros e filtros terrosos em fendas profundas preservando apenas os planos superiores.",
+        "drill": "Gere uma referência Grimdark na foto da peça para planejar zonas sujas e limpas."
+      },
+      "grim-desgaste": {
+        "title": "Chipping & Poeira",
+        "badge": "Grimdark · Nível 2",
+        "summary": "Crie marcas de impacto com esponja em quinas de armadura, ferrugem sutil e base ambientada.",
+        "drill": "Escolha tons de ferrugem, cinza escuro e terra queimada compatíveis com seu estoque."
+      },
+      "grim-osl": {
+        "title": "Brilho OSL",
+        "badge": "Grimdark · Mestre",
+        "summary": "Banhe apenas um lado da miniatura com luz de tocha, plasma ou lâmina contra um fundo escuro.",
+        "drill": "Compare uma foto sob filtro OSL mantendo sempre o centro da luz mais claro que o entorno."
+      },
+      "aero-pressao": {
+        "title": "Pressão & Diluição",
+        "badge": "Aerógrafo · Nível 1",
+        "summary": "Regule PSI, distância do gatilho e proporção exata de thinner sem efeito teia nem respingo.",
+        "drill": "Ative o modo Aerógrafo no Misturador e calcule a receita inicial de diluente."
+      },
+      "aero-zenital": {
+        "title": "Pré-Sombreamento",
+        "badge": "Aerógrafo · Nível 2",
+        "summary": "Aplique primer preto seguido de cinza e branco em névoa a 45° para criar mapa de luz instantâneo.",
+        "drill": "Teste no simulador quanta transparência sua base colorida precisa para mostrar o zenital."
+      },
+      "aero-verniz": {
+        "title": "Filtros & Verniz",
+        "badge": "Aerógrafo · Mestre",
+        "summary": "Sele tudo com camadas finas de verniz fosco ou acetinado uniforme sem embaçar a pintura.",
+        "drill": "Revise a checklist de verniz e registre no orçamento o acabamento do cliente."
+      }
+    }
+  },
+  "guides": {
+    "laboratory": {
+      "title": "Como funciona o Laboratório de cores",
+      "purpose": "Centraliza as ferramentas práticas de pintura: misturar tintas, encontrar tons no catálogo, gerar estilos com IA e estudar luz em Cel Shading.",
+      "whenToUse": "Quando você já vai para a bancada preparar cores, comparar receitas ou planejar acabamentos.",
+      "steps": [
+        "Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor ou estudar luz).",
+        "As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.",
+        "Salve as fórmulas aprovadas no Meu ateliê para reutilizar depois."
+      ]
+    },
+    "mixer": {
+      "title": "Como funciona a Mistura de cores",
+      "purpose": "Simula o comportamento aproximado de pigmentos em gotas usando Spectral.js, permitindo equilibrar proporções, diluição e prévia sobre primer antes de gastar tinta.",
+      "whenToUse": "Para descobrir uma nova cor combinando 2 ou mais tintas, escalar gotas de uma receita ou testar cobertura sobre primer branco, cinza ou preto.",
+      "steps": [
+        "Clique em + Adicionar tinta para escolher tintas comerciais ou usar amostras de exemplo.",
+        "Ajuste as gotas de cada frasco (ou mova a régua de proporção com duas tintas) e adicione diluente se usar aerógrafo.",
+        "Salve a receita aprovada no Meu ateliê ou clique em Corrigir esta mistura se precisar ajustar depois."
+      ],
+      "note": "A prévia é uma estimativa digital para referência — brilho, opacidade e viscosidade reais variam por linha de tinta. Sempre teste 1 gota antes."
+    },
+    "colorSearch": {
+      "title": "Como funciona Buscar tinta",
+      "purpose": "Compara uma cor alvo contra todo o catálogo de tintas (ou só as suas) e calcula sugestões de misturas de 2 ou 3 tintas próximas.",
+      "whenToUse": "Quando você já tem uma cor em mente (ou código HEX) e quer saber qual frasco comprar ou quais tintas misturar para chegar nela.",
+      "steps": [
+        "Escolha a cor desejada na amostra e filtre por marca, linha ou \"Somente minhas tintas\".",
+        "Analise os frascos mais próximos agrupados por fabricante.",
+        "Abra \"Ver misturas\" para gerar receitas de 2 tintas (ou marque 3 tintas) e envie ao Misturador."
+      ]
+    },
+    "colorBrands": {
+      "title": "Como funciona o Catálogo por marca",
+      "purpose": "Lista visualmente todas as tintas de cada fabricante em quadradinhos de cor para você explorar linhas, marcar as que já possui no estoque e abrir no misturador.",
+      "whenToUse": "Para navegar por toda a paleta da Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75 e Army Painter em um só lugar.",
+      "steps": [
+        "Escolha a marca nos filtros ou digite nome, código ou linha da tinta.",
+        "Marque a caixa \"Tenho\" para salvar suas tintas na bancada local.",
+        "Use Buscar ou Abrir no misturador em qualquer quadradinho para montar receitas."
+      ]
+    },
+    "colorInventory": {
+      "title": "Como funciona Minhas tintas",
+      "purpose": "Registra seu estoque local de frascos para que buscas e correções de mistura deem prioridade só às tintas que você já tem na bancada.",
+      "whenToUse": "Quando você quer gerenciar suas tintas manualmente ou fotografar rótulos para localizá-las no catálogo.",
+      "steps": [
+        "Busque por nome/código ou envie uma foto nítida do rótulo.",
+        "Marque as tintas que já tem na sua bancada.",
+        "Ative \"Somente minhas tintas\" na aba Buscar tinta ou Corrigir mistura."
+      ],
+      "note": "Salvo apenas no seu navegador; inclua seu estoque no backup JSON pelo Meu ateliê."
+    },
+    "colorImage": {
+      "title": "Como funciona Extrair de imagem",
+      "purpose": "Captura amostras reais de qualquer imagem de referência e mostra na hora quais tintas comerciais mais se aproximam de cada ponto.",
+      "whenToUse": "Para copiar esquemas de cores de uma miniatura pintada, ilustração ou foto do personagem.",
+      "steps": [
+        "Selecione uma imagem de referência e recorte apenas a região desejada, se quiser.",
+        "Passe o mouse ou clique na foto (ou nas cores principais abaixo) para travar um tom.",
+        "Veja as 3 tintas mais próximas do ponto escolhido e clique em Misturar."
+      ]
+    },
+    "colorCorrect": {
+      "title": "Como funciona Corrigir mistura",
+      "purpose": "Calcula exatamente quantas gotas de quais tintas adicionar em cima de uma mistura que já está na paleta para aproximá-la da cor desejada.",
+      "whenToUse": "Quando você já pingou tintas na paleta úmida (ex.: 5 gotas escuras ou quentes demais) e quer corrigir em vez de jogar fora.",
+      "steps": [
+        "Informe a cor atual que está na paleta (ou capture de foto) e quantas gotas existem.",
+        "Defina a cor desejada no cartão da direita.",
+        "Clique em Calcular correção — ao editar cor ou gotas, o cálculo continua atualizando."
+      ],
+      "note": "Correções entre cores muito distantes exigem mais gotas para vencer o pigmento anterior; se preferir economia, use as receitas do zero abaixo."
+    },
+    "aiStyles": {
+      "title": "Como funciona Estilos com IA",
+      "purpose": "Gera um estudo visual rápido (Cel Shading, NMM, Grimdark, OSL, Zenital ou Estúdio) em cima da foto da sua peça para planejar contraste e pontos de luz.",
+      "whenToUse": "Para visualizar como um estilo artístico fica na sua escultura ou impressão 3D antes de começar a pintar.",
+      "steps": [
+        "Suba a foto da peça (ou escolha uma miniatura de exemplo) e selecione um estilo.",
+        "Veja a prévia local instantânea no navegador ou clique em Imaginar com IA para renderizar.",
+        "Se quiser fidelidade máxima em detalhes complexos, copie o prompt abaixo e use no GPT/Gemini."
+      ],
+      "note": "A geração por Worker gratuito possui cota por hora no servidor — ideal para estudos rápidos de paleta e luz."
+    },
+    "celShading": {
+      "title": "Como funciona a Paleta cel shading",
+      "purpose": "Calcula 5 tons em degraus bem definidos (Sombra profunda, Sombra, Base, Luz e Brilho) de qualquer tinta sobre um boneco 2D ou modelos 3D.",
+      "whenToUse": "Para planejar pintura estilo anime/HQs sem degradês suaves ou comparar o ângulo da luz em superfícies 3D.",
+      "steps": [
+        "Escolha uma região ou parte do modelo 3D e selecione sua tinta base.",
+        "Ajuste contraste e temperatura da luz (quente, fria ou neutra).",
+        "Clique nos 5 tons gerados para localizar tintas comerciais equivalentes."
+      ]
+    },
+    "atelier": {
+      "title": "Como funciona Meu ateliê",
+      "purpose": "Reúne suas receitas de mistura salvas, observações de pintura, fotos antes/depois de bancada, comparação lado a lado e backup completo.",
+      "whenToUse": "Para consultar receitas já aprovadas em exércitos/coleções ou exportar suas informações em segurança.",
+      "steps": [
+        "Busque receitas por nome, peça ou tinta ingrediente.",
+        "Marque duas receitas para comparar gotas e diluição lado a lado.",
+        "Use Backup de receitas para exportar ou restaurar todo seu histórico."
+      ]
+    },
+    "budget": {
+      "title": "Como funciona Orçamento",
+      "purpose": "Calcula custos de resina, filamento, tintas, insumos, horas trabalhadas, taxas e margem de lucro — com exportação pronta em PDF ou PNG para WhatsApp.",
+      "whenToUse": "Antes de fechar encomendas de impressão 3D, pintura personalizada ou kits para clientes.",
+      "steps": [
+        "Adicione os insumos gastos (ou clique nos insumos populares para preencher rápido).",
+        "Preencha peças do lote, tempo, margem e taxas na esquerda.",
+        "Personalize logo e tema visual na prévia e baixe o PDF ou imagem para WhatsApp."
+      ]
+    },
+    "search": {
+      "title": "Como funciona a Busca",
+      "purpose": "Procura ferramentas do laboratório, aulas dos cursos, dicas de bancada, projetos e PDFs usando busca flexível e sinônimos PT/EN.",
+      "whenToUse": "Quando quiser ir direto a um assunto específico como NMM, aerógrafo, primer ou pele de orc.",
+      "steps": [
+        "Digite uma ou mais palavras-chave (ou clique nos termos populares).",
+        "Filtre por tipo de conteúdo, técnica ou nível.",
+        "Clique no cartão encontrado para abrir a aula ou ferramenta imediatamente."
+      ]
+    },
+    "academyHome": {
+      "title": "Como funciona a Academia",
+      "purpose": "Organiza trilhas gratuitas de estudo, vídeos por estilo e referências de bancada sempre creditando os autores originais.",
+      "whenToUse": "Quando quiser aprender pintura de miniaturas de forma estruturada sem se perder em vídeos soltos.",
+      "steps": [
+        "Abra o Roadmap interativo para ver toda a evolução do zero às especializações.",
+        "Explore Cursos para aulas ordenadas ou Dicas para guias de bancada.",
+        "Navegue em Projetos para estudar referências de anime, realismo e fantasia."
+      ]
+    },
+    "academyCourses": {
+      "title": "Como funcionam os Cursos",
+      "purpose": "Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático de bancada e links diretos para ferramentas e PDFs.",
+      "whenToUse": "Para estudar passo a passo em ordem lógica, registrando quais aulas você já concluiu.",
+      "steps": [
+        "Escolha uma trilha pelo tema (Fundamentos, Materiais, Iluminação/NMM/OSL ou Cel Shading).",
+        "Assista ao vídeo na etapa principal, leia o resumo e marque \"Marcar como visto\" ao concluir a aula.",
+        "Use os atalhos integrados para testar as cores ou fichas da lição direto no Laboratório."
+      ]
+    },
+    "academyBench": {
+      "title": "Como funciona Dicas e Bancada",
+      "purpose": "Reúne o guia visual \"Uma peça em quatro etapas\", as Fichas de pintura conectadas ao Misturador, regras rápidas de diluição e PDFs originais gratuitos.",
+      "whenToUse": "Como consulta rápida enquanto você está com a miniatura na mão e precisa checar etapas, consistência da tinta ou fórmulas prontas.",
+      "steps": [
+        "Compare as quatro etapas visuais do primer às luzes finais para entender a ordem de aplicação.",
+        "Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto no Misturador.",
+        "Acesse Dicas práticas ou Biblioteca de PDFs para checklists e referências externas creditadas."
+      ]
+    },
+    "academyProjects": {
+      "title": "Como funcionam Projetos e Treinos",
+      "purpose": "Galeria curada de pinturas completas e treinos curtos organizados por estilo (cel shading, grimdark, NMM, anime, velocidade) com créditos aos autores originais.",
+      "whenToUse": "Para buscar inspiração em um estilo específico ou encontrar estudos em português filtrando por visualizações e curtidas.",
+      "steps": [
+        "Filtre por estilo, idioma ou palavra-chave para achar projetos parecidos com a peça que você vai pintar.",
+        "Ordene por relevância, mais vistos ou curtidos e abra o vídeo original com Player sob demanda.",
+        "Se quiser ampliar a pesquisa, use o atalho externo para buscar no YouTube mantendo os filtros."
+      ]
+    },
+    "academyRoadmap": {
+      "title": "Como funciona o Roadmap interativo",
+      "purpose": "Mostra a árvore genealógica completa do aprendizado: do tronco comum de fundamentos até as quatro especializações (Cel Shading, NMM, Grimdark e Aerógrafo).",
+      "whenToUse": "Quando você está começando do zero ou quer planejar quais aulas e exercícios fazer para dominar um estilo.",
+      "steps": [
+        "Filtre por trilha ou clique em qualquer nó da árvore para inspecionar objetivos e exercício de bancada.",
+        "Abra a aula conectada ou a ferramenta prática direto do painel de detalhes.",
+        "Marque cada etapa concluída para acender os ramos da árvore e salvar seu progresso no navegador."
+      ]
+    }
+  }
+}

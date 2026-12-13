@@ -5,6 +5,7 @@ import type {
 } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { SearchField } from './search-field';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 export type FilterPillOption = {
   id: string;
@@ -59,7 +60,7 @@ export function FilterBar({
   pills,
   pillsLabel,
   onReset,
-  resetLabel = 'Limpar filtros',
+  resetLabel,
 }: {
   as?: 'section' | 'div';
   variant?: 'panel' | 'inline';
@@ -74,6 +75,8 @@ export function FilterBar({
   onReset?: () => void;
   resetLabel?: string;
 }) {
+  const { t } = useStudioPreferences();
+  const resolvedResetLabel = resetLabel ?? t.common.clearFilters;
   const Tag = as;
   const hasControls = Boolean(
     search || selects?.length || toggles?.length || (onReset && !pills?.length),
@@ -95,7 +98,7 @@ export function FilterBar({
       onClick={onReset}
     >
       <RotateCcw size={14} aria-hidden="true" />
-      {resetLabel}
+      {resolvedResetLabel}
     </button>
   ) : null;
 

@@ -1,28 +1,42 @@
 import { StudioHeading } from '../../ui/studio-heading';
+import { moduleGuides } from '../../domain/module-guides';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { useGsapStagger } from '../../ui/studio-gsap';
 import {
   lazy,
   Suspense,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import {
+  navigateStudio,
+  onStudioBack,
+  readStudioPath,
+} from '../../infrastructure/studio-navigation';
+import {
   ArrowUpRight,
+  Grid2x2,
   ImagePlus,
   Pipette,
+  RotateCcw,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { useCatalog } from '../../infrastructure/use-catalog';
-import { matchPaints } from '../../domain/color/match';
+import { closenessLabel, matchPaints } from '../../domain/color/match';
+import { StudioLoader } from '../../ui/studio-loader';
+import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { usePaintCalculation } from './use-paint-calculation';
 import type { MixSearchRequest } from './paint-calculation';
 import { FilterBar } from '../../ui/filter-bar';
-import type { RecipePaint } from '../../domain/color/saved-recipe';
+import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { CatalogPicker } from '../../ui/catalog-picker';
-import type { CatalogPaint } from '../../domain/color/catalog';
+import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
+import { BrandCatalog } from './brand-catalog';
 import { PaintInventory } from './paint-inventory';
 import {
   paintKey,
@@ -30,22 +44,43 @@ import {
 } from '../../infrastructure/use-owned-paints';
 import { ColorField } from '../../ui/color-field';
 
+const loadImageExtractor = () => import('./image-extractor');
+const loadCorrector = () => import('./corrector');
+
 const ImageExtractor = lazy(() =>
-  import('./image-extractor').then(({ ImageExtractor }) => ({
+  loadImageExtractor().then(({ ImageExtractor }) => ({
     default: ImageExtractor,
   })),
 );
 const Corrector = lazy(() =>
-  import('./corrector').then(({ Corrector }) => ({ default: Corrector })),
+  loadCorrector().then(({ Corrector }) => ({ default: Corrector })),
 );
 
 const modes = [
   { id: 'search', label: 'Buscar tinta', Icon: Search },
+  { id: 'brands', label: 'Catálogo por marca', Icon: Grid2x2 },
   { id: 'inventory', label: 'Minhas tintas', Icon: SlidersHorizontal },
   { id: 'image', label: 'Extrair de imagem', Icon: ImagePlus },
   { id: 'correct', label: 'Corrigir mistura', Icon: Pipette },
 ] as const;
 type Mode = (typeof modes)[number]['id'];
+
+const modeRoutes: Record<Mode, string> = {
+  search: '/encontrar-cores',
+  brands: '/encontrar-cores/marcas',
+  inventory: '/encontrar-cores/minhas-tintas',
+  image: '/encontrar-cores/extrair-imagem',
+  correct: '/encontrar-cores/corrigir-mistura',
+};
+
+function readColorMode(): Mode {
+  const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
+  if (path === modeRoutes.brands) return 'brands';
+  if (path === modeRoutes.inventory) return 'inventory';
+  if (path === modeRoutes.image) return 'image';
+  if (path === modeRoutes.correct) return 'correct';
+  return 'search';
+}
 
 export function ColorTools({
   request,
@@ -56,15 +91,27 @@ export function ColorTools({
     automatic: boolean;
     context?: string;
     drops?: number;
+    paints?: RecipePaint[];
   };
-  onMix: (paints: RecipePaint[]) => void;
+  onMix: (paints: RecipePaint[], origin?: MixOriginNote) => void;
 }) {
+  const { t } = useStudioPreferences();
   const { paints, status, brands, retry } = useCatalog();
   const [{ mode, opened }, setTool] = useState<{
     mode: Mode;
     opened: ReadonlySet<Mode>;
-  }>(() => ({ mode: 'search', opened: new Set(['search']) }));
-  const setMode = useCallback((next: Mode) => {
+  }>(() => {
+    const initial = readColorMode();
+    return { mode: initial, opened: new Set([initial]) };
+  });
+  const setMode = useCallback((next: Mode, syncUrl = true) => {
+    if (syncUrl) {
+      const current = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
+      const nextRoute = modeRoutes[next];
+      if (current.startsWith('/encontrar-cores') && current !== nextRoute) {
+        navigateStudio(nextRoute);
+      }
+    }
     setTool((current) =>
       current.mode === next
         ? current
@@ -76,42 +123,61 @@ export function ColorTools({
           },
     );
   }, []);
+  useEffect(() => {
+    function syncFromRoute() {
+      const current = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
+      if (!current.startsWith('/encontrar-cores')) return;
+      setMode(readColorMode(), false);
+    }
+    const offBack = onStudioBack(syncFromRoute);
+    window.addEventListener('studio-navigate', syncFromRoute);
+    return () => {
+      offBack();
+      window.removeEventListener('studio-navigate', syncFromRoute);
+    };
+  }, [setMode]);
   const [target, setTarget] = useState(request?.hex ?? '#d46b26');
   const owned = useOwnedPaints();
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [brand, setBrand] = useState('');
   const [range, setRange] = useState('');
-  const [searchRequested, setSearchRequested] = useState(
-    request?.automatic ?? false,
-  );
+  const [searchRequested, setSearchRequested] = useState(true);
   const [showAll, setShowAll] = useState(!request?.automatic);
   const [showMixes, setShowMixes] = useState(false);
   const [chosen, setChosen] = useState<CatalogPaint[]>([]);
   const [mixMessage, setMixMessage] = useState('');
-  const filterSummary = useRef<HTMLElement>(null);
-  const activeFilters = [
-    brand,
-    range,
-    ownedOnly ? 'Minhas tintas' : '',
-    advanced ? 'Misturas de três tintas' : '',
-  ].filter(Boolean);
+  const filterGroup = useRef<HTMLDivElement>(null);
   const searchHeading = useRef<HTMLHeadingElement>(null);
   const searchResults = useRef<HTMLHeadingElement>(null);
+  const mixesListRef = useRef<HTMLUListElement>(null);
   const imageTransfer = useRef(false);
   const [context, setContext] = useState<string>();
   const updateTarget = useCallback(
-    (hex: string, search = false, label?: string) => {
+    (hex: string, search = true, label?: string) => {
       setTarget(hex);
       setContext(label);
       setSearchRequested(search);
-      setShowMixes(false);
     },
     [],
   );
+
+  function resetSearch() {
+    setTarget('#d46b26');
+    setContext(undefined);
+    setBrand('');
+    setRange('');
+    setOwnedOnly(false);
+    setAdvanced(false);
+    setChosen([]);
+    setMixMessage('');
+    setShowMixes(false);
+    setShowAll(true);
+    setSearchRequested(true);
+  }
   useLayoutEffect(() => {
     if (!request) return;
-    setMode(request.drops === undefined ? 'search' : 'correct');
+    setMode(request.drops === undefined ? 'search' : 'correct', false);
     if (request.drops !== undefined) return;
     updateTarget(request.hex, request.automatic, request.context);
     setShowAll(!request.automatic);
@@ -196,6 +262,11 @@ export function ColorTools({
     loading: mixing,
     failed: mixFailed,
   } = usePaintCalculation(mixRequest);
+  useGsapStagger(
+    mixesListRef,
+    ':scope > li',
+    recipes.map((recipe) => recipe.hex).join(','),
+  );
 
   useLayoutEffect(() => {
     if (!imageTransfer.current || mode !== 'search') return;
@@ -207,22 +278,42 @@ export function ColorTools({
   return (
     <div className="tool-page color-tool">
       <StudioHeading
-        title="Encontrar cores"
-        description="Busque tintas e misturas próximas, extraia cores de uma imagem ou corrija uma mistura."
+        title={t.pages.colorTools.title}
+        description={t.pages.colorTools.description}
+        guide={
+          mode === 'brands'
+            ? moduleGuides.colorBrands
+            : mode === 'inventory'
+              ? moduleGuides.colorInventory
+              : mode === 'image'
+                ? moduleGuides.colorImage
+                : mode === 'correct'
+                  ? moduleGuides.colorCorrect
+                  : moduleGuides.colorSearch
+        }
       />
       <div
         className="tool-modes"
         role="group"
         aria-label="Ferramentas de busca"
+        onKeyDown={(event) => handleArrowFocus(event)}
       >
-        {modes.map(({ id, label, Icon }) => (
+        {modes.map(({ id, Icon }) => (
           <button
             key={id}
             aria-pressed={mode === id}
+            onPointerEnter={() => {
+              if (id === 'image') void loadImageExtractor();
+              if (id === 'correct') void loadCorrector();
+            }}
+            onFocus={() => {
+              if (id === 'image') void loadImageExtractor();
+              if (id === 'correct') void loadCorrector();
+            }}
             onClick={() => setMode(id)}
           >
             <Icon size={18} aria-hidden="true" />
-            {label}
+            {t.colorModes[id]}
           </button>
         ))}
       </div>
@@ -230,85 +321,106 @@ export function ColorTools({
         <section className="tool-surface color-search">
           <div className="color-search-top">
             <ColorField
-              label="Cor desejada"
+              label={t.colorSearch.targetLabel}
               hex={target}
               onChange={updateTarget}
             />
-            <div className="color-search-copy">
-              <h2 ref={searchHeading} tabIndex={-1}>
-                Que cor você quer pintar?
-              </h2>
-              <p className="muted">
-                {context ??
-                  'Escolha a cor na amostra ao lado para comparar tintas próximas e receitas equivalentes.'}
-              </p>
-              {(status || retry) && (
-                <div className="color-search-status">
-                  {status && (
-                    <span role="status" className="muted">
-                      {status}
-                    </span>
-                  )}
-                  {retry && (
-                    <button
-                      className="tool-secondary"
-                      type="button"
-                      onClick={retry}
-                    >
-                      Tentar novamente
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="color-search-actions">
-              <button
-                className="tool-primary"
-                disabled={!paints.length}
-                onClick={() => setSearchRequested(true)}
-              >
-                <Search size={17} aria-hidden="true" /> Buscar tintas próximas
-              </button>
+            <div className="color-search-right">
+              <div className="color-search-copy">
+                <h2 ref={searchHeading} tabIndex={-1}>
+                  {t.colorSearch.heading}
+                </h2>
+                <p className="muted">
+                  {context ?? t.colorSearch.defaultContext}
+                </p>
+                {(status || retry) && (
+                  <div className="color-search-status">
+                    {status && (
+                      <span role="status" className="muted">
+                        {status}
+                      </span>
+                    )}
+                    {retry && (
+                      <button
+                        className="tool-secondary"
+                        type="button"
+                        onClick={retry}
+                      >
+                        {t.common.retry}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="color-search-actions">
+                <button
+                  className="tool-primary"
+                  disabled={!paints.length}
+                  onClick={() => {
+                    setSearchRequested(true);
+                    searchResults.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'nearest',
+                    });
+                  }}
+                >
+                  <Search size={17} aria-hidden="true" />{' '}
+                  {t.colorSearch.searchBtn}
+                </button>
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={resetSearch}
+                >
+                  <RotateCcw size={16} aria-hidden="true" /> {t.common.reset}
+                </button>
+              </div>
             </div>
           </div>
-          <details className="studio-disclosure color-filters-disclosure">
-            <summary ref={filterSummary}>
-              <SlidersHorizontal size={16} aria-hidden="true" /> Filtros de
-              busca
-              {activeFilters.length > 0 && (
-                <small>· {activeFilters.join(' · ')}</small>
-              )}
-            </summary>
+          <div
+            ref={filterGroup}
+            className="color-filters-open"
+            role="group"
+            aria-label={t.colorSearch.brandLabel}
+          >
             <FilterBar
               as="div"
               variant="inline"
+              resetLabel={t.common.clearFilters}
               selects={[
                 {
-                  label: 'Fabricante',
+                  label: t.colorSearch.brandLabel,
                   value: brand,
-                  emptyLabel: 'Todas as marcas',
+                  emptyLabel: t.colorSearch.allBrands,
                   options: brands,
                   onChange: (next) => {
                     setBrand(next);
                     setRange('');
+                    setShowAll(true);
                   },
                 },
                 {
-                  label: 'Linha da tinta',
+                  label: t.colorSearch.rangeLabel,
                   value: range,
-                  emptyLabel: 'Todas as linhas',
+                  emptyLabel: t.colorSearch.allRanges,
                   options: ranges,
-                  onChange: setRange,
+                  onChange: (next) => {
+                    setRange(next);
+                    setShowAll(true);
+                  },
                 },
               ]}
               toggles={[
                 {
-                  label: 'Somente minhas tintas',
+                  label: t.colorSearch.onlyOwned,
                   checked: ownedOnly,
-                  onChange: setOwnedOnly,
+                  onChange: (checked) => {
+                    setOwnedOnly(checked);
+                    setShowAll(true);
+                  },
                 },
                 {
-                  label: 'Incluir misturas de três tintas',
+                  label: t.colorSearch.includeThree,
                   checked: advanced,
                   onChange: setAdvanced,
                 },
@@ -320,26 +432,51 @@ export function ColorTools({
                       setRange('');
                       setAdvanced(false);
                       setOwnedOnly(false);
-                      filterSummary.current?.focus();
+                      setShowAll(true);
+                      filterGroup.current
+                        ?.querySelector<HTMLSelectElement>('select')
+                        ?.focus();
                     }
                   : undefined
               }
             />
-          </details>
+          </div>
         </section>
         {matches && (
           <div className="tool-results">
             <section className="tool-surface color-catalog-results">
               <div className="color-results-head">
-                <h2 id="color-search-results" ref={searchResults} tabIndex={-1}>
-                  {showAll ? 'Tintas próximas' : 'Tinta mais próxima'}
-                </h2>
-                {showAll && matches.length > 0 && (
-                  <small className="color-results-count">
-                    {matches.length} {matches.length === 1 ? 'tinta' : 'tintas'}{' '}
-                    em {catalogGroups.length}{' '}
-                    {catalogGroups.length === 1 ? 'catálogo' : 'catálogos'}
-                  </small>
+                <div className="color-results-title">
+                  <h2 id="color-search-results" ref={searchResults} tabIndex={-1}>
+                    {showAll
+                      ? t.colorSearch.resultsMultiple
+                      : t.colorSearch.resultsSingle}
+                  </h2>
+                  {!showAll && matches[0] && (
+                    <span className="studio-tag-pill">
+                      {closenessLabel(matches[0].distance)}
+                    </span>
+                  )}
+                  {showAll && matches.length > 0 && (
+                    <small className="color-results-count">
+                      {matches.length}{' '}
+                      {matches.length === 1
+                        ? t.common.paintSingular
+                        : t.common.paintsPlural}{' '}
+                      ({catalogGroups.length})
+                    </small>
+                  )}
+                </div>
+                {matches.length > 0 && (
+                  <button
+                    type="button"
+                    className="tool-secondary color-more-btn"
+                    onClick={() => setShowAll((current) => !current)}
+                  >
+                    {showAll
+                      ? t.colorSearch.showOnlyClosest
+                      : t.colorSearch.showMorePaints}
+                  </button>
                 )}
               </div>
               {showAll && brands.length > 1 && (
@@ -347,15 +484,16 @@ export function ColorTools({
                   as="div"
                   variant="inline"
                   role="group"
-                  ariaLabel="Filtrar resultados por catálogo"
+                  ariaLabel={t.colorSearch.allCatalogs}
                   pills={[
                     {
                       id: 'todos',
-                      label: 'Todos os catálogos',
+                      label: t.colorSearch.allCatalogs,
                       pressed: brand === '',
                       onSelect: () => {
                         setBrand('');
                         setRange('');
+                        setShowAll(true);
                       },
                     },
                     ...brands.map((item) => ({
@@ -365,12 +503,19 @@ export function ColorTools({
                       onSelect: () => {
                         setBrand(item);
                         setRange('');
+                        setShowAll(true);
                       },
                     })),
                   ]}
                 />
               )}
-              {!matches.length && <p>Nenhuma tinta encontrada.</p>}
+              {!matches.length && (
+                <p>
+                  {ownedOnly && !owned.size
+                    ? 'Nenhuma tinta marcada em Minhas tintas. Adicione cores na aba Minhas tintas ou desmarque o filtro.'
+                    : 'Nenhuma tinta encontrada.'}
+                </p>
+              )}
               {showAll ? (
                 <div
                   className={
@@ -459,11 +604,7 @@ export function ColorTools({
                         />
                         <span className="color-swatch-meta">
                           <strong>{paint.name}</strong>
-                          <small>
-                            {[paint.brand, paint.code, paint.range]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </small>
+                          <small>{formatPaintMeta(paint)}</small>
                         </span>
                         <span className="sr-only"> · Usar tinta</span>
                         <ArrowUpRight
@@ -476,149 +617,183 @@ export function ColorTools({
                   ))}
                 </ul>
               )}
-              {!showAll && (
+            </section>
+            <section className="tool-surface color-mixes-card">
+              <div className="color-mixes-bar">
+                <div>
+                  <h2>{t.colorSearch.mixesTitle}</h2>
+                  <p className="muted">{t.colorSearch.mixesDesc}</p>
+                </div>
                 <button
                   className="tool-secondary"
-                  onClick={() => setShowAll(true)}
+                  aria-expanded={showMixes}
+                  onClick={() => setShowMixes((visible) => !visible)}
                 >
-                  Ver mais tintas
+                  {showMixes ? t.colorSearch.hideMixes : t.colorSearch.showMixes}
                 </button>
-              )}
-            </section>
-            <button
-              className="tool-secondary"
-              aria-expanded={showMixes}
-              onClick={() => setShowMixes((visible) => !visible)}
-            >
-              {showMixes ? 'Ocultar misturas' : 'Ver misturas'}
-            </button>
-            {showMixes && (
-              <section className="tool-surface">
-                <h2>Misturas sugeridas</h2>
-                <details className="studio-disclosure">
-                  <summary>Escolher duas ou três tintas</summary>
-                  <ul>
-                    {chosen.map((paint) => (
-                      <li key={paintKey(paint)}>
-                        {paint.name} · {paint.brand}
-                        <button
-                          type="button"
-                          className="tool-secondary"
-                          aria-label={`Retirar ${paint.name} da mistura sugerida`}
-                          onClick={() => {
-                            setChosen((current) =>
-                              current.filter((item) => item !== paint),
+              </div>
+              {showMixes && (
+                <>
+                  <details className="studio-disclosure">
+                    <summary>Escolher duas ou três tintas</summary>
+                    <ul>
+                      {chosen.map((paint) => (
+                        <li key={paintKey(paint)}>
+                          {paint.name} · {paint.brand}
+                          <button
+                            type="button"
+                            className="tool-secondary"
+                            aria-label={`Retirar ${paint.name} da mistura sugerida`}
+                            onClick={() => {
+                              setChosen((current) =>
+                                current.filter((item) => item !== paint),
+                              );
+                              setMixMessage('');
+                            }}
+                          >
+                            Retirar
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {chosen.length < 3 && (
+                      <CatalogPicker
+                        selected={{
+                          name: 'Selecionar tinta',
+                          hex: '#808080',
+                          brand: '',
+                        }}
+                        action="Adicionar tinta à busca"
+                        onSelect={(paint) => {
+                          if (
+                            chosen.some(
+                              (item) => paintKey(item) === paintKey(paint),
+                            )
+                          ) {
+                            setMixMessage(
+                              'Essa tinta já está na mistura sugerida.',
                             );
-                            setMixMessage('');
-                          }}
+                            return;
+                          }
+                          setChosen((current) => [...current, paint]);
+                          setMixMessage('');
+                        }}
+                      />
+                    )}
+                    {mixMessage && <p role="status">{mixMessage}</p>}
+                  </details>
+                  {mixing && <StudioLoader label={t.colorSearch.calculatingMixes} />}
+                  {mixFailed && (
+                    <p role="alert">
+                      Não foi possível calcular as misturas. Reabra as
+                      sugestões para tentar novamente.
+                    </p>
+                  )}
+                  {!mixing && !mixFailed && !recipes.length && (
+                    <p>
+                      {chosen.length === 1
+                        ? 'Escolha mais uma tinta para calcular as proporções.'
+                        : 'Nenhuma mistura sugerida para esta busca.'}
+                    </p>
+                  )}
+                  <ul ref={mixesListRef} className="formula-list">
+                    {recipes.map((recipe, index) => (
+                      <li key={index}>
+                        <span
+                          className="swatch-block"
+                          style={{ background: recipe.hex }}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <strong>{recipe.hex}</strong> · cor estimada
+                          <p>
+                            Alvo {target}{' '}
+                            <span
+                              className="catalog-swatch"
+                              style={{ background: target }}
+                              aria-hidden="true"
+                            />
+                          </p>
+                          <ul>
+                            {recipe.ingredients.map(
+                              ({ paint, drops }, ingredient) => (
+                                <li key={ingredient}>
+                                  {drops} gotas · {paint.brand} {paint.name}{' '}
+                                  {[paint.range, paint.code]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </li>
+                              ),
+                            )}
+                          </ul>
+                        </div>
+                        <button
+                          className="tool-secondary"
+                          onClick={() =>
+                            onMix(
+                              recipe.ingredients.map(({ paint, drops }) => ({
+                                ...paint,
+                                drops,
+                              })),
+                            )
+                          }
                         >
-                          Retirar
+                          {t.colorSearch.openInMixer}{' '}
+                          <ArrowUpRight size={16} aria-hidden="true" />
                         </button>
                       </li>
                     ))}
                   </ul>
-                  {chosen.length < 3 && (
-                    <CatalogPicker
-                      selected={{
-                        name: 'Selecionar tinta',
-                        hex: '#808080',
-                        brand: '',
-                      }}
-                      action="Adicionar tinta à busca"
-                      onSelect={(paint) => {
-                        if (
-                          chosen.some(
-                            (item) => paintKey(item) === paintKey(paint),
-                          )
-                        ) {
-                          setMixMessage(
-                            'Essa tinta já está na mistura sugerida.',
-                          );
-                          return;
-                        }
-                        setChosen((current) => [...current, paint]);
-                        setMixMessage('');
-                      }}
-                    />
-                  )}
-                  {mixMessage && <p role="status">{mixMessage}</p>}
-                </details>
-                {mixing && <p role="status">Calculando misturas…</p>}
-                {mixFailed && (
-                  <p role="alert">
-                    Não foi possível calcular as misturas. Reabra as sugestões
-                    para tentar novamente.
-                  </p>
-                )}
-                {!mixing && !mixFailed && !recipes.length && (
-                  <p>
-                    {chosen.length === 1
-                      ? 'Escolha mais uma tinta para calcular as proporções.'
-                      : 'Nenhuma mistura sugerida para esta busca.'}
-                  </p>
-                )}
-                <ul className="formula-list">
-                  {recipes.map((recipe, index) => (
-                    <li key={index}>
-                      <span
-                        className="swatch-block"
-                        style={{ background: recipe.hex }}
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <strong>{recipe.hex}</strong> · cor estimada
-                        <p>
-                          Alvo {target}{' '}
-                          <span
-                            className="catalog-swatch"
-                            style={{ background: target }}
-                            aria-hidden="true"
-                          />
-                        </p>
-                        <ul>
-                          {recipe.ingredients.map(
-                            ({ paint, drops }, ingredient) => (
-                              <li key={ingredient}>
-                                {drops} gotas · {paint.brand} {paint.name}{' '}
-                                {[paint.range, paint.code]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </li>
-                            ),
-                          )}
-                        </ul>
-                      </div>
-                      <button
-                        className="tool-secondary"
-                        onClick={() =>
-                          onMix(
-                            recipe.ingredients.map(({ paint, drops }) => ({
-                              ...paint,
-                              drops,
-                            })),
-                          )
-                        }
-                      >
-                        Abrir no misturador{' '}
-                        <ArrowUpRight size={16} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <p className="muted">
-              Amostras digitais e misturas aproximadas. Teste em uma amostra
-              antes de pintar.
-            </p>
+                </>
+              )}
+            </section>
+            <p className="muted">{t.colorSearch.approxNote}</p>
           </div>
         )}
       </div>
-      {mode === 'inventory' && <PaintInventory paints={paints} />}
+      {mode === 'brands' && (
+        <BrandCatalog
+          paints={paints}
+          brands={brands}
+          owned={owned}
+          status={status}
+          retry={retry}
+          onMix={onMix}
+          onFindSimilar={(hex, name) => {
+            updateTarget(hex, true, `Cores próximas de ${name}`);
+            setShowAll(true);
+            setMode('search');
+          }}
+        />
+      )}
+      {mode === 'inventory' && (
+        <PaintInventory
+          paints={paints}
+          status={status}
+          retry={retry}
+          onMix={onMix}
+          onFindSimilar={(hex, name) => {
+            updateTarget(hex, true, `Cores próximas de ${name}`);
+            setShowAll(true);
+            setMode('search');
+          }}
+          onBrowseBrands={() => setMode('brands')}
+        />
+      )}
       {opened.has('image') && (
         <div hidden={mode !== 'image'}>
-          <Suspense fallback={<p role="status">Abrindo a imagem…</p>}>
+          <Suspense
+            fallback={
+              <section className="tool-surface">
+                <p role="status" className="muted">
+                  Abrindo o extrator de imagem…
+                </p>
+              </section>
+            }
+          >
             <ImageExtractor
+              paints={paints}
+              onMix={onMix}
               onPick={(hex) => {
                 imageTransfer.current = true;
                 updateTarget(hex, true, 'Cor da imagem de referência');
@@ -631,9 +806,18 @@ export function ColorTools({
       )}
       {opened.has('correct') && (
         <div hidden={mode !== 'correct'}>
-          <Suspense fallback={<p role="status">Abrindo a correção…</p>}>
+          <Suspense
+            fallback={
+              <section className="tool-surface">
+                <p role="status" className="muted">
+                  Abrindo o corretor de mistura…
+                </p>
+              </section>
+            }
+          >
             <Corrector
               request={request?.drops === undefined ? undefined : request}
+              onMix={onMix}
             />
           </Suspense>
         </div>

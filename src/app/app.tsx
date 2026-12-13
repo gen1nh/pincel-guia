@@ -23,7 +23,7 @@ import {
 import { ArrowUpRight, ReceiptText, Search } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
-import type { RecipePaint } from '../domain/color/saved-recipe';
+import type { MixOriginNote, RecipePaint } from '../domain/color/saved-recipe';
 import './workspace.css';
 import { publicPages } from './public-pages';
 import { applyPageMetadata } from '../infrastructure/page-metadata';
@@ -32,6 +32,14 @@ import { PageBackButton } from '../ui/page-back';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { StudioHeading } from '../ui/studio-heading';
+import { AccessibilityPanel } from '../ui/accessibility-panel';
+import { StudioAmbientBg } from '../ui/studio-ambient-bg';
+import {
+  StudioPreferencesProvider,
+  useStudioPreferences,
+} from '../infrastructure/studio-preferences';
+import { moduleGuides } from '../domain/module-guides';
+import { celModels } from '../features/cel-shading/model-catalog';
 
 type Page =
   'home' | 'laboratory' | 'academy' | 'search' | 'not-found' | LabTool;
@@ -121,14 +129,29 @@ const communityLinks = [
     label: 'GitHub (@gen1nh)',
     href: 'https://github.com/gen1nh',
   },
-  {
-    label: 'Projeto DragonFruit · Open Resin Alliance',
-    href: 'https://github.com/Open-Resin-Alliance/DragonFruit',
-  },
 ] as const;
+const colorSubRoutes = new Set([
+  'buscar-tinta',
+  'marcas',
+  'minhas-tintas',
+  'extrair-imagem',
+  'corrigir-mistura',
+]);
+const celModelIds = new Set(celModels.map((model) => model.id));
+
 function readPage(): Page {
   const path = readStudioPath().split('?')[0]!.replace(/\/+$/, '');
-  const [segment, nested] = path.split('/');
+  const [segment, nested, third, extra] = path.split('/');
+  if (segment === 'encontrar-cores') {
+    if (nested === undefined) return 'colors';
+    return !third && colorSubRoutes.has(nested) ? 'colors' : 'not-found';
+  }
+  if (segment === 'cel-shading') {
+    if (nested === undefined) return 'cel';
+    if (nested === '3d' && !extra && (!third || celModelIds.has(third)))
+      return 'cel';
+    return 'not-found';
+  }
   if (nested !== undefined && segment !== 'academia') return 'not-found';
   if (segment === 'custos-de-materiais') return 'costs';
   return (
@@ -137,16 +160,36 @@ function readPage(): Page {
   );
 }
 export function App() {
+  return (
+    <StudioPreferencesProvider>
+      <StudioApp />
+    </StudioPreferencesProvider>
+  );
+}
+
+function StudioApp() {
+  const { prefs, t } = useStudioPreferences();
   const [page, setPage] = useState(readPage);
+  const pageRef = useRef(page);
+  pageRef.current = page;
   useEffect(() => {
     function syncMetadata() {
       const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
-      const entry = publicPages[path as keyof typeof publicPages];
+      const canonical =
+        path === '/custos-de-materiais'
+          ? '/orcamento'
+          : path === '/encontrar-cores/buscar-tinta'
+            ? '/encontrar-cores'
+            : path.startsWith('/cel-shading/3d/') &&
+                celModelIds.has(path.slice('/cel-shading/3d/'.length))
+              ? '/cel-shading/3d'
+              : path;
+      const entry = publicPages[canonical as keyof typeof publicPages];
       if (!entry && path.startsWith('/academia/')) return;
       applyPageMetadata(
         entry?.title ?? 'Página indisponível | Pincel Guia',
         entry?.description,
-        entry ? path : undefined,
+        entry ? canonical : undefined,
       );
     }
     syncMetadata();
@@ -167,6 +210,7 @@ export function App() {
     >(),
     [initialPreparation, setInitialPreparation] = useState<Preparation>(),
     [initialThinner, setInitialThinner] = useState(0),
+    [initialOrigin, setInitialOrigin] = useState<MixOriginNote>(),
     [mixVersion, setMixVersion] = useState(0);
   const [draft, setDraft] = useState(readMixDraft);
   const [colorRequest, setColorRequest] = useState<{
@@ -174,6 +218,7 @@ export function App() {
     automatic: boolean;
     context?: string;
     drops?: number;
+    paints?: RecipePaint[];
   }>();
   const inLabTool =
     page === 'lab' ||
@@ -190,7 +235,7 @@ export function App() {
     const restore = () => {
       setPendingMix(null);
       const next = readPage();
-      focusHeading.current = true;
+      if (next !== pageRef.current) focusHeading.current = true;
       setVisited((current) => new Set([...current, next]));
       setPage(next);
     };
@@ -288,6 +333,7 @@ export function App() {
     thinner = 0,
     preparation?: Preparation,
     primer?: PrimerSetup,
+    origin?: MixOriginNote,
   ) {
     function apply() {
       try {
@@ -300,6 +346,7 @@ export function App() {
       setInitialThinner(thinner);
       setInitialPreparation(preparation);
       setInitialPrimer(primer);
+      setInitialOrigin(origin);
       setPrimerRequest(0);
       setMixVersion((version) => version + 1);
       go('lab', page === 'colors' ? 'color-search-results' : undefined);
@@ -321,10 +368,10 @@ export function App() {
       target: 'home' as const,
       href: '/',
       current: page === 'home' ? ('page' as const) : undefined,
-      label: 'Início',
+      label: t.nav.home,
       content: (
         <>
-          <StudioIcon name="home" size={18} /> <span>Início</span>
+          <StudioIcon name="home" size={18} /> <span>{t.nav.home}</span>
         </>
       ),
     },
@@ -332,11 +379,11 @@ export function App() {
       target: 'academy' as const,
       href: '/academia',
       current: page === 'academy' ? ('page' as const) : undefined,
-      label: 'Academia',
+      label: t.nav.academy,
       content: (
         <>
           <StudioIcon name="book" size={18} />
-          <span>Academia</span>
+          <span>{t.nav.academy}</span>
         </>
       ),
     },
@@ -349,12 +396,15 @@ export function App() {
           : inLabTool
             ? ('location' as const)
             : undefined,
-      label: 'Laboratório de cores',
+      label: t.nav.laboratoryFull,
       content: (
         <>
           <StudioIcon name="palette" size={18} />
           <span>
-            Laboratório<span className="nav-label-extended"> de cores</span>
+            {t.nav.laboratoryLead}
+            <span className="nav-label-extended">
+              {t.nav.laboratoryExtended}
+            </span>
           </span>
         </>
       ),
@@ -363,10 +413,11 @@ export function App() {
       target: 'costs' as const,
       href: '/orcamento',
       current: page === 'costs' ? ('page' as const) : undefined,
-      label: 'Orçamento',
+      label: t.nav.costs,
       content: (
         <>
-          <ReceiptText size={18} aria-hidden="true" /> <span>Orçamento</span>
+          <ReceiptText size={18} aria-hidden="true" />{' '}
+          <span>{t.nav.costs}</span>
         </>
       ),
     },
@@ -374,18 +425,22 @@ export function App() {
       target: 'search' as const,
       href: '/buscar',
       current: page === 'search' ? ('page' as const) : undefined,
-      label: 'Buscar',
+      label: t.nav.search,
       content: (
         <>
-          <Search size={18} aria-hidden="true" /> <span>Buscar</span>
+          <Search size={18} aria-hidden="true" /> <span>{t.nav.search}</span>
         </>
       ),
     },
   ];
+  const navRef = useRef<HTMLElement>(null);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig
+      reducedMotion={prefs.reducedMotion === 'reduce' ? 'always' : 'user'}
+    >
       <div className="studio workspace">
+        <StudioAmbientBg />
         <StudioCursor />
         <StudioNoticeProvider>
           <a
@@ -397,7 +452,18 @@ export function App() {
               main.current?.focus();
             }}
           >
-            Ir para o conteúdo
+            {t.skipToContent}
+          </a>
+          <a
+            className="skip-to-content"
+            href="#studio-nav"
+            tabIndex={0}
+            onClick={(event) => {
+              event.preventDefault();
+              navRef.current?.focus();
+            }}
+          >
+            {t.skipToNav}
           </a>
           <header className="studio-bar">
             <div className="workspace-brand">
@@ -412,7 +478,13 @@ export function App() {
                 </span>
               </a>
             </div>
-            <nav className="studio-navigation" aria-label="Principal">
+            <nav
+              id="studio-nav"
+              ref={navRef}
+              tabIndex={-1}
+              className="studio-navigation"
+              aria-label={t.navMainLabel}
+            >
               {navItems.map((item) => (
                 <a
                   key={item.target}
@@ -441,17 +513,20 @@ export function App() {
                 </a>
               ))}
             </nav>
-            <motion.button
-              type="button"
-              className="tool-primary studio-bar-cta"
-              onPointerEnter={() => preloadPage('lab')}
-              onFocus={() => preloadPage('lab')}
-              onClick={() => go('lab')}
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              {draft ? 'Retomar mistura' : 'Misturar'}
-            </motion.button>
+            <div className="studio-bar-actions">
+              <AccessibilityPanel />
+              <motion.button
+                type="button"
+                className="tool-primary studio-bar-cta"
+                onPointerEnter={() => preloadPage('lab')}
+                onFocus={() => preloadPage('lab')}
+                onClick={() => go('lab')}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                {draft ? t.ctaResumeMix : t.ctaMix}
+              </motion.button>
+            </div>
           </header>
         <main
           ref={main}
@@ -464,7 +539,7 @@ export function App() {
             <PageBackButton
               label={
                 readStudioHistory().toolReturn ??
-                (inLabTool ? 'Voltar ao laboratório' : 'Voltar ao início')
+                (inLabTool ? t.backToLab : t.backToHome)
               }
               onClick={() => {
                 if (readStudioHistory().toolReturn) history.back();
@@ -476,7 +551,7 @@ export function App() {
             <Suspense
               fallback={
                 <div className="workspace-loading">
-                  <p role="status">Carregando ferramenta…</p>
+                  <p role="status">{t.loadingTool}</p>
                 </div>
               }
             >
@@ -488,21 +563,31 @@ export function App() {
                   onDirtyChange={onMixDirty}
                   restoredDraft={draft}
                   onDraftChange={setDraft}
-                  onCorrect={(hex, drops) => {
-                    setColorRequest({ hex, drops, automatic: false });
-                    go('colors', 'correct-current-mix');
+                  onCorrect={(hex, drops, paints) => {
+                    setColorRequest({ hex, drops, paints, automatic: false });
+                    go(
+                      'colors',
+                      'correct-current-mix',
+                      'encontrar-cores/corrigir-mistura',
+                    );
                   }}
                   initialPaints={initialPaints}
                   initialThinner={initialThinner}
                   initialPreparation={initialPreparation}
                   initialPrimer={initialPrimer}
+                  initialOrigin={initialOrigin}
                   primerRequest={primerRequest}
                 />
               </div>
             )}
             {visited.has('colors') && (
               <div className="page-panel" hidden={page !== 'colors'}>
-                <ColorTools request={colorRequest} onMix={openMix} />
+                <ColorTools
+                  request={colorRequest}
+                  onMix={(paints, origin) =>
+                    openMix(paints, 0, undefined, undefined, origin)
+                  }
+                />
               </div>
             )}
             {visited.has('ai') && (
@@ -533,15 +618,15 @@ export function App() {
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 <StudioHeading
-                  title="Página indisponível"
-                  description="Confira o endereço ou volte ao início."
+                  title={t.notFoundTitle}
+                  description={t.notFoundDesc}
                 >
                   <a
                     className="tool-secondary"
                     href="/"
                     onClick={(event) => followPage(event, 'home')}
                   >
-                    Voltar ao início
+                    {t.backToHome}
                   </a>
                 </StudioHeading>
               </motion.div>
@@ -575,8 +660,9 @@ export function App() {
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 <StudioHeading
-                  title="Buscar no Pincel Guia"
-                  description="Encontre uma aula, uma técnica, um projeto ou um manual."
+                  title={t.pages.search.title}
+                  description={t.pages.search.description}
+                  guide={moduleGuides.search}
                 />
                 <AcademySearch
                   onOpen={(path) => {
@@ -596,8 +682,9 @@ export function App() {
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 <StudioHeading
-                  title="Laboratório de cores"
-                  description="Misture tintas, explore paletas e organize suas receitas."
+                  title={t.pages.laboratory.title}
+                  description={t.pages.laboratory.description}
+                  guide={moduleGuides.laboratory}
                 />
                 <StudioShortcuts onOpen={go} />
               </motion.div>
@@ -639,6 +726,8 @@ export function App() {
                   }}
                   onShading={() => go('cel')}
                   onMixer={() => go('lab')}
+                  onAi={() => go('ai')}
+                  onColors={() => go('colors')}
                   onRecipe={openMix}
                 />
               </motion.div>
@@ -656,33 +745,37 @@ export function App() {
               >
                 Pincel <em>Guia</em>
               </a>
-              <p>
-                Projeto gratuito, comunitário e sem fins lucrativos para estudo
-                de pintura de miniaturas. Todos os vídeos, PDFs e catálogos
-                reúnem materiais abertos mantendo créditos, links originais e
-                direitos dos respectivos autores.
-              </p>
+              <p>{t.footer.about}</p>
             </div>
             <div className="studio-footer-column">
-              <h2>Navegação</h2>
-              <nav aria-label="Rodapé">
-                {footerDestinations.map(({ page: target, label }) => (
-                  <a
-                    key={target}
-                    href={routeHref(target)}
-                    onClick={(event) => followPage(event, target)}
-                  >
-                    {label}
-                  </a>
-                ))}
+              <h2>{t.footer.navigationTitle}</h2>
+              <nav aria-label={t.navFooterLabel}>
+                {footerDestinations.map(({ page: target }) => {
+                  const navText =
+                    target === 'academy'
+                      ? t.nav.academy
+                      : target === 'laboratory'
+                        ? t.nav.laboratoryFull
+                        : target === 'costs'
+                          ? t.nav.costs
+                          : t.nav.search;
+                  return (
+                    <a
+                      key={target}
+                      href={routeHref(target)}
+                      onClick={(event) => followPage(event, target)}
+                    >
+                      {navText}
+                    </a>
+                  );
+                })}
               </nav>
             </div>
             <div className="studio-footer-column">
-              <h2>Autor e comunidade</h2>
+              <h2>{t.footer.communityTitle}</h2>
               <p>
-                Mantido por <strong>Geninho</strong>. Conheça também o{' '}
-                <strong>DragonFruit</strong>, fatiador aberto para impressão 3D
-                em resina.
+                {t.footer.communityCopyPrefix} <strong>Geninho</strong>{' '}
+                {t.footer.communityCopySuffix}
               </p>
               <ul className="studio-footer-links">
                 {communityLinks.map(({ label, href }) => (
@@ -690,7 +783,7 @@ export function App() {
                     <a href={href} target="_blank" rel="noreferrer">
                       {label}
                       <ArrowUpRight size={15} aria-hidden="true" />
-                      <span className="sr-only"> (abre em nova aba)</span>
+                      <span className="sr-only">{t.footer.newTabHint}</span>
                     </a>
                   </li>
                 ))}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 export function DropStepper({
   value,
@@ -16,6 +17,7 @@ export function DropStepper({
   increaseLabel: string;
   onChange: (value: number) => void;
 }) {
+  const { t } = useStudioPreferences();
   const [draft, setDraft] = useState<string | null>(null);
   const maximum = 10000;
 
@@ -48,7 +50,9 @@ export function DropStepper({
             if (event.key === 'Escape') setDraft(null);
           }}
         />
-        <small aria-hidden="true">{value === 1 ? 'gota' : 'gotas'}</small>
+        <small aria-hidden="true">
+          {value === 1 ? t.common.dropSingular : t.common.dropsPlural}
+        </small>
       </label>
       <button
         type="button"

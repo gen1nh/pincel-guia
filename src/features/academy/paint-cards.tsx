@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useGsapStagger } from '../../ui/studio-gsap';
 import { useCatalog } from '../../infrastructure/use-catalog';
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import { mixPigments } from '../../domain/color/spectral-mix';
 
-const cards = [
+const cardSpecs = [
   {
-    name: 'Pele de orc',
-    region: 'Rosto, orelhas e peitoral',
-    note: 'Aplique o verde escuro nos vincos e construa as luzes nas maçãs do rosto e músculos.',
+    id: 'orc',
     tones: [
       [
         ['513', 3],
@@ -21,9 +22,7 @@ const cards = [
     ],
   },
   {
-    name: 'Armadura e metal',
-    region: 'Ombreiras, fivela e pelos',
-    note: 'Mantenha os recessos quase pretos e puxe os rebites e bordas com cinza mais claro.',
+    id: 'armor',
     tones: [
       [
         ['520', 3],
@@ -40,9 +39,7 @@ const cards = [
     ],
   },
   {
-    name: 'Chifres e presas',
-    region: 'Chifres curvos e dentes',
-    note: 'Escureça a base junto à cabeça com sépia e puxe estrias finas de creme para as pontas.',
+    id: 'horns',
     tones: [
       [
         ['551', 2],
@@ -59,9 +56,7 @@ const cards = [
     ],
   },
   {
-    name: 'Couro escuro',
-    region: 'Correias, pelos e cinto',
-    note: 'Use preto carvão nos vincos profundos e puxe as bordas gastas com cinza grafite.',
+    id: 'leather',
     tones: [
       [['520', 1]],
       [
@@ -81,13 +76,17 @@ export function PaintCards({
 }: {
   onRecipe: (paints: RecipePaint[]) => void;
 }) {
+  const { t } = useStudioPreferences();
+  const pc = t.paintCards;
   const { paints, status, retry } = useCatalog();
+  const cardsGridRef = useRef<HTMLDivElement>(null);
 
   const resolvedCards = useMemo(
     () =>
-      cards.map((card) => {
+      cardSpecs.map((card) => {
+        const copy = pc.cards[card.id];
         const resolvedTones = card.tones.flatMap((formula, index) => {
-          const role = (['Sombra', 'Base', 'Luz'] as const)[index]!;
+          const role = pc.roles[index]!;
           const ingredients = formula.flatMap(([code, drops]) => {
             const paint = paints.find(
               (item) => item.brand === 'Acrilex' && item.code === code,
@@ -106,27 +105,33 @@ export function PaintCards({
             },
           ];
         });
-        return { ...card, resolvedTones };
+        return { ...card, ...copy, resolvedTones };
       }),
-    [paints],
+    [paints, pc],
+  );
+
+  useGsapStagger(
+    cardsGridRef,
+    '.academy-paint-card',
+    resolvedCards.reduce((sum, item) => sum + item.resolvedTones.length, 0),
   );
 
   return (
     <section className="tool-surface">
-      <h2>Fichas de pintura</h2>
-      <p>
-        Receitas alinhadas às cores do busto acima: teste as proporções no
-        misturador antes de aplicar na peça.
-      </p>
+      <h2>{pc.title}</h2>
+      <p>{pc.subtitle}</p>
       {status && <p role="status">{status}</p>}
       {retry && (
         <button type="button" className="tool-secondary" onClick={retry}>
-          Tentar novamente
+          {t.common.retry}
         </button>
       )}
-      <div className="academy-paint-card-grid">
+      <div ref={cardsGridRef} className="academy-paint-card-grid">
         {resolvedCards.map((card) => (
-          <article className="academy-lesson-block academy-paint-card" key={card.name}>
+          <article
+            className="academy-lesson-block academy-paint-card"
+            key={card.id}
+          >
             <div className="academy-paint-card-head">
               <div>
                 <span className="academy-paint-region">{card.region}</span>
@@ -158,8 +163,10 @@ export function PaintCards({
                       <strong>{tone.role}</strong>
                       <small>{tone.amounts}</small>
                       <span className="sr-only">
-                        Abrir {tone.role.toLowerCase()} de {card.name} no
-                        misturador
+                        {formatMessage(pc.openSr, {
+                          role: tone.role.toLowerCase(),
+                          card: card.name,
+                        })}
                       </span>
                     </span>
                   </button>

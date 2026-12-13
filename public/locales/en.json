@@ -1,0 +1,1017 @@
+{
+  "skipToContent": "Skip to content",
+  "skipToNav": "Skip to navigation",
+  "navMainLabel": "Main",
+  "navFooterLabel": "Footer",
+  "nav": {
+    "home": "Home",
+    "academy": "Academy",
+    "laboratoryLead": "Color",
+    "laboratoryExtended": " lab",
+    "laboratoryFull": "Color lab",
+    "costs": "Quote",
+    "search": "Search"
+  },
+  "ctaMix": "Mix paints",
+  "ctaResumeMix": "Resume mix",
+  "backToLab": "Back to lab",
+  "backToHome": "Back to home",
+  "loadingTool": "Loading tool…",
+  "notFoundTitle": "Page unavailable",
+  "notFoundDesc": "Check the URL or return to the studio home.",
+  "guideTrigger": "How it works",
+  "guidePurpose": "Purpose",
+  "guideWhen": "When to use",
+  "guideSteps": "How to use in 3 steps",
+  "guideUnderstand": "Got it",
+  "common": {
+    "reset": "Reset",
+    "clearMix": "Reset",
+    "retry": "Try again",
+    "clearFilters": "Clear filters",
+    "clearFilter": "Clear filter",
+    "dropSingular": "drop",
+    "dropsPlural": "drops",
+    "paintSingular": "paint",
+    "paintsPlural": "paints",
+    "itemSingular": "item",
+    "itemsPlural": "items",
+    "back": "Back",
+    "cancel": "Cancel",
+    "save": "Save",
+    "add": "Add",
+    "choose": "Change",
+    "usePaint": "Use paint",
+    "errorBoundaryTitle": "Could not load this tool",
+    "errorBoundaryDesc": "An unexpected issue occurred here. Your saved recipes and drafts remain safe in this browser.",
+    "sessionOnlyStorage": "Progress saved for this session only.",
+    "writeError": "Could not save in this browser.",
+    "opensInNewTab": " (opens in new tab)"
+  },
+  "examples": {
+    "heading": "Or try right away with a miniature sample:",
+    "items": {
+      "orc": "Orc Bust",
+      "cel": "Cel Shading",
+      "realism": "Realism NMM",
+      "lights": "Light & Shadow"
+    }
+  },
+  "footer": {
+    "about": "Free, community-driven, non-profit toolkit for miniature painting study. All videos, PDFs, and paint catalogs credit original authors and link to source materials.",
+    "navigationTitle": "Navigation",
+    "communityTitle": "Author & community",
+    "communityCopyPrefix": "Maintained by",
+    "communityCopySuffix": "with support from the miniature painting community.",
+    "newTabHint": " (opens in new tab)"
+  },
+  "a11y": {
+    "triggerLabel": "Accessibility & language",
+    "dialogTitle": "Accessibility & language",
+    "languageHeading": "Interface language",
+    "languageHint": "Translates UI, tools, filters, and guides across the workspace without changing saved recipes or paint stock.",
+    "visualHeading": "Reading, contrast & motion",
+    "textSizeLabel": "Text scale",
+    "textSizes": {
+      "100": "Default (100%)",
+      "112": "Comfortable (112%)",
+      "125": "Large (125%)"
+    },
+    "highContrast": "High contrast borders & labels",
+    "highContrastHint": "Keeps paint swatches and color previews unaltered.",
+    "wideSpacing": "Wide reading spacing",
+    "wideSpacingHint": "Increases line height and word spacing.",
+    "reducedMotion": "Reduce animations & transitions",
+    "reducedMotionHint": "Turns off entrance motion, animated background, and GSAP.",
+    "shortcutsHeading": "Keyboard navigation",
+    "shortcuts": [
+      { "keys": "Tab / Shift + Tab", "description": "Move across interactive controls" },
+      { "keys": "← → / ↑ ↓", "description": "Switch tool tabs and style presets" },
+      { "keys": "Alt + A", "description": "Open Accessibility & language" },
+      { "keys": "Esc", "description": "Close open dialogs or pickers" }
+    ],
+    "resetButton": "Reset defaults",
+    "closeButton": "Done"
+  },
+  "home": {
+    "heroLine1": "Paint your",
+    "heroLine2": "miniatures.",
+    "heroLead": "Simulate spectral paint mixes, compare commercial ranges, and plan light and shadow before your first brushstroke.",
+    "ctaStartMix": "Mix paints",
+    "ctaResumeMix": "Resume mix",
+    "ctaFirstMini": "Paint my first miniature",
+    "paletteTitle": "Pick a color",
+    "paletteSubtitle": "Compare closest paints across ten catalogs.",
+    "paletteSearchButton": "Search paints",
+    "paletteFieldLabel": "Choose color",
+    "galleryEyebrow": "Paint",
+    "galleryTitle": "gallery",
+    "galleryFilterLabel": "Filter gallery by technique",
+    "galleryFilters": {
+      "all": "All",
+      "brush": "Brush",
+      "drybrush": "Drybrush",
+      "airbrush": "Airbrush",
+      "cel": "Cel shading"
+    }
+  },
+  "shortcuts": {
+    "lab": {
+      "title": "Mix paints",
+      "description": "Build a formula and fine-tune drop ratios."
+    },
+    "colors": {
+      "title": "Find colors",
+      "description": "Search catalogs, browse every brand swatch, or sample from a photo."
+    },
+    "ai": {
+      "title": "AI paint styles",
+      "description": "Upload a photo of your sculpt and preview cel shading, NMM, and grimdark finishes."
+    },
+    "atelier": {
+      "title": "My studio",
+      "description": "Open your saved recipes and comparisons."
+    },
+    "cel": {
+      "title": "Cel shading & 3D",
+      "description": "Generate 5 stepped light-to-shadow tones per region on 2D art or 3D models."
+    },
+    "costs": {
+      "title": "Project quote",
+      "description": "Calculate resin, paints, labor, and export PDF or WhatsApp proposals."
+    }
+  },
+  "pages": {
+    "laboratory": {
+      "title": "Color laboratory",
+      "description": "Mix pigments, browse brand palettes, and manage your recipes."
+    },
+    "mixer": {
+      "title": "Paint mixing",
+      "description": "Pick commercial or custom paints and adjust drops to test a blend."
+    },
+    "colorTools": {
+      "title": "Find colors",
+      "description": "Match paints and mixes, browse full brand catalogs, extract from photos, or fix a wet-palette mix."
+    },
+    "aiStyles": {
+      "title": "AI paint styles",
+      "description": "Upload a miniature or 3D print photo to preview finish styles before opening your paint bottles."
+    },
+    "celShading": {
+      "title": "Cel shading palette",
+      "description": "Pick a base paint to generate 5 light-to-shadow steps and test on 2D art or 3D models."
+    },
+    "atelier": {
+      "title": "My studio",
+      "description": "Reopen, compare, and back up your saved paint recipes."
+    },
+    "budget": {
+      "title": "Project quote",
+      "description": "Calculate material and labor costs, set margin, and export a client proposal on one screen."
+    },
+    "search": {
+      "title": "Search Pincel Guia",
+      "description": "Find lessons, studio tools, painting techniques, projects, or PDF guides."
+    }
+  },
+  "colorModes": {
+    "search": "Match paint",
+    "brands": "Brand catalog",
+    "inventory": "My paints",
+    "image": "Sample from image",
+    "correct": "Fix mix"
+  },
+  "catalogPicker": {
+    "searchLabel": "Search commercial paint",
+    "searchPlaceholder": "Brand, name, or code",
+    "onlyOwned": "Only my paints",
+    "matchingResults": "Matching paints",
+    "suggestions": "Paint suggestions",
+    "noResults": "No paints found."
+  },
+  "mixer": {
+    "step1Title": "1 · Pick paints",
+    "ingredientLabel": "Paint",
+    "addPaint": "Add paint",
+    "closeSearch": "Close search",
+    "sampleColor": "Sample color",
+    "chooseCatalog": "Pick from catalog",
+    "previewTitle": "Estimated mix preview",
+    "previewTabMix": "Mix",
+    "previewTabPrimer": "Over primer",
+    "resultEstimated": "Estimated result",
+    "proportionLabel": "Mix ratio",
+    "correctThisMix": "Fix this mix",
+    "scaleTitle": "Blend scale",
+    "scaleStart": "Start paint in scale",
+    "scaleEnd": "End paint in scale",
+    "scaleHint": "Tap a swatch to view its exact ratio.",
+    "scaleBack": "Back to mix",
+    "scaleRatioTitle": "Sample ratio",
+    "originTitle": "Mix sent from Fix mix"
+  },
+  "dilution": {
+    "sectionAria": "Application & dilution",
+    "applyPrompt": "How will you apply it?",
+    "optionColor": "Color mix only",
+    "optionBrush": "Brush",
+    "optionAirbrush": "Airbrush",
+    "brushHint": "Test one stroke first. If brush marks appear, thin gradually. If paint floods crevices, reduce thinner.",
+    "airbrushHint": "Test spray atomization on scrap. Airbrush-ready paints spray straight from the bottle; follow brand flow-improver instructions.",
+    "diluentLabel": "Thinner",
+    "noDiluent": "No thinner",
+    "unrecordedDiluent": "Unrecorded thinner",
+    "waterOption": "Water, when suited for the range",
+    "mediumOption": "Compatible acrylic medium",
+    "airbrushThinnerOption": "Line-compatible airbrush thinner",
+    "vallejoGuide": "Vallejo guide",
+    "minDropsHint": "Use at least {parts} drops of paint to apply this ratio.",
+    "useStartingPoint": "Use as starting ratio",
+    "dropsAria": "Thinner drops",
+    "decreaseDiluent": "Decrease thinner",
+    "increaseDiluent": "Increase thinner"
+  },
+  "primerPreview": {
+    "ariaLabel": "Primer color",
+    "primerPrefix": "{name} primer",
+    "afterPainting": "After painting",
+    "paintLayers": "Paint coats",
+    "layerSingular": "coat",
+    "layersPlural": "coats",
+    "testedOnPiece": "Tested this setup on miniature",
+    "testedStatus": "Test logged",
+    "simulatedStatus": "Simulation",
+    "visualEstimateNote": "Visual estimate (65% opacity per coat): pale primers keep hues vibrant; dark primers need extra coats for solid coverage.",
+    "names": {
+      "#f2efe9": "White",
+      "#8a8d94": "Gray",
+      "#1d1e22": "Black"
+    }
+  },
+  "saveRecipe": {
+    "button": "Save mix",
+    "dialogTitle": "Save this mix",
+    "nameLabel": "Recipe name",
+    "noteLabel": "Application note (optional)",
+    "notePlaceholder": "Miniature, part, or test notes",
+    "storageUnavailable": "Local recipes unavailable. Open My studio to export raw entries and recover valid recipes.",
+    "localNotice": "Saved locally in this browser.",
+    "saving": "Saving…",
+    "saveButton": "Save recipe",
+    "savedNotice": "Recipes updated."
+  },
+  "nearestPaint": {
+    "title": "Closest paint",
+    "empty": "No paints loaded in catalog.",
+    "approxNote": "Approximate digital match."
+  },
+  "benchPhotos": {
+    "legend": "Bench log",
+    "localNote": "Photos and bench notes stay stored in this browser.",
+    "piece": "Miniature tested",
+    "primer": "Primer used",
+    "light": "Test lighting",
+    "saveButton": "Save bench log",
+    "savedStatus": "Bench notes saved.",
+    "saveError": "Could not save bench notes.",
+    "loadError": "Could not load bench notes.",
+    "photoBefore": "Before photo",
+    "photoAfter": "After photo",
+    "removePhoto": "Remove photo",
+    "fileError": "Choose a JPG, PNG, or WebP photo up to 8 MB.",
+    "storageError": "Could not persist photo in this browser."
+  },
+  "colorSearch": {
+    "targetLabel": "Target color",
+    "heading": "What color do you want to paint?",
+    "defaultContext": "Pick a color in the swatch beside to compare closest commercial paints and drop mixes.",
+    "searchBtn": "Find matching paints",
+    "brandLabel": "Brand",
+    "allBrands": "All brands",
+    "rangeLabel": "Paint range",
+    "allRanges": "All ranges",
+    "onlyOwned": "Only my paints",
+    "includeThree": "Include 3-paint mixes",
+    "resultsMultiple": "Closest paints",
+    "resultsSingle": "Closest paint",
+    "allCatalogs": "All catalogs",
+    "showOnlyClosest": "Show closest only",
+    "showMorePaints": "See more paints",
+    "mixesTitle": "Suggested mixes",
+    "mixesDesc": "Combine two or three catalog paints in drops to match this color.",
+    "hideMixes": "Hide mixes",
+    "showMixes": "See mixes",
+    "calculatingMixes": "Calculating mixes…",
+    "openInMixer": "Open in mixer",
+    "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting."
+  },
+  "brandCatalog": {
+    "title": "Brand catalog",
+    "subtitle": "Browse every shade from each manufacturer as color tiles, mark paints you own, or load straight into the mixer.",
+    "allBrands": "All brands",
+    "filterPlaceholder": "Filter color, range, or code",
+    "lineLabel": "Range",
+    "allLines": "All ranges",
+    "onlyStock": "Only my stock",
+    "ownLabel": "Own",
+    "inStockLabel": "In stock",
+    "emptyOwned": "No saved paints match this filter yet.",
+    "emptySearch": "No paints matched that filter.",
+    "showMorePrefix": "Show more paints",
+    "remainingSuffix": "remaining"
+  },
+  "inventory": {
+    "title": "My paints",
+    "subtitle": "Log the bottles on your painting desk (via search or camera label OCR) to limit matches and mix fixes to paints you own.",
+    "savedSingular": "paint in stock",
+    "savedPlural": "paints in stock",
+    "searchLabel": "Search catalog",
+    "searchPlaceholder": "Brand, name, or code",
+    "readLabel": "Read label from photo",
+    "readingLabel": "Reading label…",
+    "readingStatus": "Reading bottle label…",
+    "emptyOwned": "Your paint stock is empty. Search above, scan a bottle label, or explore all brands by swatch.",
+    "emptySearch": "No paints matched your search.",
+    "exploreBrandsBtn": "Browse brand catalog"
+  },
+  "imageExtractor": {
+    "pickImage": "Choose reference image",
+    "changeImage": "Change image",
+    "fileHint": "PNG, JPEG, or WebP · up to 20 MB and 24 MP",
+    "cropBtn": "Crop area",
+    "applyCropBtn": "Extract from crop",
+    "cancelCropBtn": "Cancel crop",
+    "wholeImageBtn": "Use full image",
+    "underCursor": "Under cursor",
+    "clickToLock": "Click to lock this color",
+    "selectedPointLabel": "Selected color",
+    "searchThisColor": "Find this color",
+    "closestTitle": "Closest paints to this point",
+    "paletteTitle": "Dominant colors in photo",
+    "paletteHint": "Click any color to compare against the catalog"
+  },
+  "corrector": {
+    "heading": "What color do you have and want to reach?",
+    "subtitle": "Set the color already on your palette, how many drops you have, and your desired target color.",
+    "pickFromPhoto": "Pick from photo",
+    "changePhoto": "Change photo",
+    "step1": "1 · Your palette color",
+    "step2": "2 · Target color",
+    "currentLabel": "Current color",
+    "targetLabel": "Desired color",
+    "catalogPlaceholder": "Or choose a catalog paint",
+    "catalogAction": "Change",
+    "dropsOwnedLabel": "Drops already on palette",
+    "calcBtn": "Calculate fix",
+    "calculating": "Calculating fix…",
+    "openInMixer": "Open in Mixer"
+  },
+  "correctorExtra": {
+    "calcError": "Could not calculate a correction. Verify drop count and try again.",
+    "ownedEmptyHint": "No owned paints match this filter. Uncheck \"Only my paints\" or add bottles in My paints.",
+    "forDropsHeader": "For {amount} {unit} of {name}, add:",
+    "noMatchHint": "No adjustment in this filter improves on your current mix. Switch to \"All brands\" or check clean mixes below.",
+    "additionsPrompt": "Exact drops to steer closest to {name}:",
+    "cleanRecipesHeading": "Or mix fresh from scratch",
+    "cleanRecipesSubtitle": "When hues sit far apart, starting cleanly saves wasted drops."
+  },
+  "aiStyles": {
+    "step1Title": "1 · Reference photo",
+    "step2Title": "2 · Paint style",
+    "stageTitle": "Visual study",
+    "waitingBadge": "Waiting for photo",
+    "processingBadge": "AI processing",
+    "pickPhoto": "Select miniature or 3D print photo",
+    "changePhoto": "Change photo",
+    "photoHint": "PNG, JPEG, or WebP · instant browser preview",
+    "noteLabel": "Palette preference or detail (optional)",
+    "notePlaceholder": "e.g. blue armor with red cloak",
+    "promptSummary": "View or copy style prompt",
+    "copyPrompt": "Copy prompt",
+    "copiedPrompt": "Copied",
+    "imagineBtn": "Imagine with AI",
+    "imaginingBtn": "Imagining...",
+    "autoPreviewHint": "Instant browser preview updates automatically as you switch styles. Clicking Imagine with AI sends the resized photo to",
+    "viewCompare": "Side by side",
+    "viewResult": "Study",
+    "viewOriginal": "Original",
+    "sourceLocal": "Local",
+    "sourceAi": "AI",
+    "downloadStudy": "Download study",
+    "bridgeTitle": "Prefer dialing 5 tones manually per region?",
+    "bridgeDesc": "Adjust shadows and highlights on the local 2D or 3D preview.",
+    "bridgeBtn": "Open manual 2D & 3D preview",
+    "presets": {
+      "cel-shading": {
+        "label": "Cel Shading / Anime",
+        "subtitle": "Crisp original hues and fine ink",
+        "description": "Preserves original colors and sculpted linework while stepping smooth gradients into crisp anime cel planes."
+      },
+      "grimdark": {
+        "label": "Grimdark / Weathered",
+        "subtitle": "Deep washes, grime & wear",
+        "description": "Keeps your miniature palette intact with realistic oil washes, deep recess contrast, and weathered edges."
+      },
+      "nmm": {
+        "label": "Non-Metallic Metal (NMM)",
+        "subtitle": "Painted specular contrast over current hues",
+        "description": "Enhances sculpted volumes and base colors with matte directional highlights without metallic pigments."
+      },
+      "osl": {
+        "label": "Dramatic Light / OSL",
+        "subtitle": "Directional glow preserving base hues",
+        "description": "Preserves original paint hues while casting a focused directional glow on one side against cool shadows."
+      },
+      "slapchop": {
+        "label": "Zenithal / Slapchop",
+        "subtitle": "Drybrushed edges over reference palette",
+        "description": "Sharpens every sculpted ridge with zenithal edge highlights over your base palette."
+      },
+      "toy-pastel": {
+        "label": "Studio / Matte Art Toy",
+        "subtitle": "Clean matte finish keeping original tones",
+        "description": "Softens blends into a clean matte vinyl studio look respecting your photo colors."
+      }
+    }
+  },
+  "celShading": {
+    "step1Title": "1 · Region & base paint",
+    "step2Title": "2 · Shadow to highlight",
+    "previewTitle": "Paint preview",
+    "mode2d": "Illustration",
+    "mode3d": "3D model",
+    "lightSettings": "Light & shadow",
+    "contrast": "Contrast",
+    "lightTemp": "Light temperature",
+    "tempNeutral": "Neutral",
+    "tempWarm": "Warm",
+    "tempCool": "Cool",
+    "pickPaint": "Choose paint",
+    "changePaint": "Change paint"
+  },
+  "budget": {
+    "previewShortcut": "Jump to preview",
+    "itemsTitle": "Materials used",
+    "addSupply": "Add supply",
+    "popularTitle": "Popular supplies",
+    "quickHint": "Quick-pick below or type to filter commercial paints and supplies:"
+  },
+  "budgetFull": {
+    "removeItem": "Remove item",
+    "addCustomBtn": "Add custom line item",
+    "pieceCount": "Pieces in batch",
+    "hourLabel": "Hourly rate",
+    "hoursSpent": "Painting / printing hours",
+    "extraCostLabel": "Extras & packaging",
+    "feePctLabel": "Payment / marketplace fees (%)",
+    "marginPctLabel": "Profit margin (%)",
+    "clientCardTitle": "Client proposal details",
+    "projectField": "Project or miniature",
+    "clientField": "Client name",
+    "sellerField": "Your name or studio",
+    "contactField": "WhatsApp, Instagram, or email",
+    "validityField": "Quote valid until",
+    "logoLabel": "Studio logo (optional)",
+    "uploadLogo": "Upload logo",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "termsLabel": "Turnaround, payment & terms",
+    "archiveSummary": "Previous proposals ({count})",
+    "unnamedProject": "Untitled proposal",
+    "reopenPrefix": "Reopen",
+    "summaryTitle": "Job summary",
+    "feesMarginSuffix": "fees/margin",
+    "savedPriceLabel": "Saved proposal price",
+    "finalPriceLabel": "Final job total",
+    "perPieceLabel": "Price per miniature",
+    "compositionTitle": "Price breakdown",
+    "compMaterials": "Materials",
+    "compLabor": "Labor + extras",
+    "compFeesMargin": "Fees & margin",
+    "materialsSubtotal": "Materials subtotal",
+    "laborSubtotal": "Labor",
+    "totalCost": "Base cost",
+    "previewTitle": "Proposal preview",
+    "themeLabel": "Proposal layout theme",
+    "themes": {
+      "editorial": "Editorial",
+      "studio": "Studio",
+      "minimal": "Minimal"
+    },
+    "accentLabel": "PDF highlight color",
+    "docEyebrow": "PROPOSAL",
+    "docTitle": "Quote",
+    "forClient": "Prepared for",
+    "notSpecified": "Not specified",
+    "issuer": "Studio",
+    "yourStudio": "Your studio",
+    "defaultSubtitle": "Custom 3D printing, miniature painting & modeling",
+    "validity": "Valid until",
+    "onRequest": "On request",
+    "colService": "Project or service",
+    "colPieces": "Units",
+    "colTotal": "Total",
+    "termsTitle": "Terms & turnaround",
+    "saveProposal": "Save quote",
+    "downloadPdf": "Export PDF",
+    "printPdf": "Print",
+    "exportWhatsapp": "WhatsApp PNG Card"
+  },
+  "atelier": {
+    "newMix": "Mix paints",
+    "empty": "No saved recipes yet.",
+    "emptySearch": "No matching recipes found.",
+    "searchLabel": "Search recipes",
+    "searchPlaceholder": "Recipe name, miniature, note, or paint",
+    "savedSummaryAll": "{count} {unit} in studio",
+    "savedSummaryFiltered": "Showing {filtered} of {total}",
+    "compareTitle": "Side-by-side comparison",
+    "clearCompare": "Clear comparison",
+    "thinnerDrops": "{drops} thinner",
+    "compareHint": "Select another recipe card to compare side by side.",
+    "compareActive": "Comparing",
+    "compareToggle": "Compare",
+    "noNotes": "No bench notes recorded.",
+    "editNotesAria": "Edit notes for {name}",
+    "editNotesTitle": "Edit recipe notes",
+    "editNotesLabel": "Notes & bench log",
+    "saveNotesButton": "Save notes",
+    "deleteRecipeAria": "Delete recipe",
+    "openInMixer": "Open in mixer",
+    "backupTitle": "Recipe backup",
+    "backupSubtitle": "Export all saved mixes, paint inventory, bench photos, and quote history as one portable JSON file.",
+    "exportFull": "Export full backup",
+    "exportRecipesOnly": "Recipes only",
+    "importBackup": "Import JSON backup",
+    "deleteTitle": "Delete recipe",
+    "deleteConfirm": "Remove \"{name}\" from your studio?"
+  },
+  "paintStages": {
+    "title": "One piece in four stages",
+    "subtitle": "Step-by-step miniature bust views from primer to edge highlights.",
+    "altTemplate": "Orc bust at {name} stage",
+    "stages": {
+      "primer": {
+        "name": "Primer",
+        "note": "Check for smooth even coverage with crisp surface detail preserved."
+      },
+      "base": {
+        "name": "Basecoat",
+        "note": "Block every region cleanly with its main color in thin coats."
+      },
+      "sombras": {
+        "name": "Shadows",
+        "note": "Darken crevices, recesses, and surfaces facing away from the light."
+      },
+      "luzes": {
+        "name": "Highlights",
+        "note": "Pick out sharp edges and upward planes catching the light source."
+      }
+    }
+  },
+  "paintCards": {
+    "title": "Paint cards",
+    "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
+    "roles": ["Shadow", "Base", "Highlight"],
+    "openSr": "Open {role} for {card} in mixer",
+    "cards": {
+      "orc": {
+        "name": "Orc skin",
+        "region": "Face, ears & chest",
+        "note": "Work dark green into folds and build volume on cheekbones and brow."
+      },
+      "armor": {
+        "name": "Armor & metal",
+        "region": "Pauldrons & buckle",
+        "note": "Keep recesses nearly black and pull rivets and rims with cool pale gray."
+      },
+      "horns": {
+        "name": "Horns & tusks",
+        "region": "Curved horns & teeth",
+        "note": "Shade roots near the skull with sepia and streak ivory toward the tips."
+      },
+      "leather": {
+        "name": "Dark leather",
+        "region": "Straps, fur & belt",
+        "note": "Drop charcoal black into deep folds and scuff worn edges with graphite gray."
+      }
+    }
+  },
+  "academy": {
+    "homeTitle": "Academy",
+    "homeDesc": "Free courses, projects, and practical bench guides for miniature painting.",
+    "coursesTitle": "Courses",
+    "coursesDesc": "Ordered video tracks taking you from your first miniature to advanced techniques.",
+    "libraryTitle": "Library",
+    "libraryDesc": "Free PDF guides linking directly to their original creators.",
+    "tipsTitle": "Practical tips",
+    "tipsDesc": "Brush control, airbrush basics, and downloadable bench references.",
+    "benchTitle": "Paint cards & 4-stage guide",
+    "benchDesc": "Follow a miniature from primer to highlight and open recipes straight in the mixer.",
+    "roadmapTitle": "Interactive Roadmap",
+    "roadmapDesc": "Follow the complete genealogical painting tree from zero to Cel Shading, NMM, Grimdark, and Airbrush.",
+    "searchPlaceholder": "Search lessons, tips, projects & PDFs",
+    "searchInputLabel": "Search Academy",
+    "clearSearchLabel": "Clear Academy search",
+    "typeLabel": "Content type",
+    "allTypes": "All types",
+    "techniqueLabel": "Technique",
+    "allTechniques": "All techniques",
+    "levelLabel": "Level",
+    "allLevels": "All levels",
+    "completedBadge": "Track completed",
+    "markWatched": "Mark as watched",
+    "markRead": "Mark as read",
+    "unmarkWatched": "Unmark watched",
+    "unmarkRead": "Unmark read",
+    "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:"
+  },
+  "academyExtra": {
+    "modulesRegion": "Academy modules",
+    "modules": {
+      "roadmap": {
+        "title": "Interactive Roadmap",
+        "description": "Genealogical progression tree from scratch into Cel Shading, NMM, Grimdark & Airbrush."
+      },
+      "courses": {
+        "title": "Courses",
+        "description": "Structured tracks covering fundamentals, starter materials, cel shading & NMM."
+      },
+      "projects": {
+        "title": "Projects by style",
+        "description": "Showcase paint-alongs covering anime, realism, and fantasy."
+      },
+      "tips": {
+        "title": "Practical tips",
+        "description": "Desk techniques and credited external PDF manuals."
+      },
+      "bench": {
+        "title": "Paint cards & stages",
+        "description": "Step from primer to highlight with shadow, base & light recipes."
+      }
+    },
+    "resumeCourse": "Resume your track",
+    "firstMini": "First miniature",
+    "continueWhereLeft": "Continue where you left off",
+    "startFundamentals": "Start Fundamentals",
+    "openRoadmap": "Open Interactive Roadmap",
+    "backToAcademy": "Back to Academy",
+    "backToCourses": "Back to courses",
+    "backToLesson": "Back to lesson",
+    "backToTips": "Back to tips",
+    "backToProjects": "Back to projects",
+    "seeEssentialKit": "View essential kit",
+    "trainingBtn": "Painting drills",
+    "cardsBtn": "Paint cards & stages",
+    "pdfLibraryBtn": "PDF Library",
+    "lessonLabel": "Lesson",
+    "videosSuffix": "videos",
+    "lessonSeenSingle": "lesson done",
+    "lessonSeenPlural": "lessons done",
+    "continueTrack": "Continue track",
+    "startCourse": "Start course",
+    "completedTrackToast": "Track \"{title}\" completed!",
+    "watchVideo": "Play video",
+    "watchYoutube": "Watch on YouTube",
+    "courseContentTitle": "Course syllabus",
+    "seenProgressAria": "Completed lessons",
+    "seenSummary": "{viewed} of {total} lessons completed",
+    "seenSuffix": ", completed",
+    "suggestedPaletteAria": "Suggested palette",
+    "searchPaintAria": "Find paint",
+    "labPracticeTitle": "Bench practice tool",
+    "primerTool": "Compare over primer",
+    "mixerTool": "Open mixer",
+    "shadingTool": "Test light & shadow in Cel shading",
+    "complementaryMaterial": "Reference PDFs",
+    "starterKitChecklistTitle": "Starter kit checklist",
+    "coursePaletteLabel": "Lesson palette",
+    "checklistError": "Could not save checklist in this browser.",
+    "unavailableDesc": "This URL does not match a known Academy lesson or section.",
+    "videoLangs": {
+      "pt-BR": "Portuguese (BR)",
+      "en": "English",
+      "es": "Spanish"
+    },
+    "workshopFilterStyle": "Style",
+    "workshopAllStyles": "All",
+    "workshopSortLabel": "Sort by",
+    "workshopPortugueseOnly": "In Portuguese",
+    "workshopSortViews": "Most viewed",
+    "workshopSortLikes": "Most liked",
+    "workshopSortDefault": "Default order",
+    "workshopSearchLabel": "Search projects",
+    "workshopSearchPlaceholder": "Search character, technique, or creator",
+    "workshopAllTopics": "All topics",
+    "workshopTopicLabel": "Topic"
+  },
+  "skillTree": {
+    "filterLabel": "Filter learning path",
+    "progressHeading": "Your painting skill tree",
+    "progressLabel": "{done} of {total} milestones completed",
+    "resetProgress": "Reset progress",
+    "branchAll": "Full tree",
+    "branchNames": {
+      "trunk": "Core foundation",
+      "cel": "Cel Shading / Anime",
+      "nmm": "Realism & NMM",
+      "grimdark": "Grimdark & Effects",
+      "airbrush": "Airbrush & Finish"
+    },
+    "trunkHeading": "1 · Common trunk (from zero)",
+    "trunkSubtitle": "Master these four core fundamentals before branching into your specialization.",
+    "branchesHeading": "2 · Specialization branches",
+    "branchesSubtitle": "Pick a finishing style or progress across multiple trees at your own pace.",
+    "statusDone": "Completed",
+    "statusUnlocked": "Ready",
+    "statusLocked": "Recommended prior step",
+    "prerequisitesLabel": "Follows from",
+    "drillLabel": "Bench drill",
+    "completeAction": "Complete milestone",
+    "completedAction": "Milestone completed",
+    "openLesson": "Go to lesson",
+    "openTool": "Practice in: {tool}",
+    "branchCompletedToast": "Branch \"{branch}\" completed!",
+    "toolNames": {
+      "lab": "Paint Mixer",
+      "colors": "Find Colors",
+      "ai": "AI Styles",
+      "cel": "Cel Shading 2D/3D"
+    },
+    "nodes": {
+      "preparo": {
+        "title": "Prep & Primer",
+        "badge": "Step 01",
+        "summary": "Wash resin/PVC supports, clean mold lines, and apply a thin primer coat preserving crisp detail.",
+        "drill": "Prep a whole miniature and test white, gray, and black primer behavior in the simulator."
+      },
+      "pincel-diluicao": {
+        "title": "Brush Control & Thinning",
+        "badge": "Step 02",
+        "summary": "Dial in skim-milk paint consistency on a wet palette and load only the tip without pooling.",
+        "drill": "Test thinner ratios in the Mixer and lay down two ultra-smooth coats without streaks."
+      },
+      "camadas-wash": {
+        "title": "Basecoats & Washes",
+        "badge": "Step 03",
+        "summary": "Block primary regions cleanly and guide dark washes exclusively into deep sculpted folds.",
+        "drill": "Match base paints in the catalog and select shadow + base pairings."
+      },
+      "luz-arestas": {
+        "title": "Highlights & Edges",
+        "badge": "Step 04",
+        "summary": "Shape volumes using controlled drybrushing and crisp edge highlights on upward surfaces.",
+        "drill": "Preview 5 stepped light tones across a 3D surface before lifting your brush."
+      },
+      "cel-blocos": {
+        "title": "Flat Color Blocks",
+        "badge": "Cel · Tier 1",
+        "summary": "Divide anime sculpts into clean unblended color blocks with a hard shadow-to-light boundary.",
+        "drill": "Paint hair or cloth dividing cool shadow from vibrant midtone with sharp borders."
+      },
+      "cel-cinco-tons": {
+        "title": "5-Step Contrast",
+        "badge": "Cel · Tier 2",
+        "summary": "Place deep shadow, shadow, base, light, and stark white specular rims at focal points.",
+        "drill": "Set high contrast in the Cel Shading viewer and store the triad in My studio."
+      },
+      "cel-lineart": {
+        "title": "Fine Linework & Style",
+        "badge": "Cel · Master",
+        "summary": "Seal the manga aesthetic with ultra-fine dark ink strokes along seams, eyes, and collars.",
+        "drill": "Run an AI Cel Shading preview study over your own miniature photo."
+      },
+      "nmm-zenital": {
+        "title": "Zenithal Mapping",
+        "badge": "Realism · Tier 1",
+        "summary": "Use a 45° overhead light reference to map where natural reflections sit on geometry.",
+        "drill": "Inspect your miniature photo through the Zenithal filter to pinpoint reflection peaks."
+      },
+      "nmm-glaze": {
+        "title": "Glazing & Smooth Blends",
+        "badge": "Realism · Tier 2",
+        "summary": "Build invisible gradients via ultra-thin translucent passes toward the light peak.",
+        "drill": "Mix a mid-tone step in the Mixer and verify coat coverage over primer."
+      },
+      "nmm-aco-ouro": {
+        "title": "NMM Steel & Gold",
+        "badge": "Realism · Master",
+        "summary": "Convince the eye of polished metal purely through dark-to-white contrast placement.",
+        "drill": "Assemble a gold NMM ramp from umber, ochre, and ivory catalog swatches."
+      },
+      "grim-oleos": {
+        "title": "Oils & Enamel Washes",
+        "badge": "Grimdark · Tier 1",
+        "summary": "Flood crevices with dark grime and mineral spirits while wiping open volumes clean.",
+        "drill": "Generate a Grimdark AI preview study to map weathered vs. clean zones."
+      },
+      "grim-desgaste": {
+        "title": "Chipping & Weathering",
+        "badge": "Grimdark · Tier 2",
+        "summary": "Stipple battle damage on armor edges with sponge rust tones and dusty grounded bases.",
+        "drill": "Pick compatible rust, charcoal, and burnt sienna bottles from your owned stock."
+      },
+      "grim-osl": {
+        "title": "OSL Glow Effects",
+        "badge": "Grimdark · Master",
+        "summary": "Wash one flank of your miniature with torchlight, plasma, or magic glow over dark armor.",
+        "drill": "Inspect an OSL lighting study, always keeping the light source brighter than bounced light."
+      },
+      "aero-pressao": {
+        "title": "PSI & Trigger Control",
+        "badge": "Airbrush · Tier 1",
+        "summary": "Balance compressor PSI, spray distance, and thinner without spiderwebbing or splattering.",
+        "drill": "Enable Airbrush mode in the Mixer to calculate a clean starting thinner ratio."
+      },
+      "aero-zenital": {
+        "title": "Zenithal Pre-Shade",
+        "badge": "Airbrush · Tier 2",
+        "summary": "Spray matte black primer misted with gray and white at 45° for effortless depth.",
+        "drill": "Check glaze opacity in the primer preview to let your zenithal undercoat shine through."
+      },
+      "aero-verniz": {
+        "title": "Filters & Varnish Seal",
+        "badge": "Airbrush · Master",
+        "summary": "Unify finishes and lock painted surfaces under ultra-thin matte or satin varnish layers.",
+        "drill": "Verify the varnish checklist and log studio finishes in Project Quote."
+      }
+    }
+  },
+  "guides": {
+    "laboratory": {
+      "title": "How the Color Laboratory works",
+      "purpose": "Groups practical painting tools: drop mixer, catalog finder, AI finish study, and Cel Shading.",
+      "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
+      "steps": [
+        "Choose the tool matching your current goal.",
+        "Drafts, owned paints, and preferences stay saved locally in your browser.",
+        "Save proven recipes to My studio for quick reuse later."
+      ]
+    },
+    "mixer": {
+      "title": "How Paint Mixing works",
+      "purpose": "Simulates pigment mixing in drops using Spectral.js with thinner ratios and white/gray/black primer previews.",
+      "whenToUse": "To build custom colors from 2+ paints, scale drop batches, or preview how transparent layers read over primer.",
+      "steps": [
+        "Click + Add paint to pick commercial bottles or custom swatches.",
+        "Adjust drops (or move the ratio bar for two paints) and add thinner for airbrush work.",
+        "Save tested recipes to My studio or send to Fix mix if you need live correction."
+      ],
+      "note": "Digital previews estimate pigment behavior — opacity and finish vary by brand. Always test 1 drop first."
+    },
+    "colorSearch": {
+      "title": "How Match paint works",
+      "purpose": "Compares a target HEX against the full catalog (or only your owned paints) and calculates 2- or 3-paint drop mixes.",
+      "whenToUse": "When you already have a color in mind and want to see which bottle matches closest or how to mix it.",
+      "steps": [
+        "Pick the target color and filter by brand, range, or \"Only my paints\".",
+        "Review closest commercial paints grouped by manufacturer.",
+        "Click \"See mixes\" (optionally enabling 3-paint mixes) and send straight to the Mixer."
+      ]
+    },
+    "colorBrands": {
+      "title": "How Brand catalog works",
+      "purpose": "Displays every paint from each brand as visual color squares so you can browse ranges, check shades you own, or load straight into the Mixer.",
+      "whenToUse": "To explore all colors across Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75, and Army Painter in one grid.",
+      "steps": [
+        "Select a brand card at the top or filter by paint line, name, or bottle code.",
+        "Check \"Own\" on bottles you keep on your painting desk.",
+        "Click Search or Open in mixer on any color square."
+      ]
+    },
+    "colorInventory": {
+      "title": "How My paints works",
+      "purpose": "Saves your owned paint inventory locally so search and mix correction prioritize colors already on your desk.",
+      "whenToUse": "To log your bottles by searching or scanning bottle labels via camera.",
+      "steps": [
+        "Search by brand/code or upload a clear bottle label photo for local OCR.",
+        "Check the boxes for paints you own.",
+        "Enable \"Only my paints\" in Match paint or Fix mix."
+      ],
+      "note": "Stored locally in your browser; include it in full JSON backups via My studio."
+    },
+    "colorImage": {
+      "title": "How Sample from image works",
+      "purpose": "Extracts dominant tones from a reference photo and immediately matches the closest commercial paints to any sampled pixel.",
+      "whenToUse": "When matching colors from a painted miniature photo, artwork, or character sheet.",
+      "steps": [
+        "Upload your photo and optionally crop a specific region.",
+        "Click anywhere on the image or pick an extracted palette card.",
+        "Click Mix on a matched paint to open it straight in the Mixer."
+      ]
+    },
+    "colorCorrect": {
+      "title": "How Fix mix works",
+      "purpose": "Calculates exactly how many drops of commercial paint to add on top of a wet-palette mix to steer it toward your goal.",
+      "whenToUse": "When you already have drops on the palette (e.g., 5 drops too warm or too dark) and want to rescue the blend.",
+      "steps": [
+        "Set your current palette color (or sample from photo) and enter existing drop count.",
+        "Pick your desired target color on the right card.",
+        "Click Calculate fix to see exact drop additions — edits update live."
+      ],
+      "note": "Very distant hues require many drops to overpower existing pigment; use clean zero-base recipes below if preferred."
+    },
+    "aiStyles": {
+      "title": "How AI paint styles works",
+      "purpose": "Applies a quick visual finish study (Cel Shading, NMM, Grimdark, OSL, Zenithal, Studio) over a photo of your miniature.",
+      "whenToUse": "To plan highlight placement and contrast before touching a brush.",
+      "steps": [
+        "Upload your reference photo or pick a sample miniature, then select a paint style.",
+        "Inspect the instant offline preview or click Imagine with AI for server rendering.",
+        "For complex sculpts, copy the prompt below and run it alongside your photo in GPT/Gemini."
+      ],
+      "note": "Free Worker AI generation is rate-limited per hour for quick palette/light previews."
+    },
+    "celShading": {
+      "title": "How Cel shading palette works",
+      "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) from any base paint onto an interactive 2D or 3D model.",
+      "whenToUse": "For anime/comic cel shading without smooth gradients or inspecting directional light over 3D geometry.",
+      "steps": [
+        "Select a region or 3D part and assign its base paint.",
+        "Dial contrast and light temperature (warm, neutral, cool).",
+        "Click any generated swatch to find matching catalog paints."
+      ]
+    },
+    "atelier": {
+      "title": "How My studio works",
+      "purpose": "Stores your saved paint recipes with piece notes, primer tested, before/after bench photos, side-by-side comparison, and full JSON backup.",
+      "whenToUse": "To revisit consistent army/bust colors or back up your workspace across devices.",
+      "steps": [
+        "Filter saved mixes by paint, piece, or formula title.",
+        "Select two recipes to compare drop ratios and dilution side by side.",
+        "Use Recipe backup to export or import all studio data."
+      ]
+    },
+    "budget": {
+      "title": "How Project quote works",
+      "purpose": "Totals 3D resin/filament, paint, consumables, labor, fees, and margin — exporting a clean PDF or WhatsApp image card.",
+      "whenToUse": "Before quoting pricing and turnaround for 3D printing or miniature painting commissions.",
+      "steps": [
+        "Add consumables or quick-pick resin, primer, and varnish presets.",
+        "Enter batch piece count, working hours, and margin/fees.",
+        "Customize logo/colors and download formal PDF or WhatsApp PNG summary."
+      ]
+    },
+    "search": {
+      "title": "How Search works",
+      "purpose": "Searches studio tools, video courses, tips, projects, and PDF guides with typo tolerance and PT/EN technique synonyms.",
+      "whenToUse": "When looking for a specific tool or technique like NMM, airbrush, primer, or orc skin.",
+      "steps": [
+        "Type keywords or tap a quick suggestion pill.",
+        "Filter by content type, technique, or skill level.",
+        "Click any result to jump straight to that lesson or tool."
+      ]
+    },
+    "academyHome": {
+      "title": "How Academy works",
+      "purpose": "Organizes free, author-credited painting courses, style projects, and bench reference sheets.",
+      "whenToUse": "To learn step by step without hunting scattered tutorials.",
+      "steps": [
+        "Open the Interactive Roadmap to follow progression from scratch to specializations.",
+        "Explore Courses for structured tracking or Tips for bench guides.",
+        "Browse Projects by style to compare real painter workflows."
+      ]
+    },
+    "academyCourses": {
+      "title": "How Courses work",
+      "purpose": "Ordered tracks combining on-demand video, concise notes, bench drills, and direct links to the Color Lab.",
+      "whenToUse": "To study techniques progressively and mark completed lessons.",
+      "steps": [
+        "Choose a track (Fundamentals, Materials, Lighting/NMM/OSL, or Cel Shading).",
+        "Watch the lesson video, review the drill, and mark complete.",
+        "Launch connected mixer/primer tools straight from the lesson."
+      ]
+    },
+    "academyBench": {
+      "title": "How Tips & Bench works",
+      "purpose": "Gathers the 4-stage visual painting guide, clickable Paint Cards linked to the Mixer, dilution tips, and free PDFs.",
+      "whenToUse": "As a quick desk reference while painting.",
+      "steps": [
+        "Follow the 4 stages from primer to edge highlights.",
+        "Click any Paint Card shade to load its recipe into the Mixer.",
+        "Open Tips or PDF Library for downloadable checklists."
+      ]
+    },
+    "academyProjects": {
+      "title": "How Projects work",
+      "purpose": "Curated gallery of painted miniatures grouped by style with original creator credits.",
+      "whenToUse": "To find visual inspiration in anime, cel shading, grimdark, or NMM.",
+      "steps": [
+        "Filter by style, language, or search term.",
+        "Sort by views, likes, or relevance.",
+        "Play videos on demand or open original YouTube sources."
+      ]
+    },
+    "academyRoadmap": {
+      "title": "How Interactive Roadmap works",
+      "purpose": "Visualizes your complete painting skill tree from zero through common fundamentals to Cel Shading, NMM, Grimdark, and Airbrush.",
+      "whenToUse": "When starting from zero or planning your path to master a specific painting finish.",
+      "steps": [
+        "Filter by specialization branch or click any node to read objectives and bench drill.",
+        "Open linked lessons or practice tools directly from the inspector card.",
+        "Mark milestones done to illuminate your progression and save locally."
+      ]
+    }
+  }
+}

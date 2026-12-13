@@ -4,6 +4,7 @@ import { searchCatalog, type CatalogPaint } from '../domain/color/catalog';
 import { useCatalog } from '../infrastructure/use-catalog';
 import { paintKey, useOwnedPaints } from '../infrastructure/use-owned-paints';
 import { SearchField } from './search-field';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 type PaintChoice = {
   name: string;
@@ -16,7 +17,7 @@ type PaintChoice = {
 export function CatalogPicker({
   selected,
   onSelect,
-  action = 'Trocar tinta',
+  action,
   initiallyOpen = false,
   fallbackDetails,
   onDismiss,
@@ -28,6 +29,9 @@ export function CatalogPicker({
   fallbackDetails?: string;
   onDismiss?: () => void;
 }) {
+  const { t } = useStudioPreferences();
+  const cp = t.catalogPicker;
+  const resolvedAction = action ?? t.celShading.changePaint;
   const [open, setOpen] = useState(initiallyOpen);
   const owned = useOwnedPaints();
   const [ownedOnly, setOwnedOnly] = useState(false);
@@ -109,18 +113,18 @@ export function CatalogPicker({
           {selectedDetails && <small>{selectedDetails}</small>}
         </span>
         <span className="catalog-change">
-          {action} <ChevronDown size={16} aria-hidden="true" />
+          {resolvedAction} <ChevronDown size={16} aria-hidden="true" />
         </span>
       </button>
       <div id={panelId} hidden={!open} className="catalog-search">
         <label>
-          <span className="sr-only">Buscar tinta comercial</span>
+          <span className="sr-only">{cp.searchLabel}</span>
           <SearchField
             type="text"
             inputRef={input}
             value={query}
             onChange={setQuery}
-            placeholder="Marca, nome ou código"
+            placeholder={cp.searchPlaceholder}
             autoComplete="off"
             enterKeyHint="search"
           />
@@ -132,7 +136,7 @@ export function CatalogPicker({
               checked={ownedOnly}
               onChange={(event) => setOwnedOnly(event.target.checked)}
             />
-            Somente minhas tintas
+            {cp.onlyOwned}
           </label>
         )}
         {open && status && <p role="status">{status}</p>}
@@ -145,16 +149,14 @@ export function CatalogPicker({
               input.current?.focus();
             }}
           >
-            Tentar novamente
+            {t.common.retry}
           </button>
         )}
         {open && !!results.length && (
           <ul
             ref={options}
             className="catalog-results"
-            aria-label={
-              query.trim() ? 'Tintas encontradas' : 'Sugestões de tinta'
-            }
+            aria-label={query.trim() ? cp.matchingResults : cp.suggestions}
           >
             {results.map((paint, index) => (
               <li key={index}>
@@ -184,7 +186,7 @@ export function CatalogPicker({
           </ul>
         )}
         {open && !status && (query.trim() || ownedOnly) && !results.length && (
-          <p role="status">Nenhuma tinta encontrada.</p>
+          <p role="status">{cp.noResults}</p>
         )}
       </div>
     </div>

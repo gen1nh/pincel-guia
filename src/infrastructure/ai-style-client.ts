@@ -1,14 +1,16 @@
+import { DEFAULT_AI_WORKER_URL } from '../domain/site-config';
+import { blobToDataUrl } from './file-io';
+
 export type AiStyleResponse = {
   imageDataUrl: string;
   provider: string;
 };
 
 const workerStorageKey = 'minipaint:ai-worker-url:v1';
-const fallbackWorkerUrl = 'https://pincel-guia-ai-style.resin-cam-worker.workers.dev';
 
 export const defaultAiWorkerUrl =
   (import.meta.env.VITE_AI_WORKER_URL as string | undefined)?.trim() ||
-  fallbackWorkerUrl;
+  DEFAULT_AI_WORKER_URL;
 
 export function readAiWorkerUrl(): string {
   try {
@@ -126,12 +128,7 @@ export async function generateAiStyleImage({
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.startsWith('image/')) {
     const blob = await response.blob();
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('Falha ao ler imagem da IA.'));
-      reader.readAsDataURL(blob);
-    });
+    const dataUrl = await blobToDataUrl(blob);
     return { imageDataUrl: dataUrl, provider: 'Cloudflare Workers AI' };
   }
 

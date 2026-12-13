@@ -5,8 +5,8 @@ import {
   Copy,
   Download,
   ImagePlus,
+  RotateCcw,
   Sparkles,
-  Wand2,
 } from 'lucide-react';
 import {
   buildStylePrompt,
@@ -20,6 +20,9 @@ import {
   saveAiWorkerUrl,
 } from '../../infrastructure/ai-style-client';
 import { StudioHeading } from '../../ui/studio-heading';
+import { handleArrowFocus } from '../../ui/keyboard-roving';
+import { moduleGuides } from '../../domain/module-guides';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
@@ -30,6 +33,7 @@ type ViewMode = 'compare' | 'result' | 'original';
 type ActiveSource = 'local' | 'ai';
 
 export function AiStyles({ onCel }: { onCel: () => void }) {
+  const { t } = useStudioPreferences();
   const [presetId, setPresetId] = useState<string>(stylePresets[0]!.id);
   const [note, setNote] = useState('');
   const [source, setSource] = useState<{
@@ -53,6 +57,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
   const [busyLocal, setBusyLocal] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [busyAi, setBusyAi] = useState(false);
+  const [aiStageIndex, setAiStageIndex] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -67,6 +72,17 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
       aiAbortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!busyAi) {
+      setAiStageIndex(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setAiStageIndex((prev) => (prev + 1) % 3);
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [busyAi]);
 
   const preset = findStylePreset(presetId);
   const fullPrompt = buildStylePrompt(preset.id, note);
@@ -107,14 +123,14 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
     setBusyLocal(false);
     aiAbortRef.current?.abort();
     setBusyAi(false);
-    setAiResult(null);
-    setActiveSource('local');
     setErrorMessage('');
     setStatusMessage(`Carregando "${file.name}"...`);
     setBusyPhoto(true);
     try {
       const prepared = await preparePhotoForStylize(file);
       if (photoRunId.current !== id) return;
+      setAiResult(null);
+      setActiveSource('local');
       setLocalUrl('');
       setSource({
         previewUrl: prepared.previewUrl,
@@ -195,6 +211,25 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
     }
   }
 
+  function resetAiStyles() {
+    aiAbortRef.current?.abort();
+    ++localRunId.current;
+    ++photoRunId.current;
+    setPresetId(stylePresets[0]!.id);
+    selectedPresetId.current = stylePresets[0]!.id;
+    setNote('');
+    setSource(null);
+    setLocalUrl('');
+    setAiResult(null);
+    setActiveSource('local');
+    setViewMode('compare');
+    setBusyAi(false);
+    setBusyLocal(false);
+    setBusyPhoto(false);
+    setStatusMessage('');
+    setErrorMessage('');
+  }
+
   async function handleCopyPrompt() {
     try {
       await navigator.clipboard.writeText(fullPrompt);
@@ -218,8 +253,9 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
   return (
     <div className="tool-page ai-styles-page">
       <StudioHeading
-        title="Estilos com IA"
-        description="Envie a foto da miniatura ou peça impressa para imaginar acabamentos antes de ir para as tintas."
+        title={t.pages.aiStyles.title}
+        description={t.pages.aiStyles.description}
+        guide={moduleGuides.aiStyles}
       />
 
       <div className="ai-styles-workbench">
@@ -229,10 +265,8 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
             aria-label="Foto da peça"
           >
             <div className="studio-card-head">
-              <h2>1 · Foto de referência</h2>
-              <span className="studio-tag-pill">
-                {source ? `${source.width} × ${source.height} px` : 'Até 15 MB'}
-              </span>
+              <h2>{t.aiStyles.step1Title}</h2>
+              {!source && <span className="studio-tag-pill">Até 15 MB</span>}
             </div>
 
             {source ? (
@@ -246,7 +280,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                   <div className="ai-styles-photo-text">
                     <strong>{source.fileName}</strong>
                     <small>
-                      {source.width} × {source.height} px · pronta para estudo
+                      {source.width} × {source.height} px
                     </small>
                   </div>
                 </div>
@@ -254,7 +288,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                   <span className="image-upload-badge" aria-hidden="true">
                     <ImagePlus size={16} />
                   </span>
-                  <strong>Trocar foto</strong>
+                  <strong>{t.aiStyles.changePhoto}</strong>
                   <input
                     type="file"
                     aria-label="Foto da miniatura ou peça"
@@ -272,8 +306,8 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                 <span className="image-upload-badge" aria-hidden="true">
                   <ImagePlus size={22} />
                 </span>
-                <strong>Selecionar foto da miniatura ou impressão 3D</strong>
-                <small>PNG, JPEG ou WebP · prévia local no navegador</small>
+                <strong>{t.aiStyles.pickPhoto}</strong>
+                <small>{t.aiStyles.photoHint}</small>
                 <input
                   type="file"
                   aria-label="Foto da miniatura ou peça"
@@ -293,37 +327,68 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
             aria-label="Estilo e geração"
           >
             <div className="studio-card-head">
-              <h2>2 · Estilo de pintura</h2>
-              <span className="studio-tag-pill">{preset.label}</span>
+              <h2>{t.aiStyles.step2Title}</h2>
+              <div className="ai-styles-head-actions">
+                {(source || note || presetId !== stylePresets[0]!.id) && (
+                  <button
+                    type="button"
+                    className="tool-secondary ai-styles-reset-btn"
+                    onClick={resetAiStyles}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div
               className="ai-style-presets"
               role="group"
-              aria-label="Estilos de pintura"
+              aria-label={t.aiStyles.step2Title}
+              onKeyDown={(event) => handleArrowFocus(event)}
             >
-              {stylePresets.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="ai-style-preset"
-                  aria-pressed={preset.id === item.id}
-                  onClick={() => selectPreset(item.id)}
-                >
-                  <strong>{item.label}</strong>
-                  <small>{item.subtitle}</small>
-                </button>
-              ))}
+              {stylePresets.map((item) => {
+                const localized = t.aiStyles.presets[item.id];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ai-style-preset"
+                    aria-pressed={preset.id === item.id}
+                    onClick={() => selectPreset(item.id)}
+                  >
+                    <img
+                      className="ai-style-preset-thumb"
+                      src={item.image}
+                      alt=""
+                      width={240}
+                      height={150}
+                      loading="lazy"
+                    />
+                    <span className="ai-style-preset-head">
+                      <strong>{localized.label}</strong>
+                      <span className="ai-style-swatches" aria-hidden="true">
+                        {item.swatches.map((hex) => (
+                          <span key={hex} style={{ background: hex }} />
+                        ))}
+                      </span>
+                    </span>
+                    <small>{localized.subtitle}</small>
+                  </button>
+                );
+              })}
             </div>
 
-            <p className="ai-styles-note">{preset.description}</p>
+            <p className="ai-styles-note">
+              {t.aiStyles.presets[preset.id].description}
+            </p>
 
             <label className="ai-styles-field">
-              <span>Preferência de paleta ou detalhe (opcional)</span>
+              <span>{t.aiStyles.noteLabel}</span>
               <input
                 type="text"
                 maxLength={140}
-                placeholder="Ex.: armadura azul com capa vermelha"
+                placeholder={t.aiStyles.notePlaceholder}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
               />
@@ -335,14 +400,11 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
               onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
             >
               <summary>
-                <span>Ver ou copiar prompt do estilo</span>
-                <span className="ai-styles-worker-pill is-ready">
-                  IA pronta
-                </span>
+                <span>{t.aiStyles.promptSummary}</span>
               </summary>
               <div className="ai-worker-body">
                 <div className="ai-worker-prompt-head">
-                  <span>Prompt sugerido</span>
+                  <span>Prompt</span>
                   <button
                     type="button"
                     className="tool-secondary"
@@ -350,11 +412,13 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                   >
                     {copiedPrompt ? (
                       <>
-                        <Check size={14} aria-hidden="true" /> Copiado
+                        <Check size={14} aria-hidden="true" />{' '}
+                        {t.aiStyles.copiedPrompt}
                       </>
                     ) : (
                       <>
-                        <Copy size={14} aria-hidden="true" /> Copiar prompt
+                        <Copy size={14} aria-hidden="true" />{' '}
+                        {t.aiStyles.copyPrompt}
                       </>
                     )}
                   </button>
@@ -417,19 +481,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
               </div>
             </details>
 
-            <div className="ai-style-actions">
-              <button
-                type="button"
-                className="tool-secondary ai-btn-local"
-                disabled={!source || busyPhoto || busyLocal || busyAi}
-                onClick={() =>
-                  source && void applyLocalPreview(source.previewUrl, preset.id)
-                }
-              >
-                <Wand2 size={16} aria-hidden="true" />
-                {busyLocal ? 'Processando...' : 'Prévia local'}
-              </button>
-
+            <div className="ai-style-actions is-single">
               <button
                 type="button"
                 className="tool-primary ai-btn-generate"
@@ -438,28 +490,25 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                 onClick={() => void handleGenerateAi()}
               >
                 <Sparkles size={16} aria-hidden="true" />
-                {busyAi ? 'Imaginando...' : 'Imaginar com IA'}
+                {busyAi ? t.aiStyles.imaginingBtn : t.aiStyles.imagineBtn}
               </button>
             </div>
             <p className="ai-styles-note" id="ai-upload-destination">
-              A prévia local fica no navegador. Ao imaginar com IA, enviamos a
-              foto redimensionada e a observação para{' '}
+              {t.aiStyles.autoPreviewHint}{' '}
               {isCustomWorker ? workerUrl : 'Cloudflare Workers AI'}.
             </p>
           </section>
 
           <section
             className="tool-surface ai-styles-bridge"
-            aria-label="Prévia manual 2D e 3D"
+            aria-label={t.aiStyles.bridgeBtn}
           >
             <div className="ai-styles-bridge-copy">
-              <strong>Prefere testar 5 tons manualmente em regiões?</strong>
-              <span>
-                Ajuste sombras e luzes no boneco 2D ou modelo 3D local.
-              </span>
+              <strong>{t.aiStyles.bridgeTitle}</strong>
+              <span>{t.aiStyles.bridgeDesc}</span>
             </div>
             <button type="button" className="tool-secondary" onClick={onCel}>
-              Abrir prévia manual 2D e 3D{' '}
+              {t.aiStyles.bridgeBtn}{' '}
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           </section>
@@ -467,34 +516,31 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
 
         <section
           className="tool-surface ai-styles-stage"
-          aria-label="Prévia do estudo visual"
+          aria-label={t.aiStyles.stageTitle}
         >
           <div className="studio-card-head">
-            <div className="ai-styles-stage-title">
-              <h2>Estudo visual</h2>
+            <h2>{t.aiStyles.stageTitle}</h2>
+            {(!source || busyAi) && (
               <span className="studio-tag-pill">
                 {!source
-                  ? 'Aguardando foto'
-                  : busyAi
-                    ? 'Processando IA'
-                    : activeSource === 'ai' && aiResult
-                      ? 'IA Cloudflare'
-                      : 'Local no navegador'}
+                  ? t.aiStyles.waitingBadge
+                  : t.aiStyles.processingBadge}
               </span>
-            </div>
+            )}
 
             {source && (
               <div className="ai-styles-stage-controls">
                 <div
                   className="tool-modes"
                   role="group"
-                  aria-label="Modo de visualização"
+                  aria-label={t.aiStyles.stageTitle}
+                  onKeyDown={(event) => handleArrowFocus(event)}
                 >
                   {(
                     [
-                      ['compare', 'Lado a lado'],
-                      ['result', 'Estudo'],
-                      ['original', 'Original'],
+                      ['compare', t.aiStyles.viewCompare],
+                      ['result', t.aiStyles.viewResult],
+                      ['original', t.aiStyles.viewOriginal],
                     ] as const
                   ).map(([mode, label]) => (
                     <button
@@ -512,21 +558,21 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                   <div
                     className="tool-modes"
                     role="group"
-                    aria-label="Fonte do estudo"
+                    aria-label={t.aiStyles.sourceAi}
                   >
                     <button
                       type="button"
                       aria-pressed={activeSource === 'local'}
                       onClick={() => setActiveSource('local')}
                     >
-                      Local
+                      {t.aiStyles.sourceLocal}
                     </button>
                     <button
                       type="button"
                       aria-pressed={activeSource === 'ai'}
                       onClick={() => setActiveSource('ai')}
                     >
-                      IA
+                      {t.aiStyles.sourceAi}
                     </button>
                   </div>
                 )}
@@ -639,8 +685,12 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                             />
                             <span>
                               {busyAi
-                                ? 'Imaginando com IA...'
-                                : 'Processando prévia...'}
+                                ? [
+                                    'Imaginando com IA...',
+                                    'Mapeando volumes e sombras…',
+                                    'Finalizando acabamento…',
+                                  ][aiStageIndex]
+                                : 'Processando prévia…'}
                             </span>
                             <span
                               className="ai-styles-loading-track"
@@ -673,7 +723,8 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                     href={displayedResultUrl}
                     download={`estudo-${preset.id}.png`}
                   >
-                    <Download size={16} aria-hidden="true" /> Baixar estudo
+                    <Download size={16} aria-hidden="true" />{' '}
+                    {t.aiStyles.downloadStudy}
                   </a>
                 )}
               </div>

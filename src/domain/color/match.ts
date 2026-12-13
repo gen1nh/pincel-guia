@@ -25,6 +25,12 @@ function distance(x: Oklab, y: Oklab) {
 export function colorDistance(a: string, b: string) {
   return distance(oklab(a), oklab(b));
 }
+
+export function closenessLabel(delta: number, hintMix = false): string {
+  if (delta <= 4) return 'Muito próxima';
+  if (delta <= 9) return 'Boa aproximação';
+  return hintMix ? 'Aproximação · veja mistura' : 'Aproximação';
+}
 const oklabCache = new WeakMap<CatalogPaint, { hex: string; color: Oklab }>();
 
 function withOklab(paints: readonly CatalogPaint[]) {

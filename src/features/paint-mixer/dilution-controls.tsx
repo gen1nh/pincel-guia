@@ -4,6 +4,8 @@ import {
   type Preparation,
 } from '../../domain/color/dilution';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { DropStepper } from './drop-stepper';
 
 export function DilutionControls({
@@ -19,14 +21,16 @@ export function DilutionControls({
   thinner: number;
   onChange: (preparation: Preparation, drops: number) => void;
 }) {
+  const { t } = useStudioPreferences();
+  const d = t.dilution;
   const { application, diluent } = preparation;
   const tip =
     application === 'airbrush' ? airbrushStartingPoint(paints) : undefined;
   return (
-    <section className="mix-application" aria-label="Aplicação e diluição">
+    <section className="mix-application" aria-label={d.sectionAria}>
       <div className="mix-application-fields">
         <label>
-          Como você vai aplicar?
+          {d.applyPrompt}
           <select
             value={application}
             onChange={(event) =>
@@ -38,22 +42,20 @@ export function DilutionControls({
               )
             }
           >
-            <option value="color">Só misturar a cor</option>
-            <option value="brush">Pincel</option>
-            <option value="airbrush">Aerógrafo</option>
+            <option value="color">{d.optionColor}</option>
+            <option value="brush">{d.optionBrush}</option>
+            <option value="airbrush">{d.optionAirbrush}</option>
           </select>
         </label>
         {application !== 'color' && (
           <>
             <p className="muted">
-              {application === 'brush'
-                ? 'Teste uma pincelada. Se deixar marcas, dilua aos poucos. Se escorrer, reduza a diluição.'
-                : 'Teste a pulverização numa amostra. Se a tinta pronta já pulveriza bem, use sem diluição. Aditivos de fluxo têm orientação própria.'}
+              {application === 'brush' ? d.brushHint : d.airbrushHint}
             </p>
             <label>
-              Diluente
+              {d.diluentLabel}
               <select
-                aria-label="Diluente"
+                aria-label={d.diluentLabel}
                 value={diluent ?? (thinner > 0 ? 'unrecorded' : '')}
                 onChange={(event) => {
                   const next = (event.target.value ||
@@ -61,22 +63,20 @@ export function DilutionControls({
                   onChange({ application, diluent: next }, next ? thinner : 0);
                 }}
               >
-                <option value="">Sem diluente</option>
+                <option value="">{d.noDiluent}</option>
                 {thinner > 0 && !diluent && (
                   <option value="unrecorded" disabled>
-                    Diluente não registrado
+                    {d.unrecordedDiluent}
                   </option>
                 )}
                 {application === 'brush' ? (
                   <>
-                    <option value="water">
-                      Água, se indicada para a tinta
-                    </option>
-                    <option value="medium">Médium compatível</option>
+                    <option value="water">{d.waterOption}</option>
+                    <option value="medium">{d.mediumOption}</option>
                   </>
                 ) : (
                   <option value="airbrush-thinner">
-                    Diluente para a linha da tinta
+                    {d.airbrushThinnerOption}
                   </option>
                 )}
               </select>
@@ -86,13 +86,12 @@ export function DilutionControls({
                 <p>
                   {tip.label}{' '}
                   <a href={tip.source} target="_blank" rel="noreferrer">
-                    Guia da Vallejo
+                    {d.vallejoGuide}
                   </a>
                 </p>
                 {totalDrops < tip.parts && (
                   <p className="muted">
-                    Use pelo menos {tip.parts} gotas de tinta para aplicar a
-                    proporção.
+                    {formatMessage(d.minDropsHint, { parts: tip.parts })}
                   </p>
                 )}
                 <button
@@ -109,7 +108,7 @@ export function DilutionControls({
                     )
                   }
                 >
-                  Usar como ponto de partida
+                  {d.useStartingPoint}
                 </button>
               </div>
             )}
@@ -117,14 +116,14 @@ export function DilutionControls({
               <div className="mix-dilution">
                 <div className="mix-dilution-label">
                   <Droplet size={18} aria-hidden="true" />
-                  <h3>Diluente</h3>
+                  <h3>{d.diluentLabel}</h3>
                 </div>
                 <DropStepper
                   value={thinner}
                   min={0}
-                  label="Quantidade de gotas de diluente"
-                  decreaseLabel="Diminuir diluente"
-                  increaseLabel="Aumentar diluente"
+                  label={d.dropsAria}
+                  decreaseLabel={d.decreaseDiluent}
+                  increaseLabel={d.increaseDiluent}
                   onChange={(drops) => onChange(preparation, drops)}
                 />
               </div>

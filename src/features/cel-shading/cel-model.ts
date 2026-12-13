@@ -17,6 +17,8 @@ export type CelModelReadState = {
   grayscale: boolean;
   outline: boolean;
   autoRotate: boolean;
+  onPickRegion?: (region: Region) => void;
+  onHoverRegion?: (region: Region | null) => void;
 };
 
 export type CelModelCameraHandle = {
@@ -81,9 +83,16 @@ function createOutlineMaterial(thickness: number) {
     },
     vertexShader: `
       uniform float thickness;
+      #include <common>
+      #include <skinning_pars_vertex>
       void main() {
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        vec3 viewNormal = normalize(normalMatrix * normal);
+        #include <skinbase_vertex>
+        #include <beginnormal_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+        vec3 viewNormal = normalize(normalMatrix * objectNormal);
         mvPosition.xyz += viewNormal * thickness;
         gl_Position = projectionMatrix * mvPosition;
       }
@@ -129,6 +138,11 @@ export function mountCelModel(
     >;
     multiple: boolean;
   }> = [];
+  const paintedMap = new Map<THREE.Mesh, (typeof painted)[number]>();
+  const paintedMeshes: THREE.Mesh[] = [];
+  const validZones = new Set<Region>(entry.zones.map((zone) => zone.id));
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
   const outlines: THREE.Mesh[] = [];
   let outlineMaterial: THREE.ShaderMaterial | undefined;
   let modelCenter = new THREE.Vector3();
@@ -233,13 +247,26 @@ export function mountCelModel(
         }
         return { regionKey, shader };
       });
-      if (bands.some(Boolean))
-        painted.push({ mesh: object, original, bands, multiple });
+      if (bands.some(Boolean)) {
+        const entryItem = { mesh: object, original, bands, multiple };
+        painted.push(entryItem);
+        paintedMap.set(object, entryItem);
+        paintedMeshes.push(object);
+      }
 
       if (!object.geometry.attributes.normal) {
         object.geometry.computeVertexNormals();
       }
-      const outlineMesh = new THREE.Mesh(object.geometry, outlineMaterial);
+      const outlineMesh =
+        object instanceof THREE.SkinnedMesh
+          ? new THREE.SkinnedMesh(object.geometry, outlineMaterial)
+          : new THREE.Mesh(object.geometry, outlineMaterial);
+      if (
+        outlineMesh instanceof THREE.SkinnedMesh &&
+        object instanceof THREE.SkinnedMesh
+      ) {
+        outlineMesh.bind(object.skeleton, object.bindMatrix);
+      }
       outlineMesh.userData.isOutline = true;
       outlineMesh.visible = false;
       outlineMesh.matrixAutoUpdate = false;
@@ -314,10 +341,7 @@ export function mountCelModel(
     viewLight.copy(dir).transformDirection(camera.matrixWorldInverse);
 
     for (const [regionKey, material] of replacements) {
-      const colors =
-        regionKey === 'custom'
-          ? (palettes[activeRegion] ?? activePalette)
-          : palettes[regionKey as Region];
+      const colors = palettes[regionKey as Region];
       material.uniforms.light!.value.copy(viewLight);
       material.uniforms.grayscale!.value = grayscale ? 1 : 0;
       if (
@@ -340,7 +364,6 @@ export function mountCelModel(
         const materials = original.map((value, index) => {
           const band = bands[index];
           if (!band) return value;
-          if (band.regionKey === 'custom') return band.shader;
           return palettes[band.regionKey as Region] ? band.shader : value;
         });
         mesh.material = multiple ? materials : materials[0]!;
@@ -449,8 +472,82 @@ export function mountCelModel(
       cameraHandleRef?.current?.zoomBy(1.18);
     }
   }
+  function pickRegionAt(clientX: number, clientY: number): Region | null {
+    if (!model || !paintedMeshes.length || entry.zones.length <= 1) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(paintedMeshes, false);
+    for (const hit of hits) {
+      const mesh = hit.object as THREE.Mesh;
+      const item = paintedMap.get(mesh);
+      const faceIdx = hit.face?.materialIndex ?? 0;
+      const candidate =
+        (mesh.userData.paintRegion as string | undefined) ??
+        item?.bands[faceIdx]?.regionKey ??
+        item?.bands.find(Boolean)?.regionKey;
+      if (candidate && validZones.has(candidate as Region)) {
+        return candidate as Region;
+      }
+    }
+    return null;
+  }
+
+  let downX = 0;
+  let downY = 0;
+  let pointerDown = false;
+  let lastHover: Region | null = null;
+
+  function onPointerDown(event: PointerEvent) {
+    if (event.button !== 0) return;
+    pointerDown = true;
+    downX = event.clientX;
+    downY = event.clientY;
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    if (entry.zones.length <= 1) return;
+    const hovered = pickRegionAt(event.clientX, event.clientY);
+    renderer.domElement.style.cursor = hovered ? 'pointer' : '';
+    if (hovered !== lastHover) {
+      lastHover = hovered;
+      read().onHoverRegion?.(hovered);
+    }
+  }
+
+  function onPointerLeave() {
+    renderer.domElement.style.cursor = '';
+    if (lastHover !== null) {
+      lastHover = null;
+      read().onHoverRegion?.(null);
+    }
+  }
+
+  function onPointerUp(event: PointerEvent) {
+    if (!pointerDown || event.button !== 0) return;
+    pointerDown = false;
+    if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) return;
+    const picked = pickRegionAt(event.clientX, event.clientY);
+    if (picked) {
+      read().onPickRegion?.(picked);
+    }
+  }
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+  renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+  renderer.domElement.addEventListener('pointerup', onPointerUp);
+
   host.addEventListener('keydown', onKey);
   return () => {
+    renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+    renderer.domElement.removeEventListener('pointermove', onPointerMove);
+    renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+    renderer.domElement.removeEventListener('pointerup', onPointerUp);
     host.removeEventListener('keydown', onKey);
     if (cameraHandleRef) cameraHandleRef.current = null;
     stopped = true;

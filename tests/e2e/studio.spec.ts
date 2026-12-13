@@ -317,19 +317,17 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
   ).toBeVisible();
 });
 
-test('clearing catalog filters returns keyboard focus to the filter summary', async ({
+test('clearing catalog filters returns keyboard focus to the filter bar', async ({
   page,
 }) => {
   await page.goto('/encontrar-cores');
-  const filters = page.locator('.studio-disclosure summary:visible');
-  await filters.click();
   const make = page.getByRole('combobox', { name: 'Fabricante', exact: true });
   await expect(make.locator('option').nth(1)).toBeAttached();
   await make.selectOption({ index: 1 });
   await page
     .getByRole('button', { name: 'Limpar filtros', exact: true })
     .press('Enter');
-  await expect(filters).toBeFocused();
+  await expect(make).toBeFocused();
   await expect(make).toHaveValue('');
 });
 
@@ -552,6 +550,25 @@ test('the keyboard can sample a precise pixel from an image', async ({
     page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
   ).toHaveValue('#ffeedd');
   await expect(page.locator('.image-sample-marker')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Tintas próximas deste ponto' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Cores principais da foto' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Abrir seletor visual' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Seletor de cor: Cor selecionada' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Vermelho' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
+  ).toHaveValue('#b82d32');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('dialog', { name: 'Seletor de cor: Cor selecionada' }),
+  ).toHaveCount(0);
 });
 
 test('the scale opens a reference mixture and returns to the unchanged draft', async ({
@@ -655,6 +672,41 @@ test('cel shading keeps original toggle in 2D and multiple regions in 3D', async
   expect(await readSvg()).not.toContain('--hair-base:#2c76b7');
   await figure.getByRole('button', { name: 'Aplicar paleta' }).click();
   expect(await readSvg()).toBe(recolored);
+
+  await page.getByRole('button', { name: 'Modelo 3D' }).click();
+  const stage = page.getByRole('region', {
+    name: 'Prévia do modelo tridimensional',
+  });
+  await expect(page.getByText('Carregando modelo…')).toHaveCount(0, {
+    timeout: 15000,
+  });
+  const box = (await stage.boundingBox())!;
+  const hoverPill = page.locator('.cel-hover-pill');
+  let pickedPoint: { x: number; y: number } | undefined;
+  outer: for (const fy of [0.28, 0.36, 0.44, 0.56, 0.68, 0.78]) {
+    for (const fx of [0.25, 0.35, 0.45, 0.55, 0.65, 0.75]) {
+      const x = box.x + box.width * fx;
+      const y = box.y + box.height * fy;
+      await page.mouse.move(x, y);
+      if (await hoverPill.isVisible()) {
+        const text = (await hoverPill.textContent()) ?? '';
+        if (!text.endsWith('Terreno')) {
+          pickedPoint = { x, y };
+          break outer;
+        }
+      }
+    }
+  }
+  expect(pickedPoint).toBeDefined();
+  await page.mouse.click(pickedPoint!.x, pickedPoint!.y);
+  const pickedLabel = (await hoverPill.textContent())!.replace(/^.*:\s*/, '');
+  const zones = page.getByRole('group', { name: 'Região para editar' });
+  await expect(
+    zones.getByRole('button', { name: new RegExp('^' + pickedLabel) }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  const paintBtn = page.getByRole('button', { name: 'Pintar ao clicar' });
+  await paintBtn.click();
+  await expect(paintBtn).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the paint picker retries an unavailable catalog in place', async ({
@@ -1376,4 +1428,91 @@ test('discarding a pending AI generation keeps the new photo and its local study
   await expect(
     page.getByRole('button', { name: 'IA', exact: true }),
   ).toHaveCount(0);
+});
+
+test('color tools and cel shading sub-modules expose routes and browser history', async ({
+  page,
+}) => {
+  await page.goto('/laboratorio');
+  await page.getByRole('button', { name: /Encontrar cores/ }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores$/);
+
+  await page.getByRole('button', { name: 'Minhas tintas' }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+
+  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+
+  await page.getByRole('button', { name: 'Corrigir mistura' }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/corrigir-mistura$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  await expect(
+    page.getByRole('button', { name: 'Extrair de imagem' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await expect(page.getByLabel('Imagem de referência')).toBeAttached();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/encontrar-cores$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/laboratorio$/);
+
+  await page.goto('/cel-shading');
+  await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  await expect(page).toHaveURL(/\/cel-shading\/3d\/diorama$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cel-shading$/);
+  await expect(
+    page.getByRole('button', { name: 'Ilustração', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('module guide opens discreetly and color correction calculates multi-paint drops and opens in mixer with origin', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores/corrigir-mistura');
+
+  const helpTrigger = page.getByRole('button', {
+    name: 'Como funciona',
+    exact: true,
+  });
+  await helpTrigger.click();
+  await expect(
+    page.getByRole('heading', { name: 'Como funciona Corrigir mistura' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Entendi', exact: true }).click();
+  await expect(helpTrigger).toBeFocused();
+
+  await page.locator('input[aria-label="Cor atual"]:visible').fill('#3b6e45');
+  await page
+    .locator('input[aria-label="Cor desejada"]:visible')
+    .fill('#f49ac1');
+  await page
+    .getByRole('button', { name: 'Calcular correção', exact: true })
+    .click();
+
+  await expect(
+    page.getByRole('heading', { name: /Para 5 gotas de #3b6e45, adicione:/ }),
+  ).toBeVisible();
+  const firstCard = page.locator('.correction-card').first();
+  await expect(firstCard.locator('.correction-card-paint strong').first()).toBeVisible();
+  await expect(firstCard.locator('.correction-drop-badge').first()).toContainText(
+    /\+\d+\s+gota/,
+  );
+
+  await firstCard.getByRole('button', { name: 'Abrir no Misturador' }).click();
+  await expect(page).toHaveURL(/\/misturar-tintas$/);
+  await expect(
+    page.getByText('Mistura trazida de Corrigir mistura'),
+  ).toBeVisible();
+  await expect(
+    page.locator('.mix-origin-banner').getByText(/5 gotas de #3b6e45/),
+  ).toBeVisible();
 });

@@ -1,5 +1,7 @@
 import { primers, type PrimerSetup } from '../../domain/color/primer';
 import { blendAppearance, layerCoverage } from '../../domain/color/appearance';
+import { formatMessage } from '../../domain/i18n';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 const coverage = 0.65;
 
@@ -12,7 +14,11 @@ export function PrimerPreview({
   setup: PrimerSetup;
   onChange: (next: PrimerSetup) => void;
 }) {
+  const { t } = useStudioPreferences();
+  const pp = t.primerPreview;
   const primer = primers.find((item) => item.hex === setup.hex)!;
+  const primerName =
+    pp.names[primer.hex as keyof typeof pp.names] ?? primer.name;
   const { layers } = setup;
   const result = blendAppearance(
     hex,
@@ -22,29 +28,35 @@ export function PrimerPreview({
 
   return (
     <div className="primer-preview">
-      <div className="primer-options" role="group" aria-label="Cor do primer">
-        {primers.map((option) => (
-          <button
-            type="button"
-            key={option.hex}
-            aria-pressed={primer === option}
-            onClick={() => {
-              if (option !== primer)
-                onChange({ ...setup, hex: option.hex, tested: false });
-            }}
-          >
-            <span
-              className="paint-chip"
-              style={{ background: option.hex }}
-              aria-hidden="true"
-            />
-            {option.name}
-          </button>
-        ))}
+      <div className="primer-options" role="group" aria-label={pp.ariaLabel}>
+        {primers.map((option) => {
+          const optName =
+            pp.names[option.hex as keyof typeof pp.names] ?? option.name;
+          return (
+            <button
+              type="button"
+              key={option.hex}
+              aria-pressed={primer === option}
+              onClick={() => {
+                if (option !== primer)
+                  onChange({ ...setup, hex: option.hex, tested: false });
+              }}
+            >
+              <span
+                className="paint-chip"
+                style={{ background: option.hex }}
+                aria-hidden="true"
+              />
+              {optName}
+            </button>
+          );
+        })}
       </div>
       <dl className="primer-comparison">
         <div>
-          <dt>Primer {primer.name.toLowerCase()}</dt>
+          <dt>
+            {formatMessage(pp.primerPrefix, { name: primerName.toLowerCase() })}
+          </dt>
           <dd>
             <span
               className="primer-swatch"
@@ -53,7 +65,7 @@ export function PrimerPreview({
           </dd>
         </div>
         <div>
-          <dt>Depois de pintar</dt>
+          <dt>{pp.afterPainting}</dt>
           <dd>
             <span className="primer-swatch" style={{ background: result }} />
             <span className="primer-result" role="status">
@@ -64,7 +76,7 @@ export function PrimerPreview({
       </dl>
       <label className="studio-range">
         <span>
-          Camadas de tinta <strong>{layers}</strong>
+          {pp.paintLayers} <strong>{layers}</strong>
         </span>
         <input
           type="range"
@@ -88,12 +100,9 @@ export function PrimerPreview({
             onChange({ ...setup, tested: event.target.checked })
           }
         />
-        Testei esta aplicação na peça
+        {pp.testedOnPiece}
       </label>
-      <p className="muted">
-        Estimativa visual (65% de cobertura por demão): fundos claros preservam
-        a vibração da cor; fundos escuros exigem mais demãos para cobrir.
-      </p>
+      <p className="muted">{pp.visualEstimateNote}</p>
     </div>
   );
 }

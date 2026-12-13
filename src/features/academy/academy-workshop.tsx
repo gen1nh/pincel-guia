@@ -7,6 +7,7 @@ import {
 import Fuse from 'fuse.js/basic';
 import { VideoCover, youtubeWatchUrl } from '../../ui/media-card';
 import { FilterBar } from '../../ui/filter-bar';
+import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
   ArrowUpRight,
   Brush,
@@ -22,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useFlipGrid } from '../../ui/studio-gsap';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { courses } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';
@@ -78,8 +80,14 @@ function VideoLink({ video, eager = false }: { video: MediaVideo; eager?: boolea
 }
 
 function VideoGrid({ videos }: { videos: MediaVideo[] }) {
+  const gridRef = useRef<HTMLUListElement>(null);
+  useFlipGrid(
+    gridRef,
+    'li',
+    videos.map((video) => video.id).join(','),
+  );
   return (
-    <ul className="academy-workshop-grid">
+    <ul ref={gridRef} className="academy-workshop-grid">
       {videos.map((video, index) => (
         <li key={video.id}>
           <VideoLink video={video} eager={index < 6} />
@@ -143,7 +151,7 @@ export function BenchGuides() {
       />
       {guides.map((guide) => (
         <section key={guide.id}>
-          <h3>{guide.title}</h3>
+          <h2>{guide.title}</h2>
           <VideoGrid videos={guide.videos} />
           {guide.pdf && (
             <a
@@ -210,6 +218,8 @@ function readProjectFilters() {
 }
 
 function Projects() {
+  const { t } = useStudioPreferences();
+  const ax = t.academyExtra;
   const [filters, setFilters] = useState(readProjectFilters);
   const { groupId, sortByLikes, query, portuguese } = filters;
   const searchInput = useRef<HTMLInputElement>(null);
@@ -272,22 +282,22 @@ function Projects() {
     <div className="academy-workshop-groups">
       <FilterBar
         variant="panel"
-        ariaLabel="Filtros de projetos"
+        ariaLabel={ax.workshopFilterStyle}
         search={{
           inputRef: searchInput,
-          ariaLabel: 'Buscar projetos',
-          placeholder: 'Buscar personagem, técnica ou criador',
+          ariaLabel: ax.workshopSearchLabel,
+          placeholder: ax.workshopSearchPlaceholder,
           value: query,
           onChange: (next) => updateFilters({ query: next }),
           onClear: () => updateFilters({ query: '' }),
         }}
         selects={[
           {
-            label: 'Ordenar por',
+            label: ax.workshopSortLabel,
             value: sortByLikes ? 'likes' : 'views',
             options: [
-              { value: 'views', label: 'Mais vistos' },
-              { value: 'likes', label: 'Mais curtidos' },
+              { value: 'views', label: ax.workshopSortViews },
+              { value: 'likes', label: ax.workshopSortLikes },
             ],
             onChange: (value) =>
               updateFilters({ sortByLikes: value === 'likes' }),
@@ -295,20 +305,21 @@ function Projects() {
         ]}
         toggles={[
           {
-            label: 'Em português',
+            label: ax.workshopPortugueseOnly,
             checked: portuguese,
             onChange: (checked) => updateFilters({ portuguese: checked }),
           },
         ]}
-        pillsLabel="Estilo do projeto"
-        pills={[{ id: 'todos', title: 'Todos' }, ...projectGroups].map(
-          (item) => ({
-            id: item.id,
-            label: item.title,
-            pressed: item.id === groupId,
-            onSelect: () => updateFilters({ groupId: item.id }),
-          }),
-        )}
+        pillsLabel={ax.workshopFilterStyle}
+        pills={[
+          { id: 'todos', title: ax.workshopAllStyles },
+          ...projectGroups,
+        ].map((item) => ({
+          id: item.id,
+          label: item.title,
+          pressed: item.id === groupId,
+          onSelect: () => updateFilters({ groupId: item.id }),
+        }))}
         onReset={
           group || query || portuguese || sortByLikes
             ? () => {
