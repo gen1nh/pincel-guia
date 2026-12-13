@@ -1,11 +1,13 @@
-# Roadmap
-- [ ] Sprint 00: review documentation, initialize Vite, strict TS, lint, test and CI.
-- [ ] Sprint 01: responsive shell, design tokens, accessible components and themes.
-- [ ] Sprint 02: course schema, curated free lessons, exercises, local progress.
-- [ ] Sprint 03: pigment model review, color laboratory, palette tools, inventory and recipes.
-- [ ] Sprint 04: project diary, backup/import, deployment and accessibility review.
-- [ ] Future: 3D lighting simulator and optional DragonFruit interoperability.
-  - **Arquitetura recomendada para Preview 3D:** usar visualizador WebGL em tempo real no navegador (ex.: Three.js ou `<model-viewer>`, licença MIT/Apache-2.0) para carregar miniaturas em `.glb`/`.stl`/`.3mf`, simular iluminação zenital (ângulo e temperatura quente/fria), projetar cobertura sobre primer/paletas de cel shading direto na malha e estimar área/volume para o Orçamento em peças vindas do DragonFruit. Evitar incluir `wrong-nebula/forma` diretamente no bundle web por ser GPL-3.0 e voltado a modelagem CAD/rasterização CPU; se útil, mantê-lo apenas como ferramenta offline de build para gerar modelos-base de estudo.
+# Roadmap — Pincel Guia
 
-## Product scope update
-Free public access without accounts or inventory. Select commercial paints directly from the universal catalog; custom paint is an exception inside the mixer. Courses are original curated learning paths with authorized embedded videos, creator attribution, source links, original exercises and optional browser-local progress. No video rehosting, mandatory registration or paywall. This supersedes earlier inventory plans.
+- [x] **Sprint 00:** documentação base, Vite, TypeScript estrito, lint, Vitest e CI (GitHub Actions + Lighthouse + Playwright).
+- [x] **Sprint 01:** shell responsivo, tokens visuais, componentes acessíveis (`FilterBar`, diálogos, retorno contextual) e acessibilidade/idiomas (`pt.json`, `en.json`, `es.json`).
+- [x] **Sprint 02:** Academia com cursos ordenados, vídeos por estilo, checklist de kit essencial, fichas/etapas de pintura, biblioteca em PDF e busca unificada.
+- [x] **Sprint 03:** Laboratório de cores com `Spectral.js`, busca perceptual em 10 catálogos, catálogo completo por marca, estoque pessoal com OCR local, extração de foto e correção de mistura em Web Worker.
+- [x] **Sprint 04:** Meu ateliê (comparação, caderno e fotos de bancada, backup v3), Estilos com IA (local + Cloudflare Worker), Cel Shading 2D/3D em Three.js, Orçamento em tela única (PDF + PNG WhatsApp) e Roadmap interativo em árvore genealógica (`/academia/trilha`).
+
+## Próximas evoluções planejadas (open source)
+- [ ] **Orçamento por `.stl` / `.3mf` no navegador:** parsing local da malha com cálculo automático de volume (mL de resina / g de filamento) e dimensões usando Three.js (`STLLoader`), inspirado em projetos como `open3dcalc`.
+- [ ] **Pintura livre em 3D e shaders avançados:** pincelada direta sobre modelos 3D no navegador (raycasting + UV/Vertex Painting) com shaders Toon de contorno fino e MatCaps para estudo de NMM/ouro/couro.
+- [ ] **IA local no navegador (WebGPU/WASM):** remoção automática de fundo da miniatura (`@imgly/background-removal`) antes de extrair paletas e estimativa de profundidade (`Transformers.js` / Depth Anything V2) para iluminação zenital local sem depender de cota de servidor.
+- [ ] **Equivalência cruzada e filtros por acabamento:** suporte dedicado para tintas metálicas, washes, contrast/speedpaints e tabela comparativa direta entre marcas (após auditoria de licença de cada base aberta).

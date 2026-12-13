@@ -7,6 +7,7 @@ module.exports = {
       url: [
         'http://127.0.0.1:4185/',
         'http://127.0.0.1:4185/academia',
+        'http://127.0.0.1:4185/academia/trilha',
         'http://127.0.0.1:4185/misturar-tintas',
         'http://127.0.0.1:4185/academia/cursos/fundamentos/prep',
         'http://127.0.0.1:4185/laboratorio',

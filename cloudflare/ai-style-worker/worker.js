@@ -13,39 +13,39 @@ const MODELS = [
 const PRESETS = {
   'cel-shading': {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, pose, clothing folds, accessories and original color hues over a clean neutral dark studio background; repaint only the figure surface finish with matte hand-painted cel shading, crisp stepped two-tone highlight and shadow planes, smooth flat color zones and subtle delicate dark contour lines without heavy thick outlines',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, hair strands, pose, clothing folds, accessories and EVERY existing base color hue and placement (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over the exact original colors with clean stepped shadow planes and subtle delicate recess lines over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, invented legs, changed pose, changed face, heavy thick black outlines, washed out pale colors, watermark, text',
+      'recolored areas, invented colors, zoomed out, changed pose, changed face, thick heavy black outlines, watermark, text',
   },
   grimdark: {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, pose, accessories and silhouette over a clean neutral dark studio background; repaint only the figure surface finish in dark grimdark oil-wash miniature painting, rich muted earthy pigments, weathered edges and deep atmospheric shadows',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base color hues (do NOT replace the original outfit or skin colors); apply ONLY grimdark oil-wash miniature shading over the existing colors with deep recess contrast and weathered edges over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, changed pose, changed face, bright neon, cartoon cel shading, watermark, text',
+      'changed base color scheme, zoomed out, changed pose, changed face, bright neon, cartoon cel shading, watermark, text',
   },
   nmm: {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, pose, accessories and silhouette over a clean neutral dark studio background; repaint only the figure surface finish with Non-Metallic Metal NMM acrylic brushwork, vivid specular highlights, deep shadow transitions and crisp edge reflections',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and existing base color regions; apply ONLY crisp Non-Metallic Metal NMM specular highlights and smooth matte shadow transitions respecting the exact original color palette over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, changed pose, grainy photo, flat uniform paint, blurry highlights, watermark, text',
+      'recolored clothes or armor, zoomed out, changed pose, grainy photo, blurry highlights, watermark, text',
   },
   osl: {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, pose, accessories and silhouette over a clean neutral dark studio background; repaint only the lighting on the figure with Object Source Lighting OSL, warm glowing orange rim light casting directional reflections across sculpted volumes against deep cool blue shadows',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base colors; add ONLY subtle directional Object Source Lighting OSL rim highlights on one side against cool shadow on the opposite side while keeping true base hues intact over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, changed pose, flat even studio lighting, watermark, text',
+      'washed out whole figure in orange, changed base colors, zoomed out, changed pose, flat lighting, watermark, text',
   },
   slapchop: {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, pose, accessories and original color regions over a clean neutral dark studio background; repaint only the figure surface finish over zenithal grisaille slapchop drybrushed edges with vibrant translucent glazed contrast paints',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original color placement; apply ONLY zenithal slapchop drybrushed edge highlights and translucent glaze shadows over the exact original hues over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, changed pose, muddy low contrast, smooth blur, watermark, text',
+      'grayscale monotone figure, erased colors, zoomed out, changed pose, muddy low contrast, watermark, text',
   },
   'toy-pastel': {
     prompt:
-      'Preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, pose, accessories and silhouette over a clean neutral dark studio background; repaint only the figure surface finish as a smooth matte designer vinyl collectible with soft diffused lighting, clean color blocking and gentle harmonious pastel tones',
+      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and every original color hue; render ONLY an ultra-clean matte studio paint finish with soft diffused lighting and smooth shading transitions over those exact original colors over a clean neutral dark studio background',
     negative_prompt:
-      'zoomed out, changed pose, gritty dirt, dark mud, harsh thick ink lines, watermark, text',
+      'recolored zones, zoomed out, changed pose, gritty dirt, harsh black lines, watermark, text',
   },
 };
 
@@ -199,7 +199,7 @@ export default {
           ? body.note.replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '').trim().slice(0, 80)
           : '';
       const prompt = cleanNote
-        ? `${preset.prompt}, accent palette: ${cleanNote}`
+        ? `${preset.prompt}; optional subtle detail adjustment requested by user: ${cleanNote}`
         : preset.prompt;
 
       const blob = base64ToBlob(imageBase64);

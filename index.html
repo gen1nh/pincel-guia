@@ -23,6 +23,7 @@
       type="font/woff2"
       crossorigin
     />
+    <!-- pincel:seo -->
     <title>Pincel Guia — Pintura de miniaturas e laboratório de cores</title>
     <meta
       name="description"
@@ -41,17 +42,36 @@
     />
     <meta property="og:image" content="/artwork/home-hero-800.webp" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- /pincel:seo -->
+    <!-- pincel:ld -->
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Pincel Guia",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "pt-BR",
-        "description": "Cursos gratuitos de pintura de miniaturas, misturador espectral, buscador de tintas e estudo de luz e sombra em 3D."
-      }
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "name": "Pincel Guia",
+          "url": "https://pincel-guia.vercel.app/",
+          "inLanguage": "pt-BR",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://pincel-guia.vercel.app/buscar?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "Pincel Guia",
+          "url": "https://pincel-guia.vercel.app/",
+          "applicationCategory": "DesignApplication",
+          "operatingSystem": "Web",
+          "inLanguage": "pt-BR",
+          "isAccessibleForFree": true,
+          "description": "Cursos gratuitos de pintura de miniaturas, misturador espectral, buscador de tintas e estudo de luz e sombra em 3D."
+        }
+      ]
     </script>
+    <!-- /pincel:ld -->
   </head>
   <body>
     <div id="root"></div>

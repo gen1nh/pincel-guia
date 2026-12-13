@@ -1,7 +1,60 @@
 # Pincel Guia
-Ateliê digital gratuito e aberto para aprender pintura de miniaturas, com foco inicial em anime e cel shading. Projeto independente, sem vínculo oficial com DragonFruit.
 
-O laboratório de cores está implementado. A seção Dicas de pintura reúne o conteúdo inicial de pintura de miniaturas.
+Ateliê digital gratuito e de código aberto para estudar pintura de miniaturas, simular misturas espectrais de tintas, comparar catálogos comerciais e montar orçamentos de pintura e impressão 3D.
+
+- **Site em produção:** https://pincel-guia.vercel.app
+- **Repositório:** https://github.com/gen1nh/pincel-guia
+
+---
+
+## O que já existe no projeto
+
+### Laboratório de Cores (`/laboratorio`)
+- **Misturar tintas (`/misturar-tintas`):** simulação espectral em gotas com **Spectral.js** (Kubelka-Munk), régua de transição, diluição para pincel e aerógrafo e prévia de cobertura por demãos sobre primer branco, cinza ou preto.
+- **Encontrar cores (`/encontrar-cores`):**
+  - *Buscar tinta:* comparação perceptual contra **10 catálogos** (`Acrilex`, `Vallejo`, `Citadel`, `AK Interactive`, `Army Painter`, `Tamiya`, `AMMO Mig`, `Monument`, `Tom Color`, `Scale75`) com receitas sugeridas em gotas calculadas em Web Worker.
+  - *Catálogo por marca:* visualização de todas as tintas em grade de cores por fabricante, com marcação de estoque local.
+  - *Minhas tintas:* gestão do estoque pessoal e **leitor de rótulos por foto (OCR local)** com `tesseract.js`.
+  - *Extrair de imagem:* seleção e recorte de foto de referência para capturar cores reais e encontrar tintas equivalentes na hora.
+  - *Corrigir mistura:* cálculo exato de gotas adicionais para corrigir uma tinta já misturada na paleta.
+- **Estilos com IA (`/estilos-ia`):** prévia visual instantânea no navegador (`Canvas`) e geração remota gratuita via **Cloudflare Workers AI** (`Cel Shading`, `Grimdark`, `NMM`, `OSL`, `Zenital / Slapchop`, `Estúdio / Toy Art`) com cartões visuais em miniatura e prompts prontos para copiar.
+- **Cel shading e 3D (`/cel-shading`):** geração de paleta em 5 degraus (da sombra profunda ao brilho especular) aplicada em tempo real na ilustração 2D ou em modelos 3D (`Three.js` + `@pixiv/three-vrm`).
+- **Meu ateliê (`/meu-atelie`):** receitas salvas em cartões visuais com comparação lado a lado, caderno e fotos de bancada em `IndexedDB` (`Dexie`) e backup portátil v3 em JSON.
+
+### Orçamento (`/orcamento`)
+- Calculadora de custos em tela única para **impressão 3D e pintura personalizada**: soma resina/filamento, tintas, horas de trabalho, taxas e lucro, com logo personalizada do ateliê, 3 temas visuais (`Editorial`, `Estúdio`, `Minimal`) e exportação em **PDF** e **imagem PNG para WhatsApp**.
+
+### Academia (`/academia`)
+- **Roadmap interativo (`/academia/trilha`):** árvore genealógica animada do zero às 4 especializações (`Cel Shading`, `Realismo & NMM`, `Grimdark` e `Aerógrafo`) conectando aulas, exercícios de bancada e ferramentas com progresso salvo no navegador.
+- **Cursos, Projetos por estilo, Dicas práticas, Biblioteca de PDFs e Fichas/Etapas de pintura** (`/academia/bancada`) com receitas clicáveis que abrem direto no Misturador e busca unificada (`/buscar`).
+
+### Acessibilidade e Internacionalização
+- Interface multilíngue carregada externamente via JSON (`public/locales/pt.json`, `en.json` e `es.json`) com alternância de idioma em tempo real, ajuste de escala tipográfica, alto contraste, espaçamento ampliado, redução de movimento e navegação por teclado.
+
+---
+
+## Como rodar localmente
+
+Requer **Node.js 22+**.
+
+```bash
+npm install
+npm run dev
+```
+
+### Scripts de verificação
+
+```bash
+npm run lint          # ESLint
+npm run typecheck     # TypeScript estrito (tsc --noEmit)
+npm test              # Testes unitários (Vitest)
+npm run build         # Build de produção + geração de rotas públicas/SEO
+npm run test:e2e      # Testes ponta a ponta e acessibilidade (Playwright + axe-core)
+```
+
+---
+
+## Documentação e governança
 
 - [Arquitetura](ARCHITECTURE.md)
 - [Design](DESIGN.md)
@@ -10,8 +63,6 @@ O laboratório de cores está implementado. A seção Dicas de pintura reúne o 
 - [Referências](REFERENCES.md)
 - [Contribuição](CONTRIBUTING.md)
 - [Política de conteúdo](docs/content-policy.md)
+- [Worker gratuito de IA (Cloudflare)](cloudflare/ai-style-worker/README.md)
 
 Licença do código: [MIT](LICENSE). Ativos, fontes, dados de tintas e conteúdos educacionais de terceiros mantêm suas licenças e atribuições próprias descritas em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Product scope update
-Free public access without accounts or inventory. Select commercial paints directly from the universal catalog; custom paint is an exception inside the mixer. Courses are original curated learning paths with authorized embedded videos, creator attribution, source links, original exercises and optional browser-local progress. No video rehosting, mandatory registration or paywall. This supersedes earlier inventory plans.

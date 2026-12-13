@@ -14,6 +14,7 @@ const escapeHtml = (value: string) =>
 
 const routeModules: Record<string, string> = {
   '/': '/src/app/studio-home.tsx',
+  '/laboratorio': '/src/app/studio-shortcuts.tsx',
   '/academia': '/src/features/academy/academy.tsx',
   '/buscar': '/src/features/academy/academy-search.tsx',
   '/misturar-tintas': '/src/features/paint-mixer/mixer.tsx',
@@ -24,6 +25,27 @@ const routeModules: Record<string, string> = {
   '/orcamento': '/src/features/material-costs/material-costs.tsx',
   '/custos-de-materiais': '/src/features/material-costs/material-costs.tsx',
 };
+
+const canonicalAliases: Record<string, string> = {
+  '/custos-de-materiais': '/orcamento',
+  '/encontrar-cores/buscar-tinta': '/encontrar-cores',
+};
+
+function ogImageFor(path: string): string {
+  if (path === '/academia/trilha') return '/artwork/academia/trilhas/cel.webp';
+  if (path.startsWith('/academia/projetos')) return '/artwork/academia/projetos.webp';
+  if (path.startsWith('/academia/dicas')) return '/artwork/academia/dicas.webp';
+  if (path.startsWith('/academia/bancada')) return '/artwork/academia/etapas.webp';
+  if (path.startsWith('/academia')) return '/artwork/academia/cursos.webp';
+  if (path === '/misturar-tintas') return '/artwork/laboratorio/mistura.webp';
+  if (path.startsWith('/encontrar-cores')) return '/artwork/laboratorio/cores.webp';
+  if (path === '/estilos-ia') return '/artwork/laboratorio/estilos-ia.webp';
+  if (path.startsWith('/cel-shading')) return '/artwork/laboratorio/cel-shading.webp';
+  if (path === '/meu-atelie') return '/artwork/laboratorio/atelie.webp';
+  if (path === '/orcamento' || path === '/custos-de-materiais')
+    return '/artwork/laboratorio/orcamento.webp';
+  return '/artwork/home-hero-800.webp';
+}
 
 export function publicHtml(): Plugin {
   const host =
@@ -52,12 +74,14 @@ export function publicHtml(): Plugin {
         )
         .join('');
       for (const [path, page] of pages) {
+        const canonicalPath = canonicalAliases[path] ?? path;
         const title = escapeHtml(page.title);
         const description = escapeHtml(page.description);
-        const url = origin ? escapeHtml(origin + path) : undefined;
+        const url = origin ? escapeHtml(origin + canonicalPath) : undefined;
+        const imageAsset = ogImageFor(canonicalPath);
         const imageUrl = origin
-          ? escapeHtml(origin + '/artwork/home-hero-800.webp')
-          : '/artwork/home-hero-800.webp';
+          ? escapeHtml(origin + imageAsset)
+          : imageAsset;
         const metadata = [
           '<meta name="description" content="' + description + '">',
           '<meta property="og:site_name" content="Pincel Guia">',
@@ -83,7 +107,13 @@ export function publicHtml(): Plugin {
           '</p><nav aria-label="Páginas do Pincel Guia"><ul>' +
           links +
           '</ul></nav></main>';
-        const route = path.startsWith('/academia/') ? '/academia' : path;
+        const route = path.startsWith('/academia/')
+          ? '/academia'
+          : path.startsWith('/encontrar-cores/')
+            ? '/encontrar-cores'
+            : path.startsWith('/cel-shading/')
+              ? '/cel-shading'
+              : path;
         const module = routeModules[route];
         const chunks = Object.values(bundle);
         const matchesModule = (id: string | null) =>
@@ -135,8 +165,12 @@ export function publicHtml(): Plugin {
               : '',
           )
           .replace(
-            /<title>[^<]*<\/title>\s*(?:<meta\s+name="description"[^>]*>)?/,
+            /<!-- pincel:seo -->[\s\S]*?<!-- \/pincel:seo -->/,
             '<title>' + title + '</title>\n    ' + metadata.join('\n    '),
+          )
+          .replace(
+            /<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/,
+            (match) => (path === '/' ? match : ''),
           )
           .replace(
             '<div id="root"></div>',
@@ -153,9 +187,10 @@ export function publicHtml(): Plugin {
         resolve(directory, '404.html'),
         entry
           .replace(
-            /<title>[^<]*<\/title>\s*(?:<meta\s+name="description"[^>]*>)?/,
+            /<!-- pincel:seo -->[\s\S]*?<!-- \/pincel:seo -->/,
             '<title>Página indisponível | Pincel Guia</title><meta name="robots" content="noindex">',
           )
+          .replace(/<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/, '')
           .replace(
             '<div id="root"></div>',
             '<div id="root"><main><h1>Página indisponível</h1><a href="/">Voltar ao início</a></main></div>',
@@ -163,14 +198,22 @@ export function publicHtml(): Plugin {
       );
       writeFileSync(
         resolve(directory, 'robots.txt'),
-        'User-agent: *\nAllow: /\n' +
-          (origin && !preview ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''),
+        preview
+          ? 'User-agent: *\nDisallow: /\n'
+          : 'User-agent: *\nAllow: /\n' +
+              (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''),
       );
       if (origin && !preview) {
+        const lastmod = new Date().toISOString().slice(0, 10);
         const urls = pages
+          .filter(([path]) => !Object.hasOwn(canonicalAliases, path))
           .map(
             ([path]) =>
-              '<url><loc>' + escapeHtml(origin + path) + '</loc></url>',
+              '<url><loc>' +
+              escapeHtml(origin + path) +
+              '</loc><lastmod>' +
+              lastmod +
+              '</lastmod></url>',
           )
           .join('\n');
         writeFileSync(
