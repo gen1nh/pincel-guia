@@ -616,6 +616,10 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
   await page.getByRole('button', { name: /Incluir ~9\.2 mL nos materiais/ }).click();
   await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar orçamento' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Limpar orçamento' }).click();
+  await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toHaveCount(0);
 
   await page.goto('/cel-shading');
   await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();

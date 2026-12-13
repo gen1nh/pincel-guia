@@ -105,7 +105,8 @@
     "resetButton": "Reset defaults",
     "closeButton": "Done",
     "soundEffects": "Subtle interaction sounds",
-    "soundEffectsHint": "Plays gentle Web Audio feedback when adjusting drops or finishing goals."
+    "soundEffectsHint": "Plays gentle Web Audio feedback when adjusting drops or finishing goals.",
+    "testSound": "Test sound"
   },
   "home": {
     "heroLine1": "Paint your",
@@ -147,8 +148,8 @@
       "description": "Open your saved recipes and comparisons."
     },
     "cel": {
-      "title": "Cel shading & 3D",
-      "description": "Generate 5 stepped light-to-shadow tones per region on 2D art or 3D models."
+      "title": "2D & 3D Painting",
+      "description": "Generate light-and-shadow palettes on the 2D figure or test shaders and .STL models in 3D."
     },
     "costs": {
       "title": "Project quote",
@@ -173,8 +174,8 @@
       "description": "Upload a miniature or 3D print photo to preview finish styles before opening your paint bottles."
     },
     "celShading": {
-      "title": "Cel shading palette",
-      "description": "Pick a base paint to generate 5 light-to-shadow steps and test on 2D art or 3D models."
+      "title": "2D & 3D Painting",
+      "description": "Build 5-step light and shadow palettes from any paint and test live on 2D art or 3D/.STL models."
     },
     "atelier": {
       "title": "My studio",
@@ -477,9 +478,9 @@
     "extractPaletteBtn": "Extract palette from image"
   },
   "celShading": {
-    "step1Title": "1 · Region & base paint",
-    "step2Title": "2 · Shadow to highlight",
-    "previewTitle": "Paint preview",
+    "step1Title": "Zone, paint & light",
+    "step2Title": "5-step palette",
+    "previewTitle": "2D & 3D Preview",
     "mode2d": "Illustration",
     "mode3d": "3D model",
     "lightSettings": "Light & shadow",
@@ -585,7 +586,11 @@
     "saveProposal": "Save quote",
     "downloadPdf": "Export PDF",
     "printPdf": "Print",
-    "exportWhatsapp": "WhatsApp PNG Card"
+    "exportWhatsapp": "WhatsApp PNG Card",
+    "clearBudget": "Clear quote",
+    "clearConfirmTitle": "Clear the active quote?",
+    "clearConfirmDesc": "Removes current supplies, hours and client fields from this workspace. Your presets and archive stay safe.",
+    "clearedNotice": "Active quote cleared."
   },
   "meshEstimator": {
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
@@ -1025,7 +1030,7 @@
       "note": "Free Worker AI generation is rate-limited per hour for quick palette/light previews."
     },
     "celShading": {
-      "title": "How Cel shading palette works",
+      "title": "How 2D & 3D Painting works",
       "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) from any base paint onto an interactive 2D or 3D model.",
       "whenToUse": "For anime/comic cel shading without smooth gradients or inspecting directional light over 3D geometry.",
       "steps": [
@@ -1114,5 +1119,8 @@
         "Mark milestones done to illuminate your progression and save locally."
       ]
     }
+  },
+  "breadcrumbs": {
+    "cel": "2D & 3D Painting"
   }
 }

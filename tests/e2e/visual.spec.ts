@@ -135,7 +135,7 @@ for (const width of [320, 1280]) {
     async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
-      await openLabTool(page, 'Cel shading');
+      await openLabTool(page, 'Pintura 2D & 3D');
       const portrait = page.locator('.cel-artwork-image');
       const colored = await portrait.getAttribute('src');
       await page.getByRole('button', { name: 'Ver cores originais' }).click();
@@ -158,17 +158,17 @@ for (const width of [320, 1280]) {
           return {
             fillsStage:
               stage.width === art.width && stage.height === art.height,
-            controlsBeforeArtwork: editor.bottom <= stage.top,
-            artworkBesideControls: editor.right <= stage.left,
-            tonesBelowControls: editor.bottom <= tones.top,
+            artworkBeforeControls: stage.bottom <= editor.top,
+            artworkBesideControls: stage.right <= editor.left,
+            tonesBelowArtwork: stage.bottom <= tones.top,
             fitsViewport: document.documentElement.scrollWidth <= innerWidth,
           };
         });
       expect(geometry).toEqual({
         fillsStage: true,
-        controlsBeforeArtwork: width === 320,
+        artworkBeforeControls: width === 320,
         artworkBesideControls: width === 1280,
-        tonesBelowControls: true,
+        tonesBelowArtwork: true,
         fitsViewport: true,
       });
       const pixels = await page.evaluate(

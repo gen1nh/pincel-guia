@@ -133,7 +133,7 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
     ).toBeVisible();
   }
   await expect(
-    main.getByRole('button', { name: /Cel shading e 3D/ }),
+    main.getByRole('button', { name: /Pintura 2D & 3D/ }),
   ).toBeVisible();
   await main.getByRole('button', { name: /^Meu ateliê/ }).click();
   await expect(
@@ -364,7 +364,7 @@ test('a cel shading swatch opens the search with its color', async ({
   page,
 }) => {
   await page.goto('/');
-  await openLabTool(page, 'Cel shading');
+  await openLabTool(page, 'Pintura 2D & 3D');
   await page.getByRole('button', { name: /Escolher tinta/ }).click();
   const search = page.getByRole('textbox', { name: 'Buscar tinta comercial' });
   await expect(search).toBeFocused();
@@ -512,10 +512,10 @@ test('mobile keyboard navigation focuses the destination heading', async ({
   ).toBeFocused();
   await page
     .getByRole('main')
-    .getByRole('button', { name: /^Cel shading/ })
+    .getByRole('button', { name: /Pintura 2D & 3D/ })
     .press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Paleta cel shading' }),
+    page.getByRole('heading', { name: 'Pintura 2D & 3D' }),
   ).toBeFocused();
 });
 
@@ -651,7 +651,7 @@ test('cel shading keeps original toggle in 2D and multiple regions in 3D', async
   page,
 }) => {
   await page.goto('/');
-  await openLabTool(page, 'Cel shading');
+  await openLabTool(page, 'Pintura 2D & 3D');
   const figure = page.locator('.cel-artwork');
   const image = figure.getByRole('img');
   const readSvg = async () =>
@@ -1374,7 +1374,7 @@ test('AI styles page generates a local study from an uploaded miniature photo an
     .getByRole('button', { name: 'Abrir prévia manual 2D e 3D' })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Paleta cel shading' }),
+    page.getByRole('heading', { name: 'Pintura 2D & 3D' }),
   ).toBeVisible();
 });
 

@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Printer,
+  RotateCcw,
   Download,
   Trash2,
   Upload,
@@ -393,6 +394,7 @@ export function MaterialCosts({
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [editor, setEditor] = useState<{
     initial: MaterialEntry | null;
   } | null>(null);
@@ -641,6 +643,33 @@ export function MaterialCosts({
     });
     requestAnimationFrame(() => proposalHeading.current?.focus());
   }
+
+  function clearCurrentBudget() {
+    setConfirmClear(false);
+    save((current) => ({
+      ...emptyMaterialCostDraft,
+      presets: current.presets,
+      archive: current.archive,
+      proposal: {
+        ...emptyMaterialCostDraft.proposal,
+        seller: current.proposal.seller,
+        contact: current.proposal.contact,
+        quoteTheme: current.proposal.quoteTheme,
+        quoteAccent: current.proposal.quoteAccent,
+        quoteLogo: current.proposal.quoteLogo,
+      },
+    }));
+    notify(bf.clearedNotice);
+    requestAnimationFrame(() => addTrigger.current?.focus());
+  }
+
+  const hasClearableBudget =
+    materials.length > 0 ||
+    Boolean(savedQuote) ||
+    Boolean(proposal.project.trim()) ||
+    Boolean(proposal.client.trim()) ||
+    Number(batch) !== 1 ||
+    expenses.some((value) => value > 0);
   async function exportPdf() {
     if (
       !exportable ||
@@ -800,18 +829,29 @@ export function MaterialCosts({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className="tool-primary"
-                ref={addTrigger}
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  editorTrigger.current = event.currentTarget;
-                  setEditor({ initial: null });
-                }}
-              >
-                <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
-              </button>
+              <div className="budget-list-actions">
+                {hasClearableBudget && (
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    onClick={() => setConfirmClear(true)}
+                  >
+                    <RotateCcw size={15} aria-hidden="true" /> {bf.clearBudget}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="tool-primary"
+                  ref={addTrigger}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    editorTrigger.current = event.currentTarget;
+                    setEditor({ initial: null });
+                  }}
+                >
+                  <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
+                </button>
+              </div>
             </div>
             <p className="budget-status-hint">
               Um lote é o conjunto de peças deste trabalho — ex.: 5 miniaturas
@@ -1605,6 +1645,14 @@ export function MaterialCosts({
         confirmLabel="Salvar e começar novo trabalho"
         onCancel={() => setConfirmArchive(false)}
         onConfirm={archiveAndStartNew}
+      />
+      <ConfirmDialog
+        open={confirmClear}
+        title={bf.clearConfirmTitle}
+        description={bf.clearConfirmDesc}
+        confirmLabel={bf.clearBudget}
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={clearCurrentBudget}
       />
     </div>
   );

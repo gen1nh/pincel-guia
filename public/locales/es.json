@@ -105,7 +105,8 @@
     "resetButton": "Restaurar valores",
     "closeButton": "Listo",
     "soundEffects": "Sonidos sutiles de interacción",
-    "soundEffectsHint": "Reproduce avisos suaves con Web Audio al ajustar gotas y completar metas."
+    "soundEffectsHint": "Reproduce avisos suaves con Web Audio al ajustar gotas y completar metas.",
+    "testSound": "Probar sonido"
   },
   "home": {
     "heroLine1": "Pinta tus",
@@ -147,8 +148,8 @@
       "description": "Abre tus recetas guardadas."
     },
     "cel": {
-      "title": "Cel shading y 3D",
-      "description": "Ajusta 5 tonos de luz y sombra por región en 2D o modelos 3D locales."
+      "title": "Pintura 2D y 3D",
+      "description": "Genera paletas de luz y sombra en ilustración 2D o prueba shaders y archivos .STL en 3D."
     },
     "costs": {
       "title": "Calcular presupuesto",
@@ -173,8 +174,8 @@
       "description": "Sube la foto de tu miniatura o impresión 3D para imaginar acabados antes de abrir los frascos."
     },
     "celShading": {
-      "title": "Paleta cel shading",
-      "description": "Elige una pintura para generar 5 tonos de luz a brillo en 2D o modelos 3D."
+      "title": "Pintura 2D y 3D",
+      "description": "Crea 5 tonos de luz y sombra desde una pintura y pruébalos en vivo en ilustración 2D o modelos 3D/.STL."
     },
     "atelier": {
       "title": "Mi taller",
@@ -477,9 +478,9 @@
     "extractPaletteBtn": "Extraer paleta de esta imagen"
   },
   "celShading": {
-    "step1Title": "1 · Región y color base",
-    "step2Title": "2 · De sombra a brillo",
-    "previewTitle": "Vista previa de pintura",
+    "step1Title": "Zona, pintura y luz",
+    "step2Title": "Paleta de 5 tonos",
+    "previewTitle": "Vista 2D y 3D",
     "mode2d": "Ilustración",
     "mode3d": "Modelo 3D",
     "lightSettings": "Luz y sombra",
@@ -585,7 +586,11 @@
     "saveProposal": "Guardar propuesta",
     "downloadPdf": "Exportar PDF",
     "printPdf": "Imprimir",
-    "exportWhatsapp": "Imagen WhatsApp (PNG)"
+    "exportWhatsapp": "Imagen WhatsApp (PNG)",
+    "clearBudget": "Limpiar presupuesto",
+    "clearConfirmTitle": "¿Limpiar el presupuesto actual?",
+    "clearConfirmDesc": "Quita los materiales, horas y datos del cliente de este borrador. Tus predefinidos e historial se mantienen.",
+    "clearedNotice": "Presupuesto actual limpiado."
   },
   "meshEstimator": {
     "summaryTitle": "Calcular volumen desde archivo .STL o .3MF",
@@ -1025,7 +1030,7 @@
       "note": "La generación gratuita por Worker tiene límite por hora para estudios rápidos."
     },
     "celShading": {
-      "title": "Cómo funciona Paleta cel shading",
+      "title": "Cómo funciona Pintura 2D y 3D",
       "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D o modelos 3D.",
       "whenToUse": "Para pintar estilo anime/cómic sin degradados suaves o estudiar ángulos de luz.",
       "steps": [
@@ -1114,5 +1119,8 @@
         "Marca etapas completadas para iluminar el árbol."
       ]
     }
+  },
+  "breadcrumbs": {
+    "cel": "Pintura 2D y 3D"
   }
 }

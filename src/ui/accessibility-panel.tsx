@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Accessibility, RotateCcw } from 'lucide-react';
+import { Accessibility, RotateCcw, Volume2 } from 'lucide-react';
 import {
   languageOptions,
   type TextScaleOption,
 } from '../domain/i18n';
+import { playStudioSound } from '../infrastructure/studio-sound';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { StudioDialog } from './studio-dialog';
 
@@ -145,19 +146,29 @@ export function AccessibilityPanel() {
               </span>
             </label>
 
-            <label className="a11y-toggle-row">
-              <input
-                type="checkbox"
-                checked={prefs.soundEnabled}
-                onChange={(event) =>
-                  updatePrefs({ soundEnabled: event.target.checked })
-                }
-              />
-              <span>
-                <strong>{t.a11y.soundEffects}</strong>
-                <small>{t.a11y.soundEffectsHint}</small>
-              </span>
-            </label>
+            <div className="a11y-sound-row">
+              <label className="a11y-toggle-row">
+                <input
+                  type="checkbox"
+                  checked={prefs.soundEnabled}
+                  onChange={(event) =>
+                    updatePrefs({ soundEnabled: event.target.checked })
+                  }
+                />
+                <span>
+                  <strong>{t.a11y.soundEffects}</strong>
+                  <small>{t.a11y.soundEffectsHint}</small>
+                </span>
+              </label>
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                disabled={!prefs.soundEnabled}
+                onClick={() => playStudioSound('success')}
+              >
+                <Volume2 size={14} aria-hidden="true" /> {t.a11y.testSound}
+              </button>
+            </div>
           </section>
 
           <section className="a11y-section" aria-label={t.a11y.shortcutsHeading}>

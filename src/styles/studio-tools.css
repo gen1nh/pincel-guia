@@ -957,8 +957,10 @@
 }
 
 .cel-workbench {
-  grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.32fr);
-  grid-template-areas: 'editor preview' 'tones preview';
+  grid-template-columns: minmax(0, 1.38fr) minmax(19.5rem, 1fr);
+  grid-template-areas:
+    'preview editor'
+    'tones editor';
   align-items: start;
   grid-template-rows: auto 1fr;
   gap: var(--space-section);
@@ -978,13 +980,37 @@
 }
 .cel-editor {
   grid-area: editor;
+  position: sticky;
+  top: 88px;
 }
 .cel-preview {
   border-radius: var(--radius-panel);
   grid-area: preview;
-  position: sticky;
-  top: 88px;
   background: var(--surface);
+}
+.cel-light-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.cel-light-card h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.cel-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cel-badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--swatch-edge);
 }
 .cel-preview-title {
   display: flex;
@@ -1643,10 +1669,10 @@
 @media (max-width: 900px) {
   .cel-workbench {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'editor' 'preview' 'tones';
+    grid-template-areas: 'preview' 'tones' 'editor';
     grid-template-rows: auto;
   }
-  .cel-preview {
+  .cel-editor {
     position: static;
   }
 }
@@ -2541,7 +2567,8 @@
 .cel-model > img,
 .cel-model-viewport {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
+  max-height: 450px;
   object-fit: contain;
   background: var(--field);
   border-radius: var(--radius-panel);
@@ -3004,24 +3031,27 @@
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 
-.studio-loader-icon {
-  flex: none;
-  color: var(--accent-brand);
-  animation: studio-spin 1.15s linear infinite;
+.a11y-sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.studio-loader-pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-brand);
+  animation: studio-pulse 1.2s ease-in-out infinite;
 }
 
 .studio-loader-centered {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 14px;
-  padding: clamp(22px, 4vw, 34px);
-  width: min(100%, 24rem);
-  border-radius: var(--radius-panel);
-  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
-  box-shadow:
-    inset 0 1px 0 var(--rim-strong),
-    0 18px 48px rgb(0 0 0 / 38%);
+  gap: 12px;
+  padding: 20px;
   text-align: center;
 }
 
@@ -3029,26 +3059,8 @@
   margin-inline: auto;
 }
 
-.studio-loader-emblem {
-  color: var(--muted);
-}
-
-.studio-loader-orbit {
-  transform-origin: 40px 40px;
-  animation: studio-spin 3.8s linear infinite;
-}
-
-.studio-loader-orbit-inner {
-  transform-origin: 40px 40px;
-  animation: studio-spin 2.2s linear infinite reverse;
-}
-
-.studio-loader-dot {
-  animation: studio-pulse 1.5s ease-in-out infinite;
-}
-
-.studio-loader-dot.d2 {
-  animation-delay: 0.75s;
+.studio-loader-mark {
+  opacity: 0.72;
 }
 
 .studio-loader-copy {
@@ -3057,19 +3069,20 @@
 }
 
 .studio-loader-copy strong {
-  font-size: 0.96rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text);
 }
 
 .studio-loader-copy small {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
 .studio-loader-bar {
   position: relative;
-  width: min(180px, 75%);
-  height: 3px;
+  width: 140px;
+  height: 2px;
   border-radius: 999px;
   background: var(--rim);
   overflow: hidden;
@@ -3079,27 +3092,21 @@
   content: '';
   position: absolute;
   inset: 0;
-  width: 44%;
+  width: 40%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent-brand), var(--accent-sky));
-  animation: studio-shimmer 1.25s ease-in-out infinite;
-}
-
-@keyframes studio-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  background: var(--accent-brand);
+  animation: studio-shimmer 1.15s ease-in-out infinite;
 }
 
 @keyframes studio-pulse {
   0%,
   100% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: scale(0.85);
   }
   50% {
     opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.1);
   }
 }
 
@@ -3108,15 +3115,12 @@
     transform: translateX(-110%);
   }
   100% {
-    transform: translateX(240%);
+    transform: translateX(260%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio-loader-icon,
-  .studio-loader-orbit,
-  .studio-loader-orbit-inner,
-  .studio-loader-dot,
+  .studio-loader-pulse,
   .studio-loader-bar::after {
     animation: none;
   }

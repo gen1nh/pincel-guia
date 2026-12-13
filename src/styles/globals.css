@@ -641,81 +641,16 @@ input[type='color'] {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  overflow: hidden;
-}
-
-.studio-ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(88px);
-  opacity: 0.22;
-  will-change: transform;
-}
-
-.studio-ambient-orb.is-ember {
-  width: clamp(320px, 44vw, 620px);
-  height: clamp(320px, 44vw, 620px);
-  top: -12%;
-  left: -8%;
-  background: radial-gradient(circle, rgba(255, 107, 74, 0.34), transparent 70%);
-  animation: studio-orb-drift-a 24s ease-in-out infinite alternate;
-}
-
-.studio-ambient-orb.is-indigo {
-  width: clamp(340px, 46vw, 680px);
-  height: clamp(340px, 46vw, 680px);
-  top: 28%;
-  right: -14%;
-  background: radial-gradient(circle, rgba(114, 149, 218, 0.28), transparent 70%);
-  animation: studio-orb-drift-b 30s ease-in-out infinite alternate;
-}
-
-.studio-ambient-orb.is-teal {
-  width: clamp(280px, 38vw, 520px);
-  height: clamp(280px, 38vw, 520px);
-  bottom: -16%;
-  left: 24%;
-  background: radial-gradient(circle, rgba(31, 111, 88, 0.26), transparent 70%);
-  animation: studio-orb-drift-c 28s ease-in-out infinite alternate;
-}
-
-@keyframes studio-orb-drift-a {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(14vw, 10vh, 0) scale(1.12);
-  }
-}
-
-@keyframes studio-orb-drift-b {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(-16vw, -8vh, 0) scale(0.94);
-  }
-}
-
-@keyframes studio-orb-drift-c {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.96);
-  }
-  100% {
-    transform: translate3d(8vw, -12vh, 0) scale(1.08);
-  }
+  background:
+    radial-gradient(62% 50% at 8% 0%, rgba(255, 107, 74, 0.08), transparent 70%),
+    radial-gradient(54% 48% at 92% 32%, rgba(114, 149, 218, 0.07), transparent 72%),
+    radial-gradient(50% 44% at 32% 100%, rgba(31, 111, 88, 0.06), transparent 72%);
 }
 
 .workspace-content,
 .studio-footer {
   position: relative;
   z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .studio-ambient-orb {
-    animation: none !important;
-  }
 }
 
 /* Accessibility preference overrides (paint swatches & preview photos remain untouched) */

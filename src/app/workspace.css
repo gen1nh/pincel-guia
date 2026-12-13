@@ -8,8 +8,8 @@
   min-height: 76px;
   gap: var(--space-group);
   padding: 12px var(--workspace-inset);
-  background: var(--glass);
-  backdrop-filter: blur(18px);
+  background: rgb(12 12 14 / 94%);
+  border-bottom: 1px solid var(--rim);
 }
 .workspace-brand {
   justify-self: start;
