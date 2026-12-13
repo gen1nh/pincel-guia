@@ -208,7 +208,9 @@ const entries = [
 
 const index = new Fuse(entries, {
   keys: ['keywords'],
-  threshold: 0.27,
+  threshold: 0.14,
+  distance: 40,
+  minMatchCharLength: 2,
   ignoreLocation: true,
 });
 
@@ -225,9 +227,10 @@ function readFilter(name: string) {
 
 export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const { t } = useStudioPreferences();
-  const [query, setQuery] = useState(
-    () => new URLSearchParams(location.search).get('buscar') ?? '',
-  );
+  const [query, setQuery] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return params.get('q') ?? params.get('buscar') ?? '';
+  });
   const input = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLUListElement>(null);
   const [technique, setTechnique] = useState(() => readFilter('tecnica'));
@@ -258,9 +261,12 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
       if (value.trim()) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
+    if (values.q !== undefined) {
+      url.searchParams.delete('buscar');
+    }
     navigateStudio(url, readStudioHistory(), true);
     setLimit(16);
-    if (values.buscar !== undefined) setQuery(values.buscar);
+    if (values.q !== undefined) setQuery(values.q);
     if (values.tipo !== undefined) setKind(values.tipo);
     if (values.tecnica !== undefined) setTechnique(values.tecnica);
     if (values.nivel !== undefined) setLevel(values.nivel);
@@ -278,8 +284,8 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
           placeholder: t.academy.searchPlaceholder,
           value: query,
           maxLength: 120,
-          onChange: (buscar) => update({ buscar }),
-          onClear: () => update({ buscar: '' }),
+          onChange: (q) => update({ q }),
+          onClear: () => update({ q: '' }),
           clearLabel: t.academy.clearSearchLabel,
           onKeyDown: (event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing)
@@ -312,7 +318,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         onReset={
           query || hasFilters
             ? () => {
-                update({ buscar: '', tipo: '', tecnica: '', nivel: '' });
+                update({ q: '', tipo: '', tecnica: '', nivel: '' });
                 input.current?.focus();
               }
             : undefined
@@ -328,7 +334,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                 type="button"
                 className="academy-suggestion-chip"
                 onClick={() => {
-                  update({ buscar: chip });
+                  update({ q: chip });
                   input.current?.focus();
                 }}
               >

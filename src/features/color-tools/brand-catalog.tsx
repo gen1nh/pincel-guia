@@ -190,14 +190,26 @@ export function BrandCatalog({
   );
 
   const filtered = useMemo(() => {
-    const searched = query.trim() ? searchCatalog(paints, query) : paints;
-    return searched.filter(
-      (paint) =>
-        (!selectedBrand || paint.brand === selectedBrand) &&
-        (!selectedRange || paint.range === selectedRange) &&
-        (!selectedFinish || classifyPaintFinish(paint) === selectedFinish) &&
-        (!onlyOwned || owned.has(paintKey(paint))),
-    );
+    const searched = query.trim()
+      ? searchCatalog(paints, query, Number.POSITIVE_INFINITY)
+      : paints;
+    const seenKeys = new Set<string>();
+    const next: CatalogPaint[] = [];
+    for (const paint of searched) {
+      if (
+        (selectedBrand && paint.brand !== selectedBrand) ||
+        (selectedRange && paint.range !== selectedRange) ||
+        (selectedFinish && classifyPaintFinish(paint) !== selectedFinish) ||
+        (onlyOwned && !owned.has(paintKey(paint)))
+      ) {
+        continue;
+      }
+      const key = paintKey(paint);
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      next.push(paint);
+    }
+    return next;
   }, [
     paints,
     query,

@@ -5,6 +5,16 @@ compatibility_date = "2026-12-01"
 [ai]
 binding = "AI"
 
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiterDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiterDO"]
+
 [vars]
 ALLOWED_ORIGINS = "https://pincel-guia.vercel.app"
+ALLOW_LOCAL_DEV = "false"
 HOURLY_LIMIT = "30"
+MINUTE_LIMIT = "6"

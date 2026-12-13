@@ -3,6 +3,7 @@ import type { CatalogPaint } from '../domain/color/catalog';
 import { parseStringArray } from './local-string-list';
 
 const key = 'minipaint:owned-paints:v1';
+export const ownedPaintsStorageKey = key;
 const eventName = 'owned-paints-change';
 
 export function paintKey(paint: CatalogPaint) {
@@ -40,15 +41,11 @@ export function readOwnedPaintIds(): string[] {
 }
 
 export function mergeOwnedPaintIds(incoming: string[]) {
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify([...new Set([...readOwnedPaintIds(), ...incoming])]),
-    );
-    window.dispatchEvent(new Event(eventName));
-  } catch {
-    /* Storage quota/access failure is handled by caller when critical. */
-  }
+  localStorage.setItem(
+    key,
+    JSON.stringify([...new Set([...readOwnedPaintIds(), ...incoming])]),
+  );
+  window.dispatchEvent(new Event(eventName));
 }
 
 export function setOwnedPaint(paint: CatalogPaint, owned: boolean) {

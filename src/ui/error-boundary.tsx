@@ -1,13 +1,16 @@
 import { Component, type ReactNode } from 'react';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
+import { isChunkLoadError } from './lazy-retry';
 
 type Props = {
   children: ReactNode;
   onHome: () => void;
+  resetKey?: string | number;
 };
 
 type State = {
   hasError: boolean;
+  isChunkError: boolean;
 };
 
 function StudioErrorFallback({
@@ -35,19 +38,31 @@ function StudioErrorFallback({
 }
 
 export class StudioErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false };
+  state: State = { hasError: false, isChunkError: false };
 
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): State {
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, isChunkError: false });
+    }
   }
 
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
       <StudioErrorFallback
-        onRetry={() => this.setState({ hasError: false })}
+        onRetry={() => {
+          if (this.state.isChunkError && typeof window !== 'undefined') {
+            window.location.reload();
+            return;
+          }
+          this.setState({ hasError: false, isChunkError: false });
+        }}
         onHome={() => {
-          this.setState({ hasError: false });
+          this.setState({ hasError: false, isChunkError: false });
           this.props.onHome();
         }}
       />

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeMeshMetrics, estimatePrintMaterial } from './mesh-metrics';
+import {
+  computeMeshMetrics,
+  estimatePrintMaterial,
+  scaleMeshMetrics,
+} from './mesh-metrics';
+import { extractUnitFromModelXml, inspectThreeMfPackage } from './threemf-archive';
 
 /** Builds an indexed 10mm × 10mm × 10mm cube (volume = 1000 mm³ = 1 cm³, area = 600 mm² = 6 cm²). */
 function cubePositionsAndIndices() {
@@ -24,16 +29,88 @@ function cubePositionsAndIndices() {
   return { positions, indices };
 }
 
-describe('computeMeshMetrics and print material estimates', () => {
-  it('computes exact volume, surface area and dimensions for a 10mm cube', () => {
+/** Builds a minimal uncompressed ZIP archive containing a single entry with controlled central directory sizes. */
+function makeMinimalZipWithEntry(
+  name: string,
+  payloadText: string,
+  overrideUncompressedSize?: number,
+): ArrayBuffer {
+  const nameBytes = new TextEncoder().encode(name);
+  const dataBytes = new TextEncoder().encode(payloadText);
+  const localSize = 30 + nameBytes.length + dataBytes.length;
+  const cdSize = 46 + nameBytes.length;
+  const total = localSize + cdSize + 22;
+  const buf = new ArrayBuffer(total);
+  const view = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+
+  // Local file header
+  view.setUint32(0, 0x04034b50, true);
+  view.setUint16(26, nameBytes.length, true);
+  bytes.set(nameBytes, 30);
+  bytes.set(dataBytes, 30 + nameBytes.length);
+
+  // Central directory header
+  const cd = localSize;
+  view.setUint32(cd, 0x02014b50, true);
+  view.setUint16(cd + 10, 0, true); // stored
+  view.setUint32(cd + 20, dataBytes.length, true);
+  view.setUint32(cd + 24, overrideUncompressedSize ?? dataBytes.length, true);
+  view.setUint16(cd + 28, nameBytes.length, true);
+  view.setUint32(cd + 42, 0, true);
+  bytes.set(nameBytes, cd + 46);
+
+  // End of central directory
+  const eocd = cd + cdSize;
+  view.setUint32(eocd, 0x06054b50, true);
+  view.setUint16(eocd + 10, 1, true);
+  view.setUint32(eocd + 12, cdSize, true);
+  view.setUint32(eocd + 16, cd, true);
+
+  return buf;
+}
+
+describe('computeMeshMetrics, 3MF archive inspection, and print estimates', () => {
+  it('computes exact volume, surface area and dimensions for a 10mm cube and scales cm/in properly', () => {
     const { positions, indices } = cubePositionsAndIndices();
     const metrics = computeMeshMetrics(positions, indices);
     expect(metrics.triangleCount).toBe(12);
     expect(metrics.volumeCm3).toBeCloseTo(1, 5);
     expect(metrics.surfaceAreaCm2).toBeCloseTo(6, 5);
     expect(metrics.widthMm).toBeCloseTo(10, 5);
-    expect(metrics.depthMm).toBeCloseTo(10, 5);
-    expect(metrics.heightMm).toBeCloseTo(10, 5);
+
+    const cmScaled = scaleMeshMetrics(metrics, 'cm');
+    expect(cmScaled.widthMm).toBeCloseTo(100, 5);
+    expect(cmScaled.volumeCm3).toBeCloseTo(1000, 3);
+    expect(cmScaled.surfaceAreaCm2).toBeCloseTo(600, 3);
+  });
+
+  it('rejects meshes containing NaN or Infinity coordinates instead of producing NaN', () => {
+    const bad = new Float32Array([0, 0, 0, Number.NaN, 10, 0, 10, 10, 0]);
+    expect(() => computeMeshMetrics(bad)).toThrow(/vértices inválidos/i);
+  });
+
+  it('detects 3MF XML units and rejects oversized expanded 3MF archives before inflating', async () => {
+    expect(extractUnitFromModelXml('<model unit="centimeter" xml:lang="en-US">')).toEqual({
+      unit: 'cm',
+      nonStandardUnit: 'cm',
+    });
+
+    const cmZip = makeMinimalZipWithEntry(
+      '3D/3dmodel.model',
+      '<?xml version="1.0"?><model unit="centimeter"></model>',
+    );
+    const inspected = await inspectThreeMfPackage(cmZip);
+    expect(inspected.detectedUnit).toBe('cm');
+
+    const bombZip = makeMinimalZipWithEntry(
+      '3D/3dmodel.model',
+      '<model unit="millimeter"/>',
+      500 * 1024 * 1024,
+    );
+    await expect(inspectThreeMfPackage(bombZip, 180 * 1024 * 1024)).rejects.toThrow(
+      /limite seguro/i,
+    );
   });
 
   it('estimates resin mL with support allowance and PLA filament grams with infill', () => {

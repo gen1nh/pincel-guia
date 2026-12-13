@@ -10,13 +10,16 @@ import type { ProposalFields } from '../../infrastructure/material-cost-draft-st
 import { PUBLIC_HOST, SITE_NAME } from '../../domain/site-config';
 import { downloadBlob } from '../../infrastructure/file-io';
 import {
-  studioInitials,
+  defaultQuoteExportCopy,
+  resolveQuotePresentation,
+  type QuoteExportCopy,
   type QuoteThemeId,
 } from './quote-template';
 
 const SHEET: [number, number] = [595, 842];
 const MARGIN_X = 44;
 const CONTENT_W = SHEET[0] - MARGIN_X * 2;
+const BOTTOM_SAFE_Y = 128;
 
 const C_OBSIDIAN = rgb(0.055, 0.055, 0.063);
 const C_SURFACE = rgb(0.11, 0.11, 0.125);
@@ -103,25 +106,34 @@ function drawRight(
   page.drawText(text, { x: rightX - width, y, size, font, color });
 }
 
-function formatTodayPtBr() {
-  const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0');
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const y = now.getFullYear();
-  return `${d}/${m}/${y}`;
-}
-
-export async function downloadQuote(
-  proposal: ProposalFields,
-  pieces: number,
-  total: string,
-  unitTotal?: string,
-) {
+export async function downloadQuote({
+  proposal,
+  pieces,
+  totalAmount,
+  formatCurrency,
+  copy = defaultQuoteExportCopy,
+  issuedAtIso,
+}: {
+  proposal: ProposalFields;
+  pieces: number;
+  totalAmount: number;
+  formatCurrency: (val: number) => string;
+  copy?: QuoteExportCopy;
+  issuedAtIso?: string;
+}) {
   const theme: QuoteThemeId =
     proposal.quoteTheme === 'studio' || proposal.quoteTheme === 'minimal'
       ? proposal.quoteTheme
       : 'editorial';
   const accent = hexToRgb(proposal.quoteAccent || '#ff6b4a');
+  const view = resolveQuotePresentation(
+    proposal,
+    pieces,
+    totalAmount,
+    formatCurrency,
+    copy,
+    issuedAtIso,
+  );
 
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -140,26 +152,20 @@ export async function downloadQuote(
   }
 
   const rawSeller = proposal.seller.trim();
-  const sellerText = sanitize(rawSeller || 'Ateliê Responsável', bold);
-  const contactText = proposal.contact.trim()
-    ? sanitize(proposal.contact.trim(), regular)
-    : 'Impressão 3D, pintura e modelagem sob encomenda';
-  const clientText = sanitize(proposal.client.trim() || 'Não informado', bold);
-  const projectText = sanitize(
-    proposal.project.trim() || 'Serviço de pintura',
-    bold,
-  );
-  const totalText = sanitize(total, bold);
-  const unitText = sanitize(unitTotal ?? total, regular);
-  const termsText = proposal.terms.trim()
-    ? sanitize(proposal.terms.trim(), regular)
+  const sellerText = sanitize(view.seller, bold);
+  const contactText = sanitize(view.contact, regular);
+  const clientText = sanitize(view.client, bold);
+  const projectText = sanitize(view.project, bold);
+  const totalText = sanitize(view.totalFormatted, bold);
+  const unitText = sanitize(view.unitFormatted, regular);
+  const unitLineText = view.unitSummaryLine
+    ? sanitize(view.unitSummaryLine, regular)
     : '';
-  const validityText = proposal.validity
-    ? proposal.validity.split('-').reverse().join('/')
-    : 'Sob consulta';
-  const issuedAt = formatTodayPtBr();
-  const piecesLabel = `${pieces} ${pieces === 1 ? 'peça' : 'peças'}`;
-  const initials = sanitize(studioInitials(rawSeller || 'OR'), bold);
+  const termsText = view.terms ? sanitize(view.terms, regular) : '';
+  const validityText = sanitize(view.validity, bold);
+  const issuedAt = sanitize(view.issuedAt, regular);
+  const issuedPrefix = sanitize(view.copy.issuedAtPrefix, regular);
+  const initials = sanitize(view.initials, bold);
 
   const isMinimal = theme === 'minimal';
   const isEditorial = theme === 'editorial';
@@ -204,7 +210,6 @@ export async function downloadQuote(
       color: accent,
     });
 
-    // Studio logo or monogram badge
     if (embeddedLogo) {
       const scale = Math.min(38 / embeddedLogo.width, 38 / embeddedLogo.height);
       const dw = embeddedLogo.width * scale;
@@ -250,7 +255,7 @@ export async function downloadQuote(
 
     drawRight(
       page,
-      'PROPOSTA COMERCIAL',
+      sanitize(view.copy.docEyebrow.toUpperCase(), bold),
       rightEdge,
       headerY + 72,
       8,
@@ -259,7 +264,7 @@ export async function downloadQuote(
     );
     drawRight(
       page,
-      'Orçamento',
+      sanitize(view.copy.docTitle, bold),
       rightEdge,
       headerY + 49,
       21,
@@ -268,7 +273,7 @@ export async function downloadQuote(
     );
     drawRight(
       page,
-      `Emitido em ${issuedAt}`,
+      `${issuedPrefix} ${issuedAt}`,
       rightEdge,
       headerY + 32,
       8.5,
@@ -277,7 +282,6 @@ export async function downloadQuote(
     );
     y = headerY - 24;
   } else {
-    // Editorial or Minimal clean light header
     page.drawRectangle({
       x: 0,
       y: SHEET[1] - 5,
@@ -316,58 +320,57 @@ export async function downloadQuote(
       page.drawRectangle({
         x: MARGIN_X,
         y: topY - 30,
-        width: 34,
-        height: 34,
+        width: 36,
+        height: 36,
         color: cardBg,
         borderColor,
         borderWidth: 1,
       });
       const initW = bold.widthOfTextAtSize(initials, 12);
       page.drawText(initials, {
-        x: MARGIN_X + (34 - initW) / 2,
-        y: topY - 17,
+        x: MARGIN_X + (36 - initW) / 2,
+        y: topY - 16,
         size: 12,
         font: bold,
-        color: accent,
+        color: C_INK,
       });
     }
 
     page.drawText(sellerText.slice(0, 32), {
       x: MARGIN_X + 46,
-      y: topY - 10,
-      size: 16,
+      y: topY - 8,
+      size: 17,
       font: isEditorial ? italic : bold,
       color: C_INK,
     });
     page.drawText(contactText.slice(0, 48), {
       x: MARGIN_X + 46,
-      y: topY - 26,
-      size: 9,
+      y: topY - 24,
+      size: 9.5,
       font: regular,
       color: C_MUTED,
     });
 
-    drawRight(page, 'PROPOSTA', rightEdge, topY - 4, 8, bold, accent);
     drawRight(
       page,
-      'Orçamento',
+      sanitize(view.copy.docEyebrow.toUpperCase(), bold),
       rightEdge,
-      topY - 25,
+      topY - 2,
+      8,
+      bold,
+      C_MUTED,
+    );
+    drawRight(
+      page,
+      sanitize(view.copy.docTitle, bold),
+      rightEdge,
+      topY - 22,
       20,
       isEditorial ? italic : bold,
       C_INK,
     );
-    drawRight(
-      page,
-      `Emitido em ${issuedAt}`,
-      rightEdge,
-      topY - 40,
-      8.5,
-      regular,
-      C_MUTED,
-    );
 
-    const ruleY = topY - 54;
+    const ruleY = topY - 46;
     page.drawLine({
       start: { x: MARGIN_X, y: ruleY },
       end: { x: rightEdge, y: ruleY },
@@ -377,8 +380,8 @@ export async function downloadQuote(
     y = ruleY - 20;
   }
 
-  // Parties & Schedule Strip (Cliente / Responsável / Validade)
-  const metaH = 54;
+  // Client / Studio / Validity Meta Panel
+  const metaH = 58;
   page.drawRectangle({
     x: MARGIN_X,
     y: y - metaH,
@@ -389,17 +392,18 @@ export async function downloadQuote(
     borderWidth: 1,
   });
 
-  const col1X = MARGIN_X + 14;
-  const col2X = MARGIN_X + 204;
-  const col3X = MARGIN_X + 392;
-  page.drawText('PARA O CLIENTE', {
+  const col1X = MARGIN_X + 16;
+  const col2X = MARGIN_X + 190;
+  const col3X = MARGIN_X + 365;
+
+  page.drawText(sanitize(view.copy.forClient.toUpperCase(), bold), {
     x: col1X,
     y: y - 18,
     size: 7.5,
     font: bold,
     color: C_MUTED,
   });
-  page.drawText(clientText.slice(0, 30), {
+  page.drawText(clientText.slice(0, 28), {
     x: col1X,
     y: y - 36,
     size: 10.5,
@@ -407,7 +411,7 @@ export async function downloadQuote(
     color: C_INK,
   });
 
-  page.drawText('EMISSOR', {
+  page.drawText(sanitize(view.copy.issuer.toUpperCase(), bold), {
     x: col2X,
     y: y - 18,
     size: 7.5,
@@ -422,7 +426,7 @@ export async function downloadQuote(
     color: C_INK,
   });
 
-  page.drawText('VALIDADE', {
+  page.drawText(sanitize(view.copy.validity.toUpperCase(), bold), {
     x: col3X,
     y: y - 18,
     size: 7.5,
@@ -437,73 +441,150 @@ export async function downloadQuote(
     color: C_INK,
   });
 
-  // Deliverables Table
+  // Deliverables Table Header
   y -= metaH + 22;
-  const thH = 26;
-  page.drawRectangle({
-    x: MARGIN_X,
-    y: y - thH,
-    width: CONTENT_W,
-    height: thH,
-    color: isMinimal ? cardBg : C_SURFACE,
-    borderColor: isMinimal ? borderColor : undefined,
-    borderWidth: isMinimal ? 1 : 0,
-  });
-  const thTextColor = isMinimal ? C_INK : C_ALABASTER;
-  page.drawText('DESCRIÇÃO DO PROJETO', {
-    x: MARGIN_X + 14,
-    y: y - 17,
-    size: 8,
-    font: bold,
-    color: thTextColor,
-  });
-  drawRight(page, 'QTD.', rightEdge - 172, y - 17, 8, bold, thTextColor);
-  drawRight(page, 'UNITÁRIO', rightEdge - 92, y - 17, 8, bold, thTextColor);
-  drawRight(page, 'TOTAL', rightEdge - 14, y - 17, 8, bold, thTextColor);
-
-  y -= thH;
-
-  const projLines = wrapParagraphs(projectText, bold, 11, 236);
-  const scopeSub = `Item sob encomenda · ${piecesLabel}`;
-  const rowH = Math.max(54, projLines.length * 15 + 32);
-  page.drawRectangle({
-    x: MARGIN_X,
-    y: y - rowH,
-    width: CONTENT_W,
-    height: rowH,
-    color: C_WHITE,
-    borderColor,
-    borderWidth: 1,
-  });
-
-  let lineY = y - 20;
-  for (const line of projLines) {
-    page.drawText(line, {
-      x: MARGIN_X + 14,
-      y: lineY,
-      size: 11,
-      font: bold,
-      color: C_INK,
+  const drawTableHeader = (targetPage: PDFPage, topYPos: number) => {
+    const thH = 26;
+    targetPage.drawRectangle({
+      x: MARGIN_X,
+      y: topYPos - thH,
+      width: CONTENT_W,
+      height: thH,
+      color: isMinimal ? cardBg : C_SURFACE,
+      borderColor: isMinimal ? borderColor : undefined,
+      borderWidth: isMinimal ? 1 : 0,
     });
-    lineY -= 15;
+    const thTextColor = isMinimal ? C_INK : C_ALABASTER;
+    targetPage.drawText(sanitize(view.copy.colService.toUpperCase(), bold), {
+      x: MARGIN_X + 14,
+      y: topYPos - 17,
+      size: 8,
+      font: bold,
+      color: thTextColor,
+    });
+    drawRight(
+      targetPage,
+      sanitize(view.copy.colPieces.toUpperCase(), bold),
+      rightEdge - 172,
+      topYPos - 17,
+      8,
+      bold,
+      thTextColor,
+    );
+    drawRight(
+      targetPage,
+      sanitize((view.copy.unitHeader ?? 'UNIT.').toUpperCase(), bold),
+      rightEdge - 92,
+      topYPos - 17,
+      8,
+      bold,
+      thTextColor,
+    );
+    drawRight(
+      targetPage,
+      sanitize(view.copy.colTotal.toUpperCase(), bold),
+      rightEdge - 14,
+      topYPos - 17,
+      8,
+      bold,
+      thTextColor,
+    );
+    return topYPos - thH;
+  };
+
+  y = drawTableHeader(page, y);
+
+  // Chunk project lines cleanly across pages if project description is very long
+  const projLines = wrapParagraphs(projectText, bold, 11, 236);
+  const scopeSub = sanitize(
+    `${view.copy.customOrderPrefix} · ${view.piecesLabel}`,
+    regular,
+  );
+  let idx = 0;
+  let drewPrices = false;
+
+  while (idx < projLines.length || !drewPrices) {
+    const maxLinesThisSheet = Math.max(
+      1,
+      Math.floor((y - BOTTOM_SAFE_Y - 38) / 15),
+    );
+    const slice = projLines.slice(idx, idx + maxLinesThisSheet);
+    const isLastChunk = idx + slice.length >= projLines.length;
+    const rowH = Math.max(54, slice.length * 15 + (isLastChunk ? 34 : 24));
+
+    if (y - rowH < BOTTOM_SAFE_Y) {
+      page = addSheet();
+      y = drawTableHeader(page, SHEET[1] - 54);
+      continue;
+    }
+
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: y - rowH,
+      width: CONTENT_W,
+      height: rowH,
+      color: C_WHITE,
+      borderColor,
+      borderWidth: 1,
+    });
+
+    let lineY = y - 20;
+    for (const line of slice) {
+      if (line) {
+        page.drawText(line, {
+          x: MARGIN_X + 14,
+          y: lineY,
+          size: 11,
+          font: bold,
+          color: C_INK,
+        });
+      }
+      lineY -= 15;
+    }
+
+    if (isLastChunk) {
+      page.drawText(scopeSub, {
+        x: MARGIN_X + 14,
+        y: lineY - 2,
+        size: 8.5,
+        font: regular,
+        color: C_MUTED,
+      });
+    }
+
+    if (!drewPrices) {
+      drawRight(
+        page,
+        sanitize(`${pieces} ${view.copy.perUnitShort ?? 'un.'}`, regular),
+        rightEdge - 172,
+        y - 22,
+        10,
+        regular,
+        C_INK,
+      );
+      drawRight(page, unitText, rightEdge - 92, y - 22, 10, regular, C_INK);
+      drawRight(page, totalText, rightEdge - 14, y - 22, 11, bold, C_INK);
+      drewPrices = true;
+    }
+
+    idx += slice.length;
+    y -= rowH;
+    if (!isLastChunk) {
+      page = addSheet();
+      y = drawTableHeader(page, SHEET[1] - 54);
+    }
   }
-  page.drawText(scopeSub, {
-    x: MARGIN_X + 14,
-    y: lineY - 2,
-    size: 8.5,
-    font: regular,
-    color: C_MUTED,
-  });
 
-  drawRight(page, `${pieces} un.`, rightEdge - 172, y - 22, 10, regular, C_INK);
-  drawRight(page, unitText, rightEdge - 92, y - 22, 10, regular, C_INK);
-  drawRight(page, totalText, rightEdge - 14, y - 22, 11, bold, C_INK);
+  y -= 20;
 
-  y -= rowH + 20;
-
-  // Investment Summary Box
+  // Investment Summary Box (moves cleanly to next sheet if close to bottom)
   const boxW = 256;
   const boxH = pieces > 1 ? 74 : 58;
+  if (y - boxH < BOTTOM_SAFE_Y) {
+    page = addSheet();
+    y = SHEET[1] - 54;
+  }
+
   const boxX = rightEdge - boxW;
   const totalBoxBg = isMinimal ? cardBg : C_SURFACE;
   const totalBoxLabel = isMinimal ? C_MUTED : C_MUTED_LIGHT;
@@ -525,13 +606,16 @@ export async function downloadQuote(
     height: boxH,
     color: accent,
   });
-  page.drawText('TOTAL DO INVESTIMENTO', {
-    x: boxX + 16,
-    y: y - 18,
-    size: 7.5,
-    font: bold,
-    color: totalBoxLabel,
-  });
+  page.drawText(
+    sanitize((view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(), bold),
+    {
+      x: boxX + 16,
+      y: y - 18,
+      size: 7.5,
+      font: bold,
+      color: totalBoxLabel,
+    },
+  );
   page.drawText(totalText, {
     x: boxX + 16,
     y: y - 42,
@@ -539,11 +623,11 @@ export async function downloadQuote(
     font: bold,
     color: totalBoxInk,
   });
-  if (pieces > 1) {
-    page.drawText(`${pieces} × ${unitText} por unidade`, {
+  if (unitLineText) {
+    page.drawText(unitLineText, {
       x: boxX + 16,
       y: y - 59,
-      size: 9,
+      size: 8.5,
       font: regular,
       color: totalBoxLabel,
     });
@@ -554,7 +638,7 @@ export async function downloadQuote(
   // Conditions / Terms section
   if (termsText) {
     const termsLines = wrapParagraphs(termsText, regular, 10, CONTENT_W - 22);
-    if (y < 120) {
+    if (y < BOTTOM_SAFE_Y) {
       page = addSheet();
       y = SHEET[1] - 54;
     }
@@ -565,7 +649,7 @@ export async function downloadQuote(
       height: 12,
       color: accent,
     });
-    page.drawText('PRAZO, PAGAMENTO E CONDIÇÕES', {
+    page.drawText(sanitize(view.copy.termsTitle.toUpperCase(), bold), {
       x: MARGIN_X + 10,
       y: y - 10,
       size: 8.5,
@@ -574,7 +658,7 @@ export async function downloadQuote(
     });
     y -= 28;
     for (const line of termsLines) {
-      if (y < 105) {
+      if (y < BOTTOM_SAFE_Y) {
         page = addSheet();
         y = SHEET[1] - 54;
       }
@@ -592,8 +676,8 @@ export async function downloadQuote(
     y -= 12;
   }
 
-  // Client Approval Strip above footer when room exists (or on clean final sheet)
-  if (y < 130) {
+  // Client Approval Strip above footer
+  if (y < BOTTOM_SAFE_Y) {
     page = addSheet();
   }
   const sigY = 82;
@@ -604,7 +688,12 @@ export async function downloadQuote(
     color: borderColor,
   });
   page.drawText(
-    proposal.client.trim() ? `De acordo · ${clientText.slice(0, 32)}` : 'Aceite do cliente',
+    proposal.client.trim()
+      ? sanitize(
+          `${view.copy.approvedByPrefix} · ${clientText.slice(0, 32)}`,
+          regular,
+        )
+      : sanitize(view.copy.forClient, regular),
     {
       x: MARGIN_X,
       y: sigY,
@@ -619,11 +708,19 @@ export async function downloadQuote(
     thickness: 0.75,
     color: borderColor,
   });
-  drawRight(page, 'Data de aprovação', rightEdge, sigY, 8.5, regular, C_MUTED);
+  drawRight(
+    page,
+    sanitize(view.copy.approvalDateLabel ?? 'Data de aprovação', regular),
+    rightEdge,
+    sigY,
+    8.5,
+    regular,
+    C_MUTED,
+  );
 
   // Subtle artist-first footers across pages
   const allPages = doc.getPages();
-  allPages.forEach((p, idx) => {
+  allPages.forEach((p, pageIdx) => {
     p.drawLine({
       start: { x: MARGIN_X, y: 46 },
       end: { x: rightEdge, y: 46 },
@@ -631,7 +728,7 @@ export async function downloadQuote(
       color: borderColor,
     });
     const footerBrand = rawSeller
-      ? `${sellerText.slice(0, 38)} · Válido até ${validityText}`
+      ? `${sellerText.slice(0, 38)} · ${view.copy.validity}: ${validityText}`
       : `${SITE_NAME} · ${PUBLIC_HOST}`;
     p.drawText(footerBrand, {
       x: MARGIN_X,
@@ -643,8 +740,13 @@ export async function downloadQuote(
     drawRight(
       p,
       allPages.length > 1
-        ? `Página ${idx + 1} de ${allPages.length}`
-        : `Emitido em ${issuedAt}`,
+        ? sanitize(
+            `${(view.copy.pageOfPages ?? 'Página {current} de {total}')
+              .replace('{current}', String(pageIdx + 1))
+              .replace('{total}', String(allPages.length))} · ${issuedAt}`,
+            regular,
+          )
+        : `${issuedPrefix} ${issuedAt}`,
       rightEdge,
       30,
       8.5,

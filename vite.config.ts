@@ -40,8 +40,45 @@ function catalogAsset(): Plugin {
   };
 }
 
+function ptLocaleAsset(): Plugin {
+  const read = () =>
+    readFileSync(
+      new URL('./src/domain/locales/pt.json', import.meta.url),
+      'utf8',
+    );
+  return {
+    name: 'pt-locale-asset',
+    configureServer(server) {
+      let source: string | undefined;
+      server.watcher.on('change', (file) => {
+        if (file.replaceAll('\\', '/').endsWith('/src/domain/locales/pt.json')) {
+          source = undefined;
+        }
+      });
+      server.middlewares.use('/locales/pt.json', (_request, response) => {
+        source ??= read();
+        response.setHeader('Content-Type', 'application/json; charset=utf-8');
+        response.end(source);
+      });
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'locales/pt.json',
+        source: read(),
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), catalogAsset(), publicHtml()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    catalogAsset(),
+    ptLocaleAsset(),
+    publicHtml(),
+  ],
   build: {
     rollupOptions: {
       output: {
@@ -59,9 +96,6 @@ export default defineConfig({
             normalized.includes('node_modules/framer-motion/')
           ) {
             return 'vendor-motion';
-          }
-          if (normalized.includes('node_modules/gsap/')) {
-            return 'vendor-gsap';
           }
           if (normalized.includes('node_modules/spectral.js/')) {
             return 'vendor-color';

@@ -86,7 +86,7 @@
     "wideSpacing": "Wide reading spacing",
     "wideSpacingHint": "Increases line height and word spacing.",
     "reducedMotion": "Reduce animations & transitions",
-    "reducedMotionHint": "Turns off entrance motion, animated background, and GSAP.",
+    "reducedMotionHint": "Turns off entrance motion, animated background, and transitions.",
     "shortcutsHeading": "Keyboard navigation",
     "shortcuts": [
       {
@@ -106,7 +106,7 @@
         "description": "Close open dialogs or pickers"
       }
     ],
-    "resetButton": "Reset defaults",
+    "resetButton": "Reset visual defaults (keeps language)",
     "closeButton": "Done",
     "soundEffects": "Completion & error sounds",
     "soundEffectsHint": "Plays Web Audio chimes for completions, milestones, and errors without button clicks.",
@@ -132,7 +132,43 @@
       "drybrush": "Drybrush",
       "airbrush": "Airbrush",
       "cel": "Cel shading"
-    }
+    },
+    "suggestedTonesAria": "Suggested shades",
+    "selectColorAria": "Select {name}",
+    "quickPigments": {
+      "vermilion": "Vermilion",
+      "crimson": "Crimson",
+      "steelBlue": "Steel Blue",
+      "emerald": "Emerald",
+      "ochre": "Ochre"
+    },
+    "galleryLanguages": {
+      "pt": "Portuguese",
+      "es": "Spanish",
+      "en": "English"
+    },
+    "galleryTechniques": {
+      "drybrush": "Drybrush",
+      "airbrush": "Airbrush",
+      "cel": "Cel shading",
+      "brush": "Brush"
+    },
+    "galleryStudyTitles": {
+      "drybrushAcrilex": "Drybrushing with Acrilex and Decorfix",
+      "batman": "Realistic Batman",
+      "goku": "Cel-shaded Goku",
+      "warhammer": "First Warhammer miniature",
+      "airbrushIntro": "First steps with airbrush",
+      "gundam": "Cel-shaded Gundam Assemble"
+    },
+    "playStudyAria": "Play {title}",
+    "watchYoutube": "Watch on YouTube",
+    "watchYoutubeAria": "Watch on YouTube: {title}",
+    "galleryNavAria": "Browse study videos",
+    "galleryPrev": "Previous",
+    "galleryPrevAria": "Previous video",
+    "galleryNext": "Next",
+    "galleryNextAria": "Next video"
   },
   "shortcuts": {
     "lab": {
@@ -328,7 +364,9 @@
     "openInMixer": "Open in mixer",
     "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting.",
     "markOwned": "In stock",
-    "allOwnedBadge": "100% on your bench"
+    "allOwnedBadge": "100% on your bench",
+    "catalogSingular": "brand",
+    "catalogsPlural": "brands"
   },
   "brandCatalog": {
     "title": "Brand catalog",
@@ -479,7 +517,30 @@
         "description": "Softens blends into a clean matte vinyl studio look respecting your photo colors."
       }
     },
-    "extractPaletteBtn": "Extract palette from image"
+    "extractPaletteBtn": "Extract palette from image",
+    "promptAria": "Full style prompt",
+    "aiLimitNote": "The built-in free AI produces a quick simplified study. For higher detail and tighter faithfulness, copy this prompt and run it with your photo in ChatGPT, Gemini, or another advanced AI.",
+    "advancedShow": "Use custom server (advanced)",
+    "advancedHide": "Hide custom server (advanced)",
+    "workerUrlLabel": "Worker URL (Cloudflare)",
+    "restoreWorker": "Restore default server",
+    "emptyTitle": "Preview your paint plan before opening bottles",
+    "emptyDesc": "Upload a photo of your miniature or 3D print on the left to inspect a visual study immediately.",
+    "emptyStep1Title": "Free local preview:",
+    "emptyStep1Desc": "separates light volumes, color temperature, and linework locally without any server.",
+    "emptyStep2Title": "Free AI generation:",
+    "emptyStep2Desc": "built in for quick palette exploration. Copy the full prompt for higher detail in ChatGPT or Gemini.",
+    "originalLabel": "Original",
+    "originalAlt": "Original uploaded reference photo",
+    "studyAlt": "Visual study in {preset} style",
+    "loadingStages": [
+      "Imagining with AI...",
+      "Mapping light volumes and shadows…",
+      "Finishing brushwork…"
+    ],
+    "loadingLocal": "Rendering preview…",
+    "generatingTitle": "Generating with AI · {preset}",
+    "footerDisclaimer": "Simplified digital lighting and palette study (does not measure physical paint opacity). Copy the prompt to run with full detail in ChatGPT or Gemini."
   },
   "celShading": {
     "step1Title": "Zone, paint & light",
@@ -514,7 +575,7 @@
     "loadingModel": "Loading 3D model…",
     "loadError": "Could not open the 3D viewer. Switch back to illustration while loading.",
     "invalidModelFile": "Please select a valid .STL, .GLB, or .VRM file.",
-    "modelTooLarge": "Please choose a 3D model up to 200 MB.",
+    "modelTooLarge": "Please choose a 3D model up to 64 MB.",
     "estimateInBudget": "Estimate .STL in Budget",
     "zoomOutLabel": "Zoom out",
     "flipAxisBtn": "Rotate Z/Y",
@@ -529,7 +590,27 @@
     "findToneBtn": "Find paint",
     "hotspotGroupLabel": "Illustration color hotspots",
     "cameraGroupLabel": "Camera & framing",
-    "stageGroupLabel": "Stage & finish"
+    "stageGroupLabel": "Stage & finish",
+    "hairOnlyHint": "The 2D illustration edits the hair vector palette; switch to 3D Model to paint multiple zones and use the free brush.",
+    "brushUndoCapNotice": "Brush undo limit reached (last 12 strokes).",
+    "brushMeshTooDenseNotice": "Mesh too dense for brush/undo on this device.",
+    "stageBgDark": "Dark stage",
+    "stageBgNeutral": "Gray stage",
+    "stageBgLight": "Light stage",
+    "camFront": "Front",
+    "camTop": "Zenithal",
+    "camSide": "Side",
+    "zoomInLabel": "Zoom in",
+    "quickControlsAria": "Quick 3D controls",
+    "cameraGroupAria": "Camera & framing",
+    "stageGroupAria": "Stage options",
+    "paintOnClickBtn": "Paint on click",
+    "lightAngleLabel": "Light azimuth",
+    "lightElevationLabel": "Zenith height",
+    "hintFreeBrush": "Drag directly across the model to paint (or drag outside to orbit).",
+    "hintMultiZone": "Click part of the miniature to select its zone, drag to orbit, or use arrow/+/- keys when focused.",
+    "hintDefault": "Drag to orbit, scroll to zoom, or use arrow and +/- keys when focused.",
+    "modelCreditPrefix": "Model by"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
@@ -545,7 +626,9 @@
     "pieceCount": "Pieces in batch",
     "hourLabel": "Hourly rate",
     "hoursSpent": "Painting / printing hours",
-    "extraCostLabel": "Extras & packaging",
+    "extraCostLabel": "Other extras / power (R$)",
+    "packagingLabel": "Packaging (R$)",
+    "shippingLabel": "Shipping (R$)",
     "feePctLabel": "Payment / marketplace fees (%)",
     "marginPctLabel": "Profit margin (%)",
     "clientCardTitle": "Client proposal details",
@@ -589,6 +672,9 @@
     "issuer": "Studio",
     "yourStudio": "Your studio",
     "defaultSubtitle": "Custom 3D printing, miniature painting & modeling",
+    "defaultProject": "Custom commission service",
+    "issuedAtPrefix": "Issued on",
+    "savedDateHint": "Exports with original issue date ({date}).",
     "validity": "Valid until",
     "onRequest": "On request",
     "colService": "Project or service",
@@ -602,17 +688,56 @@
     "clearBudget": "Clear quote",
     "clearConfirmTitle": "Clear the active quote?",
     "clearConfirmDesc": "Removes current supplies, hours and client fields from this workspace. Your presets and archive stay safe.",
-    "clearedNotice": "Active quote cleared."
+    "clearedNotice": "Active quote cleared.",
+    "productionTitle": "Production & pricing",
+    "invalidPiecesHint": "Enter a whole number of pieces greater than zero.",
+    "extrasDisclosureTitle": "Labor & additional costs",
+    "activeSingular": "active",
+    "activePlural": "active",
+    "excessiveFeeMarginError": "Fees plus margin reached 100% or higher. Lower the sum below 100% to compute a valid price.",
+    "feeMarginRuleHint": "Fees and profit margin are percentages of the final sale price and must total under 100%.",
+    "customOrderPrefix": "Custom commission",
+    "pieceSingular": "piece",
+    "piecesPlural": "pieces",
+    "unitPieceShort": "u",
+    "totalInvestmentLabel": "Total investment",
+    "signatureDatePlaceholder": "Date: ____/____/______",
+    "fillProjectHint": "Enter a project name and check costs to enable export.",
+    "archiveHelpHint": "Saves this proposal into your history and resets job costs for a new quote. Saved supply presets are kept.",
+    "archiveConfirmTitle": "Archive quote and start a new job?",
+    "archiveConfirmDesc": "Current figures move to history and active job fields reset. Supply presets remain intact.",
+    "archiveConfirmBtn": "Archive and start new job",
+    "perUnitWord": "per unit",
+    "perUnitShort": "u.",
+    "approvedByPrefix": "Approved by",
+    "approvalDateLabel": "Approval date",
+    "generatedFooter": "Proposal generated with Pincel Guia",
+    "pageOfPages": "Page {current} of {total}",
+    "presetSavedNotice": "Supply preset saved for quick reuse.",
+    "savingAction": "...",
+    "unitHeader": "UNIT",
+    "currencyHint": "Amounts formatted in Brazilian Real (R$)."
   },
   "meshEstimator": {
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
     "description": "Reads mesh geometry directly in your browser (zero upload) to estimate resin milliliters or filament grams.",
     "pickFile": "Select .STL or .3MF file",
-    "fileHint": "100% local in browser · up to 350 MB",
+    "fileHint": "100% local in browser · up to 80 MB",
     "readingFile": "Measuring 3D mesh volume…",
     "invalidFormat": "Choose a valid .STL or .3MF mesh file.",
-    "fileTooLarge": "Please choose a file up to 350 MB.",
+    "fileTooLarge": "Please choose a file up to 80 MB.",
     "parseError": "Could not read this 3D file. Ensure it is a valid STL or 3MF mesh.",
+    "parseTimeoutError": "File parsing timed out. Try a smaller or simplified mesh.",
+    "tooManyTrianglesError": "Mesh exceeds the safe browser limit of 3.5 million triangles.",
+    "invalidGeometryError": "3D mesh contains invalid coordinates (NaN or Infinity).",
+    "unitLabel": "Source file unit",
+    "unitDetectedNotice": "Detected unit in .3MF: {unit}. Dimensions automatically converted to mm.",
+    "unitOptions": {
+      "mm": "Millimeters (mm)",
+      "cm": "Centimeters (cm)",
+      "in": "Inches (in)",
+      "m": "Meters (m)"
+    },
     "dimensions": "Dimensions",
     "meshVolume": "Mesh volume",
     "estimatedConsume": "Estimated material",
@@ -633,6 +758,8 @@
     "changeFile": "Change file"
   },
   "atelier": {
+    "recipeSingular": "recipe",
+    "recipesPlural": "recipes",
     "newMix": "Mix paints",
     "empty": "No saved recipes yet.",
     "emptySearch": "No matching recipes found.",

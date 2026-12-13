@@ -1,5 +1,10 @@
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
-import { computeMeshMetrics, type MeshMetrics } from '../domain/mesh/mesh-metrics';
+import {
+  computeMeshMetrics,
+  isFiniteMeshMetrics,
+  type MeshMetrics,
+} from '../domain/mesh/mesh-metrics';
+import { MESH_LIMITS } from '../domain/site-config';
 
 export type MeshWorkerRequest = {
   id: number;
@@ -8,17 +13,21 @@ export type MeshWorkerRequest = {
 
 export type MeshWorkerResponse =
   | { id: number; ok: true; metrics: MeshMetrics }
-  | { id: number; ok: false };
+  | { id: number; ok: false; error?: string };
 
 /**
  * Streams binary STL triangles straight from DataView without allocating
- * intermediate position/normal buffers so large sculpts (up to 350 MB) stay light.
+ * intermediate position/normal buffers while validating finite vertices and
+ * triangle ceiling before spending CPU.
  */
-function parseBinaryStlMetrics(buffer: ArrayBuffer): MeshMetrics | null {
+function parseBinaryStlMetrics(
+  buffer: ArrayBuffer,
+): { metrics: MeshMetrics } | { invalid: true } | null {
   if (buffer.byteLength < 84) return null;
   const view = new DataView(buffer);
   const triCount = view.getUint32(80, true);
   if (triCount === 0 || 84 + triCount * 50 !== buffer.byteLength) return null;
+  if (triCount > MESH_LIMITS.maxTriangles) return { invalid: true };
 
   let signedVolumeMm3 = 0;
   let areaMm2 = 0;
@@ -42,6 +51,20 @@ function parseBinaryStlMetrics(buffer: ArrayBuffer): MeshMetrics | null {
     const y3 = view.getFloat32(offset + 28, true);
     const z3 = view.getFloat32(offset + 32, true);
     offset += 38; // 3 vertices (36B) + uint16 attribute (2B)
+
+    if (
+      !Number.isFinite(x1) ||
+      !Number.isFinite(y1) ||
+      !Number.isFinite(z1) ||
+      !Number.isFinite(x2) ||
+      !Number.isFinite(y2) ||
+      !Number.isFinite(z2) ||
+      !Number.isFinite(x3) ||
+      !Number.isFinite(y3) ||
+      !Number.isFinite(z3)
+    ) {
+      return { invalid: true };
+    }
 
     if (x1 < minX) minX = x1;
     if (y1 < minY) minY = y1;
@@ -81,7 +104,7 @@ function parseBinaryStlMetrics(buffer: ArrayBuffer): MeshMetrics | null {
     areaMm2 += 0.5 * Math.hypot(nx, ny, nz);
   }
 
-  return {
+  const metrics: MeshMetrics = {
     triangleCount: triCount,
     volumeCm3: Math.max(0, Math.abs(signedVolumeMm3) / 1000),
     surfaceAreaCm2: Math.max(0, areaMm2 / 100),
@@ -89,6 +112,7 @@ function parseBinaryStlMetrics(buffer: ArrayBuffer): MeshMetrics | null {
     depthMm: Number.isFinite(minY) ? Math.max(0, maxY - minY) : 0,
     heightMm: Number.isFinite(minZ) ? Math.max(0, maxZ - minZ) : 0,
   };
+  return isFiniteMeshMetrics(metrics) ? { metrics } : { invalid: true };
 }
 
 self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
@@ -96,10 +120,18 @@ self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
   try {
     const fastBinary = parseBinaryStlMetrics(buffer);
     if (fastBinary) {
+      if ('invalid' in fastBinary) {
+        self.postMessage({
+          id,
+          ok: false,
+          error: 'invalid-geometry',
+        } satisfies MeshWorkerResponse);
+        return;
+      }
       self.postMessage({
         id,
         ok: true,
-        metrics: fastBinary,
+        metrics: fastBinary.metrics,
       } satisfies MeshWorkerResponse);
       return;
     }
@@ -112,6 +144,18 @@ self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
       return;
     }
     const idx = geometry.getIndex();
+    const triCount = Math.floor(
+      (idx ? idx.count : pos.count) / 3,
+    );
+    if (triCount <= 0 || triCount > MESH_LIMITS.maxTriangles) {
+      geometry.dispose();
+      self.postMessage({
+        id,
+        ok: false,
+        error: 'too-many-triangles',
+      } satisfies MeshWorkerResponse);
+      return;
+    }
     const base = computeMeshMetrics(pos.array as ArrayLike<number>, idx?.array);
     geometry.computeBoundingBox();
     const box = geometry.boundingBox;
@@ -119,11 +163,15 @@ self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
       triangleCount: base.triangleCount,
       volumeCm3: base.volumeCm3,
       surfaceAreaCm2: base.surfaceAreaCm2,
-      widthMm: box ? Math.max(0, box.max.x - box.min.x) : base.widthMm,
-      depthMm: box ? Math.max(0, box.max.y - box.min.y) : base.depthMm,
-      heightMm: box ? Math.max(0, box.max.z - box.min.z) : base.heightMm,
+      widthMm: box && Number.isFinite(box.min.x) && Number.isFinite(box.max.x) ? Math.max(0, box.max.x - box.min.x) : base.widthMm,
+      depthMm: box && Number.isFinite(box.min.y) && Number.isFinite(box.max.y) ? Math.max(0, box.max.y - box.min.y) : base.depthMm,
+      heightMm: box && Number.isFinite(box.min.z) && Number.isFinite(box.max.z) ? Math.max(0, box.max.z - box.min.z) : base.heightMm,
     };
     geometry.dispose();
+    if (!isFiniteMeshMetrics(metrics)) {
+      self.postMessage({ id, ok: false } satisfies MeshWorkerResponse);
+      return;
+    }
     self.postMessage({ id, ok: true, metrics } satisfies MeshWorkerResponse);
   } catch {
     self.postMessage({ id, ok: false } satisfies MeshWorkerResponse);

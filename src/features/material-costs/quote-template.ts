@@ -1,3 +1,6 @@
+import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
+import { roundCents } from './material-cost';
+
 export type QuoteThemeId = 'editorial' | 'studio' | 'minimal';
 
 export const quoteThemes: readonly { id: QuoteThemeId; label: string }[] = [
@@ -13,11 +16,138 @@ export const quoteAccents = [
   { hex: '#64748b', label: 'Grafite' },
 ] as const;
 
+export type QuoteExportCopy = {
+  yourStudio: string;
+  defaultSubtitle: string;
+  defaultProject: string;
+  notSpecified: string;
+  onRequest: string;
+  docEyebrow: string;
+  docTitle: string;
+  forClient: string;
+  issuer: string;
+  validity: string;
+  colService: string;
+  colPieces: string;
+  colTotal: string;
+  termsTitle: string;
+  issuedAtPrefix: string;
+  customOrderPrefix?: string;
+  pieceSingular?: string;
+  piecesPlural?: string;
+  perUnitWord?: string;
+  perUnitShort?: string;
+  totalInvestmentLabel?: string;
+  unitHeader?: string;
+  approvedByPrefix?: string;
+  approvalDateLabel?: string;
+  generatedFooter?: string;
+  pageOfPages?: string;
+};
+
+export const defaultQuoteExportCopy: QuoteExportCopy = {
+  yourStudio: 'Seu ateliê',
+  defaultSubtitle: 'Impressão 3D, pintura e modelagem sob encomenda',
+  defaultProject: 'Serviço sob encomenda',
+  notSpecified: 'Não especificado',
+  onRequest: 'Sob consulta',
+  docEyebrow: 'PROPOSTA',
+  docTitle: 'Orçamento',
+  forClient: 'Para o cliente',
+  issuer: 'Emissor',
+  validity: 'Validade',
+  colService: 'Projeto ou serviço',
+  colPieces: 'Peças',
+  colTotal: 'Total',
+  termsTitle: 'Condições e prazo',
+  issuedAtPrefix: 'Emitido em',
+  customOrderPrefix: 'Item sob encomenda',
+  pieceSingular: 'peça',
+  piecesPlural: 'peças',
+  perUnitWord: 'por unidade',
+  perUnitShort: 'un.',
+  totalInvestmentLabel: 'Total do investimento',
+  unitHeader: 'UNIT.',
+  approvedByPrefix: 'De acordo',
+  approvalDateLabel: 'Data de aprovação',
+  generatedFooter: 'Proposta gerada no Pincel Guia',
+  pageOfPages: 'Página {current} de {total}',
+};
+
 export function studioInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return 'OR';
   if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
   return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase();
+}
+
+export function formatQuoteIssueDate(isoDate?: string): string {
+  const parsed = isoDate ? new Date(isoDate) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+export function formatUnitBreakdown(
+  pieces: number,
+  totalAmount: number,
+  formatCurrency: (val: number) => string,
+  perUnitWord = 'por unidade',
+  perUnitShort = 'un.',
+): { unitFormatted: string; summaryLine?: string } {
+  if (!Number.isSafeInteger(pieces) || pieces <= 1) {
+    return { unitFormatted: formatCurrency(totalAmount) };
+  }
+  const exactTotal = roundCents(totalAmount);
+  const unitRounded = roundCents(exactTotal / pieces);
+  const unitFormatted = formatCurrency(unitRounded);
+  if (roundCents(unitRounded * pieces) === exactTotal) {
+    return {
+      unitFormatted,
+      summaryLine: `${pieces} × ${unitFormatted} ${perUnitWord}`,
+    };
+  }
+  return {
+    unitFormatted: `~${unitFormatted}`,
+    summaryLine: `~${unitFormatted} ${perUnitWord} (${pieces} ${perUnitShort} = ${formatCurrency(exactTotal)})`,
+  };
+}
+
+export function resolveQuotePresentation(
+  proposal: ProposalFields,
+  pieces: number,
+  totalAmount: number,
+  formatCurrency: (val: number) => string,
+  copy: QuoteExportCopy = defaultQuoteExportCopy,
+  issuedAtIso?: string,
+) {
+  const mergedCopy = { ...defaultQuoteExportCopy, ...copy };
+  const { unitFormatted, summaryLine } = formatUnitBreakdown(
+    pieces,
+    totalAmount,
+    formatCurrency,
+    mergedCopy.perUnitWord,
+    mergedCopy.perUnitShort,
+  );
+  return {
+    seller: proposal.seller.trim() || mergedCopy.yourStudio,
+    contact: proposal.contact.trim() || mergedCopy.defaultSubtitle,
+    client: proposal.client.trim() || mergedCopy.notSpecified,
+    project: proposal.project.trim() || mergedCopy.defaultProject,
+    validity: proposal.validity
+      ? proposal.validity.split('-').reverse().join('/')
+      : mergedCopy.onRequest,
+    terms: proposal.terms.trim(),
+    issuedAt: formatQuoteIssueDate(issuedAtIso),
+    totalFormatted: formatCurrency(roundCents(totalAmount)),
+    unitFormatted,
+    unitSummaryLine: summaryLine,
+    piecesLabel: `${pieces} ${pieces === 1 ? mergedCopy.pieceSingular : mergedCopy.piecesPlural}`,
+    initials: studioInitials(proposal.seller.trim() || 'OR'),
+    copy: mergedCopy,
+  };
 }
 
 export async function normalizeLogoFile(file: File): Promise<string> {
@@ -29,7 +159,8 @@ export async function normalizeLogoFile(file: File): Promise<string> {
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new RangeError('Não foi possível ler esta imagem.'));
+      img.onerror = () =>
+        reject(new RangeError('Não foi possível ler esta imagem.'));
       img.src = url;
     });
     const maxSide = 220;

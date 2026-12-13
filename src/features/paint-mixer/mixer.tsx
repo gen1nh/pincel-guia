@@ -66,7 +66,7 @@ export function Mixer({
 } = {}) {
   const { t } = useStudioPreferences();
   const [originBanner, setOriginBanner] = useState<MixOriginNote | undefined>(
-    () => (restoredDraft ? undefined : initialOrigin),
+    () => restoredDraft?.origin ?? initialOrigin,
   );
   const [paints, setPaints] = useState<Paint[]>(
     () =>
@@ -136,20 +136,25 @@ export function Mixer({
   const spectralHex = useMemo(() => mixPigments(paints), [paints]);
   const notify = useStudioNotice();
   const draftError = useRef(false);
-  const previousDraft = useRef<MixDraft | undefined>(restoredDraft);
+  const hasSeededDraft = useRef(Boolean(restoredDraft || initialPaints));
+  const previousDraftKey = useRef<string>('');
   useLayoutEffect(() => {
-    const draft =
-      baseline.current !== snapshot
-        ? {
-            paints: paints.map(recipePaint),
-            thinner,
-            preparation,
-            primer,
-            hex: spectralHex,
-          }
-        : undefined;
-    if (!draft && !previousDraft.current) return;
-    previousDraft.current = draft;
+    const shouldPersist = Boolean(
+      hasSeededDraft.current || baseline.current !== snapshot,
+    );
+    const draft: MixDraft | undefined = shouldPersist
+      ? {
+          paints: paints.map(recipePaint),
+          thinner,
+          preparation,
+          primer,
+          hex: spectralHex,
+          ...(originBanner ? { origin: originBanner } : {}),
+        }
+      : undefined;
+    const nextKey = draft ? JSON.stringify(draft) : '';
+    if (nextKey === previousDraftKey.current) return;
+    previousDraftKey.current = nextKey;
     onDraftChange?.(draft);
     try {
       writeMixDraft(draft);
@@ -170,6 +175,7 @@ export function Mixer({
     preparation,
     primer,
     spectralHex,
+    originBanner,
     onDraftChange,
     notify,
   ]);
@@ -247,6 +253,8 @@ export function Mixer({
 
   function resetMix() {
     nextId.current = 3;
+    hasSeededDraft.current = false;
+    previousDraftKey.current = '';
     setPaints([
       {
         id: 1,
@@ -617,8 +625,9 @@ export function Mixer({
                 active={active}
                 onSaved={() => {
                   baseline.current = snapshot;
+                  hasSeededDraft.current = false;
+                  previousDraftKey.current = '';
                   onDirtyChange?.(false);
-                  previousDraft.current = undefined;
                   onDraftChange?.(undefined);
                   try {
                     writeMixDraft();

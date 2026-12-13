@@ -31,6 +31,7 @@ export type SkillNodeSpec = {
   pdf?: SkillPdfRef;
   colors?: readonly string[];
   checkpoints: readonly string[];
+  checkpointIds: readonly [string, string, string];
 };
 
 export const skillBranchOrder: readonly SkillBranchId[] = [
@@ -88,6 +89,7 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
       'Remover linhas de molde e marcas de suporte com lixa fina (#600–#1000)',
       'Aplicar 2 passadas leves de primer mantendo os detalhes nítidos',
     ],
+    checkpointIds: ['wash-resin', 'sand-mold-lines', 'two-light-primer-coats'],
   },
   {
     id: 'pincel-diluicao',
@@ -110,6 +112,7 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
       'Diluir a tinta acrílica até textura de leite sem empastar',
       'Descarregar o excesso de umidade em papel antes de tocar a peça',
     ],
+    checkpointIds: ['brace-wrists', 'milk-consistency-thinning', 'wick-excess-moisture'],
   },
   {
     id: 'camadas-wash',
@@ -131,6 +134,7 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
       'Direcionar o wash somente para vincos e reentrâncias',
       'Suggar poças em áreas planas com pincel limpo antes de secar',
     ],
+    checkpointIds: ['two-thin-base-coats', 'direct-wash-recesses', 'wick-flat-pooling'],
   },
   {
     id: 'luz-arestas',
@@ -153,6 +157,7 @@ export const skillTrunkNodes: readonly SkillNodeSpec[] = [
       'Fazer drybrush suave nas texturas altas com pincel quase seco',
       'Marcar quinas expostas à luz com a lateral da ponta do pincel',
     ],
+    checkpointIds: ['preview-five-tones', 'soft-drybrush-textures', 'edge-highlight-angles'],
   },
 ];
 
@@ -181,6 +186,7 @@ export const skillBranchNodes: Record<
         'Separar sombra fria e cor-base saturada sem degradê no meio',
         'Preencher todos os planos principais com acabamento liso',
       ],
+      checkpointIds: ['single-light-direction', 'hard-shadow-separation', 'smooth-flat-planes'],
     },
     {
       id: 'cel-cinco-tons',
@@ -202,6 +208,7 @@ export const skillBranchNodes: Record<
         'Conferir a leitura de valores em P&B (modo P&B no estúdio 3D)',
         'Salvar a tríade principal no Meu ateliê para repetir com precisão',
       ],
+      checkpointIds: ['generate-five-tone-scale', 'verify-bw-values-3d', 'save-triad-atelier'],
     },
     {
       id: 'cel-lineart',
@@ -223,6 +230,7 @@ export const skillBranchNodes: Record<
         'Adicionar pequenas hachuras gráficas nas sombras de manga ou capa',
         'Finalizar com 2 demãos de verniz 100% fosco para anular reflexo real',
       ],
+      checkpointIds: ['thin-separation-lines', 'graphic-shadow-hatching', 'dead-matte-varnish-seal'],
     },
   ],
   nmm: [
@@ -246,6 +254,7 @@ export const skillBranchNodes: Record<
         'Aplicar pré-iluminação cinza a 45° e branco puro somente de cima',
         'Marcar no Estúdio 3D ou Estilos com IA onde nascem os brilhos principais',
       ],
+      checkpointIds: ['top-light-reference-photo', 'zenithal-45-and-90', 'mark-primary-glints'],
     },
     {
       id: 'nmm-glaze',
@@ -268,6 +277,7 @@ export const skillBranchNodes: Record<
         'Diluir em glaze quase translúcido (~1:3) e secar bem no papel',
         'Unir degraus de camada pintando na direção do brilho final',
       ],
+      checkpointIds: ['mix-intermediate-scale', 'translucent-glaze-ratio', 'pull-toward-highlight'],
     },
     {
       id: 'nmm-aco-ouro',
@@ -289,6 +299,7 @@ export const skillBranchNodes: Record<
         'Testar acabamento NMM Aço e NMM Ouro no Estúdio 3D interativo',
         'Posicionar reflexo secundário (bounce light) na face oposta da lâmina',
       ],
+      checkpointIds: ['max-black-to-white-contrast', 'test-nmm-steel-gold-3d', 'place-secondary-bounce'],
     },
   ],
   grimdark: [
@@ -312,6 +323,7 @@ export const skillBranchNodes: Record<
         'Filtrar as fendas com sombras quentes/sujas sem cobrir os topos',
         'Gerar variação Grimdark em Estilos com IA para mapear sujeira natural',
       ],
+      checkpointIds: ['desaturated-earthy-base', 'warm-oil-recess-filter', 'ai-grimdark-weathering-map'],
     },
     {
       id: 'grim-desgaste',
@@ -333,6 +345,7 @@ export const skillBranchNodes: Record<
         'Adicionar pontinhos claros na borda inferior de cada arranhão',
         'Ambientar a base com pigmentos terrosos conectando pés e cenário',
       ],
+      checkpointIds: ['sponge-micro-chipping', 'bright-lower-scratch-rim', 'earthy-base-grounding'],
     },
     {
       id: 'grim-osl',
@@ -354,6 +367,7 @@ export const skillBranchNodes: Record<
         'Pintar o núcleo da fonte de luz próximo do branco puro',
         'Diminuir a saturação do halo colorido conforme se afasta da fonte',
       ],
+      checkpointIds: ['keep-surroundings-dark', 'near-white-light-core', 'falloff-halo-saturation'],
     },
   ],
   airbrush: [
@@ -378,6 +392,7 @@ export const skillBranchNodes: Record<
         'Diluir a tinta com thinner no modo Aerógrafo do Misturador',
         'Praticar o ritmo em 4 tempos (ar → tinta → fecha tinta → fecha ar)',
       ],
+      checkpointIds: ['regulate-compressor-psi', 'airbrush-thinner-ratio', 'four-beat-trigger-control'],
     },
     {
       id: 'aero-zenital',
@@ -400,6 +415,7 @@ export const skillBranchNodes: Record<
         'Cobrir com tinta translúcida preservando o pré-sombreamento abaixo',
         'Limpar bico e agulha entre trocas de cor evitando ponta seca (tip dry)',
       ],
+      checkpointIds: ['black-prime-white-mist', 'translucent-over-preshade', 'prevent-tip-dry-cleaning'],
     },
     {
       id: 'aero-verniz',
@@ -421,6 +437,7 @@ export const skillBranchNodes: Record<
         'Aguardar secagem total das tintas antes de selar com verniz',
         'Combinar verniz fosco na peça com toques acetinados em couros e joias',
       ],
+      checkpointIds: ['even-surface-filters', 'cure-before-varnish', 'mix-matte-satin-sheens'],
     },
   ],
 };
@@ -439,4 +456,28 @@ export function isSkillUnlocked(
 ): boolean {
   if (node.parentIds.length === 0) return true;
   return node.parentIds.every((parentId) => completedIds.has(parentId));
+}
+
+export function skillCheckpointStorageKey(
+  node: SkillNodeSpec,
+  index: number,
+): string {
+  return `${node.id}:${node.checkpointIds[index] ?? index}`;
+}
+
+export function courseLessonIdFromSkillNode(
+  node: SkillNodeSpec,
+): string | undefined {
+  const prefix = '/academia/cursos/';
+  return node.lessonPath.startsWith(prefix)
+    ? node.lessonPath.slice(prefix.length)
+    : undefined;
+}
+
+export function findSkillNodeByCourseLesson(
+  courseLessonId: string,
+): SkillNodeSpec | undefined {
+  return allSkillNodes.find(
+    (node) => courseLessonIdFromSkillNode(node) === courseLessonId,
+  );
 }

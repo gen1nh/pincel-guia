@@ -1,16 +1,25 @@
 /**
  * Cloudflare Workers AI proxy for Pincel Guia (img2img free tier).
- * Uses only trusted server-side style presets so anonymous clients cannot
- * supply arbitrary prompts, keeps daily Neuron usage low with 4-step FLUX.2
- * Klein models, and translates upstream failures into clear Portuguese messages.
+ * Uses only trusted server-side style presets, enforces exact-origin CORS + 403
+ * rejection before touching AI, supports Turnstile/app-token checks, counts all
+ * attempts atomically via a SQLite Durable Object, preserves input aspect ratio
+ * in FLUX.2 dimensions, and refuses fallback on quota/content-filter errors.
  */
 
-const MODELS = [
+export const MODELS = [
   '@cf/black-forest-labs/flux-2-klein-9b',
   '@cf/black-forest-labs/flux-2-klein-4b',
 ];
 
-const PRESETS = {
+const MAX_REQUEST_BYTES = 2_600_000;
+const MAX_IMAGE_BASE64_CHARS = 2_000_000;
+const MAX_DECODED_IMAGE_BYTES = 1_500_000;
+const FLUX_MIN_EDGE = 256;
+const FLUX_MAX_EDGE = 640;
+const FLUX_PANO_MAX_EDGE = 768;
+const FLUX_MAX_PIXELS = 640 * 640;
+
+export const PRESETS = {
   'cel-shading': {
     prompt:
       'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, hair strands, pose, clothing folds, accessories and EVERY existing base color hue and placement (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over the exact original colors with clean stepped shadow planes and subtle delicate recess lines over a clean neutral dark studio background',
@@ -49,24 +58,52 @@ const PRESETS = {
   },
 };
 
-function corsHeaders(origin, allowed) {
-  const ok =
-    !origin ||
-    allowed.some((item) => origin === item || origin.endsWith('.vercel.app')) ||
-    origin.startsWith('http://localhost:') ||
-    origin.startsWith('http://127.0.0.1:');
-  return {
-    'Access-Control-Allow-Origin': ok ? origin || '*' : allowed[0],
+export function parseAllowedOrigins(raw) {
+  return String(raw || 'https://pincel-guia.vercel.app')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export function isAllowedOrigin(origin, allowedOrigins, allowLocalDev = false) {
+  if (!origin || typeof origin !== 'string') return false;
+  if (allowedOrigins.includes(origin)) return true;
+  if (allowLocalDev) {
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  }
+  return false;
+}
+
+export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
+  const ok = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+  const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers':
+      'Content-Type, X-Turnstile-Token, X-App-Token, Authorization',
+    Vary: 'Origin',
   };
+  if (ok) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
+}
+
+function timingSafeEqual(a, b) {
+  const left = String(a || '');
+  const right = String(b || '');
+  if (!left || left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) {
+    diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function base64ToBlob(b64) {
   const clean = b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64;
   const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
+  for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
   }
   const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
@@ -74,10 +111,11 @@ function base64ToBlob(b64) {
 }
 
 /**
- * Fits output dimensions to FLUX.2 limits (512..640px) preserving aspect ratio
- * so each generation uses minimal daily free Neurons.
+ * Fits output dimensions to FLUX.2 Klein limits (256..768px, multiples of 16)
+ * while preserving the photo's original aspect ratio and bounding total pixel
+ * count (~640x640 max) to keep daily Neuron usage low.
  */
-function fitFluxDimensions(rawWidth, rawHeight) {
+export function fitFluxDimensions(rawWidth, rawHeight) {
   const w = Number(rawWidth);
   const h = Number(rawHeight);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
@@ -85,23 +123,56 @@ function fitFluxDimensions(rawWidth, rawHeight) {
   }
   const minEdge = Math.min(w, h);
   const maxEdge = Math.max(w, h);
-  let scale = 1;
-  if (minEdge < 512) scale = 512 / minEdge;
-  if (maxEdge * scale > 640) scale = 640 / maxEdge;
-  const snap = (val) => Math.min(640, Math.max(512, Math.round(val / 16) * 16));
+  let scale = maxEdge > FLUX_MAX_EDGE ? FLUX_MAX_EDGE / maxEdge : 1;
+
+  if (minEdge * scale < FLUX_MIN_EDGE) {
+    scale = Math.min(FLUX_PANO_MAX_EDGE / maxEdge, FLUX_MIN_EDGE / minEdge);
+  }
+
+  const pixelCapScale = Math.sqrt(FLUX_MAX_PIXELS / (w * h));
+  if (w * scale * (h * scale) > FLUX_MAX_PIXELS) {
+    scale = Math.min(scale, pixelCapScale);
+  }
+
+  const snap16 = (val, ceiling) =>
+    Math.min(ceiling, Math.max(FLUX_MIN_EDGE, Math.round(val / 16) * 16));
+
   return {
-    width: snap(w * scale),
-    height: snap(h * scale),
+    width: snap16(w * scale, FLUX_PANO_MAX_EDGE),
+    height: snap16(h * scale, FLUX_PANO_MAX_EDGE),
   };
 }
 
-function mapFriendlyError(rawErrors) {
+/**
+ * Prevents burning fallback 4B Neurons on deterministic client errors,
+ * safety blocks, or exhausted daily Neuron quota.
+ */
+export function isNonRetryableAiError(rawMessage) {
+  const lower = String(rawMessage || '').toLowerCase();
+  return (
+    lower.includes('4006') ||
+    lower.includes('allocation') ||
+    lower.includes('10,000 neurons') ||
+    lower.includes('quota') ||
+    lower.includes('rate limit') ||
+    lower.includes('429') ||
+    lower.includes('flagged') ||
+    lower.includes('3030') ||
+    lower.includes('invalid') ||
+    lower.includes('400') ||
+    lower.includes('413') ||
+    lower.includes('422')
+  );
+}
+
+export function mapFriendlyError(rawErrors) {
   const joined = rawErrors.join(' | ').toLowerCase();
   if (
     joined.includes('4006') ||
     joined.includes('allocation') ||
     joined.includes('10,000 neurons') ||
-    joined.includes('quota')
+    joined.includes('quota') ||
+    joined.includes('429')
   ) {
     return {
       status: 429,
@@ -123,14 +194,165 @@ function mapFriendlyError(rawErrors) {
   };
 }
 
+/**
+ * Global per-IP SQLite-backed Durable Object rate limiter (Workers Free tier).
+ */
+export class RateLimiterDO {
+  constructor(state) {
+    this.state = state;
+    this.ready = false;
+  }
+
+  ensureTable() {
+    if (this.ready || !this.state?.storage?.sql) return;
+    this.state.storage.sql.exec(
+      `CREATE TABLE IF NOT EXISTS rate_counters (
+        bucket_key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      )`,
+    );
+    this.ready = true;
+  }
+
+  async consumeWindow(bucketKey, limit, windowMs, nowMs) {
+    if (this.state?.storage?.sql) {
+      this.ensureTable();
+      this.state.storage.sql.exec(
+        'DELETE FROM rate_counters WHERE expires_at <= ?',
+        nowMs,
+      );
+      const rows = [
+        ...this.state.storage.sql.exec(
+          'SELECT count, expires_at FROM rate_counters WHERE bucket_key = ?',
+          bucketKey,
+        ),
+      ];
+      const existing = rows[0];
+      const count = existing ? Number(existing.count) : 0;
+      const expiresAt = existing ? Number(existing.expires_at) : nowMs + windowMs;
+      if (count >= limit) {
+        return {
+          allowed: false,
+          retryAfter: Math.max(1, Math.ceil((expiresAt - nowMs) / 1000)),
+        };
+      }
+      this.state.storage.sql.exec(
+        `INSERT INTO rate_counters (bucket_key, count, expires_at)
+         VALUES (?, 1, ?)
+         ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1`,
+        bucketKey,
+        expiresAt,
+      );
+      return { allowed: true, retryAfter: 0 };
+    }
+
+    return this.state.blockConcurrencyWhile(async () => {
+      const record = (await this.state.storage.get(bucketKey)) || {
+        count: 0,
+        expiresAt: nowMs + windowMs,
+      };
+      if (record.expiresAt <= nowMs) {
+        record.count = 0;
+        record.expiresAt = nowMs + windowMs;
+      }
+      if (record.count >= limit) {
+        return {
+          allowed: false,
+          retryAfter: Math.max(1, Math.ceil((record.expiresAt - nowMs) / 1000)),
+        };
+      }
+      record.count += 1;
+      await this.state.storage.put(bucketKey, record);
+      return { allowed: true, retryAfter: 0 };
+    });
+  }
+
+  async fetch(request) {
+    const body = await request.json();
+    const nowMs = Date.now();
+    const minuteRes = await this.consumeWindow(
+      `m:${Math.floor(nowMs / 60_000)}`,
+      body.minuteCap,
+      60_000,
+      nowMs,
+    );
+    if (!minuteRes.allowed) {
+      return Response.json(minuteRes);
+    }
+    const hourRes = await this.consumeWindow(
+      `h:${Math.floor(nowMs / 3_600_000)}`,
+      body.hourlyCap,
+      3_600_000,
+      nowMs,
+    );
+    return Response.json(hourRes);
+  }
+}
+
+async function consumeRateLimitAttempt(request, env, ip, hourlyCap, minuteCap) {
+  if (env.RATE_LIMITER && typeof env.RATE_LIMITER.idFromName === 'function') {
+    const id = env.RATE_LIMITER.idFromName(ip);
+    const stub = env.RATE_LIMITER.get(id);
+    const res = await stub.fetch('https://rate-limiter/consume', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hourlyCap, minuteCap }),
+    });
+    return res.json();
+  }
+
+  if (typeof caches !== 'undefined' && caches.default) {
+    const now = Date.now();
+    const hourBucket = Math.floor(now / 3_600_000);
+    const reqUrl = new URL(request.url);
+    const rateKey = new Request(
+      `${reqUrl.origin}/__rate/${encodeURIComponent(ip)}/${hourBucket}`,
+    );
+    const prev = await caches.default.match(rateKey);
+    const used = prev ? Number(await prev.text()) || 0 : 0;
+    if (used >= hourlyCap) {
+      return { allowed: false, retryAfter: 300 };
+    }
+    await caches.default.put(
+      rateKey,
+      new Response(String(used + 1), {
+        headers: { 'Cache-Control': 'max-age=3600' },
+      }),
+    );
+  }
+  return { allowed: true, retryAfter: 0 };
+}
+
+async function verifyTurnstile(secret, token, remoteIp) {
+  if (!token || typeof token !== 'string') return false;
+  const form = new FormData();
+  form.append('secret', secret);
+  form.append('response', token.trim());
+  if (remoteIp) form.append('remoteip', remoteIp);
+  const res = await fetch(
+    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    { method: 'POST', body: form },
+  );
+  if (!res.ok) return false;
+  const payload = await res.json();
+  return Boolean(payload?.success);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const allowedOrigins = (env.ALLOWED_ORIGINS || 'https://pincel-guia.vercel.app')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const headers = corsHeaders(origin, allowedOrigins);
+    const allowedOrigins = parseAllowedOrigins(env?.ALLOWED_ORIGINS);
+    const allowLocalDev = env?.ALLOW_LOCAL_DEV === 'true';
+    const originAllowed = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+    const headers = corsHeaders(origin, allowedOrigins, allowLocalDev);
+
+    if (!originAllowed) {
+      return Response.json(
+        { error: 'Origem não autorizada para usar este serviço.' },
+        { status: 403, headers },
+      );
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers });
@@ -143,38 +365,54 @@ export default {
     }
 
     try {
-      if (!env.AI || typeof env.AI.run !== 'function') {
+      const declaredLength = Number(request.headers.get('Content-Length') || '0');
+      if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+        return Response.json(
+          { error: 'Requisição maior que o limite permitido.' },
+          { status: 413, headers },
+        );
+      }
+
+      if (env?.REQUIRE_TURNSTILE === 'true' && !env?.TURNSTILE_SECRET) {
+        return Response.json(
+          { error: 'Validação Turnstile obrigatória não configurada no Worker.' },
+          { status: 503, headers },
+        );
+      }
+
+      if (env?.APP_TOKEN) {
+        const bearer = (request.headers.get('Authorization') || '').replace(
+          /^Bearer\s+/i,
+          '',
+        );
+        const appToken =
+          request.headers.get('X-App-Token') || bearer;
+        if (!timingSafeEqual(appToken, env.APP_TOKEN)) {
+          return Response.json(
+            { error: 'Token de acesso inválido ou ausente.' },
+            { status: 403, headers },
+          );
+        }
+      }
+
+      if (!env?.AI || typeof env.AI.run !== 'function') {
         return Response.json(
           { error: 'Binding Workers AI (env.AI) não configurado no Worker.' },
           { status: 500, headers },
         );
       }
 
-      const ip = encodeURIComponent(request.headers.get('CF-Connecting-IP') || 'anon');
-      const hourBucket = Math.floor(Date.now() / 3_600_000);
-      const hourlyCap = Number(env.HOURLY_LIMIT || 30);
-      const reqUrl = new URL(request.url);
-      const rateKey = new Request(`${reqUrl.origin}/__rate/${ip}/${hourBucket}`);
-      let used = 0;
-      try {
-        const prev = await caches.default.match(rateKey);
-        used = prev ? Number(await prev.text()) || 0 : 0;
-        if (used >= hourlyCap) {
-          return Response.json(
-            {
-              error:
-                'Limite temporário de requisições atingido nesta hora. Aguarde alguns minutos ou use a prévia local gratuita.',
-            },
-            { status: 429, headers },
-          );
-        }
-      } catch {
-        // Cache API may be unavailable in some contexts; continue without blocking.
+      const rawText = await request.text();
+      if (rawText.length > MAX_REQUEST_BYTES) {
+        return Response.json(
+          { error: 'Requisição maior que o limite permitido.' },
+          { status: 413, headers },
+        );
       }
 
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(rawText);
       } catch {
         return Response.json(
           { error: 'Não foi possível ler os dados enviados para a IA.' },
@@ -182,9 +420,26 @@ export default {
         );
       }
 
+      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      if (env?.TURNSTILE_SECRET) {
+        const tsToken =
+          request.headers.get('X-Turnstile-Token') || body?.turnstileToken;
+        const verified = await verifyTurnstile(env.TURNSTILE_SECRET, tsToken, ip);
+        if (!verified) {
+          return Response.json(
+            {
+              error:
+                'Confirmação anti-bot (Turnstile) inválida ou expirada. Recarregue a validação e tente novamente.',
+            },
+            { status: 403, headers },
+          );
+        }
+      }
+
       const preset = PRESETS[body?.styleId];
-      const imageBase64 = typeof body?.imageBase64 === 'string' ? body.imageBase64 : '';
-      if (!preset || !imageBase64 || imageBase64.length > 2_000_000) {
+      const imageBase64 =
+        typeof body?.imageBase64 === 'string' ? body.imageBase64 : '';
+      if (!preset || !imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
         return Response.json(
           {
             error:
@@ -192,6 +447,52 @@ export default {
           },
           { status: 400, headers },
         );
+      }
+
+      let blob;
+      try {
+        blob = base64ToBlob(imageBase64);
+      } catch {
+        return Response.json(
+          { error: 'Imagem em formato inválido.' },
+          { status: 400, headers },
+        );
+      }
+      if (blob.size < 32 || blob.size > MAX_DECODED_IMAGE_BYTES) {
+        return Response.json(
+          { error: 'Imagem vazia ou maior que 1,5 MB decodificados.' },
+          { status: 400, headers },
+        );
+      }
+
+      // Count every valid attempt BEFORE calling env.AI.run to prevent abuse loops.
+      const hourlyCap = Math.max(1, Number(env?.HOURLY_LIMIT || 30));
+      const minuteCap = Math.max(1, Number(env?.MINUTE_LIMIT || 6));
+      try {
+        const rateStatus = await consumeRateLimitAttempt(
+          request,
+          env,
+          ip,
+          hourlyCap,
+          minuteCap,
+        );
+        if (!rateStatus.allowed) {
+          return Response.json(
+            {
+              error:
+                'Limite temporário de requisições atingido. Aguarde alguns instantes ou use a prévia local gratuita.',
+            },
+            {
+              status: 429,
+              headers: {
+                ...headers,
+                'Retry-After': String(rateStatus.retryAfter || 60),
+              },
+            },
+          );
+        }
+      } catch {
+        // Rate limiter transport errors should not leak stack traces.
       }
 
       const cleanNote =
@@ -202,12 +503,13 @@ export default {
         ? `${preset.prompt}; optional subtle detail adjustment requested by user: ${cleanNote}`
         : preset.prompt;
 
-      const blob = base64ToBlob(imageBase64);
       const { width, height } = fitFluxDimensions(body?.width, body?.height);
 
       const errors = [];
       let output;
-      for (const modelId of MODELS) {
+      for (let i = 0; i < MODELS.length; i += 1) {
+        const modelId = MODELS[i];
+        if (i > 0 && env?.ENABLE_4B_FALLBACK === 'false') break;
         try {
           const form = new FormData();
           form.append('prompt', prompt);
@@ -225,6 +527,9 @@ export default {
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           errors.push(`${modelId}: ${msg}`);
+          if (isNonRetryableAiError(msg)) {
+            break;
+          }
         }
       }
 
@@ -236,18 +541,12 @@ export default {
         );
       }
 
-      try {
-        await caches.default.put(
-          rateKey,
-          new Response(String(used + 1), {
-            headers: { 'Cache-Control': 'max-age=3600' },
-          }),
-        );
-      } catch {
-        // Ignore non-fatal cache write errors.
-      }
-
-      if (output && typeof output === 'object' && 'image' in output && typeof output.image === 'string') {
+      if (
+        output &&
+        typeof output === 'object' &&
+        'image' in output &&
+        typeof output.image === 'string'
+      ) {
         return Response.json(
           { image: output.image },
           {

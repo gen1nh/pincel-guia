@@ -392,6 +392,9 @@ export function CelShading({
                 </button>
               ))}
             </div>
+            {!threeDimensional && (
+              <p className="muted">{t.celShading.hairOnlyHint}</p>
+            )}
           </div>
 
           <div className="tool-settings cel-settings">

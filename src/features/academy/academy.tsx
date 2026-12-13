@@ -20,7 +20,11 @@ import { playStudioSound } from '../../infrastructure/studio-sound';
 import { readLocalStringArray } from '../../infrastructure/local-string-list';
 import { animateCourseCelebration } from '../../ui/studio-gsap';
 import { useEffect, useRef, useState } from 'react';
-import { withStorageLock } from '../../infrastructure/storage-lock';
+import {
+  readCompletedCourseLessons,
+  subscribeAcademyProgress,
+  toggleAcademyCourseLesson,
+} from '../../infrastructure/academy-progress-store';
 import { academyPublicPages } from '../../domain/academy/public-pages';
 import { applyPageMetadata } from '../../infrastructure/page-metadata';
 import {
@@ -139,7 +143,6 @@ function readChecklist(): string[] {
   return readLocalStringArray(checklistKey);
 }
 
-const key = 'minipaint:academy:v1';
 const resumeKey = 'minipaint:academy-resume:v1';
 function readResume() {
   try {
@@ -150,7 +153,7 @@ function readResume() {
 }
 
 function readProgress(): string[] {
-  return readLocalStringArray(key);
+  return readCompletedCourseLessons();
 }
 export function Academy({
   onFind,
@@ -211,17 +214,21 @@ export function Academy({
     }
   }, [view, id, available]);
   useEffect(() => {
-    function sync(event: StorageEvent) {
+    const syncProgress = () => setDone(readProgress());
+    const unsubAcademy = subscribeAcademyProgress(syncProgress);
+    function syncChecklist(event: StorageEvent) {
       if (
         event.storageArea === localStorage &&
-        (event.key === key || event.key === checklistKey || event.key === null)
+        (event.key === checklistKey || event.key === null)
       ) {
-        setDone(readProgress());
         setKitChecks(readChecklist());
       }
     }
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    window.addEventListener('storage', syncChecklist);
+    return () => {
+      unsubAcademy();
+      window.removeEventListener('storage', syncChecklist);
+    };
   }, []);
   useEffect(() => {
     function restore() {
@@ -403,11 +410,8 @@ export function Academy({
     };
     let updated: string[] = [];
     try {
-      await withStorageLock(key, () => {
-        updated = apply(readProgress());
-        localStorage.setItem(key, JSON.stringify(updated));
-      });
-      setDone(readProgress());
+      updated = await toggleAcademyCourseLesson(id, mark);
+      setDone(updated);
     } catch {
       updated = apply(done);
       setDone(apply);

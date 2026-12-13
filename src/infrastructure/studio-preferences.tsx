@@ -41,6 +41,32 @@ const loadedDictionaries = new Map<StudioLanguage, UiDictionary>([
   ['pt', defaultLocale],
 ]);
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Recursively fills any missing keys in a fetched/cached locale from `defaultLocale`. */
+export function mergeLocaleDictionary<T extends Record<string, unknown>>(
+  fallback: T,
+  incoming: Record<string, unknown>,
+): T {
+  const result: Record<string, unknown> = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const baseValue = fallback[key];
+    const nextValue = incoming[key];
+    if (nextValue === undefined) continue;
+    if (isPlainRecord(baseValue) && isPlainRecord(nextValue)) {
+      result[key] = mergeLocaleDictionary(baseValue, nextValue);
+    } else if (
+      typeof nextValue === typeof baseValue &&
+      Array.isArray(nextValue) === Array.isArray(baseValue)
+    ) {
+      result[key] = nextValue;
+    }
+  }
+  return result as T;
+}
+
 async function fetchLocaleDictionary(
   language: StudioLanguage,
 ): Promise<UiDictionary | undefined> {
@@ -50,9 +76,12 @@ async function fetchLocaleDictionary(
   try {
     const response = await fetch(`/locales/${language}.json`);
     if (!response.ok) return undefined;
-    const data = (await response.json()) as Partial<UiDictionary>;
-    if (data && typeof data === 'object' && 'nav' in data && 'home' in data) {
-      const merged = data as UiDictionary;
+    const data = (await response.json()) as unknown;
+    if (isPlainRecord(data) && 'nav' in data && 'home' in data) {
+      const merged = mergeLocaleDictionary(
+        defaultLocale as unknown as Record<string, unknown>,
+        data,
+      ) as unknown as UiDictionary;
       loadedDictionaries.set(language, merged);
       return merged;
     }
@@ -154,7 +183,11 @@ export function StudioPreferencesProvider({
       t: dictionary,
       updatePrefs: (patch) =>
         setPrefs((current) => ({ ...current, ...patch })),
-      resetPrefs: () => setPrefs(defaultPreferences),
+      resetPrefs: () =>
+        setPrefs((current) => ({
+          ...defaultPreferences,
+          language: current.language,
+        })),
     }),
     [prefs, dictionary],
   );

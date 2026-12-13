@@ -30,7 +30,7 @@
   ],
   "rewrites": [
     {
-      "source": "/cel-shading/3d/:path*",
+      "source": "/cel-shading/3d/(diorama|marble-bust|pixiv|gothic|lantern)",
       "destination": "/cel-shading/3d.html"
     },
     {
@@ -57,6 +57,19 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://img.youtube.com; font-src 'self' data:; media-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; connect-src 'self' blob: data: https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=86400, must-revalidate"
         }
       ]
     },
@@ -74,7 +87,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=3600, s-maxage=604800, must-revalidate"
         }
       ]
     },
@@ -83,7 +96,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=0, s-maxage=86400, must-revalidate"
         }
       ]
     },
@@ -92,7 +105,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=0, s-maxage=604800, must-revalidate"
         }
       ]
     },
@@ -101,7 +114,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=0, s-maxage=86400, must-revalidate"
         }
       ]
     },
@@ -110,7 +123,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=0, s-maxage=86400, must-revalidate"
         }
       ]
     },
@@ -119,7 +132,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=0, s-maxage=86400, must-revalidate"
         }
       ]
     }

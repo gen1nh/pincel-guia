@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Check, Droplet, Layers, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import {
+  Box,
+  Check,
+  Droplet,
+  Layers,
+  RotateCcw,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
 import type { BufferGeometry, Object3D } from 'three';
 import {
   computeMeshMetrics,
   estimatePrintMaterial,
+  isFiniteMeshMetrics,
+  scaleMeshMetrics,
   type MeshMetrics,
+  type MeshUnit,
   type PrintMaterialEstimate,
   type PrintTechnology,
 } from '../../domain/mesh/mesh-metrics';
+import { inspectThreeMfPackage } from '../../domain/mesh/threemf-archive';
 import { formatMessage } from '../../domain/i18n';
 import { MESH_LIMITS } from '../../domain/site-config';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -20,7 +32,8 @@ import { StudioLoader } from '../../ui/studio-loader';
 
 const MAX_MESH_BYTES = MESH_LIMITS.maxEstimatorBytes;
 
-function combineMeshMetrics(geometries: BufferGeometry[]): MeshMetrics {
+function combineTransformedGeometries(root: Object3D): MeshMetrics {
+  root.updateMatrixWorld(true);
   let triangleCount = 0;
   let volumeCm3 = 0;
   let surfaceAreaCm2 = 0;
@@ -31,28 +44,49 @@ function combineMeshMetrics(geometries: BufferGeometry[]): MeshMetrics {
   let maxY = -Infinity;
   let maxZ = -Infinity;
 
-  for (const geom of geometries) {
-    const pos = geom.getAttribute('position');
-    if (!pos) continue;
-    const idx = geom.getIndex();
-    const part = computeMeshMetrics(pos.array as Float32Array, idx?.array);
-    triangleCount += part.triangleCount;
-    volumeCm3 += part.volumeCm3;
-    surfaceAreaCm2 += part.surfaceAreaCm2;
-    geom.computeBoundingBox();
-    if (geom.boundingBox) {
-      minX = Math.min(minX, geom.boundingBox.min.x);
-      minY = Math.min(minY, geom.boundingBox.min.y);
-      minZ = Math.min(minZ, geom.boundingBox.min.z);
-      maxX = Math.max(maxX, geom.boundingBox.max.x);
-      maxY = Math.max(maxY, geom.boundingBox.max.y);
-      maxZ = Math.max(maxZ, geom.boundingBox.max.z);
+  root.traverse((obj) => {
+    const candidate = obj as {
+      isMesh?: boolean;
+      geometry?: BufferGeometry;
+      matrixWorld?: Parameters<BufferGeometry['applyMatrix4']>[0];
+    };
+    if (!candidate.isMesh || !candidate.geometry) return;
+    const geom = candidate.geometry.clone();
+    try {
+      if (candidate.matrixWorld) {
+        geom.applyMatrix4(candidate.matrixWorld);
+      }
+      const pos = geom.getAttribute('position');
+      if (!pos) return;
+      const idx = geom.getIndex();
+      const nextTriangles =
+        triangleCount + Math.floor((idx ? idx.count : pos.count) / 3);
+      if (nextTriangles > MESH_LIMITS.maxTriangles) {
+        throw new RangeError('too-many-triangles');
+      }
+      const part = computeMeshMetrics(
+        pos.array as ArrayLike<number>,
+        idx?.array,
+      );
+      triangleCount += part.triangleCount;
+      volumeCm3 += part.volumeCm3;
+      surfaceAreaCm2 += part.surfaceAreaCm2;
+      geom.computeBoundingBox();
+      if (geom.boundingBox) {
+        minX = Math.min(minX, geom.boundingBox.min.x);
+        minY = Math.min(minY, geom.boundingBox.min.y);
+        minZ = Math.min(minZ, geom.boundingBox.min.z);
+        maxX = Math.max(maxX, geom.boundingBox.max.x);
+        maxY = Math.max(maxY, geom.boundingBox.max.y);
+        maxZ = Math.max(maxZ, geom.boundingBox.max.z);
+      }
+    } finally {
+      geom.dispose();
     }
-    geom.dispose();
-  }
+  });
 
-  const valid = Number.isFinite(minX);
-  return {
+  const valid = Number.isFinite(minX) && triangleCount > 0;
+  const combined: MeshMetrics = {
     triangleCount,
     volumeCm3,
     surfaceAreaCm2,
@@ -60,17 +94,10 @@ function combineMeshMetrics(geometries: BufferGeometry[]): MeshMetrics {
     depthMm: valid ? Math.max(0, maxY - minY) : 0,
     heightMm: valid ? Math.max(0, maxZ - minZ) : 0,
   };
-}
-
-function collectGeometries(root: Object3D): BufferGeometry[] {
-  const result: BufferGeometry[] = [];
-  root.traverse((obj) => {
-    const candidate = obj as { isMesh?: boolean; geometry?: BufferGeometry };
-    if (candidate.isMesh && candidate.geometry) {
-      result.push(candidate.geometry);
-    }
-  });
-  return result;
+  if (!isFiniteMeshMetrics(combined)) {
+    throw new RangeError('invalid-geometry');
+  }
+  return combined;
 }
 
 export type IncomingMeshHandoff = {
@@ -84,9 +111,30 @@ async function computeStlOnMainThread(buffer: ArrayBuffer): Promise<MeshMetrics>
   await new Promise((resolve) => requestAnimationFrame(resolve));
   const { STLLoader } = await import('three/examples/jsm/loaders/STLLoader.js');
   const geom = new STLLoader().parse(buffer);
-  const computed = combineMeshMetrics([geom]);
-  if (computed.triangleCount === 0) throw new Error('empty');
-  return computed;
+  try {
+    const pos = geom.getAttribute('position');
+    if (!pos) throw new Error('empty');
+    const idx = geom.getIndex();
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+    if (triCount <= 0 || triCount > MESH_LIMITS.maxTriangles) {
+      throw new RangeError('too-many-triangles');
+    }
+    const base = computeMeshMetrics(pos.array as ArrayLike<number>, idx?.array);
+    geom.computeBoundingBox();
+    const box = geom.boundingBox;
+    const computed: MeshMetrics = {
+      triangleCount: base.triangleCount,
+      volumeCm3: base.volumeCm3,
+      surfaceAreaCm2: base.surfaceAreaCm2,
+      widthMm: box ? Math.max(0, box.max.x - box.min.x) : base.widthMm,
+      depthMm: box ? Math.max(0, box.max.y - box.min.y) : base.depthMm,
+      heightMm: box ? Math.max(0, box.max.z - box.min.z) : base.heightMm,
+    };
+    if (!isFiniteMeshMetrics(computed)) throw new RangeError('invalid-geometry');
+    return computed;
+  } finally {
+    geom.dispose();
+  }
 }
 
 export function MeshEstimator({
@@ -101,7 +149,9 @@ export function MeshEstimator({
   const { t } = useStudioPreferences();
   const me = t.meshEstimator;
   const [fileName, setFileName] = useState('');
-  const [metrics, setMetrics] = useState<MeshMetrics>();
+  const [rawMetrics, setRawMetrics] = useState<MeshMetrics>();
+  const [meshUnit, setMeshUnit] = useState<MeshUnit>('mm');
+  const [unitNotice, setUnitNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [technology, setTechnology] = useState<PrintTechnology>('resin');
@@ -113,19 +163,46 @@ export function MeshEstimator({
   const lastStlRef = useRef<{ name: string; buffer: ArrayBuffer } | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const workerReqId = useRef(0);
+  const runIdRef = useRef(0);
+  const timeoutRef = useRef<number | null>(null);
+
+  function abortActiveRun() {
+    runIdRef.current += 1;
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    delete document.body.dataset.cursorBusy;
+  }
 
   useEffect(() => {
     return () => {
-      workerRef.current?.terminate();
-      workerRef.current = null;
+      abortActiveRun();
     };
   }, []);
 
-  function parseStlWithWorker(buffer: ArrayBuffer): Promise<MeshMetrics> {
+  function parseStlWithWorker(
+    buffer: ArrayBuffer,
+    activeRunId: number,
+  ): Promise<MeshMetrics> {
     if (typeof Worker === 'undefined') {
       return computeStlOnMainThread(buffer);
     }
     return new Promise((resolve, reject) => {
+      let settled = false;
+      const finishResolve = (metrics: MeshMetrics) => {
+        if (settled) return;
+        settled = true;
+        resolve(metrics);
+      };
+      const finishReject = (reason: Error) => {
+        if (settled) return;
+        settled = true;
+        reject(reason);
+      };
+
       try {
         if (!workerRef.current) {
           workerRef.current = new Worker(
@@ -138,22 +215,45 @@ export function MeshEstimator({
         const cleanup = () => {
           worker.removeEventListener('message', onMessage);
           worker.removeEventListener('error', onError);
+          if (timeoutRef.current !== null) {
+            window.clearTimeout(timeoutRef.current);
+            timeoutRef.current = null;
+          }
         };
         const onMessage = (event: MessageEvent<MeshWorkerResponse>) => {
           if (event.data.id !== id) return;
           cleanup();
-          if (event.data.ok && event.data.metrics.triangleCount > 0) {
-            resolve(event.data.metrics);
+          if (runIdRef.current !== activeRunId) {
+            finishReject(new Error('cancelled'));
+            return;
+          }
+          if (
+            event.data.ok &&
+            isFiniteMeshMetrics(event.data.metrics)
+          ) {
+            finishResolve(event.data.metrics);
           } else {
-            reject(new Error('empty'));
+            finishReject(new Error(event.data.ok ? 'empty' : (event.data.error || 'empty')));
           }
         };
         const onError = () => {
           cleanup();
           workerRef.current?.terminate();
           workerRef.current = null;
-          void computeStlOnMainThread(buffer).then(resolve, reject);
+          if (runIdRef.current !== activeRunId) {
+            finishReject(new Error('cancelled'));
+            return;
+          }
+          void computeStlOnMainThread(buffer).then(finishResolve, finishReject);
         };
+
+        timeoutRef.current = window.setTimeout(() => {
+          cleanup();
+          workerRef.current?.terminate();
+          workerRef.current = null;
+          finishReject(new Error('timeout'));
+        }, MESH_LIMITS.parseTimeoutMs);
+
         worker.addEventListener('message', onMessage);
         worker.addEventListener('error', onError);
         const copyForWorker = buffer.slice(0);
@@ -162,7 +262,7 @@ export function MeshEstimator({
           [copyForWorker],
         );
       } catch {
-        void computeStlOnMainThread(buffer).then(resolve, reject);
+        void computeStlOnMainThread(buffer).then(finishResolve, finishReject);
       }
     });
   }
@@ -171,64 +271,103 @@ export function MeshEstimator({
     rawName: string,
     ext: 'stl' | '3mf',
     buffer: ArrayBuffer,
+    activeRunId: number,
   ) {
     setError('');
+    setUnitNotice('');
     setApplied(false);
     setLoading(true);
     document.body.dataset.cursorBusy = 'true';
     try {
       if (ext === 'stl') {
         lastStlRef.current = { name: rawName, buffer };
-        const computed = await parseStlWithWorker(buffer);
-        setMetrics(computed);
+        const computed = await parseStlWithWorker(buffer, activeRunId);
+        if (runIdRef.current !== activeRunId) return;
+        setMeshUnit('mm');
+        setRawMetrics(computed);
       } else {
         lastStlRef.current = null;
+        const inspected = await inspectThreeMfPackage(
+          buffer,
+          MESH_LIMITS.max3mfExpandedBytes,
+        );
+        if (runIdRef.current !== activeRunId) return;
         await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (runIdRef.current !== activeRunId) return;
         const { ThreeMFLoader } = await import(
           'three/examples/jsm/loaders/3MFLoader.js'
         );
         const group = new ThreeMFLoader().parse(buffer);
-        const geometries = collectGeometries(group);
-        if (geometries.length === 0) throw new Error('empty');
-        const computed = combineMeshMetrics(geometries);
-        if (computed.triangleCount === 0) throw new Error('empty');
-        setMetrics(computed);
+        const computed = combineTransformedGeometries(group);
+        if (runIdRef.current !== activeRunId) return;
+        setMeshUnit(inspected.detectedUnit);
+        if (inspected.nonStandardUnit) {
+          setUnitNotice(
+            formatMessage(me.unitDetectedNotice, {
+              unit: inspected.nonStandardUnit,
+            }),
+          );
+        }
+        setRawMetrics(computed);
       }
       setFileName(rawName);
       playStudioSound('success');
-    } catch {
-      setMetrics(undefined);
+    } catch (caught) {
+      if (runIdRef.current !== activeRunId) return;
+      const msg = caught instanceof Error ? caught.message : '';
+      if (msg === 'cancelled') return;
+      setRawMetrics(undefined);
       lastStlRef.current = null;
       playStudioSound('error');
-      setError(me.parseError);
+      if (msg === 'timeout') setError(me.parseTimeoutError);
+      else if (msg === 'too-many-triangles') setError(me.tooManyTrianglesError);
+      else if (msg === 'invalid-geometry') setError(me.invalidGeometryError);
+      else if (caught instanceof RangeError && msg) setError(msg);
+      else setError(me.parseError);
     } finally {
-      delete document.body.dataset.cursorBusy;
-      setLoading(false);
+      if (runIdRef.current === activeRunId) {
+        delete document.body.dataset.cursorBusy;
+        setLoading(false);
+      }
     }
   }
 
   useEffect(() => {
     if (!incomingMesh) return;
     setDisclosureOpen(true);
-    void processMeshBuffer(incomingMesh.name, incomingMesh.ext, incomingMesh.buffer);
+    abortActiveRun();
+    const nextRun = runIdRef.current;
+    void processMeshBuffer(
+      incomingMesh.name,
+      incomingMesh.ext,
+      incomingMesh.buffer,
+      nextRun,
+    );
   }, [incomingMesh?.id]);
 
-  const estimate = useMemo(
-    () =>
-      metrics
-        ? estimatePrintMaterial(metrics, {
-            technology,
-            hollowResin,
-            wallThicknessMm: technology === 'resin' ? 2.2 : 1.2,
-            infillPct,
-            supportsPct,
-          })
-        : undefined,
-    [metrics, technology, hollowResin, infillPct, supportsPct],
+  const metrics = useMemo(
+    () => (rawMetrics ? scaleMeshMetrics(rawMetrics, meshUnit) : undefined),
+    [rawMetrics, meshUnit],
   );
+
+  const estimate = useMemo(() => {
+    if (!metrics || !isFiniteMeshMetrics(metrics)) return undefined;
+    try {
+      return estimatePrintMaterial(metrics, {
+        technology,
+        hollowResin,
+        wallThicknessMm: technology === 'resin' ? 2.2 : 1.2,
+        infillPct,
+        supportsPct,
+      });
+    } catch {
+      return undefined;
+    }
+  }, [metrics, technology, hollowResin, infillPct, supportsPct]);
 
   async function readMeshFile(file: File) {
     setError('');
+    setUnitNotice('');
     setApplied(false);
     const lower = file.name.toLowerCase();
     const ext = lower.endsWith('.stl')
@@ -241,18 +380,22 @@ export function MeshEstimator({
       setError(me.invalidFormat);
       return;
     }
-    if (file.size > MAX_MESH_BYTES) {
+    if (file.size === 0 || file.size > MAX_MESH_BYTES) {
       playStudioSound('error');
       setError(me.fileTooLarge);
       return;
     }
+    abortActiveRun();
+    const activeRun = runIdRef.current;
     setLoading(true);
     try {
       const buffer = await file.arrayBuffer();
+      if (runIdRef.current !== activeRun) return;
       const rawName = file.name.replace(/\.(stl|3mf)$/i, '');
-      await processMeshBuffer(rawName, ext, buffer);
+      await processMeshBuffer(rawName, ext, buffer, activeRun);
     } catch {
-      setMetrics(undefined);
+      if (runIdRef.current !== activeRun) return;
+      setRawMetrics(undefined);
       playStudioSound('error');
       setError(me.parseError);
       setLoading(false);
@@ -260,7 +403,11 @@ export function MeshEstimator({
   }
 
   function resetMesh() {
-    setMetrics(undefined);
+    abortActiveRun();
+    setLoading(false);
+    setRawMetrics(undefined);
+    setMeshUnit('mm');
+    setUnitNotice('');
     setFileName('');
     setError('');
     setApplied(false);
@@ -280,11 +427,20 @@ export function MeshEstimator({
       </summary>
       <div className="budget-mesh-body">
         {loading ? (
-          <StudioLoader
-            variant="stage"
-            label={me.readingFile}
-            hint={me.fileHint}
-          />
+          <div className="budget-mesh-loading">
+            <StudioLoader
+              variant="stage"
+              label={me.readingFile}
+              hint={me.fileHint}
+            />
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              onClick={resetMesh}
+            >
+              {t.common.cancel}
+            </button>
+          </div>
         ) : !metrics || !estimate ? (
           <>
             <p className="budget-status-hint">{me.description}</p>
@@ -305,7 +461,11 @@ export function MeshEstimator({
                 }}
               />
             </label>
-            {error && <p className="studio-alert" role="alert">{error}</p>}
+            {error && (
+              <p className="studio-alert" role="alert">
+                {error}
+              </p>
+            )}
           </>
         ) : (
           <div className="budget-mesh-card">
@@ -317,7 +477,8 @@ export function MeshEstimator({
                 <div>
                   <strong>{fileName}</strong>
                   <small>
-                    {metrics.triangleCount.toLocaleString('pt-BR')} {me.trianglesSuffix}
+                    {metrics.triangleCount.toLocaleString('pt-BR')}{' '}
+                    {me.trianglesSuffix}
                   </small>
                 </div>
               </div>
@@ -352,7 +513,16 @@ export function MeshEstimator({
               </div>
             </div>
 
-            {error && <p className="studio-alert" role="alert">{error}</p>}
+            {unitNotice && (
+              <p className="budget-status-hint" role="status">
+                {unitNotice}
+              </p>
+            )}
+            {error && (
+              <p className="studio-alert" role="alert">
+                {error}
+              </p>
+            )}
 
             <dl className="budget-mesh-metrics">
               <div>
@@ -387,6 +557,23 @@ export function MeshEstimator({
             </dl>
 
             <div className="budget-mesh-controls">
+              <label>
+                {me.unitLabel}
+                <select
+                  value={meshUnit}
+                  onChange={(event) => {
+                    setMeshUnit(event.target.value as MeshUnit);
+                    setUnitNotice('');
+                    setApplied(false);
+                  }}
+                >
+                  <option value="mm">{me.unitOptions.mm}</option>
+                  <option value="cm">{me.unitOptions.cm}</option>
+                  <option value="in">{me.unitOptions.in}</option>
+                  <option value="m">{me.unitOptions.m}</option>
+                </select>
+              </label>
+
               <label>
                 {me.technology}
                 <select
@@ -455,6 +642,10 @@ export function MeshEstimator({
                 type="button"
                 className="tool-primary"
                 onClick={() => {
+                  if (!isFiniteMeshMetrics(metrics) || !Number.isFinite(estimate.amount)) {
+                    setError(me.invalidGeometryError);
+                    return;
+                  }
                   onApply(estimate, fileName);
                   setApplied(true);
                 }}

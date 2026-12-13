@@ -460,11 +460,15 @@ export function ColorTools({
                   )}
                   {showAll && matches.length > 0 && (
                     <small className="color-results-count">
-                      {matches.length}{' '}
-                      {matches.length === 1
-                        ? t.common.paintSingular
-                        : t.common.paintsPlural}{' '}
-                      ({catalogGroups.length})
+                      {`${matches.length} ${
+                        matches.length === 1
+                          ? t.common.paintSingular
+                          : t.common.paintsPlural
+                      } · ${catalogGroups.length} ${
+                        catalogGroups.length === 1
+                          ? t.colorSearch.catalogSingular
+                          : t.colorSearch.catalogsPlural
+                      }`}
                     </small>
                   )}
                 </div>

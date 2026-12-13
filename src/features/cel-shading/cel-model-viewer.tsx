@@ -18,11 +18,13 @@ import {
 } from 'lucide-react';
 import {
   mountCelModel,
+  type BrushStrokeNotice,
   type CelModelCameraHandle,
   type CelModelReadState,
   type CelShaderMode,
   type CustomCelModelSource,
 } from './cel-model';
+import { prefersReducedMotion } from '../../ui/studio-gsap';
 import type { Region, RegionPalettes, CelModelEntry } from './model-catalog';
 import { celModels } from './model-catalog';
 import { MESH_LIMITS } from '../../domain/site-config';
@@ -30,9 +32,9 @@ import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioLoader } from '../../ui/studio-loader';
 
 const stageBackgrounds = [
-  { id: 'dark', label: 'Fundo escuro', css: '#131316' },
-  { id: 'neutral', label: 'Fundo cinza', css: '#35363c' },
-  { id: 'light', label: 'Fundo claro', css: '#d8d5cc' },
+  { id: 'dark', key: 'stageBgDark', css: '#131316' },
+  { id: 'neutral', key: 'stageBgNeutral', css: '#35363c' },
+  { id: 'light', key: 'stageBgLight', css: '#d8d5cc' },
 ] as const;
 
 const shaderModes: readonly CelShaderMode[] = [
@@ -151,8 +153,9 @@ export default function CelModelViewer({
   onModelChange: (id: string) => void;
   onOpenInBudget?: (source: CustomCelModelSource) => void;
 }) {
-  const { t } = useStudioPreferences();
+  const { t, prefs } = useStudioPreferences();
   const cs = t.celShading;
+  const reduceMotion = prefs.reducedMotion === 'reduce' || prefersReducedMotion();
   const [angle, setAngle] = useState(30);
   const [elevation, setElevation] = useState(38);
   const [grayscale, setGrayscale] = useState(false);
@@ -163,6 +166,7 @@ export default function CelModelViewer({
   const [brushSize, setBrushSize] = useState(1);
   const [hasBrushPaint, setHasBrushPaint] = useState(false);
   const [canUndoBrush, setCanUndoBrush] = useState(false);
+  const [brushNotice, setBrushNotice] = useState('');
   const [customSource, setCustomSource] = useState<CustomCelModelSource | undefined>(
     incomingCustomModel,
   );
@@ -200,11 +204,18 @@ export default function CelModelViewer({
   }, []);
 
   const handleBrushStroke = useCallback(
-    (hasPaint: boolean, canUndo = false) => {
+    (hasPaint: boolean, canUndo = false, notice?: BrushStrokeNotice) => {
       setHasBrushPaint(hasPaint);
       setCanUndoBrush(canUndo);
+      if (notice === 'undo-capped') {
+        setBrushNotice(cs.brushUndoCapNotice);
+      } else if (notice === 'mesh-too-dense') {
+        setBrushNotice(cs.brushMeshTooDenseNotice);
+      } else {
+        setBrushNotice('');
+      }
     },
-    [],
+    [cs.brushUndoCapNotice, cs.brushMeshTooDenseNotice],
   );
 
   async function loadLocalModel(file: File) {
@@ -305,7 +316,7 @@ export default function CelModelViewer({
           elevation,
           grayscale,
           outline,
-          autoRotate,
+          autoRotate: autoRotate && !reduceMotion,
           shaderMode,
           freeBrush,
           brushColor: activeBrushHex,
@@ -371,21 +382,26 @@ export default function CelModelViewer({
           </button>
         </div>
       </div>
+      {brushNotice && (
+        <p className="muted" role="status">
+          {brushNotice}
+        </p>
+      )}
 
       <div
         className="cel-model-controls-card"
         role="group"
-        aria-label="Controles rápidos do 3D"
+        aria-label={cs.quickControlsAria}
       >
         <div className="cel-control-section">
           <span className="cel-control-label">{cs.cameraGroupLabel}</span>
-          <div className="studio-filter-pills" aria-label="Câmera e enquadramento">
+          <div className="studio-filter-pills" aria-label={cs.cameraGroupAria}>
             <button
               type="button"
               className="studio-filter-pill"
               onClick={() => cameraHandle.current?.setView('front')}
             >
-              <Focus size={14} aria-hidden="true" /> Frontal
+              <Focus size={14} aria-hidden="true" /> {cs.camFront}
             </button>
             <button
               type="button"
@@ -396,19 +412,19 @@ export default function CelModelViewer({
                 cameraHandle.current?.setView('top');
               }}
             >
-              <Sun size={14} aria-hidden="true" /> Zenital
+              <Sun size={14} aria-hidden="true" /> {cs.camTop}
             </button>
             <button
               type="button"
               className="studio-filter-pill"
               onClick={() => cameraHandle.current?.setView('side')}
             >
-              Lateral
+              {cs.camSide}
             </button>
             <button
               type="button"
               className="studio-filter-pill"
-              aria-label="Aproximar modelo"
+              aria-label={cs.zoomInLabel}
               onClick={() => cameraHandle.current?.zoomBy(0.84)}
             >
               <ZoomIn size={14} aria-hidden="true" />
@@ -435,7 +451,7 @@ export default function CelModelViewer({
 
         <div className="cel-control-section">
           <span className="cel-control-label">{cs.stageGroupLabel}</span>
-          <div className="studio-filter-pills" aria-label="Opções do palco">
+          <div className="studio-filter-pills" aria-label={cs.stageGroupAria}>
             {multiZone && (
               <button
                 type="button"
@@ -446,7 +462,7 @@ export default function CelModelViewer({
                   onPaintOnClickChange(!paintOnClick);
                 }}
               >
-                <Paintbrush size={14} aria-hidden="true" /> Pintar ao clicar
+                <Paintbrush size={14} aria-hidden="true" /> {cs.paintOnClickBtn}
               </button>
             )}
             <button
@@ -465,14 +481,16 @@ export default function CelModelViewer({
             >
               <Contrast size={14} aria-hidden="true" /> {cs.grayscaleBtn}
             </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-pressed={autoRotate}
-              onClick={() => setAutoRotate((v) => !v)}
-            >
-              <RotateCw size={14} aria-hidden="true" /> {cs.rotateBtn}
-            </button>
+            {!reduceMotion && (
+              <button
+                type="button"
+                className="studio-filter-pill"
+                aria-pressed={autoRotate}
+                onClick={() => setAutoRotate((v) => !v)}
+              >
+                <RotateCw size={14} aria-hidden="true" /> {cs.rotateBtn}
+              </button>
+            )}
             <button
               type="button"
               className="studio-filter-pill"
@@ -487,7 +505,7 @@ export default function CelModelViewer({
               }
             >
               <Eye size={14} aria-hidden="true" />{' '}
-              {stageBackgrounds.find((s) => s.id === stageBg)?.label}
+              {cs[stageBackgrounds.find((s) => s.id === stageBg)!.key]}
             </button>
           </div>
         </div>
@@ -495,7 +513,7 @@ export default function CelModelViewer({
         <div className="cel-model-sliders">
         <label className="studio-range">
           <span>
-            Direção da luz <strong>{angle}°</strong>
+            {cs.lightAngleLabel} <strong>{angle}°</strong>
           </span>
           <input
             type="range"
@@ -507,7 +525,7 @@ export default function CelModelViewer({
         </label>
         <label className="studio-range">
           <span>
-            Altura zenital <strong>{elevation}°</strong>
+            {cs.lightElevationLabel} <strong>{elevation}°</strong>
           </span>
           <input
             type="range"
@@ -537,13 +555,13 @@ export default function CelModelViewer({
 
       <p id="cel-keyboard-orbit">
         {freeBrush
-          ? 'Arraste direto sobre a miniatura para pintar com a cor selecionada (ou fora dela para girar).'
+          ? cs.hintFreeBrush
           : multiZone
-            ? 'Clique numa parte da peça para selecionar a região, arraste para girar ou use as setas e +/- com a prévia em foco.'
-            : 'Arraste para girar, use o scroll para zoom ou as setas e +/- com a prévia em foco.'}
+            ? cs.hintMultiZone
+            : cs.hintDefault}
       </p>
       <small>
-        Modelo por{' '}
+        {cs.modelCreditPrefix}{' '}
         {customSource ? (
           customSource.name
         ) : model.link ? (

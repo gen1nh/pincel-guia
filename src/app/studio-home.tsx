@@ -1,6 +1,5 @@
 import { studioHeroMedia } from './studio-hero-media';
 import { useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
 import { ColorField } from '../ui/color-field';
 import {
   prefersReducedMotion,
@@ -15,15 +14,27 @@ import {
 import { ArrowUpRight } from 'lucide-react';
 import { StudioGallery } from './studio-gallery';
 import type { LabTool } from './studio-shortcuts';
+import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 const quickPigments = [
-  { name: 'Vermelhão', hex: '#ff6b4a' },
-  { name: 'Carmim', hex: '#953033' },
-  { name: 'Azul Aço', hex: '#7295da' },
-  { name: 'Esmeralda', hex: '#1f6f58' },
-  { name: 'Ocre', hex: '#d4933b' },
+  { key: 'vermilion', hex: '#ff6b4a' },
+  { key: 'crimson', hex: '#953033' },
+  { key: 'steelBlue', hex: '#7295da' },
+  { key: 'emerald', hex: '#1f6f58' },
+  { key: 'ochre', hex: '#d4933b' },
 ] as const;
+
+const homeColorKey = 'minipaint:home-color:v1';
+
+function readStoredHomeColor(): string {
+  try {
+    const stored = localStorage.getItem(homeColorKey);
+    return stored && /^#[0-9a-f]{6}$/i.test(stored) ? stored : '#7295da';
+  } catch {
+    return '#7295da';
+  }
+}
 
 export function StudioHome({
   hasDraft,
@@ -37,7 +48,17 @@ export function StudioHome({
   onOpen: (tool: LabTool) => void;
 }) {
   const { t } = useStudioPreferences();
-  const [color, setColor] = useState('#7295da');
+  const [color, setColorState] = useState<string>(readStoredHomeColor);
+  const setColor = (next: string) => {
+    setColorState(next);
+    try {
+      if (/^#[0-9a-f]{6}$/i.test(next)) {
+        localStorage.setItem(homeColorKey, next);
+      }
+    } catch {
+      // Safe fallback when storage is unavailable
+    }
+  };
   const homeRef = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLElement>(null);
   const strokePath = useRef<SVGPathElement>(null);
@@ -52,22 +73,28 @@ export function StudioHome({
 
   useLayoutEffect(() => {
     const path = strokePath.current;
-    if (!path || reduceMotion || prefersReducedMotion()) return;
+    if (
+      !path ||
+      reduceMotion ||
+      prefersReducedMotion() ||
+      typeof path.animate !== 'function'
+    ) {
+      return;
+    }
     const length = path.getTotalLength();
-    const ctx = gsap.context(() => {
-      gsap.set(path, {
-        strokeDasharray: length,
-        strokeDashoffset: length,
-      });
-      gsap.to(path, {
-        strokeDashoffset: 0,
-        duration: 0.65,
-        delay: 0.14,
-        ease: 'power3.out',
-        clearProps: 'strokeDasharray,strokeDashoffset',
-      });
-    }, path);
-    return () => ctx.revert();
+    const anim = path.animate(
+      [
+        { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
+        { strokeDasharray: `${length}`, strokeDashoffset: '0' },
+      ],
+      {
+        duration: 650,
+        delay: 140,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'backwards',
+      },
+    );
+    return () => anim.cancel();
   }, [reduceMotion]);
 
   return (
@@ -174,35 +201,41 @@ export function StudioHome({
             <div
               className="home-palette-swatches"
               role="group"
-              aria-label="Tons sugeridos"
+              aria-label={t.home.suggestedTonesAria}
             >
-              {quickPigments.map((pigment) => (
+              {quickPigments.map((pigment) => {
+                const pigmentName = t.home.quickPigments[pigment.key];
+                return (
                 <button
                   key={pigment.hex}
                   type="button"
                   className="swatch-button"
                   data-cursor-color={pigment.hex}
-                  title={`${pigment.name} · ${pigment.hex}`}
-                  aria-label={`Selecionar ${pigment.name}`}
+                  title={`${pigmentName} · ${pigment.hex}`}
+                  aria-label={formatMessage(t.home.selectColorAria, {
+                    name: pigmentName,
+                  })}
                   aria-pressed={color.toLowerCase() === pigment.hex}
                   style={{ background: pigment.hex }}
                   onClick={(event) => {
                     setColor(pigment.hex);
-                    if (!reduceMotion && !prefersReducedMotion()) {
-                      gsap.fromTo(
-                        event.currentTarget,
-                        { scale: 0.86 },
+                    if (
+                      !reduceMotion &&
+                      !prefersReducedMotion() &&
+                      typeof event.currentTarget.animate === 'function'
+                    ) {
+                      event.currentTarget.animate(
+                        [{ transform: 'scale(0.86)' }, { transform: 'scale(1)' }],
                         {
-                          scale: 1,
-                          duration: 0.28,
-                          ease: 'back.out(2.2)',
-                          clearProps: 'transform',
+                          duration: 280,
+                          easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
                         },
                       );
                     }
                   }}
                 />
-              ))}
+                );
+              })}
             </div>
           </div>
 

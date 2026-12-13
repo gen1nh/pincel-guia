@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Flip } from 'gsap/Flip';
 
-let registered = false;
-
-function ensurePlugins() {
-  if (registered || typeof window === 'undefined') return;
-  gsap.registerPlugin(ScrollTrigger, Flip);
-  registered = true;
+function safeAnimate(
+  el: Element,
+  keyframes: Keyframe[] | PropertyIndexedKeyframes,
+  options: KeyframeAnimationOptions,
+): Animation | undefined {
+  if (typeof (el as Element & { animate?: unknown }).animate !== 'function') {
+    return undefined;
+  }
+  try {
+    return el.animate(keyframes, options);
+  } catch {
+    return undefined;
+  }
 }
 
 export function prefersReducedMotion(): boolean {
@@ -28,32 +32,35 @@ export function useGsapStagger(
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container || prefersReducedMotion()) return;
-    ensurePlugins();
 
-    const targets = container.querySelectorAll<HTMLElement>(selector);
+    const targets = Array.from(container.querySelectorAll<HTMLElement>(selector));
     if (!targets.length) return;
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        targets,
-        { y: yOffset, opacity: 0.35 },
+    const anims: Animation[] = [];
+    targets.forEach((el, index) => {
+      const anim = safeAnimate(
+        el,
+        [
+          { transform: `translateY(${yOffset}px)`, opacity: 0.35 },
+          { transform: 'translateY(0)', opacity: 1 },
+        ],
         {
-          y: 0,
-          opacity: 1,
-          duration: 0.24,
-          stagger: 0.03,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-          overwrite: 'auto',
+          duration: 240,
+          delay: Math.min(index, 12) * 30,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards',
         },
       );
-    }, container);
+      if (anim) anims.push(anim);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      for (const anim of anims) anim.cancel();
+    };
   }, [containerRef, selector, triggerKey, yOffset]);
 }
 
-/** Reveals off-screen sections cleanly on scroll with ScrollTrigger. */
+/** Reveals off-screen sections cleanly on scroll with IntersectionObserver. */
 export function useGsapScrollReveal(
   containerRef: RefObject<HTMLElement | null>,
   selector: string,
@@ -61,32 +68,47 @@ export function useGsapScrollReveal(
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container || prefersReducedMotion()) return;
-    ensurePlugins();
 
     const elements = Array.from(container.querySelectorAll<HTMLElement>(selector));
     if (!elements.length) return;
 
-    const ctx = gsap.context(() => {
-      for (const el of elements) {
-        gsap.fromTo(
-          el,
-          { y: 12 },
-          {
-            y: 0,
-            duration: 0.34,
-            ease: 'power2.out',
-            clearProps: 'transform',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 92%',
-              once: true,
-            },
-          },
-        );
-      }
-    }, container);
+    const reveal = (el: HTMLElement) =>
+      safeAnimate(
+        el,
+        [{ transform: 'translateY(12px)' }, { transform: 'translateY(0)' }],
+        { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
 
-    return () => ctx.revert();
+    if (typeof IntersectionObserver === 'undefined') {
+      const anims = elements
+        .map(reveal)
+        .filter((anim): anim is Animation => Boolean(anim));
+      return () => {
+        for (const anim of anims) anim.cancel();
+      };
+    }
+
+    const revealed = new WeakSet<Element>();
+    const anims: Animation[] = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || revealed.has(entry.target)) continue;
+          revealed.add(entry.target);
+          observer.unobserve(entry.target);
+          const anim = reveal(entry.target as HTMLElement);
+          if (anim) anims.push(anim);
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -8% 0px' },
+    );
+
+    for (const el of elements) observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      for (const anim of anims) anim.cancel();
+    };
   }, [containerRef, selector]);
 }
 
@@ -183,61 +205,93 @@ export function useAnimatedNumber(
       return;
     }
 
-    const proxy = { value: current.current };
-    const tween = gsap.to(proxy, {
-      value: target,
-      duration: 0.22,
-      ease: 'power2.out',
-      onUpdate: () => {
-        current.current = proxy.value;
-        setDisplay(formatRef.current(proxy.value));
-      },
-      onComplete: () => {
+    const from = current.current;
+    const delta = target - from;
+    if (Math.abs(delta) < 1e-6) {
+      current.current = target;
+      setDisplay(formatRef.current(target));
+      return;
+    }
+
+    let raf = 0;
+    const duration = 220;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - (1 - progress) * (1 - progress);
+      const value = from + delta * eased;
+      current.current = value;
+      setDisplay(formatRef.current(progress >= 1 ? target : value));
+      if (progress < 1) {
+        raf = window.requestAnimationFrame(tick);
+      } else {
         current.current = target;
-        setDisplay(formatRef.current(target));
-      },
-    });
+      }
+    };
+
+    raf = window.requestAnimationFrame(tick);
     return () => {
-      tween.kill();
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, [target]);
 
   return display;
 }
 
-/** Triggers a Flip layout transition whenever filterKey changes. */
+/** Triggers a lightweight FLIP layout transition whenever filterKey changes. */
 export function useFlipGrid(
   containerRef: RefObject<HTMLElement | null>,
   itemSelector: string,
   filterKey: string,
 ) {
-  const prevState = useRef<Flip.FlipState | null>(null);
+  const prevBoxes = useRef<Map<Element, DOMRect> | null>(null);
   const prevKey = useRef(filterKey);
 
   if (prevKey.current !== filterKey) {
     prevKey.current = filterKey;
     const container = containerRef.current;
     if (container && !prefersReducedMotion()) {
-      ensurePlugins();
       const items = container.querySelectorAll(itemSelector);
       if (items.length > 0 && items.length <= 36) {
-        prevState.current = Flip.getState(items);
+        const boxes = new Map<Element, DOMRect>();
+        items.forEach((item) => boxes.set(item, item.getBoundingClientRect()));
+        prevBoxes.current = boxes;
       }
     }
   }
 
   useLayoutEffect(() => {
-    const state = prevState.current;
-    prevState.current = null;
-    if (!state || prefersReducedMotion()) return;
-    Flip.from(state, {
-      duration: 0.28,
-      ease: 'power2.out',
-      stagger: 0.015,
-      simple: true,
-      prune: true,
-      clearProps: 'transform,opacity',
+    const firstBoxes = prevBoxes.current;
+    prevBoxes.current = null;
+    if (!firstBoxes || prefersReducedMotion()) return;
+
+    const anims: Animation[] = [];
+    let index = 0;
+    firstBoxes.forEach((first, el) => {
+      if (!el.isConnected) return;
+      const last = el.getBoundingClientRect();
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      const anim = safeAnimate(
+        el,
+        [
+          { transform: `translate(${dx}px, ${dy}px)` },
+          { transform: 'translate(0, 0)' },
+        ],
+        {
+          duration: 280,
+          delay: Math.min(index++, 12) * 15,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        },
+      );
+      if (anim) anims.push(anim);
     });
+
+    return () => {
+      for (const anim of anims) anim.cancel();
+    };
   }, [filterKey]);
 }
 
@@ -246,16 +300,13 @@ export function animateInkRipple(el: HTMLElement | null, hex: string) {
   if (!el || prefersReducedMotion()) return;
   const ripple = el.querySelector<HTMLElement>('.mix-ink-ripple');
   if (!ripple) return;
-  gsap.fromTo(
+  safeAnimate(
     ripple,
-    { scale: 0.28, opacity: 0.78, backgroundColor: hex },
-    {
-      scale: 1.55,
-      opacity: 0,
-      duration: 0.42,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    },
+    [
+      { transform: 'scale(0.28)', opacity: 0.78, backgroundColor: hex },
+      { transform: 'scale(1.55)', opacity: 0, backgroundColor: hex },
+    ],
+    { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
   );
 }
 
@@ -272,6 +323,7 @@ export function animateCourseCelebration(
   const originY = rect.top + rect.height / 2;
   const palette = ['#e46642', '#f5c26b', '#58b89c', '#8a7df0', '#f5f2eb'];
   const count = fullCourse ? 16 : 8;
+  const duration = fullCourse ? 720 : 480;
 
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
@@ -284,7 +336,16 @@ export function animateCourseCelebration(
   });
   document.body.appendChild(host);
 
-  const dots: HTMLElement[] = [];
+  let remaining = count;
+  const fallbackTimer = window.setTimeout(() => host.remove(), duration + 120);
+  const doneOne = () => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      window.clearTimeout(fallbackTimer);
+      host.remove();
+    }
+  };
+
   for (let i = 0; i < count; i++) {
     const dot = document.createElement('span');
     const size = fullCourse ? 7 + (i % 4) * 2 : 6 + (i % 3) * 2;
@@ -299,24 +360,26 @@ export function animateCourseCelebration(
       transform: 'translate(-50%, -50%)',
     });
     host.appendChild(dot);
-    dots.push(dot);
-  }
 
-  let finished = 0;
-  dots.forEach((dot, i) => {
     const angle = (Math.PI * 2 * i) / count + (i % 2 === 0 ? 0.14 : -0.14);
     const radius = fullCourse ? 54 + (i % 3) * 26 : 32 + (i % 2) * 18;
-    gsap.to(dot, {
-      x: Math.cos(angle) * radius,
-      y: Math.sin(angle) * radius - (fullCourse ? 18 : 10),
-      scale: 0.15,
-      opacity: 0,
-      duration: fullCourse ? 0.72 : 0.48,
-      ease: 'power2.out',
-      onComplete: () => {
-        finished += 1;
-        if (finished >= dots.length) host.remove();
-      },
-    });
-  });
+    const tx = Math.cos(angle) * radius;
+    const ty = Math.sin(angle) * radius - (fullCourse ? 18 : 10);
+    const anim = safeAnimate(
+      dot,
+      [
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0.15)`,
+          opacity: 0,
+        },
+      ],
+      { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+    );
+    if (anim) {
+      void anim.finished.finally(doneOne);
+    } else {
+      doneOne();
+    }
+  }
 }

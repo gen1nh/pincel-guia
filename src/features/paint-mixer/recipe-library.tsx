@@ -1,8 +1,10 @@
 import {
   mergeOwnedPaintIds,
+  ownedPaintsStorageKey,
   readOwnedPaintIds,
 } from '../../infrastructure/use-owned-paints';
 import {
+  materialCostDraftKey,
   mergeBudgetHistory,
   parseBudgetHistory,
   readBudgetHistory,
@@ -214,15 +216,54 @@ export function RecipeLibrary({
   }
 
   async function importBackup(file: File) {
+    const restoreSnapshot = (
+      recipesRaw: string | null,
+      budgetRaw: string | null,
+      ownedRaw: string | null,
+    ) => {
+      try {
+        if (recipesRaw === null) localStorage.removeItem(recipeStorageKey);
+        else localStorage.setItem(recipeStorageKey, recipesRaw);
+        if (budgetRaw === null) localStorage.removeItem(materialCostDraftKey);
+        else localStorage.setItem(materialCostDraftKey, budgetRaw);
+        if (ownedRaw === null) localStorage.removeItem(ownedPaintsStorageKey);
+        else localStorage.setItem(ownedPaintsStorageKey, ownedRaw);
+        setSaved(readRecipes());
+      } catch {
+        // Ignore rollback failure when storage itself is locked.
+      }
+    };
+
     try {
-      if (file.size > 128 * 1024 * 1024) throw new Error();
+      if (file.size > 32 * 1024 * 1024) {
+        notify(
+          'O arquivo de backup excede o limite seguro de 32 MB no navegador.',
+          true,
+        );
+        return;
+      }
+      if (navigator.storage?.estimate) {
+        const { quota, usage } = await navigator.storage.estimate();
+        if (
+          typeof quota === 'number' &&
+          typeof usage === 'number' &&
+          quota - usage < file.size * 1.25
+        ) {
+          notify(
+            'Espaço insuficiente no navegador para importar este backup sem perda de dados.',
+            true,
+          );
+          return;
+        }
+      }
       const data = JSON.parse(await file.text());
       if (
         ![1, 2, 3].includes(data.version) ||
         !Array.isArray(data.recipes) ||
         !data.recipes.every(isSavedRecipe)
-      )
+      ) {
         throw new Error();
+      }
       const incoming = data.recipes as SavedRecipe[];
       const benchModule =
         data.version >= 2 ? await import('./bench-photos') : undefined;
@@ -242,48 +283,64 @@ export function RecipeLibrary({
       ) {
         throw new Error('Backup de estoque inválido.');
       }
+
+      const prevRecipesRaw = readRawRecipes();
+      const prevBudgetRaw = localStorage.getItem(materialCostDraftKey);
+      const prevOwnedRaw = localStorage.getItem(ownedPaintsStorageKey);
+
       let added = 0;
       const ids = new Map<string, string>();
-      const saved = await persist(
-        (current) => {
-          const next = mergeRecipeBackup(current, incoming, () =>
-            crypto.randomUUID(),
-          );
-          const byKey = new Map(
-            next.map((recipe) => [recipeKey(recipe), recipe.id]),
-          );
-          incoming.forEach((recipe) => {
-            const destination = byKey.get(recipeKey(recipe));
-            if (destination) ids.set(recipe.id, destination);
-          });
-          added = next.length - current.length;
-          return next;
-        },
-        () =>
-          'Receitas adicionadas: ' +
-          added +
-          '. Duplicadas ignoradas: ' +
-          (incoming.length - added) +
-          '.',
-      );
-      if (saved && benchModule) {
-        try {
+      const nextRecipes = await updateRecipes((current) => {
+        const merged = mergeRecipeBackup(current, incoming, () =>
+          crypto.randomUUID(),
+        );
+        const byKey = new Map(
+          merged.map((recipe) => [recipeKey(recipe), recipe.id]),
+        );
+        incoming.forEach((recipe) => {
+          const destination = byKey.get(recipeKey(recipe));
+          if (destination) ids.set(recipe.id, destination);
+        });
+        added = merged.length - current.length;
+        return merged;
+      });
+
+      try {
+        if (benchModule) {
           await benchModule.restoreBenchBackup(data.bench, ids);
-          if (budget) {
-            await mergeBudgetHistory(budget);
-            mergeOwnedPaintIds(data.ownedPaints);
-          }
-          notify(
-            incoming.length > 0
-              ? `Backup do Ateliê restaurado. Receitas adicionadas: ${added}. Duplicadas ignoradas: ${incoming.length - added}.`
-              : 'Backup do Ateliê restaurado.',
-          );
-        } catch {
-          notify(
-            'As receitas foram importadas. Parte dos dados extras não pôde ser restaurada. Você pode tentar importar o mesmo arquivo novamente.',
-            true,
-          );
         }
+        if (budget) {
+          await mergeBudgetHistory(budget);
+          mergeOwnedPaintIds(data.ownedPaints);
+        }
+      } catch {
+        restoreSnapshot(prevRecipesRaw, prevBudgetRaw, prevOwnedRaw);
+        notify(
+          'Não houve espaço suficiente no navegador para restaurar fotos, estoque ou histórico. Nenhuma alteração parcial foi mantida.',
+          true,
+        );
+        return;
+      }
+
+      setSaved(nextRecipes);
+      setStorageError(false);
+      setCompare((list) =>
+        list.filter((id) => nextRecipes.some((recipe) => recipe.id === id)),
+      );
+      if (benchModule) {
+        notify(
+          incoming.length > 0
+            ? `Backup do Ateliê restaurado. Receitas adicionadas: ${added}. Duplicadas ignoradas: ${incoming.length - added}.`
+            : 'Backup do Ateliê restaurado.',
+        );
+      } else {
+        notify(
+          'Receitas adicionadas: ' +
+            added +
+            '. Duplicadas ignoradas: ' +
+            (incoming.length - added) +
+            '.',
+        );
       }
     } catch {
       notify('Backup inválido ou indisponível.', true);
@@ -385,8 +442,8 @@ export function RecipeLibrary({
                   count: saved.length,
                   unit:
                     saved.length === 1
-                      ? t.common.paintSingular
-                      : t.common.paintsPlural,
+                      ? t.atelier.recipeSingular
+                      : t.atelier.recipesPlural,
                 })}
           </span>
         </div>

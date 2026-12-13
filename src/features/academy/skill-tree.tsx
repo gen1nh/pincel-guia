@@ -14,13 +14,21 @@ import {
   isSkillUnlocked,
   skillBranchNodes,
   skillBranchOrder,
+  skillCheckpointStorageKey,
   skillTrunkNodes,
   type SkillBranchId,
   type SkillNodeSpec,
   type SkillToolTarget,
 } from '../../domain/academy/skill-tree';
 import { formatMessage } from '../../domain/i18n';
-import { readLocalStringArray } from '../../infrastructure/local-string-list';
+import {
+  readCompletedSkillIds,
+  readCompletedSkillSteps,
+  resetRoadmapProgress,
+  subscribeAcademyProgress,
+  toggleRoadmapSkillCompletion,
+  writeCompletedSkillSteps,
+} from '../../infrastructure/academy-progress-store';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { FilterBar } from '../../ui/filter-bar';
@@ -31,17 +39,6 @@ import {
 } from '../../ui/media-card';
 import { animateCourseCelebration, useGsapStagger } from '../../ui/studio-gsap';
 import { useStudioNotice } from '../../ui/studio-notice';
-
-const skillStorageKey = 'minipaint:skill-tree:v1';
-const skillStepsKey = 'minipaint:skill-tree-steps:v1';
-
-function readCompletedSkills(): string[] {
-  return readLocalStringArray(skillStorageKey);
-}
-
-function readCompletedSteps(): string[] {
-  return readLocalStringArray(skillStepsKey);
-}
 
 export function SkillTree({
   onOpenPath,
@@ -55,15 +52,22 @@ export function SkillTree({
   const { t } = useStudioPreferences();
   const st = t.skillTree;
   const notify = useStudioNotice();
-  const [completed, setCompleted] = useState<string[]>(readCompletedSkills);
-  const [doneSteps, setDoneSteps] = useState<string[]>(readCompletedSteps);
+  const [completed, setCompleted] = useState<string[]>(readCompletedSkillIds);
+  const [doneSteps, setDoneSteps] = useState<string[]>(readCompletedSkillSteps);
   const [branchFilter, setBranchFilter] = useState<'all' | SkillBranchId>('all');
   const [selectedId, setSelectedId] = useState<string>(() => {
-    const saved = new Set(readCompletedSkills());
+    const saved = new Set(readCompletedSkillIds());
     return (
       allSkillNodes.find((node) => !saved.has(node.id))?.id ?? 'preparo'
     );
   });
+
+  useEffect(() => {
+    return subscribeAcademyProgress(() => {
+      setCompleted(readCompletedSkillIds());
+      setDoneSteps(readCompletedSkillSteps());
+    });
+  }, []);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
   const treeRef = useRef<HTMLDivElement>(null);
   const completeBtnRef = useRef<HTMLButtonElement>(null);
@@ -88,35 +92,26 @@ export function SkillTree({
 
   useGsapStagger(treeRef, '.skill-node-row', branchFilter);
 
-  function saveCompleted(next: string[]) {
-    setCompleted(next);
-    try {
-      localStorage.setItem(skillStorageKey, JSON.stringify(next));
-    } catch {
-      notify(t.common.sessionOnlyStorage, true);
-    }
-  }
-
   function saveSteps(next: string[]) {
     setDoneSteps(next);
     try {
-      localStorage.setItem(skillStepsKey, JSON.stringify(next));
+      writeCompletedSkillSteps(next);
     } catch {
       notify(t.common.sessionOnlyStorage, true);
     }
   }
 
   function toggleStep(node: SkillNodeSpec, idx: number) {
-    const key = `${node.id}:${idx}`;
-    const marking = !doneStepsSet.has(key);
+    const stepKey = skillCheckpointStorageKey(node, idx);
+    const marking = !doneStepsSet.has(stepKey);
     const next = marking
-      ? [...new Set([...doneSteps, key])]
-      : doneSteps.filter((entry) => entry !== key);
+      ? [...new Set([...doneSteps, stepKey])]
+      : doneSteps.filter((entry) => entry !== stepKey);
     saveSteps(next);
     if (marking) {
       const nextSet = new Set(next);
       const allStepsChecked = node.checkpoints.every((_, i) =>
-        nextSet.has(`${node.id}:${i}`),
+        nextSet.has(skillCheckpointStorageKey(node, i)),
       );
       if (allStepsChecked && !completedSet.has(node.id)) {
         playStudioSound('success');
@@ -124,12 +119,19 @@ export function SkillTree({
     }
   }
 
-  function toggleComplete(node: SkillNodeSpec) {
+  async function toggleComplete(node: SkillNodeSpec) {
     const marking = !completedSet.has(node.id);
-    const next = marking
-      ? [...new Set([...completed, node.id])]
-      : completed.filter((id) => id !== node.id);
-    saveCompleted(next);
+    let next: string[];
+    try {
+      next = await toggleRoadmapSkillCompletion(node, marking);
+      setCompleted(next);
+    } catch {
+      next = marking
+        ? [...new Set([...completed, node.id])]
+        : completed.filter((id) => id !== node.id);
+      setCompleted(next);
+      notify(t.common.sessionOnlyStorage, true);
+    }
 
     if (marking) {
       const nextSet = new Set(next);
@@ -152,9 +154,14 @@ export function SkillTree({
     }
   }
 
-  function resetAll() {
-    saveCompleted([]);
-    saveSteps([]);
+  async function resetAll() {
+    try {
+      await resetRoadmapProgress();
+    } catch {
+      notify(t.common.sessionOnlyStorage, true);
+    }
+    setCompleted([]);
+    setDoneSteps([]);
     setSelectedId('preparo');
     setPlayingVideoId(null);
   }
@@ -254,7 +261,7 @@ export function SkillTree({
                   const isUnlocked = isSkillUnlocked(node, completedSet);
                   const isSelected = selectedNode.id === node.id;
                   const stepCount = node.checkpoints.filter((_, i) =>
-                    doneStepsSet.has(`${node.id}:${i}`),
+                    doneStepsSet.has(skillCheckpointStorageKey(node, i)),
                   ).length;
                   return (
                     <li key={node.id} className="skill-node-row">
@@ -302,7 +309,7 @@ export function SkillTree({
                           const isSelected = selectedNode.id === node.id;
                           const globalIndex = 4 + bIdx * 3 + nIdx + 1;
                           const stepCount = node.checkpoints.filter((_, i) =>
-                            doneStepsSet.has(`${node.id}:${i}`),
+                            doneStepsSet.has(skillCheckpointStorageKey(node, i)),
                           ).length;
                           return (
                             <li key={node.id} className="skill-node-row">
@@ -400,9 +407,12 @@ export function SkillTree({
             <strong className="skill-section-label">{st.drillLabel}</strong>
             <ul className="skill-checklist">
               {selectedNode.checkpoints.map((stepText, idx) => {
-                const checked = doneStepsSet.has(`${selectedNode.id}:${idx}`);
+                const stepId =
+                  selectedNode.checkpointIds[idx] ?? String(idx);
+                const stepKey = skillCheckpointStorageKey(selectedNode, idx);
+                const checked = doneStepsSet.has(stepKey);
                 return (
-                  <li key={idx}>
+                  <li key={stepId}>
                     <label
                       className={`skill-check-item ${checked ? 'is-checked' : ''}`}
                     >
