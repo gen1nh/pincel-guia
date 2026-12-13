@@ -96,16 +96,16 @@ export const publicPages = {
       'Envie uma foto da miniatura e visualize variações de cel shading, NMM, OSL e grimdark.',
   },
   '/cel-shading': {
-    title: 'Paleta de cel shading para miniaturas | Pincel Guia',
-    heading: 'Cel shading para miniaturas',
+    title: 'Pintura 2D & 3D (luz, sombra e cel shading) | Pincel Guia',
+    heading: 'Pintura 2D & 3D',
     description:
-      'Crie tons de luz e sombra para uma miniatura estilo anime e teste as cores por região.',
+      'Gere paletas de luz e sombra em ilustração 2D e teste cel shading, NMM ou modelos .STL direto em 3D.',
   },
   '/cel-shading/3d': {
-    title: 'Prévia 3D de cel shading para miniaturas | Pincel Guia',
-    heading: 'Cel shading 3D para miniaturas',
+    title: 'Estúdio 3D de pintura e luz | Pincel Guia',
+    heading: 'Estúdio 3D de pintura',
     description:
-      'Gire o modelo 3D, ajuste a luz e teste sua paleta de cel shading por região.',
+      'Gire o modelo 3D ou suba seu .STL, ajuste a luz e pinte com cel shading e NMM.',
   },
   '/meu-atelie': {
     title: 'Meu ateliê | Pincel Guia',

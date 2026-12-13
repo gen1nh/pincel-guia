@@ -16,6 +16,8 @@ import { SectionCallout } from '../../ui/section-callout';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { StudioHeading } from '../../ui/studio-heading';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
+import { readLocalStringArray } from '../../infrastructure/local-string-list';
 import { animateCourseCelebration } from '../../ui/studio-gsap';
 import { useEffect, useRef, useState } from 'react';
 import { withStorageLock } from '../../infrastructure/storage-lock';
@@ -130,24 +132,11 @@ const moduleDefs = [
     view: 'tips',
     image: '/artwork/academia/dicas.webp',
   },
-  {
-    view: 'bench',
-    image: '/artwork/academia/etapas.webp',
-  },
 ] as const;
 
 const checklistKey = 'minipaint:material-roadmap-checklist:v1';
 function readChecklist(): string[] {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(checklistKey) ?? '[]',
-    );
-    return Array.isArray(saved)
-      ? saved.filter((entry): entry is string => typeof entry === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  return readLocalStringArray(checklistKey);
 }
 
 const key = 'minipaint:academy:v1';
@@ -161,14 +150,7 @@ function readResume() {
 }
 
 function readProgress(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(value)
-      ? value.filter((x): x is string => typeof x === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  return readLocalStringArray(key);
 }
 export function Academy({
   onFind,
@@ -409,7 +391,7 @@ export function Academy({
     : undefined;
   const completeButtonRef = useRef<HTMLButtonElement>(null);
   const finishedCourseCount = course.lessons.filter((item) =>
-    done.includes(item.id),
+    done.includes(`${course.id}/${item.id}`),
   ).length;
   const courseFinished = finishedCourseCount === course.lessons.length;
 
@@ -433,15 +415,18 @@ export function Academy({
     }
     if (mark) {
       const completedCourseNow = course.lessons.every((item) =>
-        updated.includes(item.id),
+        updated.includes(`${course.id}/${item.id}`),
       );
       animateCourseCelebration(completeButtonRef.current, completedCourseNow);
       if (completedCourseNow) {
+        playStudioSound('complete');
         notify(
           formatMessage(t.academyExtra.completedTrackToast, {
             title: course.title,
           }),
         );
+      } else {
+        playStudioSound('success');
       }
     }
   }
@@ -532,25 +517,36 @@ export function Academy({
             {t.academyExtra.trainingBtn}
           </button>
         )}
-        {view === 'tips' && (
-          <div className="academy-workshop-actions">
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={() => navigate('bench')}
-            >
-              {t.academyExtra.cardsBtn}
-            </button>
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={() => navigate('library')}
-            >
-              {t.academyExtra.pdfLibraryBtn}
-            </button>
-          </div>
-        )}
       </StudioHeading>
+      {(view === 'tips' || view === 'bench' || view === 'library') && (
+        <div
+          className="tool-modes academy-bench-tabs"
+          role="group"
+          aria-label={t.academyExtra.modules.tips.title}
+        >
+          <button
+            type="button"
+            aria-pressed={view === 'tips'}
+            onClick={() => navigate('tips', undefined, 0, true)}
+          >
+            {t.academy.tipsTitle}
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'bench'}
+            onClick={() => navigate('bench')}
+          >
+            {t.academyExtra.cardsBtn}
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'library'}
+            onClick={() => navigate('library')}
+          >
+            {t.academyExtra.pdfLibraryBtn}
+          </button>
+        </div>
+      )}
       {view === 'home' && (
         <SectionCallout
           title={
@@ -615,6 +611,7 @@ export function Academy({
             else if (tool === 'ai') onAi?.();
             else if (tool === 'colors') onColors?.();
           }}
+          onFindColor={(hex) => onFind(hex)}
         />
       )}
       {view === 'bench' && (

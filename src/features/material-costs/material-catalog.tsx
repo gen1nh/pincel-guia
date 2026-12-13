@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { searchCatalog } from '../../domain/color/catalog';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { useCatalog } from '../../infrastructure/use-catalog';
+import { CatalogStatus } from '../../ui/catalog-status';
 import { FilterBar } from '../../ui/filter-bar';
 import { SearchField } from '../../ui/search-field';
 import { supplies, type MaterialChoice } from './material-supplies';
@@ -96,13 +97,12 @@ export function MaterialCatalog({
           </ul>
         </>
       )}
-      {terms.length > 0 && status && (
-        <p role="status">Tintas comerciais · {status}</p>
-      )}
-      {terms.length > 0 && retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          Recarregar tintas
-        </button>
+      {terms.length > 0 && (
+        <CatalogStatus
+          status={status}
+          retry={retry}
+          prefix={t.budget.commercialPaintsPrefix}
+        />
       )}
       {(materials.length > 0 || paintResults.length > 0) && (
         <ul

@@ -441,7 +441,7 @@ test('keeps correction results open while adjusting drops and resets cleanly', a
   await expect(
     page.getByRole('heading', { name: /Para 8 gotas de/ }),
   ).toBeVisible();
-  await expect(page.getByText(/8 gotas \+/).first()).toBeVisible();
+  await expect(page.locator('.studio-stat-grid').first()).toContainText('8 +');
   await page.getByRole('button', { name: 'Reiniciar' }).click();
   await expect(
     page.getByRole('heading', { name: /Para 8 gotas de/ }),
@@ -542,6 +542,8 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
     page.getByRole('heading', { name: 'Roadmap interativo', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('0 de 16 etapas concluídas')).toBeVisible();
+  await expect(page.locator('.skill-checklist input[type="checkbox"]')).toHaveCount(3);
+  await page.locator('.skill-checklist input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: /Concluir etapa/ }).click();
   await expect(page.getByText('1 de 16 etapas concluídas')).toBeVisible();
 
@@ -560,4 +562,122 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
   await expect(page.getByRole('heading', { name: 'Project quote', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'WhatsApp PNG Card' })).toBeVisible();
+});
+
+function createBinaryStlCube(sizeMm: number): Buffer {
+  const s = sizeMm;
+  const tris: Array<[[number, number, number], [number, number, number], [number, number, number]]> = [
+    [[0, 0, 0], [0, s, 0], [s, s, 0]],
+    [[0, 0, 0], [s, s, 0], [s, 0, 0]],
+    [[0, 0, s], [s, 0, s], [s, s, s]],
+    [[0, 0, s], [s, s, s], [0, s, s]],
+    [[0, 0, 0], [s, 0, 0], [s, 0, s]],
+    [[0, 0, 0], [s, 0, s], [0, 0, s]],
+    [[0, s, 0], [s, s, s], [s, s, 0]],
+    [[0, s, 0], [0, s, s], [s, s, s]],
+    [[0, 0, 0], [0, 0, s], [0, s, s]],
+    [[0, 0, 0], [0, s, s], [0, s, 0]],
+    [[s, 0, 0], [s, s, 0], [s, s, s]],
+    [[s, 0, 0], [s, s, s], [s, 0, s]],
+  ];
+  const buf = Buffer.alloc(84 + tris.length * 50);
+  buf.write('Pincel Guia STL Test Cube', 0);
+  buf.writeUInt32LE(tris.length, 80);
+  let offset = 84;
+  for (const [a, b, c] of tris) {
+    offset += 12; // normal zeroed (Three STLLoader computes or reads vertices)
+    for (const v of [a, b, c]) {
+      buf.writeFloatLE(v[0], offset);
+      buf.writeFloatLE(v[1], offset + 4);
+      buf.writeFloatLE(v[2], offset + 8);
+      offset += 12;
+    }
+    offset += 2;
+  }
+  return buf;
+}
+
+test('open-source upgrades: finish filter, cross-brand equivalents, STL volume estimator and 3D shaders/brush', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores/marcas');
+  await page.getByLabel('Acabamento').selectOption('metallic');
+  await expect(page.locator('.paint-finish-pill').first()).toBeVisible();
+  await page.getByRole('button', { name: /Equivalentes entre marcas/ }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByText(/Alternativas próximas em outros fabricantes/)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goto('/orcamento');
+  await page.getByText('Calcular volume por arquivo .STL ou .3MF').click();
+  await page.getByLabel(/Selecionar arquivo \.STL/).setInputFiles({
+    name: 'mini-cube.stl',
+    mimeType: 'application/sla',
+    buffer: createBinaryStlCube(20),
+  });
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await page.getByRole('button', { name: /Incluir ~9\.2 mL nos materiais/ }).click();
+  await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Limpar orçamento' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Limpar orçamento' }).click();
+  await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toHaveCount(0);
+
+  await page.goto('/cel-shading');
+  await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'NMM Aço' }).click();
+  await expect(page.getByRole('button', { name: 'NMM Aço' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Pincel livre 3D' }).click();
+  await expect(page.getByLabel(/Tamanho do pincel/)).toBeVisible();
+  await page.getByLabel(/Subir \.STL/).setInputFiles({
+    name: 'custom-part.stl',
+    mimeType: 'application/sla',
+    buffer: createBinaryStlCube(20),
+  });
+  await expect(page.getByText('Carregando modelo…')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Girar Z\/Y/ })).toBeVisible();
+  await page.getByRole('button', { name: /Girar Z\/Y/ }).click();
+  await page.getByRole('button', { name: /Orçar \.STL no Orçamento/ }).click();
+  await expect(page).toHaveURL(/\/orcamento$/);
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await page.getByRole('button', { name: /Testar \.STL no 3D/ }).click();
+  await expect(page).toHaveURL(/\/cel-shading\/3d$/);
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+});
+
+test('module connections, academy course progress fix, and Web Audio sound preference work', async ({
+  page,
+}) => {
+  await page.goto('/cel-shading');
+  await page.getByRole('button', { name: 'Modo cinema' }).click();
+  await expect(page.locator('.cel-workbench')).toHaveClass(/is-theater/);
+  await page.locator('.cel-hotspot').first().click();
+  await expect(page.locator('.cel-artwork-tooltip')).toBeVisible();
+  await expect(
+    page.locator('.cel-artwork-tooltip').getByRole('button', { name: 'Ver curso' }),
+  ).toBeVisible();
+  await page.locator('.cel-tone-mix-btn').first().click();
+  await expect(page).toHaveURL(/\/misturar-tintas$/);
+  await expect(page.locator('.mix-origin-banner')).toBeVisible();
+
+  for (const lessonId of ['preparo', 'primeira-pintura', 'acabamento', 'aerografo']) {
+    await page.goto(`/academia/cursos/materiais/${lessonId}`);
+    const markBtn = page.getByRole('button', { name: 'Marcar como visto', exact: true });
+    await markBtn.click();
+    await expect(page.getByRole('button', { name: /Desmarcar|Marcar/ })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('.academy-course-complete-pill')).toContainText('4/4');
+
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  const soundToggle = page.getByRole('checkbox', { name: /Sons de conclusão e erro/ });
+  await expect(soundToggle).toBeChecked();
+  await soundToggle.uncheck();
+  await page.getByRole('button', { name: 'Concluir' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: /Sons de conclusão e erro/ }),
+  ).not.toBeChecked();
 });

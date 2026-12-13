@@ -1,6 +1,43 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/custos-de-materiais",
+      "destination": "/orcamento",
+      "permanent": true
+    },
+    {
+      "source": "/encontrar-cores/buscar-tinta",
+      "destination": "/encontrar-cores",
+      "permanent": true
+    },
+    {
+      "source": "/academia/dicas/todos",
+      "destination": "/academia/dicas",
+      "permanent": true
+    },
+    {
+      "source": "/academia/projetos/todos",
+      "destination": "/academia/projetos",
+      "permanent": true
+    },
+    {
+      "source": "/academia/primeira-miniatura",
+      "destination": "/academia/cursos/fundamentos",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/cel-shading/3d/:path*",
+      "destination": "/cel-shading/3d.html"
+    },
+    {
+      "source": "/academia/materiais/:lesson",
+      "destination": "/academia/cursos/materiais/:lesson.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -29,6 +66,60 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/:font*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/artwork/:art*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/ocr/:ocr*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/locales/:locale*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/catalog.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/catalog/:part*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }

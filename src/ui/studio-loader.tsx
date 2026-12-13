@@ -1,28 +1,44 @@
-export function StudioLoader({ label }: { label: string }) {
+export function StudioLoader({
+  label,
+  hint,
+  variant = 'inline',
+}: {
+  label: string;
+  hint?: string;
+  variant?: 'inline' | 'stage' | 'fullscreen';
+}) {
+  if (variant === 'inline') {
+    return (
+      <div className="studio-loader" role="status" aria-live="polite">
+        <span className="studio-loader-pulse" aria-hidden="true" />
+        <span>{label}</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="studio-loader" role="status" aria-live="polite">
-      <svg
-        className="studio-loader-icon"
-        viewBox="0 0 28 28"
-        width="22"
-        height="22"
-        fill="none"
+    <div
+      className={
+        variant === 'fullscreen'
+          ? 'studio-loader-centered is-fullscreen'
+          : 'studio-loader-centered'
+      }
+      role="status"
+      aria-live="polite"
+    >
+      <img
+        src="/minipaint-mark.svg"
+        alt=""
+        width="32"
+        height="32"
+        className="studio-loader-mark"
         aria-hidden="true"
-      >
-        <circle
-          cx="14"
-          cy="14"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeDasharray="44 20"
-        />
-        <circle cx="10.5" cy="11" r="1.8" fill="var(--accent-brand)" />
-        <circle cx="17" cy="10.5" r="1.8" fill="var(--accent)" />
-        <circle cx="14" cy="17.5" r="1.8" fill="var(--muted)" />
-      </svg>
-      <span>{label}</span>
+      />
+      <div className="studio-loader-copy">
+        <strong>{label}</strong>
+        {hint && <small>{hint}</small>}
+      </div>
+      <span className="studio-loader-bar" aria-hidden="true" />
     </div>
   );
 }

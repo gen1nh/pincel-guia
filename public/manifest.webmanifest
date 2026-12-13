@@ -1,0 +1,26 @@
+{
+  "name": "Pincel Guia — Pintura de miniaturas e laboratório de cores",
+  "short_name": "Pincel Guia",
+  "description": "Cursos de pintura de miniaturas, simulador espectral de tintas, comparador por marcas, cel shading 3D e calculadora de orçamento.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "lang": "pt-BR",
+  "categories": ["education", "utilities", "graphics"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

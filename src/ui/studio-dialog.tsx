@@ -11,6 +11,7 @@ export function StudioDialog({
   dialogRef,
   title,
   children,
+  onClick,
   ...props
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
@@ -26,6 +27,19 @@ export function StudioDialog({
       ref={dialogRef}
       className="studio-dialog"
       aria-labelledby={id}
+      onClick={(event) => {
+        onClick?.(event);
+        if (
+          !event.defaultPrevented &&
+          event.target === dialogRef.current &&
+          dialogRef.current.open
+        ) {
+          const cancelEvent = new Event('cancel', { cancelable: true });
+          if (dialogRef.current.dispatchEvent(cancelEvent)) {
+            dialogRef.current.close();
+          }
+        }
+      }}
       {...props}
     >
       <h2 id={id}>{title}</h2>
@@ -65,6 +79,12 @@ export function ConfirmDialog({
       onCancel={(event) => {
         event.preventDefault();
         onCancel();
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current) onCancel();
+      }}
+      onClose={() => {
+        if (open) onCancel();
       }}
     >
       <p>{description}</p>

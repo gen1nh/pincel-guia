@@ -1,11 +1,18 @@
-import { useMemo, useState } from 'react';
-import { ArrowUpRight, Search, Sparkles } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { ArrowLeftRight, ArrowUpRight, Search, Sparkles } from 'lucide-react';
 import {
   formatPaintMeta,
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
+import {
+  classifyPaintFinish,
+  paintFinishOrder,
+  type PaintFinish,
+} from '../../domain/color/finish';
 import { paintKey, setOwnedPaint } from '../../infrastructure/use-owned-paints';
+import { CatalogStatus } from '../../ui/catalog-status';
+import { EquivalentsDialog } from '../../ui/equivalents-dialog';
 import { FilterBar } from '../../ui/filter-bar';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -16,6 +23,7 @@ export function PaintSwatchGrid({
   onToggleOwned,
   onMix,
   onFindSimilar,
+  onEquivalents,
   onError,
 }: {
   items: readonly CatalogPaint[];
@@ -23,6 +31,7 @@ export function PaintSwatchGrid({
   onToggleOwned: (paint: CatalogPaint, checked: boolean) => void;
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
+  onEquivalents?: (paint: CatalogPaint) => void;
   onError?: (message: string) => void;
 }) {
   const { t } = useStudioPreferences();
@@ -32,6 +41,7 @@ export function PaintSwatchGrid({
         const key = paintKey(paint);
         const isOwned = owned.has(key);
         const meta = formatPaintMeta(paint);
+        const finish = classifyPaintFinish(paint);
         return (
           <li key={key} className="paint-square-card">
             <div
@@ -40,6 +50,11 @@ export function PaintSwatchGrid({
               aria-hidden="true"
             >
               <span className="paint-square-hex">{paint.hex.toUpperCase()}</span>
+              {finish !== 'standard' && (
+                <span className="paint-finish-pill">
+                  {t.brandCatalog.finishes[finish]}
+                </span>
+              )}
             </div>
             <div className="paint-square-body">
               <strong title={paint.name}>{paint.name}</strong>
@@ -68,6 +83,17 @@ export function PaintSwatchGrid({
                 </span>
               </label>
               <div className="paint-square-actions">
+                {onEquivalents && (
+                  <button
+                    type="button"
+                    className="paint-square-action"
+                    title={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                    aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                    onClick={() => onEquivalents(paint)}
+                  >
+                    <ArrowLeftRight size={14} aria-hidden="true" />
+                  </button>
+                )}
                 {onFindSimilar && (
                   <button
                     type="button"
@@ -119,10 +145,13 @@ export function BrandCatalog({
   const { t } = useStudioPreferences();
   const [selectedBrand, setSelectedBrand] = useState('');
   const [selectedRange, setSelectedRange] = useState('');
+  const [selectedFinish, setSelectedFinish] = useState<'' | PaintFinish>('');
   const [query, setQuery] = useState('');
   const [onlyOwned, setOnlyOwned] = useState(false);
   const [limit, setLimit] = useState(48);
   const [storageError, setStorageError] = useState('');
+  const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
+  const equivDialog = useRef<HTMLDialogElement>(null);
 
   const brandSummaries = useMemo(() => {
     const map = new Map<string, CatalogPaint[]>();
@@ -166,9 +195,18 @@ export function BrandCatalog({
       (paint) =>
         (!selectedBrand || paint.brand === selectedBrand) &&
         (!selectedRange || paint.range === selectedRange) &&
+        (!selectedFinish || classifyPaintFinish(paint) === selectedFinish) &&
         (!onlyOwned || owned.has(paintKey(paint))),
     );
-  }, [paints, query, selectedBrand, selectedRange, onlyOwned, owned]);
+  }, [
+    paints,
+    query,
+    selectedBrand,
+    selectedRange,
+    selectedFinish,
+    onlyOwned,
+    owned,
+  ]);
 
   const visible = filtered.slice(0, limit);
 
@@ -255,22 +293,35 @@ export function BrandCatalog({
           },
           onClear: () => setQuery(''),
         }}
-        selects={
-          ranges.length > 1
+        selects={[
+          ...(ranges.length > 1
             ? [
                 {
                   label: t.brandCatalog.lineLabel,
                   value: selectedRange,
                   emptyLabel: t.brandCatalog.allLines,
                   options: ranges,
-                  onChange: (value) => {
+                  onChange: (value: string) => {
                     setSelectedRange(value);
                     setLimit(48);
                   },
                 },
               ]
-            : undefined
-        }
+            : []),
+          {
+            label: t.brandCatalog.finishLabel,
+            value: selectedFinish,
+            emptyLabel: t.brandCatalog.allFinishes,
+            options: paintFinishOrder.map((finish) => ({
+              value: finish,
+              label: t.brandCatalog.finishes[finish],
+            })),
+            onChange: (value: string) => {
+              setSelectedFinish(value as '' | PaintFinish);
+              setLimit(48);
+            },
+          },
+        ]}
         toggles={[
           {
             label: `${t.brandCatalog.onlyStock} (${owned.size})`,
@@ -282,11 +333,12 @@ export function BrandCatalog({
           },
         ]}
         onReset={
-          query || selectedBrand || selectedRange || onlyOwned
+          query || selectedBrand || selectedRange || selectedFinish || onlyOwned
             ? () => {
                 setQuery('');
                 setSelectedBrand('');
                 setSelectedRange('');
+                setSelectedFinish('');
                 setOnlyOwned(false);
                 setLimit(48);
               }
@@ -294,13 +346,8 @@ export function BrandCatalog({
         }
       />
 
-      {status && <p role="status">{status}</p>}
-      {storageError && <p role="alert">{storageError}</p>}
-      {retry && (
-        <button type="button" className="tool-secondary" onClick={retry}>
-          {t.common.retry}
-        </button>
-      )}
+      <CatalogStatus status={status} retry={retry} />
+      {storageError && <p className="studio-alert" role="alert">{storageError}</p>}
 
       {!status && filtered.length === 0 ? (
         <p className="muted">
@@ -319,7 +366,18 @@ export function BrandCatalog({
             }}
             onMix={onMix}
             onFindSimilar={onFindSimilar}
+            onEquivalents={(paint) => {
+              setEquivPaint(paint);
+              equivDialog.current?.showModal();
+            }}
             onError={setStorageError}
+          />
+          <EquivalentsDialog
+            dialogRef={equivDialog}
+            paint={equivPaint}
+            paints={paints}
+            onClose={() => setEquivPaint(undefined)}
+            onMix={(mixPaints) => onMix(mixPaints)}
           />
           {limit < filtered.length && (
             <div className="brand-catalog-more">

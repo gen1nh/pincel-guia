@@ -46,7 +46,11 @@
     "errorBoundaryDesc": "An unexpected issue occurred here. Your saved recipes and drafts remain safe in this browser.",
     "sessionOnlyStorage": "Progress saved for this session only.",
     "writeError": "Could not save in this browser.",
-    "opensInNewTab": " (opens in new tab)"
+    "opensInNewTab": " (opens in new tab)",
+    "close": "Close",
+    "scrollControlsLabel": "Scroll shortcuts",
+    "scrollTop": "Scroll to top",
+    "scrollBottom": "Scroll to bottom"
   },
   "examples": {
     "heading": "Or try right away with a miniature sample:",
@@ -85,13 +89,28 @@
     "reducedMotionHint": "Turns off entrance motion, animated background, and GSAP.",
     "shortcutsHeading": "Keyboard navigation",
     "shortcuts": [
-      { "keys": "Tab / Shift + Tab", "description": "Move across interactive controls" },
-      { "keys": "← → / ↑ ↓", "description": "Switch tool tabs and style presets" },
-      { "keys": "Alt + A", "description": "Open Accessibility & language" },
-      { "keys": "Esc", "description": "Close open dialogs or pickers" }
+      {
+        "keys": "Tab / Shift + Tab",
+        "description": "Move across interactive controls"
+      },
+      {
+        "keys": "← → / ↑ ↓",
+        "description": "Switch tool tabs and style presets"
+      },
+      {
+        "keys": "Alt + A",
+        "description": "Open Accessibility & language"
+      },
+      {
+        "keys": "Esc",
+        "description": "Close open dialogs or pickers"
+      }
     ],
     "resetButton": "Reset defaults",
-    "closeButton": "Done"
+    "closeButton": "Done",
+    "soundEffects": "Completion & error sounds",
+    "soundEffectsHint": "Plays Web Audio chimes for completions, milestones, and errors without button clicks.",
+    "testSound": "Test sound"
   },
   "home": {
     "heroLine1": "Paint your",
@@ -118,7 +137,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mix paints",
-      "description": "Build a formula and fine-tune drop ratios."
+      "description": "Build a formula, fine-tune drop ratios, and access your saved studio recipes."
     },
     "colors": {
       "title": "Find colors",
@@ -133,8 +152,8 @@
       "description": "Open your saved recipes and comparisons."
     },
     "cel": {
-      "title": "Cel shading & 3D",
-      "description": "Generate 5 stepped light-to-shadow tones per region on 2D art or 3D models."
+      "title": "2D & 3D Painting",
+      "description": "Generate light-and-shadow palettes on the 2D figure or test shaders and .STL models in 3D."
     },
     "costs": {
       "title": "Project quote",
@@ -159,8 +178,8 @@
       "description": "Upload a miniature or 3D print photo to preview finish styles before opening your paint bottles."
     },
     "celShading": {
-      "title": "Cel shading palette",
-      "description": "Pick a base paint to generate 5 light-to-shadow steps and test on 2D art or 3D models."
+      "title": "2D & 3D Painting",
+      "description": "Build 5-step light and shadow palettes from any paint and test live on 2D art or 3D/.STL models."
     },
     "atelier": {
       "title": "My studio",
@@ -209,7 +228,9 @@
     "scaleHint": "Tap a swatch to view its exact ratio.",
     "scaleBack": "Back to mix",
     "scaleRatioTitle": "Sample ratio",
-    "originTitle": "Mix sent from Fix mix"
+    "originTitle": "Mix sent from Fix mix",
+    "applyRatioBtn": "Apply this ratio to the mix",
+    "appliedRatioNotice": "Ratio applied to the active paints."
   },
   "dilution": {
     "sectionAria": "Application & dilution",
@@ -264,7 +285,8 @@
   "nearestPaint": {
     "title": "Closest paint",
     "empty": "No paints loaded in catalog.",
-    "approxNote": "Approximate digital match."
+    "approxNote": "Approximate digital match.",
+    "findEquivalents": "Find equivalents / catalog"
   },
   "benchPhotos": {
     "legend": "Bench log",
@@ -304,7 +326,9 @@
     "showMixes": "See mixes",
     "calculatingMixes": "Calculating mixes…",
     "openInMixer": "Open in mixer",
-    "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting."
+    "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting.",
+    "markOwned": "In stock",
+    "allOwnedBadge": "100% on your bench"
   },
   "brandCatalog": {
     "title": "Brand catalog",
@@ -319,7 +343,23 @@
     "emptyOwned": "No saved paints match this filter yet.",
     "emptySearch": "No paints matched that filter.",
     "showMorePrefix": "Show more paints",
-    "remainingSuffix": "remaining"
+    "remainingSuffix": "remaining",
+    "finishLabel": "Finish",
+    "allFinishes": "All finishes",
+    "finishes": {
+      "standard": "Matte / Base",
+      "metallic": "Metallic",
+      "wash": "Wash / Shade",
+      "contrast": "Contrast / Speedpaint",
+      "air": "Airbrush ready",
+      "primer": "Primer"
+    },
+    "equivalentsBtn": "Cross-brand equivalents",
+    "equivalentsTitle": "Equivalents in other brands",
+    "equivalentsSubtitle": "Closest cross-manufacturer alternatives sorted by perceptual distance and finish match.",
+    "equivalentsSameFinish": "Matching finish",
+    "equivalentsDiffFinish": "Different finish",
+    "equivalentsEmpty": "No equivalents found in other catalogs."
   },
   "inventory": {
     "title": "My paints",
@@ -349,7 +389,12 @@
     "searchThisColor": "Find this color",
     "closestTitle": "Closest paints to this point",
     "paletteTitle": "Dominant colors in photo",
-    "paletteHint": "Click any color to compare against the catalog"
+    "paletteHint": "Click any color to compare against the catalog",
+    "isolateBtn": "Isolate mini (local AI)",
+    "isolatingBtn": "Isolating background…",
+    "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually.",
+    "sendToAiBtn": "Study in AI Styles",
+    "correctThisColor": "Correct mix to this color"
   },
   "corrector": {
     "heading": "What color do you have and want to reach?",
@@ -401,7 +446,7 @@
     "downloadStudy": "Download study",
     "bridgeTitle": "Prefer dialing 5 tones manually per region?",
     "bridgeDesc": "Adjust shadows and highlights on the local 2D or 3D preview.",
-    "bridgeBtn": "Open manual 2D & 3D preview",
+    "bridgeBtn": "Open in 2D & 3D Painting",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -433,12 +478,13 @@
         "subtitle": "Clean matte finish keeping original tones",
         "description": "Softens blends into a clean matte vinyl studio look respecting your photo colors."
       }
-    }
+    },
+    "extractPaletteBtn": "Extract palette from image"
   },
   "celShading": {
-    "step1Title": "1 · Region & base paint",
-    "step2Title": "2 · Shadow to highlight",
-    "previewTitle": "Paint preview",
+    "step1Title": "Zone, paint & light",
+    "step2Title": "5-step palette",
+    "previewTitle": "2D & 3D Preview",
     "mode2d": "Illustration",
     "mode3d": "3D model",
     "lightSettings": "Light & shadow",
@@ -448,14 +494,50 @@
     "tempWarm": "Warm",
     "tempCool": "Cool",
     "pickPaint": "Choose paint",
-    "changePaint": "Change paint"
+    "changePaint": "Change paint",
+    "shaderLabel": "3D Shader",
+    "shaders": {
+      "cel": "Cel Toon",
+      "nmm-steel": "NMM Steel",
+      "nmm-gold": "NMM Gold",
+      "matte": "Matte"
+    },
+    "freeBrush": "Free 3D brush",
+    "brushSize": "Brush size",
+    "clearBrush": "Clear brush",
+    "uploadModel": "Load .STL / .GLB",
+    "exportGlb": "Export .GLB",
+    "outlineBtn": "Outline",
+    "rotateBtn": "Auto-rotate",
+    "grayscaleBtn": "B&W",
+    "viewportLabel": "3D miniature viewport preview",
+    "loadingModel": "Loading 3D model…",
+    "loadError": "Could not open the 3D viewer. Switch back to illustration while loading.",
+    "invalidModelFile": "Please select a valid .STL, .GLB, or .VRM file.",
+    "modelTooLarge": "Please choose a 3D model up to 200 MB.",
+    "estimateInBudget": "Estimate .STL in Budget",
+    "zoomOutLabel": "Zoom out",
+    "flipAxisBtn": "Rotate Z/Y",
+    "finishGroupLabel": "Finish and stage",
+    "undoBrush": "Undo brushstroke",
+    "mixToneBtn": "Mix",
+    "guideTitle": "How to apply these 5 tones",
+    "theaterModeBtn": "Theater mode",
+    "exitTheaterBtn": "Exit theater",
+    "relatedCourseBtn": "Related course",
+    "relatedCourseShort": "Open course",
+    "findToneBtn": "Find paint",
+    "hotspotGroupLabel": "Illustration color hotspots",
+    "cameraGroupLabel": "Camera & framing",
+    "stageGroupLabel": "Stage & finish"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
     "itemsTitle": "Materials used",
     "addSupply": "Add supply",
     "popularTitle": "Popular supplies",
-    "quickHint": "Quick-pick below or type to filter commercial paints and supplies:"
+    "quickHint": "Quick-pick below or type to filter commercial paints and supplies:",
+    "commercialPaintsPrefix": "Commercial paints"
   },
   "budgetFull": {
     "removeItem": "Remove item",
@@ -516,7 +598,39 @@
     "saveProposal": "Save quote",
     "downloadPdf": "Export PDF",
     "printPdf": "Print",
-    "exportWhatsapp": "WhatsApp PNG Card"
+    "exportWhatsapp": "WhatsApp PNG Card",
+    "clearBudget": "Clear quote",
+    "clearConfirmTitle": "Clear the active quote?",
+    "clearConfirmDesc": "Removes current supplies, hours and client fields from this workspace. Your presets and archive stay safe.",
+    "clearedNotice": "Active quote cleared."
+  },
+  "meshEstimator": {
+    "summaryTitle": "Auto-estimate from .STL or .3MF file",
+    "description": "Reads mesh geometry directly in your browser (zero upload) to estimate resin milliliters or filament grams.",
+    "pickFile": "Select .STL or .3MF file",
+    "fileHint": "100% local in browser · up to 350 MB",
+    "readingFile": "Measuring 3D mesh volume…",
+    "invalidFormat": "Choose a valid .STL or .3MF mesh file.",
+    "fileTooLarge": "Please choose a file up to 350 MB.",
+    "parseError": "Could not read this 3D file. Ensure it is a valid STL or 3MF mesh.",
+    "dimensions": "Dimensions",
+    "meshVolume": "Mesh volume",
+    "estimatedConsume": "Estimated material",
+    "technology": "Print material",
+    "techOptions": {
+      "resin": "3D Resin (mL)",
+      "pla": "PLA Filament (g)",
+      "petg": "PETG Filament (g)",
+      "abs": "ABS Filament (g)"
+    },
+    "hollowLabel": "Hollowed (~2.2mm wall)",
+    "infillLabel": "Infill density ({pct}%)",
+    "supportsLabel": "Support allowance (+{pct}%)",
+    "applyButton": "Add ~{amount} {unit} to materials",
+    "appliedNotice": "Estimated mesh consumption added to materials.",
+    "openIn3dButton": "Preview .STL in 3D",
+    "trianglesSuffix": "triangles · 100% local",
+    "changeFile": "Change file"
   },
   "atelier": {
     "newMix": "Mix paints",
@@ -573,7 +687,11 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
-    "roles": ["Shadow", "Base", "Highlight"],
+    "roles": [
+      "Shadow",
+      "Base",
+      "Highlight"
+    ],
     "openSr": "Open {role} for {card} in mixer",
     "cards": {
       "orc": {
@@ -643,8 +761,8 @@
         "description": "Showcase paint-alongs covering anime, realism, and fantasy."
       },
       "tips": {
-        "title": "Practical tips",
-        "description": "Desk techniques and credited external PDF manuals."
+        "title": "Practical tips & bench",
+        "description": "Desk techniques, paint cards & stages, and credited external PDF manuals."
       },
       "bench": {
         "title": "Paint cards & stages",
@@ -683,7 +801,7 @@
     "labPracticeTitle": "Bench practice tool",
     "primerTool": "Compare over primer",
     "mixerTool": "Open mixer",
-    "shadingTool": "Test light & shadow in Cel shading",
+    "shadingTool": "Test light & shadow in 2D & 3D Painting",
     "complementaryMaterial": "Reference PDFs",
     "starterKitChecklistTitle": "Starter kit checklist",
     "coursePaletteLabel": "Lesson palette",
@@ -737,7 +855,7 @@
       "lab": "Paint Mixer",
       "colors": "Find Colors",
       "ai": "AI Styles",
-      "cel": "Cel Shading 2D/3D"
+      "cel": "2D & 3D Painting"
     },
     "nodes": {
       "preparo": {
@@ -841,12 +959,12 @@
   "guides": {
     "laboratory": {
       "title": "How the Color Laboratory works",
-      "purpose": "Groups practical painting tools: drop mixer, catalog finder, AI finish study, and Cel Shading.",
+      "purpose": "Groups practical painting tools: Mix paints (with My studio), Find colors, AI paint styles, and 2D & 3D Painting.",
       "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
       "steps": [
         "Choose the tool matching your current goal.",
         "Drafts, owned paints, and preferences stay saved locally in your browser.",
-        "Save proven recipes to My studio for quick reuse later."
+        "Save proven recipes under the My studio tab inside Mix paints."
       ]
     },
     "mixer": {
@@ -924,13 +1042,13 @@
       "note": "Free Worker AI generation is rate-limited per hour for quick palette/light previews."
     },
     "celShading": {
-      "title": "How Cel shading palette works",
-      "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) from any base paint onto an interactive 2D or 3D model.",
-      "whenToUse": "For anime/comic cel shading without smooth gradients or inspecting directional light over 3D geometry.",
+      "title": "How 2D & 3D Painting works",
+      "purpose": "Builds 5 stepped tones (Deep shadow, Shadow, Base, Light, Highlight) onto the interactive 2D illustration or 3D/.STL models.",
+      "whenToUse": "For anime/comic shading, 3D shaders (Cel Toon, NMM, Matte), and wide Theater mode inspection.",
       "steps": [
-        "Select a region or 3D part and assign its base paint.",
-        "Dial contrast and light temperature (warm, neutral, cool).",
-        "Click any generated swatch to find matching catalog paints."
+        "Select a region or 3D part, assign its base paint, and dial contrast and light temperature.",
+        "Tap interactive hotspots on the 2D figure to find paints, mix tones, or jump to the related course.",
+        "Toggle Theater mode whenever you want a wider horizontal preview stage."
       ]
     },
     "atelier": {
@@ -969,7 +1087,7 @@
       "whenToUse": "To learn step by step without hunting scattered tutorials.",
       "steps": [
         "Open the Interactive Roadmap to follow progression from scratch to specializations.",
-        "Explore Courses for structured tracking or Tips for bench guides.",
+        "Explore Courses for structured tracks or Practical tips & bench for cards and PDFs.",
         "Browse Projects by style to compare real painter workflows."
       ]
     },
@@ -1005,13 +1123,16 @@
     },
     "academyRoadmap": {
       "title": "How Interactive Roadmap works",
-      "purpose": "Visualizes your complete painting skill tree from zero through common fundamentals to Cel Shading, NMM, Grimdark, and Airbrush.",
-      "whenToUse": "When starting from zero or planning your path to master a specific painting finish.",
+      "purpose": "Guides your progression from scratch into Cel Shading, NMM, Grimdark, and Airbrush with embedded videos, checklists, and palettes.",
+      "whenToUse": "When starting from zero or planning which steps to practice for a specific painting finish.",
       "steps": [
-        "Filter by specialization branch or click any node to read objectives and bench drill.",
-        "Open linked lessons or practice tools directly from the inspector card.",
-        "Mark milestones done to illuminate your progression and save locally."
+        "Filter by branch or select any milestone to watch its video and inspect the 3 bench tasks.",
+        "Check off practice items and click recommended color dots to find matching paints.",
+        "Complete each milestone to update your progress bar and jump to full lessons or tools."
       ]
     }
+  },
+  "breadcrumbs": {
+    "cel": "2D & 3D Painting"
   }
 }

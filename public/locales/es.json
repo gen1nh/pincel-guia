@@ -46,7 +46,11 @@
     "errorBoundaryDesc": "Ocurrió un error inesperado al abrir esta zona. Tus recetas y borradores guardados siguen intactos.",
     "sessionOnlyStorage": "Progreso disponible solo en esta sesión.",
     "writeError": "No se pudo guardar en este navegador.",
-    "opensInNewTab": " (abre en pestaña nueva)"
+    "opensInNewTab": " (abre en pestaña nueva)",
+    "close": "Cerrar",
+    "scrollControlsLabel": "Atajos de desplazamiento",
+    "scrollTop": "Ir arriba",
+    "scrollBottom": "Ir abajo"
   },
   "examples": {
     "heading": "O prueba ahora con una miniatura de ejemplo:",
@@ -85,13 +89,28 @@
     "reducedMotionHint": "Desactiva transiciones, fondo animado y GSAP.",
     "shortcutsHeading": "Navegación con teclado",
     "shortcuts": [
-      { "keys": "Tab / Shift + Tab", "description": "Moverse entre botones y campos" },
-      { "keys": "← → / ↑ ↓", "description": "Cambiar pestañas y tarjetas de estilo" },
-      { "keys": "Alt + A", "description": "Abrir Accesibilidad e idioma" },
-      { "keys": "Esc", "description": "Cerrar diálogos o listas abiertas" }
+      {
+        "keys": "Tab / Shift + Tab",
+        "description": "Moverse entre botones y campos"
+      },
+      {
+        "keys": "← → / ↑ ↓",
+        "description": "Cambiar pestañas y tarjetas de estilo"
+      },
+      {
+        "keys": "Alt + A",
+        "description": "Abrir Accesibilidad e idioma"
+      },
+      {
+        "keys": "Esc",
+        "description": "Cerrar diálogos o listas abiertas"
+      }
     ],
     "resetButton": "Restaurar valores",
-    "closeButton": "Listo"
+    "closeButton": "Listo",
+    "soundEffects": "Sonidos de logro y error",
+    "soundEffectsHint": "Reproduce tonos al completar metas, guardar o detectar fallos sin sonar en cada clic.",
+    "testSound": "Probar sonido"
   },
   "home": {
     "heroLine1": "Pinta tus",
@@ -118,7 +137,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mezclar pinturas",
-      "description": "Arma una mezcla y ajusta las gotas."
+      "description": "Arma una mezcla, ajusta las gotas y abre tus recetas guardadas en el taller."
     },
     "colors": {
       "title": "Encontrar colores",
@@ -133,8 +152,8 @@
       "description": "Abre tus recetas guardadas."
     },
     "cel": {
-      "title": "Cel shading y 3D",
-      "description": "Ajusta 5 tonos de luz y sombra por región en 2D o modelos 3D locales."
+      "title": "Pintura 2D y 3D",
+      "description": "Genera paletas de luz y sombra en ilustración 2D o prueba shaders y archivos .STL en 3D."
     },
     "costs": {
       "title": "Calcular presupuesto",
@@ -159,8 +178,8 @@
       "description": "Sube la foto de tu miniatura o impresión 3D para imaginar acabados antes de abrir los frascos."
     },
     "celShading": {
-      "title": "Paleta cel shading",
-      "description": "Elige una pintura para generar 5 tonos de luz a brillo en 2D o modelos 3D."
+      "title": "Pintura 2D y 3D",
+      "description": "Crea 5 tonos de luz y sombra desde una pintura y pruébalos en vivo en ilustración 2D o modelos 3D/.STL."
     },
     "atelier": {
       "title": "Mi taller",
@@ -209,7 +228,9 @@
     "scaleHint": "Toca un tono para ver las proporciones.",
     "scaleBack": "Volver a mezcla",
     "scaleRatioTitle": "Proporción de muestra",
-    "originTitle": "Mezcla traída de Corregir mezcla"
+    "originTitle": "Mezcla traída de Corregir mezcla",
+    "applyRatioBtn": "Aplicar esta proporción a la mezcla",
+    "appliedRatioNotice": "Proporción aplicada a las pinturas activas."
   },
   "dilution": {
     "sectionAria": "Aplicación y dilución",
@@ -264,7 +285,8 @@
   "nearestPaint": {
     "title": "Pintura más cercana",
     "empty": "Ninguna pintura en el catálogo.",
-    "approxNote": "Coincidencia digital aproximada."
+    "approxNote": "Coincidencia digital aproximada.",
+    "findEquivalents": "Buscar equivalentes / catálogo"
   },
   "benchPhotos": {
     "legend": "Cuaderno de mesa",
@@ -304,7 +326,9 @@
     "showMixes": "Ver mezclas",
     "calculatingMixes": "Calculando mezclas…",
     "openInMixer": "Abrir en mezclador",
-    "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar."
+    "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar.",
+    "markOwned": "La tengo",
+    "allOwnedBadge": "100% en tu mesa"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
@@ -319,7 +343,23 @@
     "emptyOwned": "Aún no hay pinturas guardadas para este filtro.",
     "emptySearch": "No se encontraron pinturas con ese filtro.",
     "showMorePrefix": "Mostrar más pinturas",
-    "remainingSuffix": "restantes"
+    "remainingSuffix": "restantes",
+    "finishLabel": "Acabado",
+    "allFinishes": "Todos los acabados",
+    "finishes": {
+      "standard": "Mate / Base",
+      "metallic": "Metálica",
+      "wash": "Wash / Sombra",
+      "contrast": "Contrast / Speedpaint",
+      "air": "Aerógrafo (Air)",
+      "primer": "Imprimación"
+    },
+    "equivalentsBtn": "Equivalentes entre marcas",
+    "equivalentsTitle": "Equivalentes en otras marcas",
+    "equivalentsSubtitle": "Alternativas cercanas en otros fabricantes por distancia perceptual y acabado.",
+    "equivalentsSameFinish": "Mismo acabado",
+    "equivalentsDiffFinish": "Acabado diferente",
+    "equivalentsEmpty": "Sin equivalentes en otros catálogos."
   },
   "inventory": {
     "title": "Mis pinturas",
@@ -349,7 +389,12 @@
     "searchThisColor": "Buscar este color",
     "closestTitle": "Pinturas cercanas a este punto",
     "paletteTitle": "Colores principales de la foto",
-    "paletteHint": "Haz clic en cualquier color para comparar en catálogo"
+    "paletteHint": "Haz clic en cualquier color para comparar en catálogo",
+    "isolateBtn": "Aislar miniatura (IA)",
+    "isolatingBtn": "Aislando fondo…",
+    "isolateError": "No se pudo aislar el fondo localmente. Verifica la conexión en la primera carga o recorta manualmente.",
+    "sendToAiBtn": "Estudiar en Estilos con IA",
+    "correctThisColor": "Corregir mezcla hacia este color"
   },
   "corrector": {
     "heading": "¿Qué color tienes y cuál quieres lograr?",
@@ -401,7 +446,7 @@
     "downloadStudy": "Descargar estudio",
     "bridgeTitle": "¿Prefieres ajustar 5 tonos manualmente por región?",
     "bridgeDesc": "Configura sombras y luces en ilustración 2D o modelo 3D.",
-    "bridgeBtn": "Abrir vista previa 2D y 3D",
+    "bridgeBtn": "Abrir en Pintura 2D y 3D",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -433,12 +478,13 @@
         "subtitle": "Acabado mate limpio en tonos actuales",
         "description": "Suaviza transiciones hacia un acabado mate de colección manteniendo los colores de la foto."
       }
-    }
+    },
+    "extractPaletteBtn": "Extraer paleta de esta imagen"
   },
   "celShading": {
-    "step1Title": "1 · Región y color base",
-    "step2Title": "2 · De sombra a brillo",
-    "previewTitle": "Vista previa de pintura",
+    "step1Title": "Zona, pintura y luz",
+    "step2Title": "Paleta de 5 tonos",
+    "previewTitle": "Vista 2D y 3D",
     "mode2d": "Ilustración",
     "mode3d": "Modelo 3D",
     "lightSettings": "Luz y sombra",
@@ -448,14 +494,50 @@
     "tempWarm": "Cálida",
     "tempCool": "Fría",
     "pickPaint": "Elegir pintura",
-    "changePaint": "Cambiar pintura"
+    "changePaint": "Cambiar pintura",
+    "shaderLabel": "Acabado 3D",
+    "shaders": {
+      "cel": "Cel Toon",
+      "nmm-steel": "NMM Acero",
+      "nmm-gold": "NMM Oro",
+      "matte": "Mate"
+    },
+    "freeBrush": "Pincel libre 3D",
+    "brushSize": "Tamaño del pincel",
+    "clearBrush": "Limpiar pincel",
+    "uploadModel": "Subir .STL / .GLB",
+    "exportGlb": "Exportar .GLB",
+    "outlineBtn": "Contorno",
+    "rotateBtn": "Girar",
+    "grayscaleBtn": "B/N",
+    "viewportLabel": "Vista previa del modelo 3D",
+    "loadingModel": "Cargando modelo…",
+    "loadError": "No se pudo abrir el visor 3D. Vuelve a la ilustración mientras carga.",
+    "invalidModelFile": "Usa un archivo .STL, .GLB o .VRM válido.",
+    "modelTooLarge": "Elige un modelo 3D de hasta 200 MB.",
+    "estimateInBudget": "Presupuestar .STL",
+    "zoomOutLabel": "Alejar modelo",
+    "flipAxisBtn": "Girar Z/Y",
+    "finishGroupLabel": "Acabado y escenario",
+    "undoBrush": "Deshacer pincelada",
+    "mixToneBtn": "Mezclar",
+    "guideTitle": "Cómo aplicar los 5 tonos en la pieza",
+    "theaterModeBtn": "Modo cine",
+    "exitTheaterBtn": "Salir del modo cine",
+    "relatedCourseBtn": "Curso relacionado",
+    "relatedCourseShort": "Ver curso",
+    "findToneBtn": "Buscar pintura",
+    "hotspotGroupLabel": "Puntos de color en la ilustración",
+    "cameraGroupLabel": "Cámara y encuadre",
+    "stageGroupLabel": "Escenario y acabado"
   },
   "budget": {
     "previewShortcut": "Ir a vista previa",
     "itemsTitle": "Materiales usados",
     "addSupply": "Añadir insumo",
     "popularTitle": "Insumos populares",
-    "quickHint": "Elige rápido abajo o escribe para filtrar pinturas e insumos:"
+    "quickHint": "Elige rápido abajo o escribe para filtrar pinturas e insumos:",
+    "commercialPaintsPrefix": "Pinturas comerciales"
   },
   "budgetFull": {
     "removeItem": "Quitar ítem",
@@ -516,7 +598,39 @@
     "saveProposal": "Guardar propuesta",
     "downloadPdf": "Exportar PDF",
     "printPdf": "Imprimir",
-    "exportWhatsapp": "Imagen WhatsApp (PNG)"
+    "exportWhatsapp": "Imagen WhatsApp (PNG)",
+    "clearBudget": "Limpiar presupuesto",
+    "clearConfirmTitle": "¿Limpiar el presupuesto actual?",
+    "clearConfirmDesc": "Quita los materiales, horas y datos del cliente de este borrador. Tus predefinidos e historial se mantienen.",
+    "clearedNotice": "Presupuesto actual limpiado."
+  },
+  "meshEstimator": {
+    "summaryTitle": "Calcular volumen desde archivo .STL o .3MF",
+    "description": "Analiza la malla 3D en tu navegador (sin subidas) para estimar mililitros de resina o gramos de filamento.",
+    "pickFile": "Elegir archivo .STL o .3MF",
+    "fileHint": "100% local en el navegador · hasta 350 MB",
+    "readingFile": "Midiendo volumen de la malla…",
+    "invalidFormat": "Usa un archivo .STL o .3MF válido.",
+    "fileTooLarge": "Elige un archivo de hasta 350 MB.",
+    "parseError": "No se pudo leer este archivo 3D. Verifica que sea STL o 3MF válido.",
+    "dimensions": "Dimensiones",
+    "meshVolume": "Volumen de pieza",
+    "estimatedConsume": "Consumo estimado",
+    "technology": "Material de impresión",
+    "techOptions": {
+      "resin": "Resina 3D (mL)",
+      "pla": "Filamento PLA (g)",
+      "petg": "Filamento PETG (g)",
+      "abs": "Filamento ABS (g)"
+    },
+    "hollowLabel": "Pieza hueca (pared ~2,2 mm)",
+    "infillLabel": "Relleno ({pct}%)",
+    "supportsLabel": "Margen p/ soportes (+{pct}%)",
+    "applyButton": "Añadir ~{amount} {unit} a materiales",
+    "appliedNotice": "Consumo estimado añadido a la lista de materiales.",
+    "openIn3dButton": "Probar .STL en 3D",
+    "trianglesSuffix": "polígonos · 100% local",
+    "changeFile": "Cambiar archivo"
   },
   "atelier": {
     "newMix": "Mezclar pinturas",
@@ -573,7 +687,11 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en el mezclador antes de pintar.",
-    "roles": ["Sombra", "Base", "Luz"],
+    "roles": [
+      "Sombra",
+      "Base",
+      "Luz"
+    ],
     "openSr": "Abrir {role} de {card} en el mezclador",
     "cards": {
       "orc": {
@@ -643,8 +761,8 @@
         "description": "Demostraciones guiadas de anime, realismo y fantasía."
       },
       "tips": {
-        "title": "Consejos prácticos",
-        "description": "Técnicas de mesa y manuales PDF gratuitos acreditados."
+        "title": "Consejos y taller",
+        "description": "Técnicas rápidas, fichas y etapas de pintura y manuales PDF acreditados."
       },
       "bench": {
         "title": "Fichas y etapas",
@@ -683,7 +801,7 @@
     "labPracticeTitle": "Práctica en laboratorio",
     "primerTool": "Comparar sobre imprimación",
     "mixerTool": "Abrir mezclador",
-    "shadingTool": "Probar luz y sombra en Cel shading",
+    "shadingTool": "Probar luz y sombra en Pintura 2D y 3D",
     "complementaryMaterial": "Material complementario",
     "starterKitChecklistTitle": "Lista del kit esencial",
     "coursePaletteLabel": "Paleta de la clase",
@@ -737,7 +855,7 @@
       "lab": "Mezclador",
       "colors": "Buscar colores",
       "ai": "Estilos IA",
-      "cel": "Cel Shading 2D/3D"
+      "cel": "Pintura 2D y 3D"
     },
     "nodes": {
       "preparo": {
@@ -841,12 +959,12 @@
   "guides": {
     "laboratory": {
       "title": "Cómo funciona el Laboratorio de color",
-      "purpose": "Reúne todas las herramientas prácticas: mezclador por gotas, buscador de catálogos, estilos con IA y Cel Shading.",
+      "purpose": "Reúne Mezclar pinturas (con Mi taller), Encontrar colores, Estilos con IA y Pintura 2D y 3D.",
       "whenToUse": "Cuando vas a la mesa de pintura a preparar colores, comparar recetas o planificar luces.",
       "steps": [
         "Elige la herramienta según tu objetivo actual.",
         "Los borradores y el inventario se guardan localmente en el navegador.",
-        "Guarda fórmulas aprobadas en Mi taller para reutilizarlas."
+        "Guarda fórmulas aprobadas en la pestaña Mi taller dentro del Mezclador."
       ]
     },
     "mixer": {
@@ -924,13 +1042,13 @@
       "note": "La generación gratuita por Worker tiene límite por hora para estudios rápidos."
     },
     "celShading": {
-      "title": "Cómo funciona Paleta cel shading",
-      "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D o modelos 3D.",
-      "whenToUse": "Para pintar estilo anime/cómic sin degradados suaves o estudiar ángulos de luz.",
+      "title": "Cómo funciona Pintura 2D y 3D",
+      "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D interactiva o modelos 3D y .STL.",
+      "whenToUse": "Para pintar estilo anime/cómic, probar shaders 3D (Cel Toon, NMM, Mate) y ampliar en Modo cine.",
       "steps": [
-        "Elige una región y asigna su pintura base.",
-        "Ajusta el contraste y la temperatura de luz.",
-        "Haz clic en cualquier tono generado para buscar su pintura comercial."
+        "Elige una región o pieza 3D, asigna su pintura base y ajusta contraste y temperatura.",
+        "Toca los puntos interactivos de la figura 2D para buscar pinturas, mezclar o ir al curso relacionado.",
+        "Activa el Modo cine cuando necesites una vista previa panorámica."
       ]
     },
     "atelier": {
@@ -969,7 +1087,7 @@
       "whenToUse": "Para estudiar pintura de forma ordenada sin buscar vídeos dispersos.",
       "steps": [
         "Abre el Roadmap interactivo para seguir desde cero hasta las especializaciones.",
-        "Explora Cursos o Consejos para guías prácticas.",
+        "Explora Cursos o Consejos y taller para fichas de color y manuales en PDF.",
         "Navega en Proyectos para ver acabados reales por estilo."
       ]
     },
@@ -1005,13 +1123,16 @@
     },
     "academyRoadmap": {
       "title": "Cómo funciona el Roadmap interactivo",
-      "purpose": "Visualiza todo tu árbol de aprendizaje desde cero pasando por fundamentos hasta Cel Shading, NMM, Grimdark y Aerógrafo.",
+      "purpose": "Organiza tu ruta desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo con vídeos integrados, lista práctica y paletas.",
       "whenToUse": "Cuando empiezas desde cero o planeas dominar una técnica concreta.",
       "steps": [
-        "Filtra por rama o pulsa cualquier nodo para leer objetivos y práctica.",
-        "Abre clases y herramientas directamente desde los detalles.",
-        "Marca etapas completadas para iluminar el árbol."
+        "Filtra por rama o pulsa cualquier etapa para ver el vídeo y los 3 pasos prácticos.",
+        "Marca las tareas y pulsa los puntos de color para buscar pinturas comerciales.",
+        "Completa cada etapa para avanzar tu progreso y abrir la lección o herramienta."
       ]
     }
+  },
+  "breadcrumbs": {
+    "cel": "Pintura 2D y 3D"
   }
 }

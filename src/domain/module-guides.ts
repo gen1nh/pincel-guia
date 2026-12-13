@@ -10,13 +10,13 @@ export const moduleGuides = {
   laboratory: {
     title: 'Como funciona o Laboratório de cores',
     purpose:
-      'Centraliza as ferramentas práticas de pintura: misturar tintas, encontrar tons no catálogo, gerar estilos com IA, estudar luz em Cel Shading e calcular orçamentos.',
+      'Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estilos com IA e Pintura 2D & 3D.',
     whenToUse:
-      'Quando você já vai para a bancada preparar cores, comparar receitas ou precificar um trabalho.',
+      'Quando você já vai para a bancada preparar cores, comparar receitas ou planejar luz e acabamentos.',
     steps: [
-      'Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, estudar luz ou orçar).',
+      'Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, gerar estudo visual ou simular luz).',
       'As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.',
-      'Salve as fórmulas aprovadas no Meu ateliê para reutilizar depois.',
+      'Salve suas fórmulas aprovadas na aba Meu ateliê dentro do Misturador.',
     ],
   },
   mixer: {
@@ -108,15 +108,15 @@ export const moduleGuides = {
     note: 'A geração gratuita via Worker é voltada para estudo rápido de luz e paleta e tem limite por hora.',
   },
   celShading: {
-    title: 'Como funciona a Paleta cel shading',
+    title: 'Como funciona Pintura 2D & 3D',
     purpose:
-      'Cria 5 tons em degraus definidos (Sombra profunda, Sombra, Base, Luz e Brilho) a partir de qualquer tinta e aplica em tempo real no modelo 2D ou 3D.',
+      'Gera 5 tons em degraus definidos (Sombra profunda, Sombra, Base, Luz e Brilho) a partir de qualquer tinta sobre a ilustração 2D com tooltips interativos ou em modelos 3D e .STL.',
     whenToUse:
-      'Para pintar estilo anime/HQ (com recortes marcados sem degradê suave) ou estudar onde a luz bate em diferentes ângulos da escultura.',
+      'Para planejar pintura estilo anime/HQ, aplicar acabamentos (Cel Toon, NMM, Fosco) e estudar o ângulo da luz no modo normal ou no modo cinema.',
     steps: [
-      'Escolha uma região (cabelo, pele, roupa ou parte do modelo 3D) e selecione a tinta-base.',
-      'Ajuste o contraste e a temperatura da luz (quente, neutra ou fria) e gire o modelo 3D se desejar.',
-      'Clique em qualquer um dos 5 tons gerados para abrir as tintas comerciais equivalentes na busca.',
+      'Escolha uma região (ou parte do modelo 3D), selecione a tinta-base e ajuste contraste e temperatura da luz.',
+      'Clique nos pontos da ilustração 2D para abrir o tooltip da cor (buscar, misturar ou abrir o curso relacionado) ou pinte diretamente no 3D.',
+      'Alterne para o Modo cinema se quiser ampliar o palco horizontalmente para observar cada volume.',
     ],
   },
   atelier: {
@@ -206,13 +206,13 @@ export const moduleGuides = {
   academyRoadmap: {
     title: 'Como funciona o Roadmap interativo',
     purpose:
-      'Mostra a árvore genealógica completa do aprendizado: do tronco comum de fundamentos até as quatro especializações (Cel Shading, NMM, Grimdark e Aerógrafo).',
+      'Organiza a trilha evolutiva completa do zero até Cel Shading, NMM, Grimdark e Aerógrafo com vídeo, checklist prático e paletas ligadas ao Laboratório.',
     whenToUse:
-      'Quando você está começando do zero ou quer planejar quais aulas e exercícios fazer para dominar um estilo.',
+      'Quando você está começando do zero ou quer acompanhar etapa por etapa o que praticar para dominar um acabamento.',
     steps: [
-      'Filtre por trilha ou clique em qualquer nó da árvore para inspecionar objetivos e exercício de bancada.',
-      'Abra a aula conectada ou a ferramenta prática direto do painel de detalhes.',
-      'Marque cada etapa concluída para acender os ramos da árvore e salvar seu progresso no navegador.',
+      'Filtre por trilha ou toque em qualquer etapa para carregar o vídeo explicativo e o passo a passo.',
+      'Marque os 3 itens práticos da bancada e clique nas cores recomendadas para buscar tintas no catálogo.',
+      'Conclua cada etapa para avançar sua barra de evolução e ir direto à aula ou ferramenta.',
     ],
   },
 } as const satisfies Record<string, ModuleGuide>;

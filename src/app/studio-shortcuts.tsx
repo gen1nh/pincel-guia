@@ -5,12 +5,12 @@ const shortcuts = [
   { id: 'lab', image: '/artwork/laboratorio/mistura.webp' },
   { id: 'colors', image: '/artwork/laboratorio/cores.webp' },
   { id: 'ai', image: '/artwork/laboratorio/estilos-ia.webp' },
-  { id: 'atelier', image: '/artwork/laboratorio/atelie.webp' },
   { id: 'cel', image: '/artwork/laboratorio/cel-shading.webp' },
 ] as const;
 
 export type LabTool =
   | (typeof shortcuts)[number]['id']
+  | 'atelier'
   | 'costs'
   | 'laboratory'
   | 'academy';

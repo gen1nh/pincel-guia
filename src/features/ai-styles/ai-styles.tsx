@@ -6,8 +6,11 @@ import {
   Download,
   ImagePlus,
   RotateCcw,
+  Scissors,
   Sparkles,
+  SwatchBook,
 } from 'lucide-react';
+import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import {
   buildStylePrompt,
   findStylePreset,
@@ -23,6 +26,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
@@ -32,7 +36,15 @@ import './ai-styles.css';
 type ViewMode = 'compare' | 'result' | 'original';
 type ActiveSource = 'local' | 'ai';
 
-export function AiStyles({ onCel }: { onCel: () => void }) {
+export function AiStyles({
+  onCel,
+  incomingImage,
+  onExtractPalette,
+}: {
+  onCel: () => void;
+  incomingImage?: { id: number; dataUrl: string; fileName: string };
+  onExtractPalette?: (image: { dataUrl: string; fileName: string }) => void;
+}) {
   const { t } = useStudioPreferences();
   const [presetId, setPresetId] = useState<string>(stylePresets[0]!.id);
   const [note, setNote] = useState('');
@@ -61,6 +73,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [isolating, setIsolating] = useState(false);
 
   const localRunId = useRef(0);
   const photoRunId = useRef(0);
@@ -83,6 +96,26 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
     }, 1800);
     return () => window.clearInterval(timer);
   }, [busyAi]);
+
+  useEffect(() => {
+    if (!incomingImage) return;
+    let active = true;
+    void fetch(incomingImage.dataUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (!active) return;
+        const file = new File(
+          [blob],
+          incomingImage.fileName || 'referencia.png',
+          { type: blob.type || 'image/png' },
+        );
+        void handleFileSelect(file);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [incomingImage?.id]);
 
   const preset = findStylePreset(presetId);
   const fullPrompt = buildStylePrompt(preset.id, note);
@@ -143,6 +176,7 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
       await applyLocalPreview(prepared.previewUrl, selectedPresetId.current);
     } catch (error) {
       if (photoRunId.current !== id) return;
+      playStudioSound('error');
       setStatusMessage('');
       setErrorMessage(
         error instanceof Error
@@ -197,11 +231,13 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
       });
       setActiveSource('ai');
       setViewMode('compare');
+      playStudioSound('complete');
       setStatusMessage(
         `Estudo "${preset.label}" gerado com IA (${generated.provider}).`,
       );
     } catch (error) {
       if (controller.signal.aborted) return;
+      playStudioSound('error');
       setErrorMessage(
         error instanceof Error ? error.message : 'Falha ao gerar imagem na IA.',
       );
@@ -239,6 +275,25 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
       setErrorMessage(
         'Não foi possível copiar automaticamente. Selecione o texto do prompt abaixo.',
       );
+    }
+  }
+
+  async function handleIsolateBackground() {
+    if (!source || isolating) return;
+    setIsolating(true);
+    setErrorMessage('');
+    setStatusMessage(t.imageExtractor.isolatingBtn);
+    try {
+      const isolated = await isolateMiniatureSubject(
+        source.previewUrl,
+        `isolated-${source.fileName.replace(/\.[^.]+$/, '')}.png`,
+      );
+      await handleFileSelect(isolated);
+    } catch {
+      setErrorMessage(t.imageExtractor.isolateError);
+      setStatusMessage('');
+    } finally {
+      setIsolating(false);
     }
   }
 
@@ -284,22 +339,35 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                     </small>
                   </div>
                 </div>
-                <label className="image-upload is-loaded">
-                  <span className="image-upload-badge" aria-hidden="true">
-                    <ImagePlus size={16} />
-                  </span>
-                  <strong>{t.aiStyles.changePhoto}</strong>
-                  <input
-                    type="file"
-                    aria-label="Foto da miniatura ou peça"
-                    accept="image/png,image/jpeg,image/webp,image/*"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) void handleFileSelect(file);
-                      event.target.value = '';
-                    }}
-                  />
-                </label>
+                <div className="ai-styles-photo-actions">
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    disabled={isolating || busyPhoto}
+                    onClick={() => void handleIsolateBackground()}
+                  >
+                    <Scissors size={15} aria-hidden="true" />{' '}
+                    {isolating
+                      ? t.imageExtractor.isolatingBtn
+                      : t.imageExtractor.isolateBtn}
+                  </button>
+                  <label className="image-upload is-loaded">
+                    <span className="image-upload-badge" aria-hidden="true">
+                      <ImagePlus size={16} />
+                    </span>
+                    <strong>{t.aiStyles.changePhoto}</strong>
+                    <input
+                      type="file"
+                      aria-label="Foto da miniatura ou peça"
+                      accept="image/png,image/jpeg,image/webp,image/*"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void handleFileSelect(file);
+                        event.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             ) : (
               <label className="image-upload ai-styles-upload-compact">
@@ -717,16 +785,33 @@ export function AiStyles({ onCel }: { onCel: () => void }) {
                   cobertura física). Para traços mais detalhados, copie o prompt
                   pronto e gere com sua foto no ChatGPT ou Gemini.
                 </p>
-                {displayedResultUrl && !isGenerating && (
-                  <a
-                    className="tool-secondary"
-                    href={displayedResultUrl}
-                    download={`estudo-${preset.id}.png`}
-                  >
-                    <Download size={16} aria-hidden="true" />{' '}
-                    {t.aiStyles.downloadStudy}
-                  </a>
-                )}
+                <div className="ai-styles-footer-actions">
+                  {onExtractPalette && (displayedResultUrl || source.previewUrl) && !isGenerating && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() =>
+                        onExtractPalette({
+                          dataUrl: displayedResultUrl || source.previewUrl,
+                          fileName: `${preset.id}-${source.fileName}`,
+                        })
+                      }
+                    >
+                      <SwatchBook size={16} aria-hidden="true" />{' '}
+                      {t.aiStyles.extractPaletteBtn}
+                    </button>
+                  )}
+                  {displayedResultUrl && !isGenerating && (
+                    <a
+                      className="tool-secondary"
+                      href={displayedResultUrl}
+                      download={`estudo-${preset.id}.png`}
+                    >
+                      <Download size={16} aria-hidden="true" />{' '}
+                      {t.aiStyles.downloadStudy}
+                    </a>
+                  )}
+                </div>
               </div>
             </>
           )}

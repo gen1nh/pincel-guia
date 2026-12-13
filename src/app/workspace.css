@@ -687,10 +687,59 @@
 }
 .workspace-content > .page-back,
 .academy > .page-back {
+  position: sticky;
+  top: 84px;
+  z-index: 26;
   justify-self: start;
   color: var(--text);
   padding-inline: 12px;
-  background: var(--selection);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 24px -12px rgb(0 0 0 / 78%),
+    inset 0 0 0 1px var(--rim-strong);
+}
+@media (max-width: 760px) {
+  .workspace-content > .page-back,
+  .academy > .page-back {
+    top: 128px;
+  }
+}
+.studio-scroll-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 28;
+  display: grid;
+  gap: 8px;
+}
+.studio-scroll-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 26px -10px rgb(0 0 0 / 82%),
+    inset 0 0 0 1px var(--rim-strong);
+  cursor: pointer;
+  transition:
+    transform var(--motion-ui),
+    background-color var(--motion-ui);
+}
+.studio-scroll-btn:hover {
+  transform: translateY(-2px);
+  background: var(--surface-raised);
+}
+@media (max-width: 660px) {
+  .studio-scroll-dock {
+    right: 12px;
+    bottom: 12px;
+  }
 }
 .skip-to-content {
   border-radius: var(--radius-pill);

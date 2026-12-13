@@ -5,6 +5,7 @@ import { useCatalog } from '../infrastructure/use-catalog';
 import { paintKey, useOwnedPaints } from '../infrastructure/use-owned-paints';
 import { SearchField } from './search-field';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
+import { CatalogStatus } from './catalog-status';
 
 type PaintChoice = {
   name: string;
@@ -139,18 +140,12 @@ export function CatalogPicker({
             {cp.onlyOwned}
           </label>
         )}
-        {open && status && <p role="status">{status}</p>}
-        {open && retry && (
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={() => {
-              retry();
-              input.current?.focus();
-            }}
-          >
-            {t.common.retry}
-          </button>
+        {open && (
+          <CatalogStatus
+            status={status}
+            retry={retry}
+            onAfterRetry={() => input.current?.focus()}
+          />
         )}
         {open && !!results.length && (
           <ul

@@ -208,7 +208,7 @@ export const courses: Course[] = [
         summary:
           'Identifique os cinco erros mais comuns (tinta grossa, borrões em fivelas, falta de contraste, excesso de wash e brilho desigual) e limpe cada contorno.',
         drill:
-          'Olhe a peça à distância de um braço sob luz neutra, limpe invazões com a cor-base e finalize com verniz fosco ou acetinado.',
+          'Olhe a peça à distância de um braço sob luz neutra, limpe borrões com a cor-base e finalize com verniz fosco ou acetinado.',
         resources: [lexicon],
         video: {
           id: 'DKIPS5N5f0E',
@@ -218,6 +218,40 @@ export const courses: Course[] = [
           language: 'en',
           level: 'iniciante',
           verifiedOn,
+        },
+      },
+      {
+        id: 'paleta-molhada',
+        title: 'Paleta molhada (Wet Palette) na prática',
+        summary:
+          'Monte e regule uma paleta molhada para manter tintas acrílicas hidratadas durante toda a sessão sem encharcar o pincel.',
+        drill:
+          'Prepare uma paleta úmida caseira (esponja fina + papel manteiga) e teste manter uma gota de cor-base trabalhável por 45 minutos.',
+        tool: 'mixer',
+        video: {
+          id: 'TMNq9ebhCGI',
+          creator: 'Pintando Miniaturas',
+          title: 'Wet Pallete: como fazer e para que serve (Paleta Molhada)',
+          language: 'pt-BR',
+          level: 'iniciante',
+          verifiedOn: '2026-12-12',
+        },
+      },
+      {
+        id: 'diluicao-ponto',
+        title: 'Ponto certo de diluição passo a passo',
+        summary:
+          'Entenda a consistência ideal para base, glaze e layering ajustando água ou medium sem perder cobertura nem criar marcas.',
+        drill:
+          'Dilua uma cor escura na paleta até deslizar suave nas costas da mão deixando transparência uniforme em duas passadas.',
+        tool: 'mixer',
+        video: {
+          id: 'sBDVPoNXyVI',
+          creator: 'Brushstroke Painting Guides',
+          title: 'How To THIN YOUR PAINTS: A Step-By-Step Guide',
+          language: 'en',
+          level: 'iniciante',
+          verifiedOn: '2026-12-12',
         },
       },
     ],
@@ -467,6 +501,23 @@ export const courses: Course[] = [
           verifiedOn: '2026-11-26',
         },
         resources: [lexicon],
+      },
+      {
+        id: 'wet-palette-control',
+        title: 'Controle de umidade na paleta para veladuras',
+        summary:
+          'Regule a quantidade de água sob o papel da paleta molhada para trabalhar misturas suaves, wet blending e glazes longos sem separar o pigmento.',
+        drill:
+          'Faça uma transição de 3 tons na paleta úmida descarregando o pincel antes de tocar a superfície curva da miniatura.',
+        tool: 'mixer',
+        video: {
+          id: 'NLcuicvJFKo',
+          creator: 'Brushstroke Painting Guides',
+          title: 'How To Make & Use A Wet Palette: A Step-By-Step Guide',
+          language: 'en',
+          level: 'intermediário',
+          verifiedOn: '2026-12-12',
+        },
       },
     ],
   },

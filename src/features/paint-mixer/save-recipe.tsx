@@ -6,6 +6,7 @@ import { Bookmark } from 'lucide-react';
 import type { Preparation } from '../../domain/color/dilution';
 import { recipePaint, type RecipePaint } from '../../domain/color/saved-recipe';
 import { readRecipes, updateRecipes } from '../../infrastructure/recipe-store';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 export function SaveRecipe({
@@ -90,6 +91,7 @@ export function SaveRecipe({
                 },
               ]);
               onSaved();
+              playStudioSound('success');
               setName('');
               setApplicationNote('');
               dialog.current?.close();

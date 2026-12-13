@@ -1,12 +1,22 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import {
   type CelModelEntry,
   type Region,
   type RegionPalettes,
 } from './model-catalog';
+import { downloadBlob } from '../../infrastructure/file-io';
+
+export type CelShaderMode = 'cel' | 'nmm-steel' | 'nmm-gold' | 'matte';
+
+export type CustomCelModelSource = {
+  name: string;
+  ext: 'stl' | 'glb' | 'vrm';
+  buffer: ArrayBuffer;
+};
 
 export type CelModelReadState = {
   palettes: RegionPalettes;
@@ -17,13 +27,29 @@ export type CelModelReadState = {
   grayscale: boolean;
   outline: boolean;
   autoRotate: boolean;
+  shaderMode?: CelShaderMode;
+  freeBrush?: boolean;
+  brushColor?: string;
+  brushSize?: number;
   onPickRegion?: (region: Region) => void;
   onHoverRegion?: (region: Region | null) => void;
+  onBrushStroke?: (hasPaint: boolean, canUndo?: boolean) => void;
 };
 
 export type CelModelCameraHandle = {
   setView: (preset: 'front' | 'top' | 'side') => void;
   zoomBy: (factor: number) => void;
+  flipUpAxis: () => void;
+  undoBrush: () => void;
+  clearBrush: () => void;
+  exportGlb: () => Promise<void>;
+};
+
+const shaderModeToIndex: Record<CelShaderMode, number> = {
+  cel: 0,
+  'nmm-steel': 1,
+  'nmm-gold': 2,
+  matte: 3,
 };
 
 function regionFor(name: string): Region | undefined {
@@ -38,31 +64,90 @@ function toon() {
       tones: { value: Array.from({ length: 5 }, () => new THREE.Color()) },
       light: { value: new THREE.Vector3() },
       grayscale: { value: 0 },
+      shaderMode: { value: 0 },
     },
     vertexShader: `
       #include <common>
       #include <skinning_pars_vertex>
+      attribute vec4 paintOverlay;
       varying vec3 surfaceNormal;
+      varying vec3 vViewPos;
+      varying vec4 vPaintOverlay;
       void main() {
         #include <skinbase_vertex>
         #include <beginnormal_vertex>
         #include <skinnormal_vertex>
         #include <defaultnormal_vertex>
         surfaceNormal = transformedNormal;
+        vPaintOverlay = paintOverlay;
         #include <begin_vertex>
         #include <skinning_vertex>
-        #include <project_vertex>
+        vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+        vViewPos = -mvPosition.xyz;
+        gl_Position = projectionMatrix * mvPosition;
       }
     `,
     fragmentShader: `
       varying vec3 surfaceNormal;
+      varying vec3 vViewPos;
+      varying vec4 vPaintOverlay;
       uniform vec3 light;
       uniform vec3 tones[5];
       uniform float grayscale;
+      uniform float shaderMode;
       void main() {
-        float shade = dot(normalize(surfaceNormal), light);
-        vec3 color = shade < -0.35 ? tones[0] : shade < 0.05 ? tones[1]
-          : shade < 0.48 ? tones[2] : shade < 0.78 ? tones[3] : tones[4];
+        vec3 N = normalize(surfaceNormal);
+        vec3 L = normalize(light);
+        vec3 V = normalize(vViewPos);
+        float shade = dot(N, L);
+        float diffuse01 = clamp(shade * 0.5 + 0.5, 0.0, 1.0);
+
+        vec3 color;
+        if (shaderMode < 0.5) {
+          color = shade < -0.35 ? tones[0] : shade < 0.05 ? tones[1]
+            : shade < 0.48 ? tones[2] : shade < 0.78 ? tones[3] : tones[4];
+        } else if (shaderMode < 1.5) {
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 34.0);
+          float rimBounce = smoothstep(-0.65, -0.15, shade) * 0.28 * (1.0 - smoothstep(0.0, 0.35, shade));
+          vec3 steelDark = mix(tones[0], vec3(0.08, 0.11, 0.17), 0.65);
+          vec3 steelMid = mix(tones[2], vec3(0.42, 0.48, 0.58), 0.55);
+          vec3 steelHigh = mix(tones[4], vec3(0.95, 0.97, 1.0), 0.68);
+          float band = smoothstep(-0.2, 0.55, shade);
+          color = mix(steelDark, steelMid, band) + steelMid * rimBounce;
+          if (spec > 0.22) color = mix(color, steelHigh, smoothstep(0.22, 0.58, spec));
+        } else if (shaderMode < 2.5) {
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 28.0);
+          float bounce = smoothstep(-0.7, -0.15, shade) * 0.32 * (1.0 - smoothstep(0.0, 0.4, shade));
+          vec3 goldDark = vec3(0.24, 0.13, 0.04);
+          vec3 goldMid = mix(tones[2], vec3(0.76, 0.54, 0.18), 0.62);
+          vec3 goldHigh = vec3(1.0, 0.93, 0.7);
+          color = mix(goldDark, goldMid, smoothstep(-0.25, 0.55, shade)) + vec3(0.65, 0.4, 0.12) * bounce;
+          if (spec > 0.2) color = mix(color, goldHigh, smoothstep(0.2, 0.55, spec));
+        } else {
+          float wrap = clamp((shade + 0.45) / 1.45, 0.0, 1.0);
+          vec3 darkTint = tones[0];
+          vec3 midTint = tones[2];
+          vec3 lightTint = tones[3];
+          color = wrap < 0.5
+            ? mix(darkTint, midTint, wrap * 2.0)
+            : mix(midTint, lightTint, (wrap - 0.5) * 2.0);
+        }
+
+        if (vPaintOverlay.a > 0.005) {
+          float lightGain = shaderMode < 0.5
+            ? (shade < -0.35 ? 0.52 : shade < 0.05 ? 0.72 : shade < 0.48 ? 0.95 : shade < 0.78 ? 1.08 : 1.2)
+            : (0.42 + 0.72 * diffuse01);
+          vec3 brushed = vPaintOverlay.rgb * lightGain;
+          if (shaderMode >= 0.5 && shaderMode < 2.5) {
+            vec3 H2 = normalize(L + V);
+            float sp = pow(max(dot(N, H2), 0.0), 30.0);
+            if (sp > 0.24) brushed = mix(brushed, vec3(0.98), smoothstep(0.24, 0.6, sp));
+          }
+          color = mix(color, brushed, clamp(vPaintOverlay.a, 0.0, 1.0));
+        }
+
         if (grayscale > 0.5) {
           float luma = dot(color, vec3(0.299, 0.587, 0.114));
           color = vec3(luma);
@@ -106,12 +191,23 @@ function createOutlineMaterial(thickness: number) {
   });
 }
 
+function ensurePaintOverlay(geometry: THREE.BufferGeometry) {
+  const pos = geometry.getAttribute('position');
+  if (!pos) return undefined;
+  const existing = geometry.getAttribute('paintOverlay');
+  if (existing instanceof THREE.BufferAttribute) return existing;
+  const attr = new THREE.BufferAttribute(new Float32Array(pos.count * 4), 4);
+  geometry.setAttribute('paintOverlay', attr);
+  return attr;
+}
+
 export function mountCelModel(
   host: HTMLElement,
   entry: CelModelEntry,
   read: () => CelModelReadState,
   updateStatus: (status: 'loading' | 'ready' | 'error') => void,
   cameraHandleRef?: { current: CelModelCameraHandle | null },
+  customSource?: CustomCelModelSource,
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -154,6 +250,54 @@ export function mountCelModel(
     needsRender = true;
   });
   let model: THREE.Object3D | undefined;
+  let customPivot: THREE.Group | undefined;
+  let customPitchStep = 0;
+  const brushHistory: Array<Map<THREE.Mesh, Float32Array>> = [];
+
+  function hasAnyBrushPaint(): boolean {
+    return paintedMeshes.some((mesh) => {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (!(attr instanceof THREE.BufferAttribute)) return false;
+      const arr = attr.array as Float32Array;
+      for (let i = 3; i < arr.length; i += 4) {
+        if ((arr[i] ?? 0) > 0.005) return true;
+      }
+      return false;
+    });
+  }
+
+  function pushBrushSnapshot() {
+    let totalFloats = 0;
+    for (const mesh of paintedMeshes) {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (attr instanceof THREE.BufferAttribute) totalFloats += attr.array.length;
+    }
+    if (totalFloats === 0 || totalFloats > 1_200_000) return;
+    const snap = new Map<THREE.Mesh, Float32Array>();
+    for (const mesh of paintedMeshes) {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (attr instanceof THREE.BufferAttribute) {
+        snap.set(mesh, new Float32Array(attr.array as Float32Array));
+      }
+    }
+    brushHistory.push(snap);
+    if (brushHistory.length > 8) brushHistory.shift();
+  }
+
+  function undoBrush() {
+    const snap = brushHistory.pop();
+    if (!snap) return;
+    for (const mesh of paintedMeshes) {
+      const prev = snap.get(mesh);
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (prev && attr instanceof THREE.BufferAttribute) {
+        (attr.array as Float32Array).set(prev);
+        attr.needsUpdate = true;
+      }
+    }
+    needsRender = true;
+    read().onBrushStroke?.(hasAnyBrushPaint(), brushHistory.length > 0);
+  }
   const resize = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
@@ -189,6 +333,117 @@ export function mountCelModel(
     needsRender = true;
   }
 
+  function clearBrush() {
+    brushHistory.length = 0;
+    for (const mesh of paintedMeshes) {
+      const attr = mesh.geometry.getAttribute('paintOverlay');
+      if (attr instanceof THREE.BufferAttribute) {
+        (attr.array as Float32Array).fill(0);
+        attr.needsUpdate = true;
+      }
+    }
+    needsRender = true;
+    read().onBrushStroke?.(false, false);
+  }
+
+  function syncCustomOrientation() {
+    if (!customPivot) return;
+    const angles = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+    customPivot.position.set(0, 0, 0);
+    customPivot.rotation.set(angles[customPitchStep % 4] ?? 0, 0, 0);
+    customPivot.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(customPivot);
+    const center = box.getCenter(new THREE.Vector3());
+    customPivot.position.set(-center.x, -box.min.y, -center.z);
+    if (model) {
+      model.updateMatrixWorld(true);
+      const fullBox = new THREE.Box3().setFromObject(model);
+      modelCenter = fullBox.getCenter(new THREE.Vector3());
+      const size = fullBox.getSize(new THREE.Vector3());
+      modelExtent = Math.max(size.y, size.x, size.z, 0.1);
+      positionCamera('front');
+    }
+  }
+
+  function flipUpAxis() {
+    if (!customPivot) return;
+    customPitchStep = (customPitchStep + 1) % 4;
+    syncCustomOrientation();
+  }
+
+  async function exportGlb() {
+    if (!model) return;
+    const { GLTFExporter } = await import(
+      'three/examples/jsm/exporters/GLTFExporter.js'
+    );
+    const exportRoot = new THREE.Group();
+    const fallbackPalette = read().activePalette;
+    const baseHex = fallbackPalette[2] ?? '#ff6b4a';
+
+    for (const mesh of paintedMeshes) {
+      const clonedGeom = mesh.geometry.clone();
+      const overlay = clonedGeom.getAttribute('paintOverlay');
+      const pos = clonedGeom.getAttribute('position');
+      if (pos) {
+        const colors = new Float32Array(pos.count * 3);
+        const item = paintedMap.get(mesh);
+        const rKey = (mesh.userData.paintRegion as Region | undefined) ??
+          (item?.bands.find(Boolean)?.regionKey as Region | undefined);
+        const rPalette = rKey ? read().palettes[rKey] : undefined;
+        const regColor = new THREE.Color(rPalette?.[2] ?? baseHex);
+        const brushColorTmp = new THREE.Color();
+        for (let i = 0; i < pos.count; i++) {
+          let r = regColor.r;
+          let g = regColor.g;
+          let b = regColor.b;
+          if (overlay instanceof THREE.BufferAttribute) {
+            const w = overlay.getW(i);
+            if (w > 0.005) {
+              brushColorTmp.setRGB(
+                overlay.getX(i),
+                overlay.getY(i),
+                overlay.getZ(i),
+              );
+              r = THREE.MathUtils.lerp(r, brushColorTmp.r, w);
+              g = THREE.MathUtils.lerp(g, brushColorTmp.g, w);
+              b = THREE.MathUtils.lerp(b, brushColorTmp.b, w);
+            }
+          }
+          colors[i * 3] = r;
+          colors[i * 3 + 1] = g;
+          colors[i * 3 + 2] = b;
+        }
+        clonedGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      }
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.72,
+      });
+      const outMesh = new THREE.Mesh(clonedGeom, mat);
+      outMesh.name = mesh.name || 'painted_part';
+      mesh.updateWorldMatrix(true, false);
+      outMesh.applyMatrix4(mesh.matrixWorld);
+      exportRoot.add(outMesh);
+    }
+
+    const exporter = new GLTFExporter();
+    const glb = await exporter.parseAsync(exportRoot, { binary: true });
+    exportRoot.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        (child.material as THREE.Material).dispose();
+      }
+    });
+    const blob = new Blob([glb as ArrayBuffer], {
+      type: 'model/gltf-binary',
+    });
+    const fileStem = (customSource?.name ?? entry.id).replace(
+      /[^a-z0-9_-]/gi,
+      '-',
+    );
+    downloadBlob(blob, `pincel-guia-${fileStem}.glb`);
+  }
+
   if (cameraHandleRef) {
     cameraHandleRef.current = {
       setView: positionCamera,
@@ -204,6 +459,10 @@ export function mountCelModel(
         controls.update();
         needsRender = true;
       },
+      flipUpAxis,
+      undoBrush,
+      clearBrush,
+      exportGlb,
     };
   }
 
@@ -231,6 +490,7 @@ export function mountCelModel(
 
     next.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.isOutline) return;
+      ensurePaintOverlay(object.geometry);
       const multiple = Array.isArray(object.material);
       const original = multiple
         ? (object.material as THREE.Material[])
@@ -238,7 +498,8 @@ export function mountCelModel(
       const bands = original.map((material) => {
         const regionKey =
           (object.userData.paintRegion as string | undefined) ??
-          regionFor(material.name);
+          regionFor(material.name) ??
+          (customSource ? 'body' : undefined);
         if (!regionKey) return;
         let shader = replacements.get(regionKey);
         if (!shader) {
@@ -288,6 +549,7 @@ export function mountCelModel(
   let previousElevation: number | undefined;
   let previousGrayscale: boolean | undefined;
   let previousOutline: boolean | undefined;
+  let previousShaderMode: CelShaderMode | undefined;
 
   renderer.setAnimationLoop(() => {
     const {
@@ -299,6 +561,7 @@ export function mountCelModel(
       grayscale,
       outline,
       autoRotate,
+      shaderMode = 'cel',
     } = read();
     controls.autoRotate = autoRotate;
     if (autoRotate) {
@@ -314,6 +577,7 @@ export function mountCelModel(
       elevation === previousElevation &&
       grayscale === previousGrayscale &&
       outline === previousOutline &&
+      shaderMode === previousShaderMode &&
       activeRegion === previousRegion &&
       activePalette === previousActivePalette &&
       palettes === previousPalettes
@@ -324,6 +588,7 @@ export function mountCelModel(
     previousElevation = elevation;
     previousGrayscale = grayscale;
     previousOutline = outline;
+    previousShaderMode = shaderMode;
     camera.updateMatrixWorld();
 
     const az = THREE.MathUtils.degToRad(angle);
@@ -341,9 +606,12 @@ export function mountCelModel(
     viewLight.copy(dir).transformDirection(camera.matrixWorldInverse);
 
     for (const [regionKey, material] of replacements) {
-      const colors = palettes[regionKey as Region];
+      const colors =
+        palettes[regionKey as Region] ??
+        (customSource || regionKey === activeRegion ? activePalette : undefined);
       material.uniforms.light!.value.copy(viewLight);
       material.uniforms.grayscale!.value = grayscale ? 1 : 0;
+      material.uniforms.shaderMode!.value = shaderModeToIndex[shaderMode];
       if (
         colors &&
         (previousPalettes !== palettes ||
@@ -364,7 +632,9 @@ export function mountCelModel(
         const materials = original.map((value, index) => {
           const band = bands[index];
           if (!band) return value;
-          return palettes[band.regionKey as Region] ? band.shader : value;
+          return palettes[band.regionKey as Region] || customSource
+            ? band.shader
+            : value;
         });
         mesh.material = multiple ? materials : materials[0]!;
       }
@@ -384,66 +654,149 @@ export function mountCelModel(
     }
   });
 
-  const gltfLoader = new GLTFLoader();
-  gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
-
-  void Promise.allSettled(
-    entry.parts.map(async (part) => {
-      const { userData, scene: modelScene } = await gltfLoader.loadAsync(
-        '/artwork/cel-3d/' + part.file,
-      );
-      const vrm = userData.vrm;
-      if (vrm) {
-        VRMUtils.rotateVRM0(vrm);
-        const left = vrm.humanoid.getNormalizedBoneNode('leftUpperArm');
-        const right = vrm.humanoid.getNormalizedBoneNode('rightUpperArm');
-        if (left && right) {
-          left.rotation.z = -1.22;
-          right.rotation.z = 1.22;
-          vrm.update(0);
-        }
-      }
-      if (part.region)
-        modelScene.traverse((node) => {
-          node.userData.paintRegion = part.region;
+  if (customSource) {
+    if (customSource.ext === 'stl') {
+      void import('three/examples/jsm/loaders/STLLoader.js')
+        .then(async ({ STLLoader }) => {
+          if (stopped) return;
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (stopped) return;
+          let geometry = new STLLoader().parse(customSource.buffer);
+          const posAttr = geometry.getAttribute('position');
+          if (!posAttr || posAttr.count === 0) {
+            geometry.dispose();
+            updateStatus('error');
+            return;
+          }
+          if (posAttr.count <= 450_000) {
+            geometry.deleteAttribute('normal');
+            const welded = mergeVertices(geometry, 1e-4);
+            geometry.dispose();
+            geometry = welded;
+          }
+          geometry.center();
+          geometry.computeBoundingBox();
+          const rawSize = new THREE.Vector3();
+          geometry.boundingBox?.getSize(rawSize);
+          geometry.computeVertexNormals();
+          const mesh = new THREE.Mesh(
+            geometry,
+            new THREE.MeshStandardMaterial({ color: '#c4c2bd', roughness: 0.78 }),
+          );
+          mesh.userData.paintRegion = 'body';
+          const pivot = new THREE.Group();
+          pivot.add(mesh);
+          customPivot = pivot;
+          customPitchStep = rawSize.z > rawSize.y * 1.25 ? 1 : 0;
+          const angles = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+          pivot.rotation.set(angles[customPitchStep] ?? 0, 0, 0);
+          pivot.updateMatrixWorld(true);
+          const orientedBox = new THREE.Box3().setFromObject(pivot);
+          const orientedCenter = orientedBox.getCenter(new THREE.Vector3());
+          pivot.position.set(
+            -orientedCenter.x,
+            -orientedBox.min.y,
+            -orientedCenter.z,
+          );
+          const group = new THREE.Group();
+          group.add(pivot);
+          attach(group);
+        })
+        .catch(() => {
+          if (!stopped) updateStatus('error');
         });
-      if (entry.parts.length > 1) {
-        modelScene.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(modelScene);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        const scale =
-          (part.scale ?? 1) / Math.max(size.x, size.y, size.z, 0.01);
-        modelScene.scale.setScalar(scale);
-        modelScene.position.set(
-          (part.x ?? 0) - center.x * scale,
-          -box.min.y * scale,
-          (part.z ?? 0) - center.z * scale,
+    } else {
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+      void gltfLoader
+        .parseAsync(customSource.buffer, '')
+        .then(({ userData, scene: modelScene }) => {
+          if (stopped) return;
+          const vrm = userData.vrm;
+          if (vrm) VRMUtils.rotateVRM0(vrm);
+          modelScene.traverse((node) => {
+            if (node instanceof THREE.Mesh && !node.userData.paintRegion) {
+              node.userData.paintRegion = 'body';
+            }
+          });
+          const pivot = new THREE.Group();
+          pivot.add(modelScene);
+          customPivot = pivot;
+          customPitchStep = 0;
+          pivot.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(pivot);
+          const center = box.getCenter(new THREE.Vector3());
+          pivot.position.set(-center.x, -box.min.y, -center.z);
+          const group = new THREE.Group();
+          group.add(pivot);
+          attach(group);
+        })
+        .catch(() => {
+          if (!stopped) updateStatus('error');
+        });
+    }
+  } else {
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+
+    void Promise.allSettled(
+      entry.parts.map(async (part) => {
+        const { userData, scene: modelScene } = await gltfLoader.loadAsync(
+          '/artwork/cel-3d/' + part.file,
         );
+        const vrm = userData.vrm;
+        if (vrm) {
+          VRMUtils.rotateVRM0(vrm);
+          const left = vrm.humanoid.getNormalizedBoneNode('leftUpperArm');
+          const right = vrm.humanoid.getNormalizedBoneNode('rightUpperArm');
+          if (left && right) {
+            left.rotation.z = -1.22;
+            right.rotation.z = 1.22;
+            vrm.update(0);
+          }
+        }
+        if (part.region)
+          modelScene.traverse((node) => {
+            node.userData.paintRegion = part.region;
+          });
+        if (entry.parts.length > 1) {
+          modelScene.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(modelScene);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const scale =
+            (part.scale ?? 1) / Math.max(size.x, size.y, size.z, 0.01);
+          modelScene.scale.setScalar(scale);
+          modelScene.position.set(
+            (part.x ?? 0) - center.x * scale,
+            -box.min.y * scale,
+            (part.z ?? 0) - center.z * scale,
+          );
+        }
+        return modelScene;
+      }),
+    ).then((results) => {
+      const group = new THREE.Group();
+      for (const result of results)
+        if (result.status === 'fulfilled') group.add(result.value);
+      if (results.some((result) => result.status === 'rejected')) {
+        VRMUtils.deepDispose(group);
+        if (!stopped) updateStatus('error');
+        return;
       }
-      return modelScene;
-    }),
-  ).then((results) => {
-    const group = new THREE.Group();
-    for (const result of results)
-      if (result.status === 'fulfilled') group.add(result.value);
-    if (results.some((result) => result.status === 'rejected')) {
-      VRMUtils.deepDispose(group);
-      if (!stopped) updateStatus('error');
-      return;
-    }
-    if (entry.id === 'diorama') {
-      const platform = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.8, 1.87, 0.15, 64),
-        new THREE.MeshStandardMaterial({ color: '#36343b', roughness: 0.9 }),
-      );
-      platform.scale.z = 0.76;
-      platform.position.y = -0.075;
-      platform.userData.paintRegion = 'base';
-      group.add(platform);
-    }
-    attach(group);
-  });
+      if (entry.id === 'diorama') {
+        const platform = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.8, 1.87, 0.15, 64),
+          new THREE.MeshStandardMaterial({ color: '#36343b', roughness: 0.9 }),
+        );
+        platform.scale.z = 0.76;
+        platform.position.y = -0.075;
+        platform.userData.paintRegion = 'base';
+        group.add(platform);
+      }
+      attach(group);
+    });
+  }
 
   function onKey(event: KeyboardEvent) {
     const step = 0.24;
@@ -472,6 +825,81 @@ export function mountCelModel(
       cameraHandleRef?.current?.zoomBy(1.18);
     }
   }
+
+  const paintBrushTmpColor = new THREE.Color();
+  const paintLocalPoint = new THREE.Vector3();
+  const paintVertexPos = new THREE.Vector3();
+  const worldScale = new THREE.Vector3();
+
+  function paintBrushAt(clientX: number, clientY: number): boolean {
+    if (!model || !paintedMeshes.length) return false;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    pointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(paintedMeshes, false);
+    const hit = hits[0];
+    if (!hit) return false;
+
+    const { brushColor, brushSize = 1, activePalette } = read();
+    paintBrushTmpColor.set(brushColor ?? activePalette[2] ?? '#ff6b4a');
+    const worldRadius = Math.max(0.01, modelExtent * 0.036 * brushSize);
+    const mesh = hit.object as THREE.Mesh;
+    mesh.updateWorldMatrix(true, false);
+    mesh.getWorldScale(worldScale);
+    const scaleFactor = Math.max(
+      0.001,
+      Math.min(worldScale.x, worldScale.y, worldScale.z),
+    );
+    const localRadius = worldRadius / scaleFactor;
+    const localRadiusSq = localRadius * localRadius;
+    paintLocalPoint.copy(hit.point);
+    mesh.worldToLocal(paintLocalPoint);
+
+    const pos = mesh.geometry.getAttribute('position');
+    const overlay = ensurePaintOverlay(mesh.geometry);
+    if (!pos || !overlay) return false;
+
+    let touched = false;
+    for (let i = 0; i < pos.count; i++) {
+      paintVertexPos.fromBufferAttribute(pos, i);
+      const distSq = paintVertexPos.distanceToSquared(paintLocalPoint);
+      if (distSq <= localRadiusSq) {
+        const falloff = 1 - Math.sqrt(distSq) / localRadius;
+        const alpha = THREE.MathUtils.clamp(0.42 + falloff * 0.58, 0, 1);
+        const prevW = overlay.getW(i);
+        const newW = Math.max(prevW, alpha);
+        const blend = prevW < 0.01 ? 1 : alpha;
+        const r = THREE.MathUtils.lerp(
+          overlay.getX(i),
+          paintBrushTmpColor.r,
+          blend,
+        );
+        const g = THREE.MathUtils.lerp(
+          overlay.getY(i),
+          paintBrushTmpColor.g,
+          blend,
+        );
+        const b = THREE.MathUtils.lerp(
+          overlay.getZ(i),
+          paintBrushTmpColor.b,
+          blend,
+        );
+        overlay.setXYZW(i, r, g, b, newW);
+        touched = true;
+      }
+    }
+    if (touched) {
+      overlay.needsUpdate = true;
+      needsRender = true;
+      read().onBrushStroke?.(true, brushHistory.length > 0);
+    }
+    return true;
+  }
+
   function pickRegionAt(clientX: number, clientY: number): Region | null {
     if (!model || !paintedMeshes.length || entry.zones.length <= 1) return null;
     const rect = renderer.domElement.getBoundingClientRect();
@@ -500,6 +928,7 @@ export function mountCelModel(
   let downX = 0;
   let downY = 0;
   let pointerDown = false;
+  let isBrushing = false;
   let lastHover: Region | null = null;
 
   function onPointerDown(event: PointerEvent) {
@@ -507,10 +936,29 @@ export function mountCelModel(
     pointerDown = true;
     downX = event.clientX;
     downY = event.clientY;
+    if (read().freeBrush) {
+      pushBrushSnapshot();
+      isBrushing = paintBrushAt(event.clientX, event.clientY);
+      if (isBrushing) {
+        controls.enabled = false;
+      } else {
+        brushHistory.pop();
+      }
+    }
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (entry.zones.length <= 1) return;
+    if (read().freeBrush) {
+      renderer.domElement.style.cursor = 'crosshair';
+      if (isBrushing && pointerDown) {
+        paintBrushAt(event.clientX, event.clientY);
+      }
+      return;
+    }
+    if (entry.zones.length <= 1) {
+      renderer.domElement.style.cursor = '';
+      return;
+    }
     const hovered = pickRegionAt(event.clientX, event.clientY);
     renderer.domElement.style.cursor = hovered ? 'pointer' : '';
     if (hovered !== lastHover) {
@@ -521,6 +969,11 @@ export function mountCelModel(
 
   function onPointerLeave() {
     renderer.domElement.style.cursor = '';
+    if (isBrushing) {
+      isBrushing = false;
+      controls.enabled = true;
+    }
+    pointerDown = false;
     if (lastHover !== null) {
       lastHover = null;
       read().onHoverRegion?.(null);
@@ -528,7 +981,14 @@ export function mountCelModel(
   }
 
   function onPointerUp(event: PointerEvent) {
-    if (!pointerDown || event.button !== 0) return;
+    if (event.button !== 0) return;
+    if (isBrushing) {
+      isBrushing = false;
+      pointerDown = false;
+      controls.enabled = true;
+      return;
+    }
+    if (!pointerDown) return;
     pointerDown = false;
     if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) return;
     const picked = pickRegionAt(event.clientX, event.clientY);

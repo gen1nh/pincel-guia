@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Upload } from 'lucide-react';
 import Dexie, { type EntityTable } from 'dexie';
 import { blobToDataUrl } from '../../infrastructure/file-io';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -72,10 +73,12 @@ function PhotoField({ id, label }: { id: string; label: string }) {
   return (
     <div>
       {url && <img src={url} alt={label} width={160} />}
-      <label>
-        {label}
+      <label className="tool-secondary studio-file-btn">
+        <Upload size={14} aria-hidden="true" />
+        <span>{label}</span>
         <input
           type="file"
+          className="sr-only"
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
           onChange={(event) => {

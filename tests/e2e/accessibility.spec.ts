@@ -7,6 +7,7 @@ const script = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 test('primary screens pass automated accessibility checks', async ({
   page,
 }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 850 });
   for (const route of [
@@ -15,13 +16,19 @@ test('primary screens pass automated accessibility checks', async ({
     '/academia/projetos',
     '/academia/materiais',
     '/academia/bancada',
+    '/academia/trilha',
+    '/academia/cursos/fundamentos/prep',
     '/misturar-tintas',
     '/orcamento',
     '/buscar',
     '/encontrar-cores',
+    '/encontrar-cores/marcas',
+    '/encontrar-cores/extrair-imagem',
+    '/encontrar-cores/corrigir-mistura',
     '/estilos-ia',
     '/laboratorio',
     '/cel-shading',
+    '/cel-shading/3d',
     '/meu-atelie',
   ]) {
     await page.goto(route);

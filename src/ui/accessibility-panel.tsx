@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Accessibility, RotateCcw } from 'lucide-react';
+import { Accessibility, RotateCcw, Volume2 } from 'lucide-react';
 import {
   languageOptions,
   type TextScaleOption,
 } from '../domain/i18n';
+import { playStudioSound } from '../infrastructure/studio-sound';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { StudioDialog } from './studio-dialog';
 
@@ -30,7 +31,12 @@ export function AccessibilityPanel() {
 
   useEffect(() => {
     function onShortcut(event: KeyboardEvent) {
-      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'a') {
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.toLowerCase() === 'a'
+      ) {
         event.preventDefault();
         openPanel();
       }
@@ -63,30 +69,36 @@ export function AccessibilityPanel() {
           if (event.target === dialogRef.current) closePanel();
         }}
       >
-        <div className="a11y-panel-body">
-          <section className="a11y-section" aria-label={t.a11y.languageHeading}>
-            <h3>{t.a11y.languageHeading}</h3>
-            <p className="muted">{t.a11y.languageHint}</p>
-            <div className="a11y-pill-row" role="group" aria-label={t.a11y.languageHeading}>
-              {languageOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="a11y-pill-btn"
-                  aria-pressed={prefs.language === item.id}
-                  onClick={() => updatePrefs({ language: item.id })}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </section>
+        <div className="a11y-panel-body is-compact">
+          <div className="a11y-top-grid">
+            <section className="a11y-section" aria-label={t.a11y.languageHeading}>
+              <h3>{t.a11y.languageHeading}</h3>
+              <div
+                className="a11y-pill-row"
+                role="group"
+                aria-label={t.a11y.languageHeading}
+              >
+                {languageOptions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="a11y-pill-btn"
+                    aria-pressed={prefs.language === item.id}
+                    onClick={() => updatePrefs({ language: item.id })}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          <section className="a11y-section" aria-label={t.a11y.visualHeading}>
-            <h3>{t.a11y.visualHeading}</h3>
-            <div className="a11y-scale-group">
-              <span>{t.a11y.textSizeLabel}</span>
-              <div className="a11y-pill-row" role="group" aria-label={t.a11y.textSizeLabel}>
+            <section className="a11y-section" aria-label={t.a11y.textSizeLabel}>
+              <h3>{t.a11y.textSizeLabel}</h3>
+              <div
+                className="a11y-pill-row"
+                role="group"
+                aria-label={t.a11y.textSizeLabel}
+              >
                 {scaleOptions.map((option) => (
                   <button
                     key={option}
@@ -99,51 +111,76 @@ export function AccessibilityPanel() {
                   </button>
                 ))}
               </div>
+            </section>
+          </div>
+
+          <section className="a11y-section" aria-label={t.a11y.visualHeading}>
+            <h3>{t.a11y.visualHeading}</h3>
+            <div className="a11y-toggles-grid">
+              <label className="a11y-toggle-row" title={t.a11y.highContrastHint}>
+                <input
+                  type="checkbox"
+                  checked={prefs.highContrast}
+                  onChange={(event) =>
+                    updatePrefs({ highContrast: event.target.checked })
+                  }
+                />
+                <span>
+                  <strong>{t.a11y.highContrast}</strong>
+                </span>
+              </label>
+
+              <label className="a11y-toggle-row" title={t.a11y.wideSpacingHint}>
+                <input
+                  type="checkbox"
+                  checked={prefs.wideSpacing}
+                  onChange={(event) =>
+                    updatePrefs({ wideSpacing: event.target.checked })
+                  }
+                />
+                <span>
+                  <strong>{t.a11y.wideSpacing}</strong>
+                </span>
+              </label>
+
+              <label className="a11y-toggle-row" title={t.a11y.reducedMotionHint}>
+                <input
+                  type="checkbox"
+                  checked={prefs.reducedMotion === 'reduce'}
+                  onChange={(event) =>
+                    updatePrefs({
+                      reducedMotion: event.target.checked ? 'reduce' : 'system',
+                    })
+                  }
+                />
+                <span>
+                  <strong>{t.a11y.reducedMotion}</strong>
+                </span>
+              </label>
+
+              <div className="a11y-sound-row">
+                <label className="a11y-toggle-row" title={t.a11y.soundEffectsHint}>
+                  <input
+                    type="checkbox"
+                    checked={prefs.soundEnabled}
+                    onChange={(event) =>
+                      updatePrefs({ soundEnabled: event.target.checked })
+                    }
+                  />
+                  <span>
+                    <strong>{t.a11y.soundEffects}</strong>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  disabled={!prefs.soundEnabled}
+                  onClick={() => playStudioSound('complete')}
+                >
+                  <Volume2 size={14} aria-hidden="true" /> {t.a11y.testSound}
+                </button>
+              </div>
             </div>
-
-            <label className="a11y-toggle-row">
-              <input
-                type="checkbox"
-                checked={prefs.highContrast}
-                onChange={(event) =>
-                  updatePrefs({ highContrast: event.target.checked })
-                }
-              />
-              <span>
-                <strong>{t.a11y.highContrast}</strong>
-                <small>{t.a11y.highContrastHint}</small>
-              </span>
-            </label>
-
-            <label className="a11y-toggle-row">
-              <input
-                type="checkbox"
-                checked={prefs.wideSpacing}
-                onChange={(event) =>
-                  updatePrefs({ wideSpacing: event.target.checked })
-                }
-              />
-              <span>
-                <strong>{t.a11y.wideSpacing}</strong>
-                <small>{t.a11y.wideSpacingHint}</small>
-              </span>
-            </label>
-
-            <label className="a11y-toggle-row">
-              <input
-                type="checkbox"
-                checked={prefs.reducedMotion === 'reduce'}
-                onChange={(event) =>
-                  updatePrefs({
-                    reducedMotion: event.target.checked ? 'reduce' : 'system',
-                  })
-                }
-              />
-              <span>
-                <strong>{t.a11y.reducedMotion}</strong>
-                <small>{t.a11y.reducedMotionHint}</small>
-              </span>
-            </label>
           </section>
 
           <section className="a11y-section" aria-label={t.a11y.shortcutsHeading}>

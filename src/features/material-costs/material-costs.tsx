@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Printer,
+  RotateCcw,
   Download,
   Trash2,
   Upload,
@@ -31,6 +32,7 @@ import {
   type MaterialEntry,
 } from '../../infrastructure/material-cost-draft-store';
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
+import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -49,6 +51,7 @@ import {
   type QuoteThemeId,
 } from './quote-template';
 import { MaterialCatalog } from './material-catalog';
+import { MeshEstimator, type IncomingMeshHandoff } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
 import './material-costs.css';
 
@@ -368,7 +371,15 @@ function MaterialEditor({
   );
 }
 
-export function MaterialCosts({ active }: { active: boolean }) {
+export function MaterialCosts({
+  active,
+  incomingMesh,
+  onOpenIn3d,
+}: {
+  active: boolean;
+  incomingMesh?: IncomingMeshHandoff;
+  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
+}) {
   const { t } = useStudioPreferences();
   const bf = t.budgetFull;
   const [draft, setDraft] = useState(
@@ -384,6 +395,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [editor, setEditor] = useState<{
     initial: MaterialEntry | null;
   } | null>(null);
@@ -630,8 +642,36 @@ export function MaterialCosts({ active }: { active: boolean }) {
         },
       };
     });
+    playStudioSound('complete');
     requestAnimationFrame(() => proposalHeading.current?.focus());
   }
+
+  function clearCurrentBudget() {
+    setConfirmClear(false);
+    save((current) => ({
+      ...emptyMaterialCostDraft,
+      presets: current.presets,
+      archive: current.archive,
+      proposal: {
+        ...emptyMaterialCostDraft.proposal,
+        seller: current.proposal.seller,
+        contact: current.proposal.contact,
+        quoteTheme: current.proposal.quoteTheme,
+        quoteAccent: current.proposal.quoteAccent,
+        quoteLogo: current.proposal.quoteLogo,
+      },
+    }));
+    notify(bf.clearedNotice);
+    requestAnimationFrame(() => addTrigger.current?.focus());
+  }
+
+  const hasClearableBudget =
+    materials.length > 0 ||
+    Boolean(savedQuote) ||
+    Boolean(proposal.project.trim()) ||
+    Boolean(proposal.client.trim()) ||
+    Number(batch) !== 1 ||
+    expenses.some((value) => value > 0);
   async function exportPdf() {
     if (
       !exportable ||
@@ -653,7 +693,9 @@ export function MaterialCosts({ active }: { active: boolean }) {
         currency.format(proposalTotal),
         unitTotal,
       );
+      playStudioSound('success');
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof RangeError
           ? error.message
@@ -684,7 +726,9 @@ export function MaterialCosts({ active }: { active: boolean }) {
         currency.format(proposalTotal),
         unitTotal,
       );
+      playStudioSound('success');
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof Error && error.message
           ? error.message
@@ -700,6 +744,7 @@ export function MaterialCosts({ active }: { active: boolean }) {
       const dataUrl = await normalizeLogoFile(file);
       setProposalField('quoteLogo', dataUrl);
     } catch (error) {
+      playStudioSound('error');
       setDownloadError(
         error instanceof RangeError
           ? error.message
@@ -791,23 +836,61 @@ export function MaterialCosts({ active }: { active: boolean }) {
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className="tool-primary"
-                ref={addTrigger}
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  editorTrigger.current = event.currentTarget;
-                  setEditor({ initial: null });
-                }}
-              >
-                <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
-              </button>
+              <div className="budget-list-actions">
+                {hasClearableBudget && (
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    onClick={() => setConfirmClear(true)}
+                  >
+                    <RotateCcw size={15} aria-hidden="true" /> {bf.clearBudget}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="tool-primary"
+                  ref={addTrigger}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    editorTrigger.current = event.currentTarget;
+                    setEditor({ initial: null });
+                  }}
+                >
+                  <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
+                </button>
+              </div>
             </div>
             <p className="budget-status-hint">
               Um lote é o conjunto de peças deste trabalho — ex.: 5 miniaturas
               iguais.
             </p>
+            <MeshEstimator
+              incomingMesh={incomingMesh}
+              onOpenIn3d={onOpenIn3d}
+              onApply={(estimate, meshName) => {
+                save((current) => ({
+                  ...current,
+                  materials: [
+                    ...current.materials,
+                    {
+                      id: newMaterialId(),
+                      name: meshName
+                        ? `${estimate.defaultName} (${meshName})`
+                        : estimate.defaultName,
+                      unit: estimate.unit,
+                      price: estimate.estimatedPrice,
+                      packageSize: estimate.packageSize,
+                      used: quantityFormat.format(estimate.amount),
+                      includeInQuote: true,
+                    },
+                  ],
+                  proposal: current.proposal.project.trim()
+                    ? current.proposal
+                    : { ...current.proposal, project: meshName },
+                }));
+                notify(t.meshEstimator.appliedNotice);
+              }}
+            />
             {presets.length > 0 && (
               <div className="budget-presets">
                 <label>
@@ -1569,6 +1652,14 @@ export function MaterialCosts({ active }: { active: boolean }) {
         confirmLabel="Salvar e começar novo trabalho"
         onCancel={() => setConfirmArchive(false)}
         onConfirm={archiveAndStartNew}
+      />
+      <ConfirmDialog
+        open={confirmClear}
+        title={bf.clearConfirmTitle}
+        description={bf.clearConfirmDesc}
+        confirmLabel={bf.clearBudget}
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={clearCurrentBudget}
       />
     </div>
   );

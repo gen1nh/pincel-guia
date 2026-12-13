@@ -6,8 +6,12 @@ import {
   ArrowUpRight,
   Crosshair,
   ImagePlus,
+  Pipette,
   RotateCcw,
+  Scissors,
+  Sparkles,
 } from 'lucide-react';
+import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import { ColorField } from '../../ui/color-field';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dominantColors } from '../../domain/color/image-palette';
@@ -44,14 +48,26 @@ function closestDistinctPaints(
   return unique;
 }
 
+export type ImageHandoffPayload = {
+  id: number;
+  dataUrl: string;
+  fileName: string;
+};
+
 export function ImageExtractor({
   paints = [],
+  incomingImage,
   onPick,
   onMix,
+  onCorrectHex,
+  onSendToAi,
 }: {
   paints?: readonly CatalogPaint[];
+  incomingImage?: ImageHandoffPayload;
   onPick: (hex: string) => void;
   onMix?: (paints: RecipePaint[]) => void;
+  onCorrectHex?: (hex: string) => void;
+  onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
 }) {
   const { t } = useStudioPreferences();
   const notify = useStudioNotice();
@@ -85,6 +101,7 @@ export function ImageExtractor({
   } | null>(null);
   const [transparent, setTransparent] = useState(false);
   const [ready, setReady] = useState(false);
+  const [isolating, setIsolating] = useState(false);
   const [picked, setPicked] = useState('#808080');
   const paletteGridRef = useRef<HTMLDivElement>(null);
   useGsapStagger(paletteGridRef, '.image-palette-card', palette.join(','));
@@ -141,6 +158,26 @@ export function ImageExtractor({
     if (!hover || !paints.length) return undefined;
     return matchPaints(hover.hex, paints, 1)[0];
   }, [hover, paints]);
+
+  useEffect(() => {
+    if (!incomingImage) return;
+    let active = true;
+    void fetch(incomingImage.dataUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (!active) return;
+        const file = new File(
+          [blob],
+          incomingImage.fileName || 'estudo.png',
+          { type: blob.type || 'image/png' },
+        );
+        void load(file);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [incomingImage?.id]);
 
   function closeCrop() {
     setCropping(false);
@@ -278,6 +315,22 @@ export function ImageExtractor({
     setPoint({ x: 0, y: 0, width: 1, height: 1, sampled: false });
   }
 
+  async function isolateMiniature() {
+    const c = canvas.current;
+    if (!c || isolating || !ready) return;
+    setIsolating(true);
+    try {
+      const isolatedFile = await isolateMiniatureSubject(
+        c.toDataURL('image/png'),
+      );
+      await load(isolatedFile);
+    } catch {
+      notify(t.imageExtractor.isolateError, true);
+    } finally {
+      setIsolating(false);
+    }
+  }
+
   return (
     <section className="tool-surface image-workbench">
       <div className="image-workbench-main">
@@ -361,6 +414,34 @@ export function ImageExtractor({
                       onClick={() => extractRegion()}
                     >
                       {t.imageExtractor.wholeImageBtn}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    disabled={isolating}
+                    onClick={() => void isolateMiniature()}
+                  >
+                    <Scissors size={15} aria-hidden="true" />{' '}
+                    {isolating
+                      ? t.imageExtractor.isolatingBtn
+                      : t.imageExtractor.isolateBtn}
+                  </button>
+                  {onSendToAi && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() => {
+                        const c = canvas.current;
+                        if (!c) return;
+                        onSendToAi({
+                          dataUrl: c.toDataURL('image/png'),
+                          fileName: 'referencia-cores.png',
+                        });
+                      }}
+                    >
+                      <Sparkles size={15} aria-hidden="true" />{' '}
+                      {t.imageExtractor.sendToAiBtn}
                     </button>
                   )}
                   <button
@@ -517,6 +598,16 @@ export function ImageExtractor({
               {t.imageExtractor.searchThisColor}{' '}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
+            {onCorrectHex && (
+              <button
+                type="button"
+                className="tool-secondary image-search-btn"
+                onClick={() => onCorrectHex(picked)}
+              >
+                <Pipette size={16} aria-hidden="true" />{' '}
+                {t.imageExtractor.correctThisColor}
+              </button>
+            )}
           </div>
 
           {pickedMatches.length > 0 && (

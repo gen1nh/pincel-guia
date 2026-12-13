@@ -6,7 +6,15 @@ import {
   readStudioHistory,
   readStudioPath,
 } from '../../infrastructure/studio-navigation';
-import { ArrowUpRight, RotateCcw } from 'lucide-react';
+import {
+  ArrowUpRight,
+  GraduationCap,
+  Maximize2,
+  Minimize2,
+  Pipette,
+  RotateCcw,
+} from 'lucide-react';
+import type { CustomCelModelSource } from './cel-model';
 import { celPalette } from '../../domain/color/cel-palette';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import type { CatalogPaint } from '../../domain/color/catalog';
@@ -18,6 +26,7 @@ import {
 import { celModels } from './model-catalog';
 import CelArtwork from './cel-artwork';
 import { StudioHeading } from '../../ui/studio-heading';
+import { StudioLoader } from '../../ui/studio-loader';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
@@ -42,14 +51,23 @@ function readCelRoute() {
 
 export function CelShading({
   onFind,
+  onMixTone,
+  incomingCustomModel,
+  onOpenInBudget,
+  onOpenCourse,
 }: {
   onFind: (hex: string, context: string, trigger: string) => void;
+  onMixTone?: (hex: string, label: string) => void;
+  incomingCustomModel?: CustomCelModelSource;
+  onOpenInBudget?: (source: CustomCelModelSource) => void;
+  onOpenCourse?: (coursePath: string) => void;
 }) {
   const { t } = useStudioPreferences();
   const initialRoute = readCelRoute();
   const [threeDimensional, setThreeDimensional] = useState(
     initialRoute.threeDimensional,
   );
+  const [theaterMode, setTheaterMode] = useState(false);
   const [modelId, setModelId] = useState(
     initialRoute.modelId ?? celModels[0]!.id,
   );
@@ -121,12 +139,229 @@ export function CelShading({
         description={t.pages.celShading.description}
         guide={moduleGuides.celShading}
       />
-      <div className="cel-workbench">
-        <section className="tool-surface cel-editor" aria-label="Editar paleta">
-          <div className="cel-zone-picker">
-            <div className="studio-card-head">
-              <h2>{t.celShading.step1Title}</h2>
+      <div className={`cel-workbench ${theaterMode ? 'is-theater' : ''}`}>
+        <section
+          className="tool-surface cel-preview"
+          aria-label={t.celShading.previewTitle}
+        >
+          <div className="studio-card-head">
+            <div className="cel-preview-title">
+              <h2>{t.celShading.previewTitle}</h2>
             </div>
+            <div className="cel-preview-actions">
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                aria-pressed={theaterMode}
+                onClick={() => setTheaterMode((v) => !v)}
+                title={t.celShading.theaterModeBtn}
+              >
+                {theaterMode ? (
+                  <Minimize2 size={14} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={14} aria-hidden="true" />
+                )}{' '}
+                {theaterMode
+                  ? t.celShading.exitTheaterBtn
+                  : t.celShading.theaterModeBtn}
+              </button>
+              {Object.keys(settings).length > 0 && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={() => {
+                    setSettings({});
+                    setRegion('hair');
+                    setPaintOnClick(false);
+                  }}
+                >
+                  <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
+                </button>
+              )}
+              <div
+                className="tool-modes"
+                role="group"
+                aria-label={t.celShading.previewTitle}
+              >
+                <button
+                  type="button"
+                  aria-pressed={!threeDimensional}
+                  onClick={() => {
+                    setThreeDimensional(false);
+                    const current = readStudioPath()
+                      .split('?')[0]!
+                      .replace(/\/+$/, '');
+                    if (current !== 'cel-shading') navigateStudio('/cel-shading');
+                  }}
+                >
+                  {t.celShading.mode2d}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={threeDimensional}
+                  onClick={() => {
+                    setThreeDimensional(true);
+                    const nextUrl = '/cel-shading/3d/' + modelId;
+                    const current =
+                      '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
+                    if (current !== nextUrl) navigateStudio(nextUrl);
+                  }}
+                >
+                  {t.celShading.mode3d}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {threeDimensional ? (
+            <Suspense
+              fallback={
+                <div className="cel-stage-loading">
+                  <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+                </div>
+              }
+            >
+              <CelModelViewer
+                palettes={palettes}
+                activePalette={palette.map(({ hex }) => hex)}
+                activeRegion={active.id}
+                activeLabel={paint?.name ?? activeLabel}
+                modelId={modelId}
+                paintOnClick={paintOnClick}
+                incomingCustomModel={incomingCustomModel}
+                onPaintOnClickChange={setPaintOnClick}
+                onOpenInBudget={onOpenInBudget}
+                onPickRegion={(picked) => {
+                  if (paintOnClick && picked !== active.id) {
+                    const sourceSetting = settings[active.id];
+                    setSettings((current) => ({
+                      ...current,
+                      [picked]: {
+                        paint: sourceSetting?.paint ?? {
+                          name: activeLabel,
+                          brand: 'Cor selecionada',
+                          hex: displayBase,
+                        },
+                        contrast,
+                        temperature,
+                      },
+                    }));
+                  }
+                  setRegion(picked);
+                }}
+                onModelChange={(nextId) => {
+                  setPaintOnClick(false);
+                  setModelId(nextId);
+                  if (readStudioPath().startsWith('cel-shading/3d')) {
+                    navigateStudio(
+                      '/cel-shading/3d/' + nextId,
+                      readStudioHistory(),
+                      true,
+                    );
+                  }
+                }}
+              />
+            </Suspense>
+          ) : (
+            <CelArtwork
+              palettes={palettes}
+              activePalette={palette}
+              regionLabel={activeLabel}
+              onFindTone={(hex, context) =>
+                onFind(hex, context, 'cel-artwork-tooltip')
+              }
+              onMixTone={onMixTone}
+              onOpenCourse={
+                onOpenCourse
+                  ? () => onOpenCourse('/academia/cursos/cel/values')
+                  : undefined
+              }
+            />
+          )}
+        </section>
+
+        <section className="tool-surface cel-tones">
+          <div className="studio-card-head">
+            <h2>{t.celShading.step2Title}</h2>
+            <div className="cel-preview-actions">
+              <span className="studio-tag-pill">{activeLabel}</span>
+              {onOpenCourse && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={() =>
+                    onOpenCourse(
+                      threeDimensional
+                        ? '/academia/cursos/efeitos/zenithal'
+                        : '/academia/cursos/cel/values',
+                    )
+                  }
+                >
+                  <GraduationCap size={14} aria-hidden="true" />{' '}
+                  {t.celShading.relatedCourseBtn}
+                </button>
+              )}
+            </div>
+          </div>
+          <ul ref={tonesRef} className="swatch-grid cel-palette">
+            {palette.map(({ role, hex }, index) => (
+              <li key={role}>
+                <button
+                  className="swatch-action"
+                  aria-label={`${role}, ${hex}. Buscar tinta`}
+                  id={`cel-tone-${index}`}
+                  onClick={(event) =>
+                    onFind(
+                      hex,
+                      `${role} · ${activeLabel}`,
+                      event.currentTarget.id,
+                    )
+                  }
+                >
+                  <span
+                    className="swatch-block"
+                    style={{ background: hex }}
+                    aria-hidden="true"
+                  />
+                  <strong>{role}</strong>
+                  <small>
+                    {hex} <ArrowUpRight size={15} aria-hidden="true" />
+                  </small>
+                </button>
+                {onMixTone && (
+                  <button
+                    type="button"
+                    className="tool-secondary tool-compact cel-tone-mix-btn"
+                    onClick={() => onMixTone(hex, `${role} · ${activeLabel}`)}
+                  >
+                    <Pipette size={13} aria-hidden="true" /> {t.celShading.mixToneBtn}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="muted">
+            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente no Misturador.
+          </p>
+        </section>
+
+        <section className="tool-surface cel-editor" aria-label="Editar paleta e luz">
+          <div className="studio-card-head">
+            <h2>{t.celShading.step1Title}</h2>
+            <span
+              className="studio-tag-pill is-neutral cel-active-badge"
+              style={{ borderColor: displayBase }}
+            >
+              <i
+                className="cel-badge-dot"
+                style={{ background: displayBase }}
+                aria-hidden="true"
+              />
+              {displayBase.toUpperCase()}
+            </span>
+          </div>
+
+          <div className="cel-zone-picker">
             <div
               className="tool-modes cel-regions"
               role="group"
@@ -175,213 +410,77 @@ export function CelShading({
             />
           </div>
 
-          <details className="studio-disclosure cel-light-settings">
-            <summary>{t.celShading.lightSettings}</summary>
-            <div className="tool-settings">
-              <label className="studio-range">
-                <span>
-                  {t.celShading.contrast}{' '}
-                  <strong>{Math.round(contrast * 100)}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step=".05"
-                  value={contrast}
-                  onChange={(event) =>
-                    updateRegion({ contrast: Number(event.target.value) })
-                  }
-                />
-              </label>
-              <label className="studio-range">
-                <span>
-                  {t.celShading.lightTemp}{' '}
-                  <strong>
-                    {temperature === 0
-                      ? t.celShading.tempNeutral
-                      : temperature > 0
-                        ? t.celShading.tempWarm
-                        : t.celShading.tempCool}
-                  </strong>
-                </span>
-                <input
-                  type="range"
-                  min="-1"
-                  max="1"
-                  step=".1"
-                  value={temperature}
-                  onChange={(event) =>
-                    updateRegion({ temperature: Number(event.target.value) })
-                  }
-                />
-              </label>
-            </div>
-          </details>
+          <div className="cel-light-card">
+            <h3>{t.celShading.lightSettings}</h3>
+            <label className="studio-range">
+              <span>
+                {t.celShading.contrast}{' '}
+                <strong>{Math.round(contrast * 100)}%</strong>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step=".05"
+                value={contrast}
+                onChange={(event) =>
+                  updateRegion({ contrast: Number(event.target.value) })
+                }
+              />
+            </label>
+            <label className="studio-range">
+              <span>
+                {t.celShading.lightTemp}{' '}
+                <strong>
+                  {temperature === 0
+                    ? t.celShading.tempNeutral
+                    : temperature > 0
+                      ? t.celShading.tempWarm
+                      : t.celShading.tempCool}
+                </strong>
+              </span>
+              <input
+                type="range"
+                min="-1"
+                max="1"
+                step=".1"
+                value={temperature}
+                onChange={(event) =>
+                  updateRegion({ temperature: Number(event.target.value) })
+                }
+              />
+            </label>
+          </div>
+
           {threeDimensional && Object.keys(palettes).length === 0 && (
             <p className="muted" role="status">
-              Selecione uma tinta para testar cores personalizadas no modelo 3D.
+              Selecione uma tinta acima para testar cores personalizadas no modelo 3D.
             </p>
           )}
-        </section>
 
-        <section
-          className="tool-surface cel-preview"
-          aria-label="Prévia da pintura"
-        >
-          <div className="studio-card-head">
-            <div className="cel-preview-title">
-              <h2>{t.celShading.previewTitle}</h2>
-            </div>
-            <div className="cel-preview-actions">
-              {Object.keys(settings).length > 0 && (
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  onClick={() => {
-                    setSettings({});
-                    setRegion('hair');
-                    setPaintOnClick(false);
-                  }}
-                >
-                  <RotateCcw size={15} aria-hidden="true" /> {t.common.reset}
-                </button>
-              )}
-              <div
-                className="tool-modes"
-                role="group"
-                aria-label={t.celShading.previewTitle}
-              >
-              <button
-                type="button"
-                aria-pressed={!threeDimensional}
-                onClick={() => {
-                  setThreeDimensional(false);
-                  const current = readStudioPath().split('?')[0]!.replace(/\/+$/, '');
-                  if (current !== 'cel-shading') navigateStudio('/cel-shading');
-                }}
-              >
-                {t.celShading.mode2d}
-              </button>
-              <button
-                type="button"
-                aria-pressed={threeDimensional}
-                onClick={() => {
-                  setThreeDimensional(true);
-                  const nextUrl = '/cel-shading/3d/' + modelId;
-                  const current = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
-                  if (current !== nextUrl) navigateStudio(nextUrl);
-                }}
-              >
-                {t.celShading.mode3d}
-              </button>
-              </div>
-            </div>
-          </div>
-
-          {threeDimensional ? (
-            <Suspense fallback={<p role="status">Abrindo visualizador…</p>}>
-              <CelModelViewer
-                palettes={palettes}
-                activePalette={palette.map(({ hex }) => hex)}
-                activeRegion={active.id}
-                activeLabel={paint?.name ?? activeLabel}
-                modelId={modelId}
-                paintOnClick={paintOnClick}
-                onPaintOnClickChange={setPaintOnClick}
-                onPickRegion={(picked) => {
-                  if (paintOnClick && picked !== active.id) {
-                    const sourceSetting = settings[active.id];
-                    setSettings((current) => ({
-                      ...current,
-                      [picked]: {
-                        paint: sourceSetting?.paint ?? {
-                          name: activeLabel,
-                          brand: 'Cor selecionada',
-                          hex: displayBase,
-                        },
-                        contrast,
-                        temperature,
-                      },
-                    }));
-                  }
-                  setRegion(picked);
-                }}
-                onModelChange={(nextId) => {
-                  setPaintOnClick(false);
-                  setModelId(nextId);
-                  if (readStudioPath().startsWith('cel-shading/3d')) {
-                    navigateStudio(
-                      '/cel-shading/3d/' + nextId,
-                      readStudioHistory(),
-                      true,
-                    );
-                  }
-                }}
-              />
-            </Suspense>
-          ) : (
-            <CelArtwork palettes={palettes} />
-          )}
-        </section>
-
-        <section className="tool-surface cel-tones">
-          <div className="studio-card-head">
-            <h2>{t.celShading.step2Title}</h2>
-            <span className="studio-tag-pill">{activeLabel}</span>
-          </div>
-          <ul ref={tonesRef} className="swatch-grid cel-palette">
-            {palette.map(({ role, hex }, index) => (
-              <li key={role}>
-                <button
-                  className="swatch-action"
-                  aria-label={`${role}, ${hex}. Buscar tinta`}
-                  id={`cel-tone-${index}`}
-                  onClick={(event) =>
-                    onFind(
-                      hex,
-                      `${role} · ${activeLabel}`,
-                      event.currentTarget.id,
-                    )
-                  }
-                >
-                  <span
-                    className="swatch-block"
-                    style={{ background: hex }}
-                    aria-hidden="true"
-                  />
-                  <strong>{role}</strong>
-                  <small>
-                    {hex} <ArrowUpRight size={15} aria-hidden="true" />
-                  </small>
-                </button>
+          <details className="studio-disclosure cel-guide-disclosure">
+            <summary>{t.celShading.guideTitle}</summary>
+            <ol className="cel-application-guide">
+              <li>
+                <strong>1. Preencha a área com Base</strong>
+                <span>
+                  Aplique a cor principal limpa antes de recortar sombras ou brilhos.
+                </span>
               </li>
-            ))}
-          </ul>
-          <p className="muted">
-            Toque em um tom para buscar tintas próximas no catálogo. A paleta
-            é um estudo digital de luz.
-          </p>
-          <ol className="cel-application-guide">
-            <li>
-              <strong>1. Preencha a área com Base</strong>
-              <span>
-                Aplique a cor principal limpa antes de recortar sombras ou brilhos.
-              </span>
-            </li>
-            <li>
-              <strong>2. Recorte Sombra e Sombra profunda</strong>
-              <span>
-                Pinte dobras e áreas voltadas para baixo mantendo bordas bem definidas.
-              </span>
-            </li>
-            <li>
-              <strong>3. Finalize com Luz, Brilho e contorno</strong>
-              <span>
-                Marque os planos voltados à luz e feche os volumes com linhas finas de contorno.
-              </span>
-            </li>
-          </ol>
+              <li>
+                <strong>2. Recorte Sombra e Sombra profunda</strong>
+                <span>
+                  Pinte dobras e áreas voltadas para baixo mantendo bordas bem definidas.
+                </span>
+              </li>
+              <li>
+                <strong>3. Finalize com Luz, Brilho e contorno</strong>
+                <span>
+                  Marque os planos voltados à luz e feche os volumes com linhas finas de contorno.
+                </span>
+              </li>
+            </ol>
+          </details>
         </section>
       </div>
     </div>
