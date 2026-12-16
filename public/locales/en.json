@@ -390,7 +390,10 @@
       "wash": "Wash / Shade",
       "contrast": "Contrast / Speedpaint",
       "air": "Airbrush ready",
-      "primer": "Primer"
+      "primer": "Primer",
+      "technical": "Technical / Varnish",
+      "spray": "Spray",
+      "gloss": "Gloss"
     },
     "equivalentsBtn": "Cross-brand equivalents",
     "equivalentsTitle": "Equivalents in other brands",

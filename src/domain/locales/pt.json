@@ -390,7 +390,10 @@
       "wash": "Wash / Sombra",
       "contrast": "Contrast / Speedpaint",
       "air": "Aerógrafo (Air)",
-      "primer": "Primer"
+      "primer": "Primer",
+      "technical": "Técnica / Verniz",
+      "spray": "Spray",
+      "gloss": "Brilhante (Gloss)"
     },
     "equivalentsBtn": "Equivalentes entre marcas",
     "equivalentsTitle": "Equivalentes em outras marcas",
