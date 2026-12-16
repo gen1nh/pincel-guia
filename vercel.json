@@ -30,7 +30,7 @@
   ],
   "rewrites": [
     {
-      "source": "/cel-shading/3d/(diorama|marble-bust|pixiv|gothic|lantern)",
+      "source": "/cel-shading/3d/(diorama|marble|pixiv|gothic|lantern)",
       "destination": "/cel-shading/3d.html"
     },
     {
