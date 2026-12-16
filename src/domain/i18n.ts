@@ -34,3 +34,40 @@ export function formatMessage(
     key in vars ? String(vars[key]) : '',
   );
 }
+
+/** BCP-47 code for a UI language (single source: `languageOptions`). */
+export function localeCodeFor(language: StudioLanguage): string {
+  return languageOptions.find((item) => item.id === language)?.code ?? 'pt-BR';
+}
+
+/**
+ * Currency formatter for budget values. Amounts are always BRL (the
+ * budget hint says so); only the number format follows the UI language,
+ * so en/es no longer see pt-BR grouping and decimal commas.
+ */
+export function currencyFormatterFor(
+  language: StudioLanguage,
+): Intl.NumberFormat {
+  return new Intl.NumberFormat(localeCodeFor(language), {
+    style: 'currency',
+    currency: 'BRL',
+  });
+}
+
+export function quantityFormatterFor(
+  language: StudioLanguage,
+): Intl.NumberFormat {
+  return new Intl.NumberFormat(localeCodeFor(language), {
+    useGrouping: false,
+    maximumSignificantDigits: 15,
+  });
+}
+
+/** Short numeric date in the UI language (pt/es dd/mm/aaaa, en mm/dd/yyyy). */
+export function formatShortDate(date: Date, language: StudioLanguage): string {
+  return new Intl.DateTimeFormat(localeCodeFor(language), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+}

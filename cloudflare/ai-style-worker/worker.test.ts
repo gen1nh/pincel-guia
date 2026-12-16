@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, {
+  buildPresetPrompt,
   fitFluxDimensions,
+  PRESETS,
   resolveRateLimits,
   isAllowedOrigin,
   isNonRetryableAiError,
 } from './worker.js';
+import {
+  buildStylePrompt,
+  stylePresets,
+} from '../../src/domain/ai-styles/style-presets';
 
 const TINY_JPEG_B64 = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01,
@@ -12,10 +18,10 @@ const TINY_JPEG_B64 = Buffer.from([
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 ]).toString('base64');
 
-function createRateLimiterStub(limit) {
+function createRateLimiterStub(limit: number) {
   let count = 0;
   return {
-    idFromName: (ip) => ip,
+    idFromName: (ip: string) => ip,
     get: () => ({
       fetch: async () => {
         if (count >= limit) {
@@ -31,10 +37,14 @@ function createRateLimiterStub(limit) {
 describe('Cloudflare AI Worker security and dimension rules', () => {
   it('allows only exact listed origins and rejects *.vercel.app spoofs', () => {
     const allowed = ['https://pincel-guia.vercel.app'];
-    expect(isAllowedOrigin('https://pincel-guia.vercel.app', allowed)).toBe(true);
+    expect(isAllowedOrigin('https://pincel-guia.vercel.app', allowed)).toBe(
+      true,
+    );
     expect(isAllowedOrigin('https://attacker.vercel.app', allowed)).toBe(false);
     expect(isAllowedOrigin('', allowed)).toBe(false);
-    expect(isAllowedOrigin('http://localhost:5173', allowed, false)).toBe(false);
+    expect(isAllowedOrigin('http://localhost:5173', allowed, false)).toBe(
+      false,
+    );
     expect(isAllowedOrigin('http://localhost:5173', allowed, true)).toBe(true);
   });
 
@@ -46,7 +56,10 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
         Origin: 'https://fake-pincel.vercel.app',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ styleId: 'cel-shading', imageBase64: TINY_JPEG_B64 }),
+      body: JSON.stringify({
+        styleId: 'cel-shading',
+        imageBase64: TINY_JPEG_B64,
+      }),
     });
 
     const res = await worker.fetch(req, {
@@ -108,7 +121,9 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
   it('counts failed AI attempts toward the rate limit and stops fallback on quota errors', async () => {
     const aiRun = vi
       .fn()
-      .mockRejectedValue(new Error('4006 daily allocation of 10,000 neurons exceeded'));
+      .mockRejectedValue(
+        new Error('4006 daily allocation of 10,000 neurons exceeded'),
+      );
     const limiter = createRateLimiterStub(2);
     const makeReq = () =>
       new Request('https://worker.example/', {
@@ -186,7 +201,7 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
   it('fails closed when the rate limiter throws, without calling AI', async () => {
     const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
     const brokenLimiter = {
-      idFromName: (ip) => ip,
+      idFromName: (ip: string) => ip,
       get: () => ({
         fetch: async () => {
           throw new Error('durable object unavailable');
@@ -271,5 +286,27 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
       fetchSpy.mockRestore();
     }
     expect(aiRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('shared style prompts (front × Worker single source)', () => {
+  it('Worker presets are exactly the front presets', () => {
+    expect(Object.keys(PRESETS).sort()).toEqual(
+      stylePresets.map((preset) => preset.id).sort(),
+    );
+    for (const preset of stylePresets) {
+      expect(PRESETS[preset.id].prompt).toBe(preset.prompt);
+      expect(PRESETS[preset.id].negativePrompt).toBe(preset.negativePrompt);
+    }
+  });
+
+  it('prompt sent by the Worker equals the prompt shown in the UI, negative included', () => {
+    for (const preset of stylePresets) {
+      for (const note of ['', '  armadura   azul! ']) {
+        const sent = buildPresetPrompt(PRESETS[preset.id], note);
+        expect(sent).toBe(buildStylePrompt(preset.id, note));
+        expect(sent).toContain('; Avoid: ' + preset.negativePrompt);
+      }
+    }
   });
 });

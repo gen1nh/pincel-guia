@@ -390,7 +390,10 @@
       "wash": "Wash / Sombra",
       "contrast": "Contrast / Speedpaint",
       "air": "Aerógrafo (Air)",
-      "primer": "Primer"
+      "primer": "Primer",
+      "technical": "Técnica / Verniz",
+      "spray": "Spray",
+      "gloss": "Brilhante (Gloss)"
     },
     "equivalentsBtn": "Equivalentes entre marcas",
     "equivalentsTitle": "Equivalentes em outras marcas",
@@ -722,7 +725,40 @@
     "presetSavedNotice": "Predefinição salva no catálogo rápido.",
     "savingAction": "...",
     "unitHeader": "UNIT.",
-    "currencyHint": "Valores calculados em Reais (R$)."
+    "currencyHint": "Valores calculados em Reais (R$).",
+    "editorAddTitle": "Adicionar insumo",
+    "editorEditTitle": "Editar insumo",
+    "editorMaterial": "Material",
+    "editorUnit": "Unidade",
+    "editorPrice": "Preço da embalagem (R$)",
+    "editorPackageSize": "Quantidade na embalagem",
+    "editorUsed": "Quantidade gasta neste trabalho",
+    "editorRemove": "Remover insumo",
+    "editorBackToSearch": "Voltar à busca",
+    "editorSaveChanges": "Salvar alterações",
+    "editorInclude": "Incluir neste trabalho",
+    "statusDetail": "{used} de {package} {unit} × {price}/emb.",
+    "statusMissing": "Falta informar: {items}",
+    "statusPendingValues": "Valores pendentes",
+    "statusPending": "Pendente",
+    "missingPrice": "preço",
+    "missingPackage": "embalagem",
+    "missingUsed": "uso",
+    "chooseSupply": "Escolha um insumo",
+    "editSupply": "Editar",
+    "completeSupply": "Completar",
+    "previewExportAria": "Prévia e exportação",
+    "previewAria": "Prévia do orçamento",
+    "reopenedNotice": "Proposta reaberta do histórico.",
+    "removedNotice": "Proposta removida do histórico.",
+    "downloadPdfError": "Não foi possível baixar o PDF. Tente novamente.",
+    "downloadImageError": "Não foi possível gerar a imagem. Tente novamente.",
+    "logoError": "Não foi possível carregar a logo.",
+    "logoAlt": "Logo do ateliê",
+    "contactOptionalHint": "Opcional · exibido no cabeçalho do PDF",
+    "batchHint": "Um lote é o conjunto de peças deste trabalho — ex.: 5 miniaturas iguais.",
+    "minTotalHint": "O total precisa ser de pelo menos R$ 0,01 após arredondar. Revise os custos.",
+    "savedPreviewHint": "A prévia mostra a proposta salva. Edite os custos para calcular um novo preço."
   },
   "meshEstimator": {
     "summaryTitle": "Calcular volume por arquivo .STL ou .3MF",
@@ -822,11 +858,7 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Receitas alinhadas às cores do busto acima: teste as proporções no misturador antes de aplicar na peça.",
-    "roles": [
-      "Sombra",
-      "Base",
-      "Luz"
-    ],
+    "roles": ["Sombra", "Base", "Luz"],
     "openSr": "Abrir {role} de {card} no misturador",
     "cards": {
       "orc": {

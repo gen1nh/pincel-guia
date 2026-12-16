@@ -11,6 +11,16 @@
  * Origin header can only drain a small slice of the daily free quota.
  */
 
+import stylePrompts from '../../src/domain/ai-styles/style-prompts.json';
+
+/**
+ * Minimal shapes for `tsc --checkJs` (the repo typecheck covers this
+ * Worker). Bindings stay loosely typed: they are provided by the
+ * Cloudflare runtime, not by anything this repo can verify.
+ * @typedef {{ prompt: string, negativePrompt: string }} StylePreset
+ * @typedef {Record<string, any>} WorkerEnv
+ */
+
 export const MODELS = [
   '@cf/black-forest-labs/flux-2-klein-9b',
   '@cf/black-forest-labs/flux-2-klein-4b',
@@ -24,45 +34,34 @@ const FLUX_MAX_EDGE = 640;
 const FLUX_PANO_MAX_EDGE = 768;
 const FLUX_MAX_PIXELS = 640 * 640;
 
-export const PRESETS = {
-  'cel-shading': {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, hair strands, pose, clothing folds, accessories and EVERY existing base color hue and placement (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over the exact original colors with clean stepped shadow planes and subtle delicate recess lines over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored areas, invented colors, zoomed out, changed pose, changed face, thick heavy black outlines, watermark, text',
-  },
-  grimdark: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base color hues (do NOT replace the original outfit or skin colors); apply ONLY grimdark oil-wash miniature shading over the existing colors with deep recess contrast and weathered edges over a clean neutral dark studio background',
-    negative_prompt:
-      'changed base color scheme, zoomed out, changed pose, changed face, bright neon, cartoon cel shading, watermark, text',
-  },
-  nmm: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and existing base color regions; apply ONLY crisp Non-Metallic Metal NMM specular highlights and smooth matte shadow transitions respecting the exact original color palette over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored clothes or armor, zoomed out, changed pose, grainy photo, blurry highlights, watermark, text',
-  },
-  osl: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base colors; add ONLY subtle directional Object Source Lighting OSL rim highlights on one side against cool shadow on the opposite side while keeping true base hues intact over a clean neutral dark studio background',
-    negative_prompt:
-      'washed out whole figure in orange, changed base colors, zoomed out, changed pose, flat lighting, watermark, text',
-  },
-  slapchop: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original color placement; apply ONLY zenithal slapchop drybrushed edge highlights and translucent glaze shadows over the exact original hues over a clean neutral dark studio background',
-    negative_prompt:
-      'grayscale monotone figure, erased colors, zoomed out, changed pose, muddy low contrast, watermark, text',
-  },
-  'toy-pastel': {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and every original color hue; render ONLY an ultra-clean matte studio paint finish with soft diffused lighting and smooth shading transitions over those exact original colors over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored zones, zoomed out, changed pose, gritty dirt, harsh black lines, watermark, text',
-  },
-};
+/**
+ * Prompt text comes from the single shared source
+ * (src/domain/ai-styles/style-prompts.json), the same file the front end
+ * displays/copies — no divergent copy lives in this Worker.
+ */
+export const PRESETS = stylePrompts.presets;
 
+/**
+ * Builds the exact prompt sent to the model. The FLUX.2 multipart call
+ * has no separate negative_prompt field here, so the negative prompt is
+ * appended to the prompt text ('; Avoid: ...') instead of being defined
+ * and silently dropped. Mirrors buildStylePrompt in the front end.
+ */
+/** @param {StylePreset} preset @param {unknown} [note] */
+export function buildPresetPrompt(preset, note = '') {
+  const base = `${preset.prompt}; Avoid: ${preset.negativePrompt}`;
+  const cleanNote =
+    typeof note === 'string'
+      ? note
+          .replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 80)
+      : '';
+  return cleanNote ? base + stylePrompts.noteSuffix + cleanNote : base;
+}
+
+/** @param {unknown} raw @returns {string[]} */
 export function parseAllowedOrigins(raw) {
   return String(raw || 'https://pincel-guia.vercel.app')
     .split(',')
@@ -70,6 +69,7 @@ export function parseAllowedOrigins(raw) {
     .filter(Boolean);
 }
 
+/** @param {unknown} origin @param {string[]} allowedOrigins @param {boolean} [allowLocalDev] */
 export function isAllowedOrigin(origin, allowedOrigins, allowLocalDev = false) {
   if (!origin || typeof origin !== 'string') return false;
   if (allowedOrigins.includes(origin)) return true;
@@ -79,8 +79,10 @@ export function isAllowedOrigin(origin, allowedOrigins, allowLocalDev = false) {
   return false;
 }
 
+/** @param {string} origin @param {string[]} allowedOrigins @param {boolean} [allowLocalDev] @returns {Record<string, string>} */
 export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
   const ok = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+  /** @type {Record<string, string>} */
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers':
@@ -96,6 +98,7 @@ export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
 const UNPROTECTED_MINUTE_CAP = 3;
 const UNPROTECTED_HOURLY_CAP = 10;
 
+/** @param {unknown} raw @param {number | null} fallback @returns {number | null} */
 function parsePositiveIntLimit(raw, fallback) {
   if (raw === undefined || raw === null || raw === '') return fallback;
   const value = Number(raw);
@@ -108,6 +111,7 @@ function parsePositiveIntLimit(raw, fallback) {
  * invalid (NaN, zero, fractional) — the caller must deny the generation.
  * Without required Turnstile the caps are clamped down regardless of vars.
  */
+/** @param {WorkerEnv} [env] */
 export function resolveRateLimits(env) {
   const hourly = parsePositiveIntLimit(env?.HOURLY_LIMIT, 30);
   const minute = parsePositiveIntLimit(env?.MINUTE_LIMIT, 6);
@@ -124,6 +128,7 @@ export function resolveRateLimits(env) {
   };
 }
 
+/** @param {unknown} a @param {unknown} b */
 function timingSafeEqual(a, b) {
   const left = String(a || '');
   const right = String(b || '');
@@ -135,6 +140,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+/** @param {string} b64 */
 function base64ToBlob(b64) {
   const clean = b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64;
   const binary = atob(clean);
@@ -151,6 +157,7 @@ function base64ToBlob(b64) {
  * while preserving the photo's original aspect ratio and bounding total pixel
  * count (~640x640 max) to keep daily Neuron usage low.
  */
+/** @param {unknown} rawWidth @param {unknown} rawHeight */
 export function fitFluxDimensions(rawWidth, rawHeight) {
   const w = Number(rawWidth);
   const h = Number(rawHeight);
@@ -170,6 +177,7 @@ export function fitFluxDimensions(rawWidth, rawHeight) {
     scale = Math.min(scale, pixelCapScale);
   }
 
+  /** @param {number} val @param {number} ceiling */
   const snap16 = (val, ceiling) =>
     Math.min(ceiling, Math.max(FLUX_MIN_EDGE, Math.round(val / 16) * 16));
 
@@ -183,6 +191,7 @@ export function fitFluxDimensions(rawWidth, rawHeight) {
  * Prevents burning fallback 4B Neurons on deterministic client errors,
  * safety blocks, or exhausted daily Neuron quota.
  */
+/** @param {unknown} rawMessage */
 export function isNonRetryableAiError(rawMessage) {
   const lower = String(rawMessage || '').toLowerCase();
   return (
@@ -201,6 +210,7 @@ export function isNonRetryableAiError(rawMessage) {
   );
 }
 
+/** @param {string[]} rawErrors */
 export function mapFriendlyError(rawErrors) {
   const joined = rawErrors.join(' | ').toLowerCase();
   if (
@@ -234,6 +244,7 @@ export function mapFriendlyError(rawErrors) {
  * Global per-IP SQLite-backed Durable Object rate limiter (Workers Free tier).
  */
 export class RateLimiterDO {
+  /** @param {any} state */
   constructor(state) {
     this.state = state;
     this.ready = false;
@@ -251,6 +262,7 @@ export class RateLimiterDO {
     this.ready = true;
   }
 
+  /** @param {string} bucketKey @param {number} limit @param {number} windowMs @param {number} nowMs */
   async consumeWindow(bucketKey, limit, windowMs, nowMs) {
     if (this.state?.storage?.sql) {
       this.ensureTable();
@@ -266,7 +278,9 @@ export class RateLimiterDO {
       ];
       const existing = rows[0];
       const count = existing ? Number(existing.count) : 0;
-      const expiresAt = existing ? Number(existing.expires_at) : nowMs + windowMs;
+      const expiresAt = existing
+        ? Number(existing.expires_at)
+        : nowMs + windowMs;
       if (count >= limit) {
         return {
           allowed: false,
@@ -304,6 +318,7 @@ export class RateLimiterDO {
     });
   }
 
+  /** @param {Request} request */
   async fetch(request) {
     const body = await request.json();
     const minuteCap = parsePositiveIntLimit(body?.minuteCap, null);
@@ -334,6 +349,7 @@ export class RateLimiterDO {
   }
 }
 
+/** @param {WorkerEnv} env @param {string} ip @param {number} hourlyCap @param {number} minuteCap */
 async function consumeRateLimitAttempt(env, ip, hourlyCap, minuteCap) {
   // No Durable Object binding means no atomic limiter: fail closed instead
   // of falling back to a best-effort cache that bots can outrun.
@@ -355,6 +371,7 @@ async function consumeRateLimitAttempt(env, ip, hourlyCap, minuteCap) {
   return status;
 }
 
+/** @param {string} secret @param {unknown} token @param {string} [remoteIp] */
 async function verifyTurnstile(secret, token, remoteIp) {
   if (!token || typeof token !== 'string') return false;
   const form = new FormData();
@@ -375,11 +392,16 @@ async function verifyTurnstile(secret, token, remoteIp) {
 }
 
 export default {
+  /** @param {Request} request @param {WorkerEnv} env */
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const allowedOrigins = parseAllowedOrigins(env?.ALLOWED_ORIGINS);
     const allowLocalDev = env?.ALLOW_LOCAL_DEV === 'true';
-    const originAllowed = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+    const originAllowed = isAllowedOrigin(
+      origin,
+      allowedOrigins,
+      allowLocalDev,
+    );
     const headers = corsHeaders(origin, allowedOrigins, allowLocalDev);
 
     if (!originAllowed) {
@@ -400,8 +422,13 @@ export default {
     }
 
     try {
-      const declaredLength = Number(request.headers.get('Content-Length') || '0');
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+      const declaredLength = Number(
+        request.headers.get('Content-Length') || '0',
+      );
+      if (
+        Number.isFinite(declaredLength) &&
+        declaredLength > MAX_REQUEST_BYTES
+      ) {
         return Response.json(
           { error: 'Requisição maior que o limite permitido.' },
           { status: 413, headers },
@@ -410,7 +437,9 @@ export default {
 
       if (env?.REQUIRE_TURNSTILE === 'true' && !env?.TURNSTILE_SECRET) {
         return Response.json(
-          { error: 'Validação Turnstile obrigatória não configurada no Worker.' },
+          {
+            error: 'Validação Turnstile obrigatória não configurada no Worker.',
+          },
           { status: 503, headers },
         );
       }
@@ -420,8 +449,7 @@ export default {
           /^Bearer\s+/i,
           '',
         );
-        const appToken =
-          request.headers.get('X-App-Token') || bearer;
+        const appToken = request.headers.get('X-App-Token') || bearer;
         if (!timingSafeEqual(appToken, env.APP_TOKEN)) {
           return Response.json(
             { error: 'Token de acesso inválido ou ausente.' },
@@ -459,7 +487,11 @@ export default {
       if (env?.TURNSTILE_SECRET) {
         const tsToken =
           request.headers.get('X-Turnstile-Token') || body?.turnstileToken;
-        const verified = await verifyTurnstile(env.TURNSTILE_SECRET, tsToken, ip);
+        const verified = await verifyTurnstile(
+          env.TURNSTILE_SECRET,
+          tsToken,
+          ip,
+        );
         if (!verified) {
           return Response.json(
             {
@@ -472,10 +504,16 @@ export default {
         }
       }
 
-      const preset = PRESETS[body?.styleId];
+      const preset = /** @type {Record<string, StylePreset>} */ (PRESETS)[
+        body?.styleId
+      ];
       const imageBase64 =
         typeof body?.imageBase64 === 'string' ? body.imageBase64 : '';
-      if (!preset || !imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
+      if (
+        !preset ||
+        !imageBase64 ||
+        imageBase64.length > MAX_IMAGE_BASE64_CHARS
+      ) {
         return Response.json(
           {
             error:
@@ -549,13 +587,7 @@ export default {
         );
       }
 
-      const cleanNote =
-        typeof body?.note === 'string'
-          ? body.note.replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '').trim().slice(0, 80)
-          : '';
-      const prompt = cleanNote
-        ? `${preset.prompt}; optional subtle detail adjustment requested by user: ${cleanNote}`
-        : preset.prompt;
+      const prompt = buildPresetPrompt(preset, body?.note);
 
       const { width, height } = fitFluxDimensions(body?.width, body?.height);
 

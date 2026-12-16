@@ -390,7 +390,10 @@
       "wash": "Wash / Shade",
       "contrast": "Contrast / Speedpaint",
       "air": "Airbrush ready",
-      "primer": "Primer"
+      "primer": "Primer",
+      "technical": "Technical / Varnish",
+      "spray": "Spray",
+      "gloss": "Gloss"
     },
     "equivalentsBtn": "Cross-brand equivalents",
     "equivalentsTitle": "Equivalents in other brands",
@@ -722,7 +725,40 @@
     "presetSavedNotice": "Supply preset saved for quick reuse.",
     "savingAction": "...",
     "unitHeader": "UNIT",
-    "currencyHint": "Amounts formatted in Brazilian Real (R$)."
+    "currencyHint": "Amounts formatted in Brazilian Real (R$).",
+    "editorAddTitle": "Add supply",
+    "editorEditTitle": "Edit supply",
+    "editorMaterial": "Material",
+    "editorUnit": "Unit",
+    "editorPrice": "Package price (R$)",
+    "editorPackageSize": "Quantity in the package",
+    "editorUsed": "Quantity used in this job",
+    "editorRemove": "Remove supply",
+    "editorBackToSearch": "Back to search",
+    "editorSaveChanges": "Save changes",
+    "editorInclude": "Include in this job",
+    "statusDetail": "{used} of {package} {unit} × {price}/pkg.",
+    "statusMissing": "Still needed: {items}",
+    "statusPendingValues": "Pending values",
+    "statusPending": "Pending",
+    "missingPrice": "price",
+    "missingPackage": "package",
+    "missingUsed": "usage",
+    "chooseSupply": "Choose a supply",
+    "editSupply": "Edit",
+    "completeSupply": "Complete",
+    "previewExportAria": "Preview and export",
+    "previewAria": "Budget preview",
+    "reopenedNotice": "Proposal reopened from history.",
+    "removedNotice": "Proposal removed from history.",
+    "downloadPdfError": "Could not download the PDF. Try again.",
+    "downloadImageError": "Could not generate the image. Try again.",
+    "logoError": "Could not load the logo.",
+    "logoAlt": "Studio logo",
+    "contactOptionalHint": "Optional · shown in the PDF header",
+    "batchHint": "A batch is the set of pieces in this job — e.g. 5 identical miniatures.",
+    "minTotalHint": "The total must be at least R$0.01 after rounding. Review the costs.",
+    "savedPreviewHint": "The preview shows the saved proposal. Edit the costs to calculate a new price."
   },
   "meshEstimator": {
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
@@ -822,11 +858,7 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
-    "roles": [
-      "Shadow",
-      "Base",
-      "Highlight"
-    ],
+    "roles": ["Shadow", "Base", "Highlight"],
     "openSr": "Open {role} for {card} in mixer",
     "cards": {
       "orc": {

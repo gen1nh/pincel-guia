@@ -83,18 +83,34 @@ export function scaleMeshMetrics(
 }
 
 /**
- * Computes closed-mesh volume (signed tetrahedron sum), surface area, and bounding box
- * from vertex coordinates (usually millimeters in STL/3MF exports).
- * Rejects geometries with non-finite (`NaN` / `Infinity`) vertices.
+ * Streaming accumulator for closed-mesh metrics: signed tetrahedron
+ * volume, surface area and bounding box, one triangle at a time.
+ *
+ * This is the only implementation of the formula. `computeMeshMetrics`
+ * feeds it from vertex arrays and the mesh worker feeds it straight
+ * from the binary STL DataView, so the two paths can never diverge
+ * (the worker used to carry an inline copy of this math).
+ * Rejects non-finite (`NaN` / `Infinity`) vertices.
  */
-export function computeMeshMetrics(
-  positions: ArrayLike<number>,
-  indices?: ArrayLike<number> | null,
-): MeshMetrics {
-  const count = indices ? indices.length : Math.floor(positions.length / 3);
+export type MeshMetricsAccumulator = {
+  addTriangle: (
+    x1: number,
+    y1: number,
+    z1: number,
+    x2: number,
+    y2: number,
+    z2: number,
+    x3: number,
+    y3: number,
+    z3: number,
+  ) => void;
+  finish: () => MeshMetrics;
+};
+
+export function createMeshMetricsAccumulator(): MeshMetricsAccumulator {
+  let triangleCount = 0;
   let signedVolumeMm3 = 0;
   let areaMm2 = 0;
-
   let minX = Infinity;
   let minY = Infinity;
   let minZ = Infinity;
@@ -102,70 +118,110 @@ export function computeMeshMetrics(
   let maxY = -Infinity;
   let maxZ = -Infinity;
 
-  const getVertex = (vertexIdx: number): [number, number, number] => {
-    const o = vertexIdx * 3;
-    const x = positions[o];
-    const y = positions[o + 1];
-    const z = positions[o + 2];
-    if (
-      typeof x !== 'number' ||
-      typeof y !== 'number' ||
-      typeof z !== 'number' ||
-      !Number.isFinite(x) ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(z)
-    ) {
-      throw new RangeError('Malha 3D contém vértices inválidos (NaN ou infinito).');
-    }
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (z < minZ) minZ = z;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-    if (z > maxZ) maxZ = z;
-    return [x, y, z];
-  };
+  return {
+    addTriangle(x1, y1, z1, x2, y2, z2, x3, y3, z3) {
+      if (
+        !Number.isFinite(x1) ||
+        !Number.isFinite(y1) ||
+        !Number.isFinite(z1) ||
+        !Number.isFinite(x2) ||
+        !Number.isFinite(y2) ||
+        !Number.isFinite(z2) ||
+        !Number.isFinite(x3) ||
+        !Number.isFinite(y3) ||
+        !Number.isFinite(z3)
+      ) {
+        throw new RangeError(
+          'Malha 3D contém vértices inválidos (NaN ou infinito).',
+        );
+      }
+      triangleCount += 1;
+      if (x1 < minX) minX = x1;
+      if (y1 < minY) minY = y1;
+      if (z1 < minZ) minZ = z1;
+      if (x1 > maxX) maxX = x1;
+      if (y1 > maxY) maxY = y1;
+      if (z1 > maxZ) maxZ = z1;
+      if (x2 < minX) minX = x2;
+      if (y2 < minY) minY = y2;
+      if (z2 < minZ) minZ = z2;
+      if (x2 > maxX) maxX = x2;
+      if (y2 > maxY) maxY = y2;
+      if (z2 > maxZ) maxZ = z2;
+      if (x3 < minX) minX = x3;
+      if (y3 < minY) minY = y3;
+      if (z3 < minZ) minZ = z3;
+      if (x3 > maxX) maxX = x3;
+      if (y3 > maxY) maxY = y3;
+      if (z3 > maxZ) maxZ = z3;
 
+      const cx = y2 * z3 - z2 * y3;
+      const cy = z2 * x3 - x2 * z3;
+      const cz = x2 * y3 - y2 * x3;
+      signedVolumeMm3 += (x1 * cx + y1 * cy + z1 * cz) / 6;
+
+      const abx = x2 - x1;
+      const aby = y2 - y1;
+      const abz = z2 - z1;
+      const acx = x3 - x1;
+      const acy = y3 - y1;
+      const acz = z3 - z1;
+      const nx = aby * acz - abz * acy;
+      const ny = abz * acx - abx * acz;
+      const nz = abx * acy - aby * acx;
+      areaMm2 += 0.5 * Math.hypot(nx, ny, nz);
+    },
+    finish() {
+      const validBox = Number.isFinite(minX) && triangleCount > 0;
+      const volumeCm3 = Math.max(0, Math.abs(signedVolumeMm3) / 1000);
+      const surfaceAreaCm2 = Math.max(0, areaMm2 / 100);
+      if (!Number.isFinite(volumeCm3) || !Number.isFinite(surfaceAreaCm2)) {
+        throw new RangeError('Malha 3D gerou dimensões numéricas inválidas.');
+      }
+      return {
+        triangleCount,
+        volumeCm3,
+        surfaceAreaCm2,
+        widthMm: validBox ? Math.max(0, maxX - minX) : 0,
+        depthMm: validBox ? Math.max(0, maxY - minY) : 0,
+        heightMm: validBox ? Math.max(0, maxZ - minZ) : 0,
+      };
+    },
+  };
+}
+
+/**
+ * Computes mesh metrics from vertex coordinates (usually millimeters in
+ * STL/3MF exports), via the shared accumulator.
+ */
+export function computeMeshMetrics(
+  positions: ArrayLike<number>,
+  indices?: ArrayLike<number> | null,
+): MeshMetrics {
+  const count = indices ? indices.length : Math.floor(positions.length / 3);
+  const accumulator = createMeshMetricsAccumulator();
+  const coord = (vertexIdx: number, axis: number): number => {
+    const value = positions[vertexIdx * 3 + axis];
+    // Missing coordinates are invalid vertices, same as NaN.
+    return typeof value === 'number' ? value : Number.NaN;
+  };
   for (let i = 0; i + 2 < count; i += 3) {
     const i0 = indices ? (indices[i] ?? 0) : i;
     const i1 = indices ? (indices[i + 1] ?? 0) : i + 1;
     const i2 = indices ? (indices[i + 2] ?? 0) : i + 2;
-
-    const [x1, y1, z1] = getVertex(i0);
-    const [x2, y2, z2] = getVertex(i1);
-    const [x3, y3, z3] = getVertex(i2);
-
-    const cx = y2 * z3 - z2 * y3;
-    const cy = z2 * x3 - x2 * z3;
-    const cz = x2 * y3 - y2 * x3;
-    signedVolumeMm3 += (x1 * cx + y1 * cy + z1 * cz) / 6;
-
-    const abx = x2 - x1;
-    const aby = y2 - y1;
-    const abz = z2 - z1;
-    const acx = x3 - x1;
-    const acy = y3 - y1;
-    const acz = z3 - z1;
-    const nx = aby * acz - abz * acy;
-    const ny = abz * acx - abx * acz;
-    const nz = abx * acy - aby * acx;
-    areaMm2 += 0.5 * Math.hypot(nx, ny, nz);
+    accumulator.addTriangle(
+      coord(i0, 0),
+      coord(i0, 1),
+      coord(i0, 2),
+      coord(i1, 0),
+      coord(i1, 1),
+      coord(i1, 2),
+      coord(i2, 0),
+      coord(i2, 1),
+      coord(i2, 2),
+    );
   }
-
-  const validBox = Number.isFinite(minX) && count >= 3;
-  const volumeCm3 = Math.max(0, Math.abs(signedVolumeMm3) / 1000);
-  const surfaceAreaCm2 = Math.max(0, areaMm2 / 100);
-  if (!Number.isFinite(volumeCm3) || !Number.isFinite(surfaceAreaCm2)) {
-    throw new RangeError('Malha 3D gerou dimensões numéricas inválidas.');
-  }
-  return {
-    triangleCount: Math.floor(count / 3),
-    volumeCm3,
-    surfaceAreaCm2,
-    widthMm: validBox ? Math.max(0, maxX - minX) : 0,
-    depthMm: validBox ? Math.max(0, maxY - minY) : 0,
-    heightMm: validBox ? Math.max(0, maxZ - minZ) : 0,
-  };
+  return accumulator.finish();
 }
 
 export function estimatePrintMaterial(
@@ -176,7 +232,8 @@ export function estimatePrintMaterial(
     throw new RangeError('Métricas da malha 3D inválidas.');
   }
   const wallCm = Math.max(0.08, Math.min(0.8, config.wallThicknessMm / 10));
-  const supportsFactor = 1 + Math.max(0, Math.min(80, config.supportsPct)) / 100;
+  const supportsFactor =
+    1 + Math.max(0, Math.min(80, config.supportsPct)) / 100;
   const shellCm3 = Math.min(metrics.volumeCm3, metrics.surfaceAreaCm2 * wallCm);
 
   if (config.technology === 'resin') {

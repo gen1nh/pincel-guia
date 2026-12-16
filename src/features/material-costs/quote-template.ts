@@ -1,5 +1,6 @@
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
-import { roundCents } from './material-cost';
+import { roundCents } from '../../domain/budget/quote';
+import { formatShortDate, type StudioLanguage } from '../../domain/i18n';
 
 export type QuoteThemeId = 'editorial' | 'studio' | 'minimal';
 
@@ -81,13 +82,13 @@ export function studioInitials(name: string) {
   return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase();
 }
 
-export function formatQuoteIssueDate(isoDate?: string): string {
+export function formatQuoteIssueDate(
+  isoDate?: string,
+  language: StudioLanguage = 'pt',
+): string {
   const parsed = isoDate ? new Date(isoDate) : new Date();
   const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  const d = String(date.getDate()).padStart(2, '0');
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const y = date.getFullYear();
-  return `${d}/${m}/${y}`;
+  return formatShortDate(date, language);
 }
 
 export function formatUnitBreakdown(
@@ -122,6 +123,7 @@ export function resolveQuotePresentation(
   formatCurrency: (val: number) => string,
   copy: QuoteExportCopy = defaultQuoteExportCopy,
   issuedAtIso?: string,
+  language: StudioLanguage = 'pt',
 ) {
   const mergedCopy = { ...defaultQuoteExportCopy, ...copy };
   const { unitFormatted, summaryLine } = formatUnitBreakdown(
@@ -137,10 +139,10 @@ export function resolveQuotePresentation(
     client: proposal.client.trim() || mergedCopy.notSpecified,
     project: proposal.project.trim() || mergedCopy.defaultProject,
     validity: proposal.validity
-      ? proposal.validity.split('-').reverse().join('/')
+      ? formatShortDate(new Date(proposal.validity + 'T12:00:00'), language)
       : mergedCopy.onRequest,
     terms: proposal.terms.trim(),
-    issuedAt: formatQuoteIssueDate(issuedAtIso),
+    issuedAt: formatQuoteIssueDate(issuedAtIso, language),
     totalFormatted: formatCurrency(roundCents(totalAmount)),
     unitFormatted,
     unitSummaryLine: summaryLine,

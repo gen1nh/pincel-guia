@@ -107,7 +107,9 @@ export type IncomingMeshHandoff = {
   buffer: ArrayBuffer;
 };
 
-async function computeStlOnMainThread(buffer: ArrayBuffer): Promise<MeshMetrics> {
+async function computeStlOnMainThread(
+  buffer: ArrayBuffer,
+): Promise<MeshMetrics> {
   await new Promise((resolve) => requestAnimationFrame(resolve));
   const { STLLoader } = await import('three/examples/jsm/loaders/STLLoader.js');
   const geom = new STLLoader().parse(buffer);
@@ -130,7 +132,8 @@ async function computeStlOnMainThread(buffer: ArrayBuffer): Promise<MeshMetrics>
       depthMm: box ? Math.max(0, box.max.y - box.min.y) : base.depthMm,
       heightMm: box ? Math.max(0, box.max.z - box.min.z) : base.heightMm,
     };
-    if (!isFiniteMeshMetrics(computed)) throw new RangeError('invalid-geometry');
+    if (!isFiniteMeshMetrics(computed))
+      throw new RangeError('invalid-geometry');
     return computed;
   } finally {
     geom.dispose();
@@ -144,7 +147,11 @@ export function MeshEstimator({
 }: {
   onApply: (estimate: PrintMaterialEstimate, fileName: string) => void;
   incomingMesh?: IncomingMeshHandoff;
-  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
+  onOpenIn3d?: (source: {
+    name: string;
+    ext: 'stl';
+    buffer: ArrayBuffer;
+  }) => void;
 }) {
   const { t } = useStudioPreferences();
   const me = t.meshEstimator;
@@ -227,13 +234,12 @@ export function MeshEstimator({
             finishReject(new Error('cancelled'));
             return;
           }
-          if (
-            event.data.ok &&
-            isFiniteMeshMetrics(event.data.metrics)
-          ) {
+          if (event.data.ok && isFiniteMeshMetrics(event.data.metrics)) {
             finishResolve(event.data.metrics);
           } else {
-            finishReject(new Error(event.data.ok ? 'empty' : (event.data.error || 'empty')));
+            finishReject(
+              new Error(event.data.ok ? 'empty' : event.data.error || 'empty'),
+            );
           }
         };
         const onError = () => {
@@ -294,9 +300,8 @@ export function MeshEstimator({
         if (runIdRef.current !== activeRunId) return;
         await new Promise((resolve) => requestAnimationFrame(resolve));
         if (runIdRef.current !== activeRunId) return;
-        const { ThreeMFLoader } = await import(
-          'three/examples/jsm/loaders/3MFLoader.js'
-        );
+        const { ThreeMFLoader } =
+          await import('three/examples/jsm/loaders/3MFLoader.js');
         const group = new ThreeMFLoader().parse(buffer);
         const computed = combineTransformedGeometries(group);
         if (runIdRef.current !== activeRunId) return;
@@ -343,6 +348,9 @@ export function MeshEstimator({
       incomingMesh.buffer,
       nextRun,
     );
+    // Keyed by handoff id on purpose: a new incoming item re-runs this,
+    // re-renders with the same item must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingMesh?.id]);
 
   const metrics = useMemo(
@@ -623,7 +631,9 @@ export function MeshEstimator({
                 </label>
               ) : (
                 <label className="studio-range">
-                  <span>{formatMessage(me.infillLabel, { pct: infillPct })}</span>
+                  <span>
+                    {formatMessage(me.infillLabel, { pct: infillPct })}
+                  </span>
                   <input
                     type="range"
                     min={5}
@@ -644,7 +654,10 @@ export function MeshEstimator({
                 type="button"
                 className="tool-primary"
                 onClick={() => {
-                  if (!isFiniteMeshMetrics(metrics) || !Number.isFinite(estimate.amount)) {
+                  if (
+                    !isFiniteMeshMetrics(metrics) ||
+                    !Number.isFinite(estimate.amount)
+                  ) {
                     setError(me.invalidGeometryError);
                     return;
                   }

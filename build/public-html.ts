@@ -6,6 +6,13 @@ import { publicPages } from '../src/app/public-pages';
 import { academyPublicPages } from '../src/domain/academy/public-pages';
 import { DEFAULT_PUBLIC_ORIGIN } from '../src/domain/site-config';
 import { celModels } from '../src/features/cel-shading/model-catalog';
+import {
+  buildCanonicalAliases,
+  noIndexPaths,
+  ogImageForPath,
+  parentRouteFor,
+  routeModules,
+} from '../src/app/route-inventory';
 
 const escapeHtml = (value: string) =>
   value
@@ -14,37 +21,7 @@ const escapeHtml = (value: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 
-const routeModules: Record<string, string> = {
-  '/': '/src/app/studio-home.tsx',
-  '/laboratorio': '/src/app/studio-shortcuts.tsx',
-  '/academia': '/src/features/academy/academy.tsx',
-  '/buscar': '/src/features/academy/academy-search.tsx',
-  '/misturar-tintas': '/src/features/paint-mixer/mixer.tsx',
-  '/meu-atelie': '/src/features/paint-mixer/recipe-library.tsx',
-  '/encontrar-cores': '/src/features/color-tools/color-tools.tsx',
-  '/estilos-ia': '/src/features/ai-styles/ai-styles.tsx',
-  '/cel-shading': '/src/features/cel-shading/cel-shading.tsx',
-  '/orcamento': '/src/features/material-costs/material-costs.tsx',
-};
-
-const canonicalAliases: Record<string, string> = {
-  '/custos-de-materiais': '/orcamento',
-  '/encontrar-cores/buscar-tinta': '/encontrar-cores',
-  '/academia/dicas/todos': '/academia/dicas',
-  '/academia/projetos/todos': '/academia/projetos',
-  '/academia/primeira-miniatura': '/academia/cursos/fundamentos',
-  ...Object.fromEntries(
-    Object.keys(academyPublicPages)
-      .filter((path) => path.startsWith('/academia/materiais/'))
-      .map((path) => [
-        path,
-        '/academia/cursos/materiais/' +
-          path.slice('/academia/materiais/'.length),
-      ]),
-  ),
-};
-
-const noIndexPaths = new Set(['/buscar', '/meu-atelie']);
+const canonicalAliases = buildCanonicalAliases(Object.keys(academyPublicPages));
 
 const cel3dPages = Object.fromEntries(
   celModels.map((model) => [
@@ -56,26 +33,6 @@ const cel3dPages = Object.fromEntries(
     },
   ]),
 );
-
-function ogImageFor(path: string): string {
-  if (path === '/academia/trilha') return '/artwork/academia/trilhas/cel.webp';
-  if (path.startsWith('/academia/projetos'))
-    return '/artwork/academia/projetos.webp';
-  if (path.startsWith('/academia/dicas')) return '/artwork/academia/dicas.webp';
-  if (path.startsWith('/academia/bancada'))
-    return '/artwork/academia/etapas.webp';
-  if (path.startsWith('/academia')) return '/artwork/academia/cursos.webp';
-  if (path === '/misturar-tintas') return '/artwork/laboratorio/mistura.webp';
-  if (path.startsWith('/encontrar-cores'))
-    return '/artwork/laboratorio/cores.webp';
-  if (path === '/estilos-ia') return '/artwork/laboratorio/estilos-ia.webp';
-  if (path.startsWith('/cel-shading'))
-    return '/artwork/laboratorio/cel-shading.webp';
-  if (path === '/meu-atelie') return '/artwork/laboratorio/atelie.webp';
-  if (path === '/orcamento' || path === '/custos-de-materiais')
-    return '/artwork/laboratorio/orcamento.webp';
-  return '/artwork/og-share.png';
-}
 
 function structuredDataFor(
   path: string,
@@ -175,10 +132,8 @@ export function publicHtml(): Plugin {
         const title = escapeHtml(page.title);
         const description = escapeHtml(page.description);
         const url = origin ? escapeHtml(origin + canonicalPath) : undefined;
-        const imageAsset = ogImageFor(canonicalPath);
-        const imageUrl = origin
-          ? escapeHtml(origin + imageAsset)
-          : imageAsset;
+        const imageAsset = ogImageForPath(canonicalPath);
+        const imageUrl = origin ? escapeHtml(origin + imageAsset) : imageAsset;
         const metadata = [
           '<meta name="description" content="' + description + '">',
           '<meta property="og:site_name" content="Pincel Guia">',
@@ -208,13 +163,7 @@ export function publicHtml(): Plugin {
           '</p><nav aria-label="Páginas do Pincel Guia"><ul>' +
           links +
           '</ul></nav></main>';
-        const route = path.startsWith('/academia/')
-          ? '/academia'
-          : path.startsWith('/encontrar-cores/')
-            ? '/encontrar-cores'
-            : path.startsWith('/cel-shading/')
-              ? '/cel-shading'
-              : path;
+        const route = parentRouteFor(canonicalPath);
         const module = routeModules[route];
         const chunks = Object.values(bundle);
         const matchesModule = (id: string | null) =>
@@ -278,9 +227,8 @@ export function publicHtml(): Plugin {
             /<!-- pincel:seo -->[\s\S]*?<!-- \/pincel:seo -->/,
             '<title>' + title + '</title>\n    ' + metadata.join('\n    '),
           )
-          .replace(
-            /<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/,
-            (match) => (path === '/' ? match : extraLd),
+          .replace(/<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/, (match) =>
+            path === '/' ? match : extraLd,
           )
           .replace(
             '<div id="root"></div>',
