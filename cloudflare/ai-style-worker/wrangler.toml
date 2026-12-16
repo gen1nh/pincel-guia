@@ -16,10 +16,8 @@ new_sqlite_classes = ["RateLimiterDO"]
 [vars]
 ALLOWED_ORIGINS = "https://pincel-guia.vercel.app"
 ALLOW_LOCAL_DEV = "false"
-# Safe defaults until Turnstile is required (see README checklist): the
-# Worker also clamps caps to 3/min and 10/hour and disables the 4B fallback
-# in code while REQUIRE_TURNSTILE is not "true".
-REQUIRE_TURNSTILE = "false"
-ENABLE_4B_FALLBACK = "false"
-HOURLY_LIMIT = "10"
-MINUTE_LIMIT = "3"
+# Turnstile anti-bot enabled in production (see README checklist):
+REQUIRE_TURNSTILE = "true"
+ENABLE_4B_FALLBACK = "true"
+HOURLY_LIMIT = "30"
+MINUTE_LIMIT = "6"
