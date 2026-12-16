@@ -8,7 +8,6 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import type { BufferGeometry, Object3D } from 'three';
 import {
   computeMeshMetrics,
   estimatePrintMaterial,
@@ -19,86 +18,17 @@ import {
   type PrintMaterialEstimate,
   type PrintTechnology,
 } from '../../domain/mesh/mesh-metrics';
-import { inspectThreeMfPackage } from '../../domain/mesh/threemf-archive';
 import { formatMessage } from '../../domain/i18n';
 import { MESH_LIMITS } from '../../domain/site-config';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
-import type {
-  MeshWorkerRequest,
-  MeshWorkerResponse,
-} from '../../infrastructure/mesh-worker';
+import {
+  runMeshWorker,
+  type MeshWorkerJob,
+} from '../../infrastructure/mesh-worker-client';
 import { StudioLoader } from '../../ui/studio-loader';
 
 const MAX_MESH_BYTES = MESH_LIMITS.maxEstimatorBytes;
-
-function combineTransformedGeometries(root: Object3D): MeshMetrics {
-  root.updateMatrixWorld(true);
-  let triangleCount = 0;
-  let volumeCm3 = 0;
-  let surfaceAreaCm2 = 0;
-  let minX = Infinity;
-  let minY = Infinity;
-  let minZ = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  let maxZ = -Infinity;
-
-  root.traverse((obj) => {
-    const candidate = obj as {
-      isMesh?: boolean;
-      geometry?: BufferGeometry;
-      matrixWorld?: Parameters<BufferGeometry['applyMatrix4']>[0];
-    };
-    if (!candidate.isMesh || !candidate.geometry) return;
-    const geom = candidate.geometry.clone();
-    try {
-      if (candidate.matrixWorld) {
-        geom.applyMatrix4(candidate.matrixWorld);
-      }
-      const pos = geom.getAttribute('position');
-      if (!pos) return;
-      const idx = geom.getIndex();
-      const nextTriangles =
-        triangleCount + Math.floor((idx ? idx.count : pos.count) / 3);
-      if (nextTriangles > MESH_LIMITS.maxTriangles) {
-        throw new RangeError('too-many-triangles');
-      }
-      const part = computeMeshMetrics(
-        pos.array as ArrayLike<number>,
-        idx?.array,
-      );
-      triangleCount += part.triangleCount;
-      volumeCm3 += part.volumeCm3;
-      surfaceAreaCm2 += part.surfaceAreaCm2;
-      geom.computeBoundingBox();
-      if (geom.boundingBox) {
-        minX = Math.min(minX, geom.boundingBox.min.x);
-        minY = Math.min(minY, geom.boundingBox.min.y);
-        minZ = Math.min(minZ, geom.boundingBox.min.z);
-        maxX = Math.max(maxX, geom.boundingBox.max.x);
-        maxY = Math.max(maxY, geom.boundingBox.max.y);
-        maxZ = Math.max(maxZ, geom.boundingBox.max.z);
-      }
-    } finally {
-      geom.dispose();
-    }
-  });
-
-  const valid = Number.isFinite(minX) && triangleCount > 0;
-  const combined: MeshMetrics = {
-    triangleCount,
-    volumeCm3,
-    surfaceAreaCm2,
-    widthMm: valid ? Math.max(0, maxX - minX) : 0,
-    depthMm: valid ? Math.max(0, maxY - minY) : 0,
-    heightMm: valid ? Math.max(0, maxZ - minZ) : 0,
-  };
-  if (!isFiniteMeshMetrics(combined)) {
-    throw new RangeError('invalid-geometry');
-  }
-  return combined;
-}
 
 export type IncomingMeshHandoff = {
   id: number;
@@ -140,6 +70,29 @@ async function computeStlOnMainThread(
   }
 }
 
+/**
+ * Fallback only when the browser has no Worker support: same pure 3MF
+ * reader the worker runs, on the main thread. With a worker (the normal
+ * path) parsing, timeout and cancel never touch this thread.
+ */
+async function compute3mfOnMainThread(buffer: ArrayBuffer) {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const [
+    { unzipSync },
+    { inspectThreeMfPackage },
+    { parseThreeMfModelMetrics },
+  ] = await Promise.all([
+    import('three/examples/jsm/libs/fflate.module.js'),
+    import('../../domain/mesh/threemf-archive'),
+    import('../../domain/mesh/threemf-model'),
+  ]);
+  await inspectThreeMfPackage(buffer, MESH_LIMITS.max3mfExpandedBytes);
+  const files = unzipSync(new Uint8Array(buffer), {
+    filter: (file) => file.name.toLowerCase().endsWith('.model'),
+  });
+  return parseThreeMfModelMetrics(files, MESH_LIMITS.maxTriangles);
+}
+
 export function MeshEstimator({
   onApply,
   incomingMesh,
@@ -168,19 +121,15 @@ export function MeshEstimator({
   const [applied, setApplied] = useState(false);
   const [disclosureOpen, setDisclosureOpen] = useState(Boolean(incomingMesh));
   const lastStlRef = useRef<{ name: string; buffer: ArrayBuffer } | null>(null);
-  const workerRef = useRef<Worker | null>(null);
-  const workerReqId = useRef(0);
+  const activeJobRef = useRef<MeshWorkerJob | null>(null);
   const runIdRef = useRef(0);
-  const timeoutRef = useRef<number | null>(null);
 
   function abortActiveRun() {
     runIdRef.current += 1;
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-    workerRef.current?.terminate();
-    workerRef.current = null;
+    // Terminates the worker mid-parse: cancel is immediate for STL and
+    // 3MF alike, instead of waiting for a synchronous parse to finish.
+    activeJobRef.current?.cancel();
+    activeJobRef.current = null;
     delete document.body.dataset.cursorBusy;
   }
 
@@ -190,87 +139,36 @@ export function MeshEstimator({
     };
   }, []);
 
-  function parseStlWithWorker(
+  async function parseMesh(
+    ext: 'stl' | '3mf',
     buffer: ArrayBuffer,
-    activeRunId: number,
-  ): Promise<MeshMetrics> {
-    if (typeof Worker === 'undefined') {
-      return computeStlOnMainThread(buffer);
-    }
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const finishResolve = (metrics: MeshMetrics) => {
-        if (settled) return;
-        settled = true;
-        resolve(metrics);
-      };
-      const finishReject = (reason: Error) => {
-        if (settled) return;
-        settled = true;
-        reject(reason);
-      };
-
-      try {
-        if (!workerRef.current) {
-          workerRef.current = new Worker(
-            new URL('../../infrastructure/mesh-worker.ts', import.meta.url),
-            { type: 'module' },
-          );
-        }
-        const worker = workerRef.current;
-        const id = ++workerReqId.current;
-        const cleanup = () => {
-          worker.removeEventListener('message', onMessage);
-          worker.removeEventListener('error', onError);
-          if (timeoutRef.current !== null) {
-            window.clearTimeout(timeoutRef.current);
-            timeoutRef.current = null;
-          }
-        };
-        const onMessage = (event: MessageEvent<MeshWorkerResponse>) => {
-          if (event.data.id !== id) return;
-          cleanup();
-          if (runIdRef.current !== activeRunId) {
-            finishReject(new Error('cancelled'));
-            return;
-          }
-          if (event.data.ok && isFiniteMeshMetrics(event.data.metrics)) {
-            finishResolve(event.data.metrics);
-          } else {
-            finishReject(
-              new Error(event.data.ok ? 'empty' : event.data.error || 'empty'),
-            );
-          }
-        };
-        const onError = () => {
-          cleanup();
-          workerRef.current?.terminate();
-          workerRef.current = null;
-          if (runIdRef.current !== activeRunId) {
-            finishReject(new Error('cancelled'));
-            return;
-          }
-          void computeStlOnMainThread(buffer).then(finishResolve, finishReject);
-        };
-
-        timeoutRef.current = window.setTimeout(() => {
-          cleanup();
-          workerRef.current?.terminate();
-          workerRef.current = null;
-          finishReject(new Error('timeout'));
-        }, MESH_LIMITS.parseTimeoutMs);
-
-        worker.addEventListener('message', onMessage);
-        worker.addEventListener('error', onError);
-        const copyForWorker = buffer.slice(0);
-        worker.postMessage(
-          { id, buffer: copyForWorker } satisfies MeshWorkerRequest,
-          [copyForWorker],
-        );
-      } catch {
-        void computeStlOnMainThread(buffer).then(finishResolve, finishReject);
-      }
+  ): Promise<{
+    metrics: MeshMetrics;
+    detectedUnit?: MeshUnit;
+    nonStandardUnit?: string;
+  }> {
+    const job = runMeshWorker({
+      kind: ext === 'stl' ? 'stl-metrics' : '3mf-metrics',
+      buffer,
     });
+    activeJobRef.current = job;
+    try {
+      const result = await job.promise;
+      if (result.kind !== 'metrics' || !isFiniteMeshMetrics(result.metrics)) {
+        throw new Error('empty');
+      }
+      return result;
+    } catch (caught) {
+      const msg = caught instanceof Error ? caught.message : '';
+      if (msg !== 'worker-unavailable') throw caught;
+      // No Worker support: same parsers on the main thread (rare path).
+      if (ext === 'stl') {
+        return { metrics: await computeStlOnMainThread(buffer) };
+      }
+      return compute3mfOnMainThread(buffer);
+    } finally {
+      if (activeJobRef.current === job) activeJobRef.current = null;
+    }
   }
 
   async function processMeshBuffer(
@@ -285,36 +183,18 @@ export function MeshEstimator({
     setLoading(true);
     document.body.dataset.cursorBusy = 'true';
     try {
-      if (ext === 'stl') {
-        lastStlRef.current = { name: rawName, buffer };
-        const computed = await parseStlWithWorker(buffer, activeRunId);
-        if (runIdRef.current !== activeRunId) return;
-        setMeshUnit('mm');
-        setRawMetrics(computed);
-      } else {
-        lastStlRef.current = null;
-        const inspected = await inspectThreeMfPackage(
-          buffer,
-          MESH_LIMITS.max3mfExpandedBytes,
+      lastStlRef.current = ext === 'stl' ? { name: rawName, buffer } : null;
+      const parsed = await parseMesh(ext, buffer);
+      if (runIdRef.current !== activeRunId) return;
+      setMeshUnit(parsed.detectedUnit ?? 'mm');
+      if (parsed.nonStandardUnit) {
+        setUnitNotice(
+          formatMessage(me.unitDetectedNotice, {
+            unit: parsed.nonStandardUnit,
+          }),
         );
-        if (runIdRef.current !== activeRunId) return;
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        if (runIdRef.current !== activeRunId) return;
-        const { ThreeMFLoader } =
-          await import('three/examples/jsm/loaders/3MFLoader.js');
-        const group = new ThreeMFLoader().parse(buffer);
-        const computed = combineTransformedGeometries(group);
-        if (runIdRef.current !== activeRunId) return;
-        setMeshUnit(inspected.detectedUnit);
-        if (inspected.nonStandardUnit) {
-          setUnitNotice(
-            formatMessage(me.unitDetectedNotice, {
-              unit: inspected.nonStandardUnit,
-            }),
-          );
-        }
-        setRawMetrics(computed);
       }
+      setRawMetrics(parsed.metrics);
       setFileName(rawName);
       playStudioSound('success');
     } catch (caught) {
@@ -327,8 +207,9 @@ export function MeshEstimator({
       if (msg === 'timeout') setError(me.parseTimeoutError);
       else if (msg === 'too-many-triangles') setError(me.tooManyTrianglesError);
       else if (msg === 'invalid-geometry') setError(me.invalidGeometryError);
-      else if (caught instanceof RangeError && msg) setError(msg);
-      else setError(me.parseError);
+      else if (msg === '3mf-expanded-too-large') {
+        setError(me.expandedTooLargeError);
+      } else setError(me.parseError);
     } finally {
       if (runIdRef.current === activeRunId) {
         delete document.body.dataset.cursorBusy;
