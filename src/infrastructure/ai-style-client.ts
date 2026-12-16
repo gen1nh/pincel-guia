@@ -1,6 +1,8 @@
 import { DEFAULT_AI_WORKER_URL } from '../domain/site-config';
 import { blobToDataUrl } from './file-io';
 
+export type AiStyleError = Error & { code?: string };
+
 export type AiStyleResponse = {
   imageDataUrl: string;
   provider: string;
@@ -139,11 +141,23 @@ export async function generateAiStyleImage({
   }
   if (!response.ok) {
     let remoteError = '';
+    let remoteCode = '';
     try {
-      const payload = (await response.json()) as { error?: string };
+      const payload = (await response.json()) as {
+        error?: string;
+        code?: string;
+      };
       remoteError = payload?.error ?? '';
+      remoteCode = payload?.code ?? '';
     } catch {
       // Fall back to HTTP status message.
+    }
+    if (remoteCode === 'turnstile_failed') {
+      const error: AiStyleError = new Error(
+        remoteError || 'Confirmação anti-bot (Turnstile) inválida ou expirada.',
+      );
+      error.code = remoteCode;
+      throw error;
     }
     const lower = remoteError.toLowerCase();
     if (lower.includes('4006') || lower.includes('allocation') || lower.includes('neurons')) {

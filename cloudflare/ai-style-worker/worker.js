@@ -4,6 +4,11 @@
  * rejection before touching AI, supports Turnstile/app-token checks, counts all
  * attempts atomically via a SQLite Durable Object, preserves input aspect ratio
  * in FLUX.2 dimensions, and refuses fallback on quota/content-filter errors.
+ * Fail-closed: a broken/missing rate limiter or an invalid limit denies the
+ * generation instead of running the AI unbounded. While Turnstile is not
+ * required (REQUIRE_TURNSTILE != 'true') the per-IP caps are clamped to
+ * 3/min and 10/hour and the 4B fallback never runs, so a bot forging the
+ * Origin header can only drain a small slice of the daily free quota.
  */
 
 export const MODELS = [
@@ -86,6 +91,37 @@ export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
     headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;
+}
+
+const UNPROTECTED_MINUTE_CAP = 3;
+const UNPROTECTED_HOURLY_CAP = 10;
+
+function parsePositiveIntLimit(raw, fallback) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) return null;
+  return value;
+}
+
+/**
+ * Resolves the effective per-IP caps, or null when a configured limit is
+ * invalid (NaN, zero, fractional) — the caller must deny the generation.
+ * Without required Turnstile the caps are clamped down regardless of vars.
+ */
+export function resolveRateLimits(env) {
+  const hourly = parsePositiveIntLimit(env?.HOURLY_LIMIT, 30);
+  const minute = parsePositiveIntLimit(env?.MINUTE_LIMIT, 6);
+  if (hourly === null || minute === null) return null;
+  const turnstileRequired = env?.REQUIRE_TURNSTILE === 'true';
+  return {
+    hourlyCap: turnstileRequired
+      ? hourly
+      : Math.min(hourly, UNPROTECTED_HOURLY_CAP),
+    minuteCap: turnstileRequired
+      ? minute
+      : Math.min(minute, UNPROTECTED_MINUTE_CAP),
+    turnstileRequired,
+  };
 }
 
 function timingSafeEqual(a, b) {
@@ -270,10 +306,18 @@ export class RateLimiterDO {
 
   async fetch(request) {
     const body = await request.json();
+    const minuteCap = parsePositiveIntLimit(body?.minuteCap, null);
+    const hourlyCap = parsePositiveIntLimit(body?.hourlyCap, null);
+    if (minuteCap === null || hourlyCap === null) {
+      return Response.json(
+        { allowed: false, retryAfter: 60, error: 'invalid_rate_limit' },
+        { status: 503 },
+      );
+    }
     const nowMs = Date.now();
     const minuteRes = await this.consumeWindow(
       `m:${Math.floor(nowMs / 60_000)}`,
-      body.minuteCap,
+      minuteCap,
       60_000,
       nowMs,
     );
@@ -282,7 +326,7 @@ export class RateLimiterDO {
     }
     const hourRes = await this.consumeWindow(
       `h:${Math.floor(nowMs / 3_600_000)}`,
-      body.hourlyCap,
+      hourlyCap,
       3_600_000,
       nowMs,
     );
@@ -290,38 +334,25 @@ export class RateLimiterDO {
   }
 }
 
-async function consumeRateLimitAttempt(request, env, ip, hourlyCap, minuteCap) {
-  if (env.RATE_LIMITER && typeof env.RATE_LIMITER.idFromName === 'function') {
-    const id = env.RATE_LIMITER.idFromName(ip);
-    const stub = env.RATE_LIMITER.get(id);
-    const res = await stub.fetch('https://rate-limiter/consume', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hourlyCap, minuteCap }),
-    });
-    return res.json();
+async function consumeRateLimitAttempt(env, ip, hourlyCap, minuteCap) {
+  // No Durable Object binding means no atomic limiter: fail closed instead
+  // of falling back to a best-effort cache that bots can outrun.
+  if (!env.RATE_LIMITER || typeof env.RATE_LIMITER.idFromName !== 'function') {
+    throw new Error('rate_limiter_not_configured');
   }
-
-  if (typeof caches !== 'undefined' && caches.default) {
-    const now = Date.now();
-    const hourBucket = Math.floor(now / 3_600_000);
-    const reqUrl = new URL(request.url);
-    const rateKey = new Request(
-      `${reqUrl.origin}/__rate/${encodeURIComponent(ip)}/${hourBucket}`,
-    );
-    const prev = await caches.default.match(rateKey);
-    const used = prev ? Number(await prev.text()) || 0 : 0;
-    if (used >= hourlyCap) {
-      return { allowed: false, retryAfter: 300 };
-    }
-    await caches.default.put(
-      rateKey,
-      new Response(String(used + 1), {
-        headers: { 'Cache-Control': 'max-age=3600' },
-      }),
-    );
+  const id = env.RATE_LIMITER.idFromName(ip);
+  const stub = env.RATE_LIMITER.get(id);
+  const res = await stub.fetch('https://rate-limiter/consume', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hourlyCap, minuteCap }),
+  });
+  if (!res.ok) throw new Error('rate_limiter_unavailable');
+  const status = await res.json();
+  if (!status || typeof status.allowed !== 'boolean') {
+    throw new Error('rate_limiter_unavailable');
   }
-  return { allowed: true, retryAfter: 0 };
+  return status;
 }
 
 async function verifyTurnstile(secret, token, remoteIp) {
@@ -330,13 +361,17 @@ async function verifyTurnstile(secret, token, remoteIp) {
   form.append('secret', secret);
   form.append('response', token.trim());
   if (remoteIp) form.append('remoteip', remoteIp);
-  const res = await fetch(
-    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-    { method: 'POST', body: form },
-  );
-  if (!res.ok) return false;
-  const payload = await res.json();
-  return Boolean(payload?.success);
+  try {
+    const res = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      { method: 'POST', body: form },
+    );
+    if (!res.ok) return false;
+    const payload = await res.json();
+    return Boolean(payload?.success);
+  } catch {
+    return false;
+  }
 }
 
 export default {
@@ -430,6 +465,7 @@ export default {
             {
               error:
                 'Confirmação anti-bot (Turnstile) inválida ou expirada. Recarregue a validação e tente novamente.',
+              code: 'turnstile_failed',
             },
             { status: 403, headers },
           );
@@ -465,34 +501,52 @@ export default {
         );
       }
 
-      // Count every valid attempt BEFORE calling env.AI.run to prevent abuse loops.
-      const hourlyCap = Math.max(1, Number(env?.HOURLY_LIMIT || 30));
-      const minuteCap = Math.max(1, Number(env?.MINUTE_LIMIT || 6));
+      // Count every valid attempt BEFORE calling env.AI.run to prevent abuse
+      // loops. Fail closed: invalid limits or a limiter error deny the
+      // generation instead of running the AI without a cap.
+      const limits = resolveRateLimits(env);
+      if (!limits) {
+        return Response.json(
+          {
+            error:
+              'Limite de requisições mal configurado no servidor. Use a prévia local gratuita ou tente mais tarde.',
+            code: 'rate_limiter_unavailable',
+          },
+          { status: 503, headers },
+        );
+      }
+      let rateStatus;
       try {
-        const rateStatus = await consumeRateLimitAttempt(
-          request,
+        rateStatus = await consumeRateLimitAttempt(
           env,
           ip,
-          hourlyCap,
-          minuteCap,
+          limits.hourlyCap,
+          limits.minuteCap,
         );
-        if (!rateStatus.allowed) {
-          return Response.json(
-            {
-              error:
-                'Limite temporário de requisições atingido. Aguarde alguns instantes ou use a prévia local gratuita.',
-            },
-            {
-              status: 429,
-              headers: {
-                ...headers,
-                'Retry-After': String(rateStatus.retryAfter || 60),
-              },
-            },
-          );
-        }
       } catch {
-        // Rate limiter transport errors should not leak stack traces.
+        return Response.json(
+          {
+            error:
+              'O controle de limite de requisições está indisponível no momento. Use a prévia local gratuita ou tente novamente em instantes.',
+            code: 'rate_limiter_unavailable',
+          },
+          { status: 503, headers },
+        );
+      }
+      if (!rateStatus.allowed) {
+        return Response.json(
+          {
+            error:
+              'Limite temporário de requisições atingido. Aguarde alguns instantes ou use a prévia local gratuita.',
+          },
+          {
+            status: 429,
+            headers: {
+              ...headers,
+              'Retry-After': String(rateStatus.retryAfter || 60),
+            },
+          },
+        );
       }
 
       const cleanNote =
@@ -507,9 +561,14 @@ export default {
 
       const errors = [];
       let output;
+      // The 4B fallback only runs behind required Turnstile (and never on
+      // quota/content errors, handled below): without anti-bot validation a
+      // forged-Origin bot must not double the Neuron spend per request.
+      const fallbackAllowed =
+        limits.turnstileRequired && env?.ENABLE_4B_FALLBACK !== 'false';
       for (let i = 0; i < MODELS.length; i += 1) {
         const modelId = MODELS[i];
-        if (i > 0 && env?.ENABLE_4B_FALLBACK === 'false') break;
+        if (i > 0 && !fallbackAllowed) break;
         try {
           const form = new FormData();
           form.append('prompt', prompt);

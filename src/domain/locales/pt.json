@@ -540,7 +540,13 @@
     ],
     "loadingLocal": "Processando prévia…",
     "generatingTitle": "Gerando com IA · {preset}",
-    "footerDisclaimer": "Estudo digital simplificado de luz e paleta (não mede cobertura física). Para traços mais detalhados, copie o prompt pronto e gere com sua foto no ChatGPT ou Gemini."
+    "footerDisclaimer": "Estudo digital simplificado de luz e paleta (não mede cobertura física). Para traços mais detalhados, copie o prompt pronto e gere com sua foto no ChatGPT ou Gemini.",
+    "turnstileLabel": "Confirmação anti-bot",
+    "turnstileHint": "Confirme que você não é um robô para gerar com IA. A prévia local continua livre, sem confirmação.",
+    "turnstileRequired": "Complete a confirmação anti-bot acima para gerar com IA. A prévia local já está pronta.",
+    "turnstileExpired": "A confirmação anti-bot expirou. Confirme novamente para gerar com IA.",
+    "turnstileError": "Não foi possível carregar a confirmação anti-bot. Verifique a conexão e tente de novo — a prévia local continua disponível.",
+    "turnstileRetry": "Tentar confirmação de novo"
   },
   "celShading": {
     "step1Title": "Região, tinta e luz",

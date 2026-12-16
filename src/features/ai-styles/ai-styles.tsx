@@ -21,7 +21,10 @@ import {
   generateAiStyleImage,
   readAiWorkerUrl,
   saveAiWorkerUrl,
+  type AiStyleError,
 } from '../../infrastructure/ai-style-client';
+import { turnstileSiteKey } from '../../infrastructure/turnstile';
+import { TurnstileWidget } from './turnstile-widget';
 import { StudioHeading } from '../../ui/studio-heading';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
@@ -45,7 +48,7 @@ export function AiStyles({
   incomingImage?: { id: number; dataUrl: string; fileName: string };
   onExtractPalette?: (image: { dataUrl: string; fileName: string }) => void;
 }) {
-  const { t } = useStudioPreferences();
+  const { t, prefs } = useStudioPreferences();
   const [presetId, setPresetId] = useState<string>(stylePresets[0]!.id);
   const [note, setNote] = useState('');
   const [source, setSource] = useState<{
@@ -73,6 +76,11 @@ export function AiStyles({
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileState, setTurnstileState] = useState<
+    'pending' | 'ready' | 'expired' | 'error'
+  >('pending');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [isolating, setIsolating] = useState(false);
 
   const localRunId = useRef(0);
@@ -203,9 +211,26 @@ export function AiStyles({
     }
   }
 
+  function resetTurnstile() {
+    // Tokens are single-use: mint a fresh one after every attempt.
+    setTurnstileToken('');
+    setTurnstileState('pending');
+    setTurnstileResetSignal((prev) => prev + 1);
+  }
+
   async function handleGenerateAi() {
     if (!source) {
       setErrorMessage('Envie primeiro uma foto da miniatura ou peça 3D.');
+      return;
+    }
+    if (turnstileSiteKey && !turnstileToken) {
+      setErrorMessage(
+        turnstileState === 'expired'
+          ? t.aiStyles.turnstileExpired
+          : turnstileState === 'error'
+            ? t.aiStyles.turnstileError
+            : t.aiStyles.turnstileRequired,
+      );
       return;
     }
     const cleanWorker = workerUrl.trim() || defaultAiWorkerUrl;
@@ -224,6 +249,7 @@ export function AiStyles({
         note,
         width: source.width,
         height: source.height,
+        turnstileToken: turnstileToken || undefined,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -242,11 +268,18 @@ export function AiStyles({
       if (controller.signal.aborted) return;
       playStudioSound('error');
       setErrorMessage(
-        error instanceof Error ? error.message : 'Falha ao gerar imagem na IA.',
+        (error as AiStyleError)?.code === 'turnstile_failed'
+          ? t.aiStyles.turnstileExpired
+          : error instanceof Error
+            ? error.message
+            : 'Falha ao gerar imagem na IA.',
       );
       setStatusMessage('');
     } finally {
-      if (!controller.signal.aborted) setBusyAi(false);
+      if (!controller.signal.aborted) {
+        setBusyAi(false);
+        if (turnstileSiteKey) resetTurnstile();
+      }
     }
   }
 
@@ -559,11 +592,67 @@ export function AiStyles({
               </div>
             </details>
 
-            <div className={busyAi ? 'ai-style-actions' : 'ai-style-actions is-single'}>
+            {turnstileSiteKey && (
+              <div className="ai-turnstile">
+                <span className="ai-turnstile-label">
+                  {t.aiStyles.turnstileLabel}
+                </span>
+                <TurnstileWidget
+                  siteKey={turnstileSiteKey}
+                  language={prefs.language}
+                  resetSignal={turnstileResetSignal}
+                  onToken={(token) => {
+                    setTurnstileToken(token);
+                    setTurnstileState('ready');
+                  }}
+                  onExpire={() => {
+                    setTurnstileToken('');
+                    setTurnstileState('expired');
+                  }}
+                  onError={() => {
+                    setTurnstileToken('');
+                    setTurnstileState('error');
+                  }}
+                />
+                <p
+                  className="ai-styles-note"
+                  role={turnstileState === 'error' ? 'alert' : undefined}
+                >
+                  {turnstileState === 'expired'
+                    ? t.aiStyles.turnstileExpired
+                    : turnstileState === 'error'
+                      ? t.aiStyles.turnstileError
+                      : t.aiStyles.turnstileHint}
+                </p>
+                {(turnstileState === 'expired' ||
+                  turnstileState === 'error') && (
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    onClick={resetTurnstile}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />{' '}
+                    {t.aiStyles.turnstileRetry}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div
+              className={
+                busyAi ? 'ai-style-actions' : 'ai-style-actions is-single'
+              }
+            >
               <button
                 type="button"
                 className="tool-primary ai-btn-generate"
-                disabled={!source || busyPhoto || busyLocal || busyAi}
+                disabled={
+                  !source ||
+                  busyPhoto ||
+                  busyLocal ||
+                  busyAi ||
+                  Boolean(turnstileSiteKey && !turnstileToken)
+                }
                 aria-describedby="ai-upload-destination"
                 onClick={() => void handleGenerateAi()}
               >

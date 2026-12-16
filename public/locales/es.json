@@ -540,7 +540,13 @@
     ],
     "loadingLocal": "Procesando vista previa…",
     "generatingTitle": "Generando con IA · {preset}",
-    "footerDisclaimer": "Estudio digital simplificado de luz y paleta (no mide cobertura física). Para trazos más detallados, copia el prompt y ejecútalo en ChatGPT o Gemini."
+    "footerDisclaimer": "Estudio digital simplificado de luz y paleta (no mide cobertura física). Para trazos más detallados, copia el prompt y ejecútalo en ChatGPT o Gemini.",
+    "turnstileLabel": "Confirmación anti-bot",
+    "turnstileHint": "Confirma que no eres un robot para generar con IA. La vista previa local sigue libre, sin confirmación.",
+    "turnstileRequired": "Completa la confirmación anti-bot de arriba para generar con IA. Tu vista previa local ya está lista.",
+    "turnstileExpired": "La confirmación anti-bot expiró. Confirma de nuevo para generar con IA.",
+    "turnstileError": "No se pudo cargar la confirmación anti-bot. Revisa tu conexión e inténtalo de nuevo: la vista previa local sigue disponible.",
+    "turnstileRetry": "Reintentar la confirmación"
   },
   "celShading": {
     "step1Title": "Zona, pintura y luz",
