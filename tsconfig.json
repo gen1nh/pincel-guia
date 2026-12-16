@@ -4,7 +4,8 @@
     "lib": [
       "ES2022",
       "DOM",
-      "DOM.Iterable"
+      "DOM.Iterable",
+      "ES2024.Promise"
     ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -15,9 +16,17 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true
   },
   "include": [
-    "src"
+    "src",
+    "build",
+    "tests",
+    "cloudflare",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
   ]
 }

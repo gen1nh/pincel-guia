@@ -18,10 +18,10 @@ const TINY_JPEG_B64 = Buffer.from([
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 ]).toString('base64');
 
-function createRateLimiterStub(limit) {
+function createRateLimiterStub(limit: number) {
   let count = 0;
   return {
-    idFromName: (ip) => ip,
+    idFromName: (ip: string) => ip,
     get: () => ({
       fetch: async () => {
         if (count >= limit) {
@@ -192,7 +192,7 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
   it('fails closed when the rate limiter throws, without calling AI', async () => {
     const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
     const brokenLimiter = {
-      idFromName: (ip) => ip,
+      idFromName: (ip: string) => ip,
       get: () => ({
         fetch: async () => {
           throw new Error('durable object unavailable');

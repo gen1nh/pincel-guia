@@ -177,6 +177,9 @@ export function ImageExtractor({
     return () => {
       active = false;
     };
+    // Keyed by handoff id on purpose: a new incoming item re-runs this,
+    // re-renders with the same item must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingImage?.id]);
 
   function closeCrop() {

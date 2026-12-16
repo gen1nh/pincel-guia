@@ -343,6 +343,9 @@ export function MeshEstimator({
       incomingMesh.buffer,
       nextRun,
     );
+    // Keyed by handoff id on purpose: a new incoming item re-runs this,
+    // re-renders with the same item must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingMesh?.id]);
 
   const metrics = useMemo(
