@@ -19,7 +19,11 @@ import { useFlipGrid } from '../../ui/studio-gsap';
 import { FilterBar } from '../../ui/filter-bar';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { paintBrandLabel } from '../../domain/color/saved-recipe';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import {
+  importWithChunkReload,
+  lazyWithRetry,
+} from '../../ui/lazy-retry';
 import { Archive, ArrowUpRight, Pencil, Pipette, Plus, Trash2, Upload } from 'lucide-react';
 import {
   isSavedRecipe,
@@ -39,7 +43,7 @@ import { downloadBlob } from '../../infrastructure/file-io';
 import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
 import type { RestoredBenchBackup } from './bench-photos';
 
-const BenchPhotos = lazy(() => import('./bench-photos'));
+const BenchPhotos = lazyWithRetry(() => import('./bench-photos'));
 
 function downloadBackup(content: string, name: string) {
   downloadBlob(new Blob([content], { type: 'application/json' }), name);
@@ -192,7 +196,7 @@ export function RecipeLibrary({
 
   async function exportBackup() {
     try {
-      const { readBenchBackup } = await import('./bench-photos');
+      const { readBenchBackup } = await importWithChunkReload(() => import('./bench-photos'));
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
         version: 3,
@@ -268,7 +272,7 @@ export function RecipeLibrary({
       }
       const incoming = data.recipes as SavedRecipe[];
       const benchModule =
-        data.version >= 2 ? await import('./bench-photos') : undefined;
+        data.version >= 2 ? await importWithChunkReload(() => import('./bench-photos')) : undefined;
       if (
         benchModule &&
         (!Array.isArray(data.bench) ||
@@ -742,7 +746,7 @@ export function RecipeLibrary({
             void persist((current) => current.filter((item) => item.id !== id))
               .then(async (result) => {
                 if (!result) return;
-                const { deleteBenchPhotos } = await import('./bench-photos');
+                const { deleteBenchPhotos } = await importWithChunkReload(() => import('./bench-photos'));
                 await deleteBenchPhotos(id);
               })
               .catch(() =>

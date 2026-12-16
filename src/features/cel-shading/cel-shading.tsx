@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyWithRetry } from '../../ui/lazy-retry';
 import { useGsapStagger } from '../../ui/studio-gsap';
 import {
   navigateStudio,
@@ -36,7 +37,7 @@ type RegionSettings = {
   temperature: number;
 };
 
-const CelModelViewer = lazy(() => import('./cel-model-viewer'));
+const CelModelViewer = lazyWithRetry(() => import('./cel-model-viewer'));
 
 const defaultSettings: RegionSettings = { contrast: 0.8, temperature: 0 };
 
