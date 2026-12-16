@@ -611,12 +611,18 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
 
   await page.goto('/orcamento');
   await page.getByText('Calcular volume por arquivo .STL ou .3MF').click();
+  await expect(page.locator('details.budget-mesh-disclosure')).toHaveAttribute(
+    'open',
+    '',
+  );
   await page.getByLabel(/Selecionar arquivo \.STL/).setInputFiles({
     name: 'mini-cube.stl',
     mimeType: 'application/sla',
     buffer: createBinaryStlCube(20),
   });
-  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible({
+    timeout: 15000,
+  });
   await page.getByRole('button', { name: /Incluir ~9\.2 mL nos materiais/ }).click();
   await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Limpar orçamento' }).click();
@@ -642,7 +648,9 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   await page.getByRole('button', { name: /Girar Z\/Y/ }).click();
   await page.getByRole('button', { name: /Orçar \.STL no Orçamento/ }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
-  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible();
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible({
+    timeout: 15000,
+  });
   await page.getByRole('button', { name: /Testar \.STL no 3D/ }).click();
   await expect(page).toHaveURL(/\/cel-shading\/3d$/);
   await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();

@@ -19,7 +19,11 @@ import { useFlipGrid } from '../../ui/studio-gsap';
 import { FilterBar } from '../../ui/filter-bar';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { paintBrandLabel } from '../../domain/color/saved-recipe';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import {
+  importWithChunkReload,
+  lazyWithRetry,
+} from '../../ui/lazy-retry';
 import { Archive, ArrowUpRight, Pencil, Pipette, Plus, Trash2, Upload } from 'lucide-react';
 import {
   isSavedRecipe,
@@ -36,8 +40,10 @@ import {
   updateRecipes,
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
+import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
+import type { RestoredBenchBackup } from './bench-photos';
 
-const BenchPhotos = lazy(() => import('./bench-photos'));
+const BenchPhotos = lazyWithRetry(() => import('./bench-photos'));
 
 function downloadBackup(content: string, name: string) {
   downloadBlob(new Blob([content], { type: 'application/json' }), name);
@@ -190,7 +196,9 @@ export function RecipeLibrary({
 
   async function exportBackup() {
     try {
-      const { readBenchBackup } = await import('./bench-photos');
+      const { readBenchBackup } = await importWithChunkReload(
+        () => import('./bench-photos'),
+      );
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
         version: 3,
@@ -199,7 +207,7 @@ export function RecipeLibrary({
         ownedPaints: readOwnedPaintIds(),
         budget: readBudgetHistory(),
       });
-      if (new Blob([contents]).size > 128 * 1024 * 1024) {
+      if (exceedsAtelierBackupLimit(new Blob([contents]).size)) {
         notify(
           'O backup completo excede 128 MB. Use o backup só de receitas ou reduza o tamanho das fotos.',
           true,
@@ -235,9 +243,9 @@ export function RecipeLibrary({
     };
 
     try {
-      if (file.size > 32 * 1024 * 1024) {
+      if (exceedsAtelierBackupLimit(file.size)) {
         notify(
-          'O arquivo de backup excede o limite seguro de 32 MB no navegador.',
+          'O arquivo de backup excede o limite seguro de 128 MB no navegador.',
           true,
         );
         return;
@@ -266,7 +274,7 @@ export function RecipeLibrary({
       }
       const incoming = data.recipes as SavedRecipe[];
       const benchModule =
-        data.version >= 2 ? await import('./bench-photos') : undefined;
+        data.version >= 2 ? await importWithChunkReload(() => import('./bench-photos')) : undefined;
       if (
         benchModule &&
         (!Array.isArray(data.bench) ||
@@ -305,9 +313,13 @@ export function RecipeLibrary({
         return merged;
       });
 
+      let restoredBench: RestoredBenchBackup | undefined;
       try {
         if (benchModule) {
-          await benchModule.restoreBenchBackup(data.bench, ids);
+          restoredBench = await benchModule.restoreBenchBackup(
+            data.bench,
+            ids,
+          );
         }
         if (budget) {
           await mergeBudgetHistory(budget);
@@ -315,8 +327,18 @@ export function RecipeLibrary({
         }
       } catch {
         restoreSnapshot(prevRecipesRaw, prevBudgetRaw, prevOwnedRaw);
+        let benchRolledBack = true;
+        if (benchModule && restoredBench) {
+          try {
+            await benchModule.removeRestoredBenchBackup(restoredBench);
+          } catch {
+            benchRolledBack = false;
+          }
+        }
         notify(
-          'Não houve espaço suficiente no navegador para restaurar fotos, estoque ou histórico. Nenhuma alteração parcial foi mantida.',
+          benchRolledBack
+            ? 'Não houve espaço suficiente no navegador para restaurar fotos, estoque ou histórico. Nenhuma alteração parcial foi mantida.'
+            : 'Não houve espaço suficiente no navegador para restaurar o backup. Receitas, estoque e histórico foram revertidos, mas fotos de bancada importadas podem ter permanecido neste navegador.',
           true,
         );
         return;
@@ -729,7 +751,9 @@ export function RecipeLibrary({
             void persist((current) => current.filter((item) => item.id !== id))
               .then(async (result) => {
                 if (!result) return;
-                const { deleteBenchPhotos } = await import('./bench-photos');
+                const { deleteBenchPhotos } = await importWithChunkReload(
+                  () => import('./bench-photos'),
+                );
                 await deleteBenchPhotos(id);
               })
               .catch(() =>

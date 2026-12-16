@@ -21,6 +21,12 @@ export const MESH_LIMITS = {
   maxEstimatorBytes: 80 * 1024 * 1024,
   maxViewerBytes: 64 * 1024 * 1024,
   maxTriangles: 3_500_000,
+  /**
+   * Viewer ceiling (Etapa 4): catalog models top out near 100k triangles;
+   * past this, outline double-draw + brush overlay + raycast would jank
+   * or freeze a phone, so the viewer refuses with a clear warning.
+   */
+  maxViewerTriangles: 1_500_000,
   max3mfExpandedBytes: 180 * 1024 * 1024,
   parseTimeoutMs: 30_000,
 } as const;

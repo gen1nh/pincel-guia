@@ -1,4 +1,5 @@
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
+import type { StudioLanguage } from '../../domain/i18n';
 import { downloadBlob } from '../../infrastructure/file-io';
 import {
   defaultQuoteExportCopy,
@@ -60,6 +61,7 @@ export async function exportQuoteImage({
   formatCurrency,
   copy = defaultQuoteExportCopy,
   issuedAtIso,
+  language = 'pt',
 }: {
   proposal: ProposalFields;
   pieces: number;
@@ -67,6 +69,7 @@ export async function exportQuoteImage({
   formatCurrency: (val: number) => string;
   copy?: QuoteExportCopy;
   issuedAtIso?: string;
+  language?: StudioLanguage;
 }) {
   const theme: QuoteThemeId =
     proposal.quoteTheme === 'studio' || proposal.quoteTheme === 'minimal'
@@ -83,6 +86,7 @@ export async function exportQuoteImage({
     formatCurrency,
     copy,
     issuedAtIso,
+    language,
   );
 
   const isStudio = theme === 'studio';
@@ -392,7 +396,11 @@ export async function exportQuoteImage({
     footerY + 6,
   );
   ctx.textAlign = 'right';
-  ctx.fillText(`${view.copy.issuedAtPrefix} ${view.issuedAt}`, width - padX, footerY + 6);
+  ctx.fillText(
+    `${view.copy.issuedAtPrefix} ${view.issuedAt}`,
+    width - padX,
+    footerY + 6,
+  );
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/png'),

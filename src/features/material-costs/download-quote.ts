@@ -1,3 +1,4 @@
+import type { StudioLanguage } from '../../domain/i18n';
 import {
   PDFDocument,
   StandardFonts,
@@ -113,6 +114,7 @@ export async function downloadQuote({
   formatCurrency,
   copy = defaultQuoteExportCopy,
   issuedAtIso,
+  language = 'pt',
 }: {
   proposal: ProposalFields;
   pieces: number;
@@ -120,6 +122,7 @@ export async function downloadQuote({
   formatCurrency: (val: number) => string;
   copy?: QuoteExportCopy;
   issuedAtIso?: string;
+  language?: StudioLanguage;
 }) {
   const theme: QuoteThemeId =
     proposal.quoteTheme === 'studio' || proposal.quoteTheme === 'minimal'
@@ -133,6 +136,7 @@ export async function downloadQuote({
     formatCurrency,
     copy,
     issuedAtIso,
+    language,
   );
 
   const doc = await PDFDocument.create();
@@ -607,7 +611,10 @@ export async function downloadQuote({
     color: accent,
   });
   page.drawText(
-    sanitize((view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(), bold),
+    sanitize(
+      (view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(),
+      bold,
+    ),
     {
       x: boxX + 16,
       y: y - 18,

@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -23,6 +24,7 @@ import {
   materialUnits,
   emptyMaterialCostDraft,
   proposalTextKeys,
+  isSameArchivedProposal,
   type ArchivedProposal,
   materialCostDraftKey,
   type MaterialCostDraft,
@@ -34,14 +36,21 @@ import {
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
-import { formatMessage } from '../../domain/i18n';
+import {
+  currencyFormatterFor,
+  formatMessage,
+  quantityFormatterFor,
+  type UiDictionary,
+} from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { useStudioNotice } from '../../ui/studio-notice';
+import { prefersReducedMotion, useAnimatedNumber } from '../../ui/studio-gsap';
 import {
-  prefersReducedMotion,
-  useAnimatedNumber,
-} from '../../ui/studio-gsap';
-import { calculateBatchQuote, materialCost, roundCents } from './material-cost';
+  budgetExpenseKeys,
+  computeBudgetQuote,
+  parseBudgetNumber,
+  roundCents,
+} from '../../domain/budget/quote';
 import {
   formatQuoteIssueDate,
   formatUnitBreakdown,
@@ -57,14 +66,6 @@ import { MeshEstimator, type IncomingMeshHandoff } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
 import './material-costs.css';
 
-const currency = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
-const quantityFormat = new Intl.NumberFormat('pt-BR', {
-  useGrouping: false,
-  maximumSignificantDigits: 15,
-});
 const units = {
   g: ['mass', 1],
   kg: ['mass', 1000],
@@ -73,16 +74,6 @@ const units = {
   'un.': ['count', 1],
 } as const;
 
-function readNumber(value: string) {
-  const raw = value.trim();
-  const cleaned = raw.includes(',')
-    ? /^(?:\d+|\d{1,3}(?:\.\d{3})+)?[,]\d*$/.test(raw)
-      ? raw.replaceAll('.', '').replace(',', '.')
-      : ''
-    : raw;
-  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned) ? Number(cleaned) : NaN;
-}
-
 type MaterialValues = Omit<MaterialEntry, 'id'>;
 
 function newMaterialId() {
@@ -90,12 +81,16 @@ function newMaterialId() {
   return high * 0x200000 + (low & 0x1fffff);
 }
 
-function changeUnit(item: MaterialValues, unit: MaterialEntry['unit']) {
+function changeUnit(
+  item: MaterialValues,
+  unit: MaterialEntry['unit'],
+  quantityFormat: Intl.NumberFormat,
+) {
   if (unit === item.unit) return item;
   const [from, fromScale] = units[item.unit];
   const [to, toScale] = units[unit];
   function convert(value: string) {
-    const amount = readNumber(value) * (fromScale / toScale);
+    const amount = parseBudgetNumber(value) * (fromScale / toScale);
     return from === to && Number.isFinite(amount)
       ? quantityFormat.format(amount)
       : '';
@@ -108,123 +103,45 @@ function changeUnit(item: MaterialValues, unit: MaterialEntry['unit']) {
   };
 }
 
-function describeMaterialStatus(item: MaterialEntry, cost?: number) {
-  const price = readNumber(item.price);
-  const pkg = readNumber(item.packageSize);
-  const used = readNumber(item.used);
+function describeMaterialStatus(
+  item: MaterialEntry,
+  cost: number | undefined,
+  copy: UiDictionary['budgetFull'],
+  currency: Intl.NumberFormat,
+  quantityFormat: Intl.NumberFormat,
+) {
+  const price = parseBudgetNumber(item.price);
+  const pkg = parseBudgetNumber(item.packageSize);
+  const used = parseBudgetNumber(item.used);
   if (cost !== undefined) {
     return {
       complete: true,
-      detail: `${quantityFormat.format(used)} de ${quantityFormat.format(pkg)} ${item.unit} × ${currency.format(price)}/emb.`,
+      detail: formatMessage(copy.statusDetail, {
+        used: quantityFormat.format(used),
+        package: quantityFormat.format(pkg),
+        unit: item.unit,
+        price: currency.format(price),
+      }),
       priceText: currency.format(cost),
     };
   }
   const missing: string[] = [];
-  if (!Number.isFinite(price) || price < 0) missing.push('preço');
-  if (!Number.isFinite(pkg) || pkg <= 0) missing.push('embalagem');
-  if (!Number.isFinite(used) || used < 0) missing.push('uso');
+  if (!Number.isFinite(price) || price < 0) missing.push(copy.missingPrice);
+  if (!Number.isFinite(pkg) || pkg <= 0) missing.push(copy.missingPackage);
+  if (!Number.isFinite(used) || used < 0) missing.push(copy.missingUsed);
   return {
     complete: false,
     detail: missing.length
-      ? `Falta informar: ${missing.join(', ')}`
-      : 'Valores pendentes',
-    priceText: 'Pendente',
+      ? formatMessage(copy.statusMissing, { items: missing.join(', ') })
+      : copy.statusPendingValues,
+    priceText: copy.statusPending,
   };
-}
-
-const quoteNumericKeys = [
-  'laborHours',
-  'hourlyRate',
-  'packaging',
-  'shipping',
-  'overhead',
-  'fee',
-  'margin',
-] as const;
-
-// Preço da proposta a partir de um rascunho qualquer (não só do estado da
-// tela): ao vivo quando os custos atuais fecham um preço válido. O
-// `prepared` só vale como fallback quando não há custos atuais — rascunho
-// antigo ou proposta reaberta do histórico, com materiais e horas zerados.
-// Se já há custos atuais (mesmo incompletos), um total antigo não pode
-// aparecer na prévia como se fosse o preço deste trabalho.
-// `source` marca a origem do valor para a tela poder dizer quando a prévia
-// mostra uma proposta salva e não o preço do lote atual — sem isso, o
-// Resumo ("adicione um insumo para calcular o preço") contradizia a Prévia
-// (que mostrava o total salvo).
-// Espelha a lógica de cálculo do componente; é duplicada de propósito para
-// poder calcular a partir do rascunho gravado dentro do `save()`, onde os
-// valores da tela podem estar desatualizados por uma edição ainda na fila.
-function quoteFromDraft(
-  draft: MaterialCostDraft,
-): { pieces: number; total: number; source: 'live' | 'saved' } | undefined {
-  const pieces = readNumber(draft.batch);
-  const priced = draft.materials.map((item) => ({
-    item,
-    cost: materialCost(
-      readNumber(item.price),
-      readNumber(item.packageSize),
-      readNumber(item.used),
-    ),
-  }));
-  const included = priced.filter(
-    ({ item }) =>
-      item.includeInQuote ||
-      [item.price, item.packageSize, item.used].some((value) => value.trim()),
-  );
-  const complete = included.every(({ cost }) => cost !== undefined);
-  const validPieces = Number.isSafeInteger(pieces) && pieces >= 1;
-  const total = priced.reduce((sum, row) => sum + (row.cost ?? 0), 0);
-  const expenses = quoteNumericKeys.map((key) =>
-    draft.proposal[key].trim() ? readNumber(draft.proposal[key]) : 0,
-  );
-  const [
-    hours = 0,
-    rate = 0,
-    packaging = 0,
-    shipping = 0,
-    overhead = 0,
-    fee = 0,
-    margin = 0,
-  ] = expenses;
-  const laborAndExtras = hours * rate + packaging + shipping + overhead;
-  const rawProductionCost = total + laborAndExtras;
-  const { sale: roundedSale } = calculateBatchQuote(
-    total,
-    laborAndExtras,
-    fee,
-    margin,
-  );
-  const excessiveMarginOrFee = fee + margin >= 100;
-  const validQuote =
-    validPieces &&
-    complete &&
-    expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    !excessiveMarginOrFee &&
-    Number.isFinite(roundedSale) &&
-    rawProductionCost > 0;
-  if (validQuote)
-    return {
-      pieces,
-      total: roundedSale,
-      source: 'live',
-    };
-  const hasCurrentCosts =
-    draft.materials.length > 0 ||
-    quoteNumericKeys.some((key) => draft.proposal[key].trim() !== '');
-  if (!hasCurrentCosts && draft.prepared && draft.prepared.total > 0)
-    return {
-      pieces: draft.prepared.pieces,
-      total: draft.prepared.total,
-      source: 'saved',
-    };
-  return undefined;
 }
 
 function quoteEntryFromDraft(
   draft: MaterialCostDraft,
 ): ArchivedProposal | undefined {
-  const quote = quoteFromDraft(draft);
+  const quote = computeBudgetQuote(draft).resolved;
   if (!quote || quote.total <= 0) return undefined;
   const fields = Object.fromEntries(
     proposalTextKeys.map((key) => [key, draft.proposal[key]]),
@@ -241,9 +158,9 @@ function quoteEntryFromDraft(
 }
 
 const fields = [
-  { key: 'price', label: 'Preço da embalagem (R$)' },
-  { key: 'packageSize', label: 'Quantidade na embalagem' },
-  { key: 'used', label: 'Quantidade gasta neste trabalho' },
+  { key: 'price', labelKey: 'editorPrice' },
+  { key: 'packageSize', labelKey: 'editorPackageSize' },
+  { key: 'used', labelKey: 'editorUsed' },
 ] as const;
 
 function MaterialEditor({
@@ -257,6 +174,12 @@ function MaterialEditor({
   onSave: (value: MaterialValues) => void;
   onRemove: () => void;
 }) {
+  const { t, prefs } = useStudioPreferences();
+  const bf = t.budgetFull;
+  const quantityFormat = useMemo(
+    () => quantityFormatterFor(prefs.language),
+    [prefs.language],
+  );
   const [item, setItem] = useState<MaterialValues | null>(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const focusField = useRef<'name' | 'price'>('name');
@@ -281,7 +204,7 @@ function MaterialEditor({
   return (
     <StudioDialog
       dialogRef={dialog}
-      title={initial ? 'Editar insumo' : 'Adicionar insumo'}
+      title={initial ? bf.editorEditTitle : bf.editorAddTitle}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -301,7 +224,7 @@ function MaterialEditor({
         >
           <div className="material-cost-fields">
             <label className="material-cost-name">
-              Material
+              {bf.editorMaterial}
               <input
                 required
                 data-field="name"
@@ -312,7 +235,7 @@ function MaterialEditor({
               />
             </label>
             <label>
-              Unidade
+              {bf.editorUnit}
               <select
                 value={item.unit}
                 onChange={(event) =>
@@ -320,6 +243,7 @@ function MaterialEditor({
                     changeUnit(
                       item,
                       event.target.value as MaterialEntry['unit'],
+                      quantityFormat,
                     ),
                   )
                 }
@@ -329,9 +253,9 @@ function MaterialEditor({
                 ))}
               </select>
             </label>
-            {fields.map(({ key, label }) => (
+            {fields.map(({ key, labelKey }) => (
               <label key={key}>
-                {label}
+                {bf[labelKey]}
                 {key === 'price' ? '' : ' (' + item.unit + ')'}
                 <input
                   data-field={key}
@@ -351,7 +275,7 @@ function MaterialEditor({
                 className="tool-secondary"
                 onClick={onRemove}
               >
-                <Trash2 size={16} aria-hidden="true" /> Remover insumo
+                <Trash2 size={16} aria-hidden="true" /> {bf.editorRemove}
               </button>
             ) : (
               <button
@@ -359,21 +283,21 @@ function MaterialEditor({
                 className="tool-secondary"
                 onClick={() => setItem(null)}
               >
-                Voltar à busca
+                {bf.editorBackToSearch}
               </button>
             )}
             <button type="button" className="tool-secondary" onClick={onClose}>
-              Cancelar
+              {t.common.cancel}
             </button>
             <button type="submit" className="tool-primary">
-              {initial ? 'Salvar alterações' : 'Incluir neste trabalho'}
+              {initial ? bf.editorSaveChanges : bf.editorInclude}
             </button>
           </div>
         </form>
       ) : (
         <div className="studio-dialog-actions">
           <button type="button" className="tool-secondary" onClick={onClose}>
-            Cancelar
+            {t.common.cancel}
           </button>
         </div>
       )}
@@ -388,10 +312,22 @@ export function MaterialCosts({
 }: {
   active: boolean;
   incomingMesh?: IncomingMeshHandoff;
-  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
+  onOpenIn3d?: (source: {
+    name: string;
+    ext: 'stl';
+    buffer: ArrayBuffer;
+  }) => void;
 }) {
-  const { t } = useStudioPreferences();
+  const { t, prefs } = useStudioPreferences();
   const bf = t.budgetFull;
+  const currency = useMemo(
+    () => currencyFormatterFor(prefs.language),
+    [prefs.language],
+  );
+  const quantityFormat = useMemo(
+    () => quantityFormatterFor(prefs.language),
+    [prefs.language],
+  );
   const [draft, setDraft] = useState(
     () => readMaterialCostDraft() ?? emptyMaterialCostDraft,
   );
@@ -406,7 +342,9 @@ export function MaterialCosts({
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [reopenedIssuedAt, setReopenedIssuedAt] = useState<string | undefined>();
+  const [reopenedIssuedAt, setReopenedIssuedAt] = useState<
+    string | undefined
+  >();
   const [editor, setEditor] = useState<{
     initial: MaterialEntry | null;
   } | null>(null);
@@ -453,64 +391,33 @@ export function MaterialCosts({
       }
     });
   }
-  const pieces = readNumber(batch);
-  const priced = materials.map((item) => {
-    return {
-      item,
-      cost: materialCost(
-        readNumber(item.price),
-        readNumber(item.packageSize),
-        readNumber(item.used),
-      ),
-    };
-  });
-  const included = priced.filter(
-    ({ item }) =>
-      item.includeInQuote ||
-      [item.price, item.packageSize, item.used].some((value) => value.trim()),
-  );
-  const complete = included.every(({ cost }) => cost !== undefined);
-  const validPieces = Number.isSafeInteger(pieces) && pieces >= 1;
-  const total = priced.reduce((sum, row) => sum + (row.cost ?? 0), 0);
-  const ready =
-    included.length > 0 && complete && Number.isFinite(total) && validPieces;
-
-  const expenses = (
-    [
-      'laborHours',
-      'hourlyRate',
-      'packaging',
-      'shipping',
-      'overhead',
-      'fee',
-      'margin',
-    ] as const
-  ).map((key) => (proposal[key].trim() ? readNumber(proposal[key]) : 0));
-  const [
-    hours = 0,
-    rate = 0,
-    packaging = 0,
-    shipping = 0,
-    overhead = 0,
-    fee = 0,
-    margin = 0,
-  ] = expenses;
-  const laborAndExtras = hours * rate + packaging + shipping + overhead;
-  const rawProductionCost = total + laborAndExtras;
+  // Single pricing source: domain/budget/quote.ts computes the screen
+  // numbers and the resolved proposal price from the same draft, so the
+  // Resumo and the Prévia can never disagree (live price when the costs
+  // close, saved `prepared` fallback only without current costs).
+  const quote = computeBudgetQuote(draft);
   const {
+    pieces,
+    validPieces,
+    complete,
+    materialsTotal: total,
+    laborAndExtras,
     productionCost,
     sale: roundedSale,
-    feeAndMarginAmount: rawFeeAndMargin,
-  } = calculateBatchQuote(total, laborAndExtras, fee, margin);
-  const excessiveMarginOrFee = fee + margin >= 100;
-  const validQuote =
-    validPieces &&
+    feeAndMarginAmount,
+    excessiveMarginOrFee,
+    valid: validQuote,
+  } = quote;
+  const { packaging, shipping, overhead, fee, margin } = quote.expenses;
+  const priced = materials.map((item, index) => ({
+    item,
+    cost: quote.materialCosts[index],
+  }));
+  const ready =
+    quote.includedCount > 0 &&
     complete &&
-    expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    !excessiveMarginOrFee &&
-    Number.isFinite(roundedSale) &&
-    rawProductionCost > 0;
-  const feeAndMarginAmount = validQuote ? rawFeeAndMargin : 0;
+    Number.isFinite(total) &&
+    validPieces;
   const activeExtrasCount = [packaging, shipping, overhead, fee, margin].filter(
     (value) => value > 0,
   ).length;
@@ -527,10 +434,7 @@ export function MaterialCosts({
   const marginShare = validQuote
     ? Math.max(0, 100 - materialsShare - laborShare)
     : 0;
-  // Proposta ao vivo, calculada do mesmo rascunho que a tela exibe (ver
-  // `quoteFromDraft`): preço atual quando os custos fecham, fallback para
-  // `prepared` só sem custos atuais, e nada quando há custos incompletos.
-  const liveQuote = quoteFromDraft(draft);
+  const liveQuote = quote.resolved;
   const proposalPieces = liveQuote?.pieces;
   const proposalTotal = liveQuote?.total;
   // A prévia mostra uma proposta salva (não o preço do lote atual) quando
@@ -644,14 +548,12 @@ export function MaterialCosts({
       // caso tenha valor diferente antes de restaurar insumos e custos completos.
       const entry = quoteEntryFromDraft(current);
       const existingArchive = current.archive ?? [];
+      // Só é "já arquivado" se for o mesmo trabalho inteiro (insumos e
+      // custos de produção incluídos); mesmo total/textos com insumos
+      // diferentes arquiva, nunca descarta o rascunho.
       const alreadyArchived =
         entry &&
-        existingArchive.some(
-          (item) =>
-            item.pieces === entry.pieces &&
-            item.total === entry.total &&
-            proposalTextKeys.every((k) => item.fields[k] === entry.fields[k]),
-        );
+        existingArchive.some((item) => isSameArchivedProposal(entry, item));
       const restoredMaterials = (previous.materials ?? []).map((item) => ({
         ...item,
       }));
@@ -666,7 +568,7 @@ export function MaterialCosts({
       };
       const hasRestoredBreakdown =
         restoredMaterials.length > 0 ||
-        quoteNumericKeys.some((key) => restoredProposal[key].trim() !== '');
+        budgetExpenseKeys.some((key) => restoredProposal[key].trim() !== '');
       return {
         ...current,
         materials: restoredMaterials,
@@ -685,7 +587,7 @@ export function MaterialCosts({
             : existingArchive,
       };
     });
-    notify('Proposta reaberta do histórico.');
+    notify(bf.reopenedNotice);
     requestAnimationFrame(() => proposalHeading.current?.focus());
   }
 
@@ -694,7 +596,7 @@ export function MaterialCosts({
       ...current,
       archive: current.archive?.filter((_, item) => item !== index) ?? [],
     }));
-    notify('Proposta removida do histórico.');
+    notify(bf.removedNotice);
   }
 
   // Arquiva a proposta atual e limpa os custos para começar um novo
@@ -750,7 +652,7 @@ export function MaterialCosts({
     Boolean(proposal.project.trim()) ||
     Boolean(proposal.client.trim()) ||
     Number(batch) !== 1 ||
-    expenses.some((value) => value > 0);
+    Object.values(quote.expenses).some((value) => value > 0);
   async function exportPdf() {
     if (
       !exportable ||
@@ -769,14 +671,13 @@ export function MaterialCosts({
         formatCurrency: (val) => currency.format(val),
         copy: quoteExportCopy,
         issuedAtIso: effectiveIssuedAt,
+        language: prefs.language,
       });
       playStudioSound('success');
     } catch (error) {
       playStudioSound('error');
       setDownloadError(
-        error instanceof RangeError
-          ? error.message
-          : 'Não foi possível baixar o PDF. Tente novamente.',
+        error instanceof RangeError ? error.message : bf.downloadPdfError,
       );
     } finally {
       setDownloading(false);
@@ -800,6 +701,7 @@ export function MaterialCosts({
         formatCurrency: (val) => currency.format(val),
         copy: quoteExportCopy,
         issuedAtIso: effectiveIssuedAt,
+        language: prefs.language,
       });
       playStudioSound('success');
     } catch (error) {
@@ -807,7 +709,7 @@ export function MaterialCosts({
       setDownloadError(
         error instanceof Error && error.message
           ? error.message
-          : 'Não foi possível gerar a imagem. Tente novamente.',
+          : bf.downloadImageError,
       );
     } finally {
       setDownloading(false);
@@ -821,9 +723,7 @@ export function MaterialCosts({
     } catch (error) {
       playStudioSound('error');
       setDownloadError(
-        error instanceof RangeError
-          ? error.message
-          : 'Não foi possível carregar a logo.',
+        error instanceof RangeError ? error.message : bf.logoError,
       );
     }
   }
@@ -935,10 +835,7 @@ export function MaterialCosts({
                 </button>
               </div>
             </div>
-            <p className="budget-status-hint">
-              Um lote é o conjunto de peças deste trabalho — ex.: 5 miniaturas
-              iguais.
-            </p>
+            <p className="budget-status-hint">{bf.batchHint}</p>
             <MeshEstimator
               incomingMesh={incomingMesh}
               onOpenIn3d={onOpenIn3d}
@@ -978,7 +875,7 @@ export function MaterialCosts({
                     value={selectedPreset ? presetId : ''}
                     onChange={(event) => setPresetId(event.target.value)}
                   >
-                    <option value="">Escolha um insumo</option>
+                    <option value="">{bf.chooseSupply}</option>
                     {presets.map(({ id, name, unit }) => (
                       <option value={id} key={id}>
                         {name} · {unit}
@@ -1029,7 +926,13 @@ export function MaterialCosts({
               <div className="budget-items-stack">
                 {priced.map(({ item, cost }, index) => {
                   const name = item.name.trim() || `Insumo ${index + 1}`;
-                  const status = describeMaterialStatus(item, cost);
+                  const status = describeMaterialStatus(
+                    item,
+                    cost,
+                    bf,
+                    currency,
+                    quantityFormat,
+                  );
                   return (
                     <motion.fieldset
                       className="material-cost-item"
@@ -1068,7 +971,8 @@ export function MaterialCosts({
                             {cost !== undefined && validPieces && (
                               <span>
                                 {' '}
-                                · {currency.format(cost / pieces)}/peça
+                                · {currency.format(cost / pieces)}/
+                                {bf.pieceSingular}
                               </span>
                             )}
                           </small>
@@ -1105,7 +1009,9 @@ export function MaterialCosts({
                             >
                               <Pencil size={14} aria-hidden="true" />
                               <span>
-                                {status.complete ? 'Editar' : 'Completar'}
+                                {status.complete
+                                  ? bf.editSupply
+                                  : bf.completeSupply}
                               </span>
                             </button>
                           </div>
@@ -1241,10 +1147,7 @@ export function MaterialCosts({
               {bf.clientCardTitle}
             </h2>
             {savedQuote && (
-              <p className="budget-status-hint">
-                A prévia mostra a proposta salva. Edite os custos para calcular
-                um novo preço.
-              </p>
+              <p className="budget-status-hint">{bf.savedPreviewHint}</p>
             )}
             <div className="quote-expenses">
               {(
@@ -1264,9 +1167,7 @@ export function MaterialCosts({
                   <input
                     type={key === 'validity' ? 'date' : 'text'}
                     placeholder={
-                      key === 'contact'
-                        ? 'Opcional · exibido no cabeçalho do PDF'
-                        : undefined
+                      key === 'contact' ? bf.contactOptionalHint : undefined
                     }
                     value={proposal[key]}
                     onChange={(event) =>
@@ -1279,7 +1180,7 @@ export function MaterialCosts({
             <div className="quote-logo-field">
               <div className="quote-logo-preview">
                 {proposal.quoteLogo ? (
-                  <img src={proposal.quoteLogo} alt="Logo do ateliê" />
+                  <img src={proposal.quoteLogo} alt={bf.logoAlt} />
                 ) : (
                   <span aria-hidden="true">
                     {studioInitials(proposal.seller.trim() || 'OR')}
@@ -1382,9 +1283,7 @@ export function MaterialCosts({
               hidden={!materials.length && !validQuote && !savedQuote}
             >
               <div>
-                <dt>
-                  {savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}
-                </dt>
+                <dt>{savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}</dt>
                 <dd>{displayedTotal}</dd>
               </div>
               {(savedQuote
@@ -1481,16 +1380,13 @@ export function MaterialCosts({
               </dl>
             </div>
             {validQuote && roundedSale <= 0 && (
-              <p className="budget-status-hint">
-                O total precisa ser de pelo menos R$ 0,01 após arredondar.
-                Revise os custos.
-              </p>
+              <p className="budget-status-hint">{bf.minTotalHint}</p>
             )}
           </section>
 
           <section
             className="tool-surface quote-proposal"
-            aria-label="Prévia e exportação"
+            aria-label={bf.previewExportAria}
           >
             <div className="quote-preview-head">
               <h2
@@ -1522,7 +1418,7 @@ export function MaterialCosts({
                 <div
                   className="quote-accent-dots"
                   role="group"
-                  aria-label="Cor de destaque do PDF"
+                  aria-label={bf.accentLabel}
                 >
                   {quoteAccents.map((item) => (
                     <button
@@ -1549,7 +1445,7 @@ export function MaterialCosts({
                   '--quote-accent': proposal.quoteAccent || '#ff6b4a',
                 } as CSSProperties
               }
-              aria-label="Prévia do orçamento"
+              aria-label={bf.previewAria}
             >
               <header className="quote-doc-banner">
                 <div className="quote-doc-brand">
@@ -1566,9 +1462,7 @@ export function MaterialCosts({
                   )}
                   <div>
                     <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
-                    <span>
-                      {proposal.contact.trim() || bf.defaultSubtitle}
-                    </span>
+                    <span>{proposal.contact.trim() || bf.defaultSubtitle}</span>
                   </div>
                 </div>
                 <div className="quote-doc-title">
@@ -1658,7 +1552,10 @@ export function MaterialCosts({
               {effectiveIssuedAt && (
                 <p className="budget-status-hint">
                   {formatMessage(bf.savedDateHint, {
-                    date: formatQuoteIssueDate(effectiveIssuedAt),
+                    date: formatQuoteIssueDate(
+                      effectiveIssuedAt,
+                      prefs.language,
+                    ),
                   })}
                 </p>
               )}
@@ -1691,8 +1588,7 @@ export function MaterialCosts({
                   disabled={!exportable || downloading}
                   onClick={() => void exportImage()}
                 >
-                  <ImageIcon size={16} aria-hidden="true" />{' '}
-                  {bf.exportWhatsapp}
+                  <ImageIcon size={16} aria-hidden="true" /> {bf.exportWhatsapp}
                 </button>
                 {downloadError && <p role="alert">{downloadError}</p>}
               </div>

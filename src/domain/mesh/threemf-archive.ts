@@ -28,13 +28,14 @@ export function normalizeThreeMfUnit(rawUnit: string | undefined): {
     case 'in':
       return { unit: 'in', nonStandardUnit: 'in' };
     case 'micron':
+    case 'microns':
     case 'micrometer':
     case 'micrometers':
-      return { unit: 'mm', nonStandardUnit: 'micron' };
+      return { unit: 'micron', nonStandardUnit: 'micron' };
     case 'foot':
     case 'feet':
     case 'ft':
-      return { unit: 'in', nonStandardUnit: 'ft' };
+      return { unit: 'ft', nonStandardUnit: 'ft' };
     case 'millimeter':
     case 'millimeters':
     case 'mm':
@@ -99,7 +100,7 @@ export async function inspectThreeMfPackage(
   maxExpandedBytes = MAX_DEFAULT_3MF_EXPANDED,
 ): Promise<ThreeMfInspection> {
   if (buffer.byteLength < 22) {
-    throw new RangeError('Arquivo .3MF inválido.');
+    throw new RangeError('invalid-3mf');
   }
   const view = new DataView(buffer);
   const searchStart = Math.max(0, buffer.byteLength - 65_557);
@@ -111,7 +112,7 @@ export async function inspectThreeMfPackage(
     }
   }
   if (eocdOffset < 0) {
-    throw new RangeError('Arquivo .3MF sem diretório ZIP válido.');
+    throw new RangeError('invalid-3mf');
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
@@ -119,8 +120,7 @@ export async function inspectThreeMfPackage(
   let cursor = cdOffset;
   let totalUncompressedBytes = 0;
   let modelCandidate:
-    | { localOffset: number; compressedSize: number; method: number }
-    | undefined;
+    { localOffset: number; compressedSize: number; method: number } | undefined;
 
   for (let n = 0; n < totalEntries && cursor + 46 <= eocdOffset; n += 1) {
     if (view.getUint32(cursor, true) !== 0x02014b50) break;
@@ -137,9 +137,8 @@ export async function inspectThreeMfPackage(
       totalUncompressedBytes > maxExpandedBytes ||
       uncompressedSize > maxExpandedBytes
     ) {
-      throw new RangeError(
-        'Arquivo .3MF expande além do limite seguro de memória no navegador.',
-      );
+      // Error code, translated by the estimator (pt/en/es).
+      throw new RangeError('3mf-expanded-too-large');
     }
 
     const nameBytes = new Uint8Array(

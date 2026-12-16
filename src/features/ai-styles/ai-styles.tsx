@@ -123,6 +123,9 @@ export function AiStyles({
     return () => {
       active = false;
     };
+    // Keyed by handoff id on purpose: a new incoming item re-runs this,
+    // re-renders with the same item must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingImage?.id]);
 
   const preset = findStylePreset(presetId);
@@ -702,9 +705,7 @@ export function AiStyles({
             <h2>{t.aiStyles.stageTitle}</h2>
             {(!source || busyAi) && (
               <span className="studio-tag-pill">
-                {!source
-                  ? t.aiStyles.waitingBadge
-                  : t.aiStyles.processingBadge}
+                {!source ? t.aiStyles.waitingBadge : t.aiStyles.processingBadge}
               </span>
             )}
 
@@ -837,7 +838,10 @@ export function AiStyles({
                           alt={
                             isGenerating
                               ? ''
-                              : t.aiStyles.studyAlt.replace('{preset}', presetLabel)
+                              : t.aiStyles.studyAlt.replace(
+                                  '{preset}',
+                                  presetLabel,
+                                )
                           }
                           loading="eager"
                         />
@@ -861,7 +865,7 @@ export function AiStyles({
                             <span>
                               {busyAi
                                 ? (t.aiStyles.loadingStages[aiStageIndex] ??
-                                    t.aiStyles.loadingStages[0])
+                                  t.aiStyles.loadingStages[0])
                                 : t.aiStyles.loadingLocal}
                             </span>
                             <span
@@ -891,21 +895,23 @@ export function AiStyles({
                   {t.aiStyles.footerDisclaimer}
                 </p>
                 <div className="ai-styles-footer-actions">
-                  {onExtractPalette && (displayedResultUrl || source.previewUrl) && !isGenerating && (
-                    <button
-                      type="button"
-                      className="tool-secondary"
-                      onClick={() =>
-                        onExtractPalette({
-                          dataUrl: displayedResultUrl || source.previewUrl,
-                          fileName: `${preset.id}-${source.fileName}`,
-                        })
-                      }
-                    >
-                      <SwatchBook size={16} aria-hidden="true" />{' '}
-                      {t.aiStyles.extractPaletteBtn}
-                    </button>
-                  )}
+                  {onExtractPalette &&
+                    (displayedResultUrl || source.previewUrl) &&
+                    !isGenerating && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() =>
+                          onExtractPalette({
+                            dataUrl: displayedResultUrl || source.previewUrl,
+                            fileName: `${preset.id}-${source.fileName}`,
+                          })
+                        }
+                      >
+                        <SwatchBook size={16} aria-hidden="true" />{' '}
+                        {t.aiStyles.extractPaletteBtn}
+                      </button>
+                    )}
                   {displayedResultUrl && !isGenerating && (
                     <a
                       className="tool-secondary"

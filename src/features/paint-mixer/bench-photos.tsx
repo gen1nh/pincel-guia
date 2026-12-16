@@ -240,10 +240,21 @@ export function isBenchBackupEntry(value: unknown): value is BenchBackupEntry {
   );
 }
 
+export type RestoredBenchBackup = {
+  photoIds: string[];
+  contextIds: string[];
+};
+
+/**
+ * Restores bench contexts/photos that do not exist yet and reports exactly
+ * what was added, so a failed backup import can roll the Dexie writes back
+ * instead of leaving partial photos behind. A failure inside the Dexie
+ * transaction aborts it, so nothing is added in that case.
+ */
 export async function restoreBenchBackup(
   entries: BenchBackupEntry[],
   ids: Map<string, string>,
-) {
+): Promise<RestoredBenchBackup> {
   const imported = await Promise.all(
     entries.map(async (entry) => ({
       ...entry,
@@ -256,20 +267,35 @@ export async function restoreBenchBackup(
         : undefined,
     })),
   );
+  const restored: RestoredBenchBackup = { photoIds: [], contextIds: [] };
   await db.transaction('rw', db.photos, db.context, async () => {
     for (const { destination, before, after, context } of imported) {
       if (!destination) continue;
       if (context && !(await db.context.get(destination))) {
         await db.context.add({ ...context, id: destination });
+        restored.contextIds.push(destination);
       }
       for (const [suffix, file] of [
         ['before', before],
         ['after', after],
       ] as const) {
         const id = `${destination}:${suffix}`;
-        if (file && !(await db.photos.get(id)))
+        if (file && !(await db.photos.get(id))) {
           await db.photos.add({ id, file });
+          restored.photoIds.push(id);
+        }
       }
     }
+  });
+  return restored;
+}
+
+/** Undoes a restoreBenchBackup call, deleting only what it added. */
+export async function removeRestoredBenchBackup(
+  restored: RestoredBenchBackup,
+) {
+  await db.transaction('rw', db.photos, db.context, async () => {
+    await db.photos.bulkDelete(restored.photoIds);
+    await db.context.bulkDelete(restored.contextIds);
   });
 }
