@@ -252,7 +252,7 @@ export const skillBranchNodes: Record<
       checkpoints: [
         'Fotografar a peça com luz forte de topo após o primer escuro',
         'Aplicar pré-iluminação cinza a 45° e branco puro somente de cima',
-        'Marcar no Estúdio 3D ou Estilos com IA onde nascem os brilhos principais',
+        'Marcar no Estúdio 3D ou Estúdio IA onde nascem os brilhos principais',
       ],
       checkpointIds: ['top-light-reference-photo', 'zenithal-45-and-90', 'mark-primary-glints'],
     },
@@ -321,7 +321,7 @@ export const skillBranchNodes: Record<
       checkpoints: [
         'Aplicar cores-base dessaturadas e terrosas nas armaduras e tecidos',
         'Filtrar as fendas com sombras quentes/sujas sem cobrir os topos',
-        'Gerar variação Grimdark em Estilos com IA para mapear sujeira natural',
+        'Gerar variação Grimdark no Estúdio IA para mapear sujeira natural',
       ],
       checkpointIds: ['desaturated-earthy-base', 'warm-oil-recess-filter', 'ai-grimdark-weathering-map'],
     },

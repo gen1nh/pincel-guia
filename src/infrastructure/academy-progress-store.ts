@@ -11,6 +11,8 @@ import { withStorageLock } from './storage-lock';
 export const academyLessonsStorageKey = 'minipaint:academy:v1';
 export const skillTreeStorageKey = 'minipaint:skill-tree:v1';
 export const skillTreeStepsStorageKey = 'minipaint:skill-tree-steps:v1';
+export const checklistStorageKey = 'minipaint:material-roadmap-checklist:v1';
+export const academyResumeStorageKey = 'minipaint:academy-resume:v1';
 export const academyProgressEventName = 'minipaint:academy-progress';
 
 const nodeById = new Map(allSkillNodes.map((node) => [node.id, node]));
@@ -165,5 +167,81 @@ export async function resetRoadmapProgress(): Promise<void> {
     localStorage.setItem(skillTreeStorageKey, JSON.stringify([]));
     localStorage.setItem(skillTreeStepsStorageKey, JSON.stringify([]));
   });
+  emitAcademyProgressChange();
+}
+
+export type AcademyBackupPayload = {
+  lessons: string[];
+  skills: string[];
+  skillSteps: string[];
+  starterKit: string[];
+  resume?: string;
+};
+
+export function isAcademyBackupPayload(
+  value: unknown,
+): value is AcademyBackupPayload {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Partial<AcademyBackupPayload>;
+  const isStringList = (arr: unknown) =>
+    Array.isArray(arr) &&
+    arr.length <= 500 &&
+    arr.every((item) => typeof item === 'string' && item.length <= 160);
+  return (
+    isStringList(row.lessons) &&
+    isStringList(row.skills) &&
+    isStringList(row.skillSteps) &&
+    isStringList(row.starterKit) &&
+    (row.resume === undefined ||
+      (typeof row.resume === 'string' && row.resume.length <= 120))
+  );
+}
+
+export function readAcademyBackup(): AcademyBackupPayload {
+  let resume: string | undefined;
+  try {
+    const raw = localStorage.getItem(academyResumeStorageKey);
+    if (raw) resume = raw;
+  } catch {
+    resume = undefined;
+  }
+  return {
+    lessons: readCompletedCourseLessons(),
+    skills: readLocalStringArray(skillTreeStorageKey),
+    skillSteps: readCompletedSkillSteps(),
+    starterKit: readLocalStringArray(checklistStorageKey),
+    ...(resume ? { resume } : {}),
+  };
+}
+
+export function restoreAcademyBackup(incoming: AcademyBackupPayload): void {
+  const mergeList = (existing: string[], added: string[]) => [
+    ...new Set([...existing, ...added]),
+  ];
+  localStorage.setItem(
+    academyLessonsStorageKey,
+    JSON.stringify(mergeList(readCompletedCourseLessons(), incoming.lessons)),
+  );
+  localStorage.setItem(
+    skillTreeStorageKey,
+    JSON.stringify(
+      mergeList(readLocalStringArray(skillTreeStorageKey), incoming.skills),
+    ),
+  );
+  localStorage.setItem(
+    skillTreeStepsStorageKey,
+    JSON.stringify(
+      mergeList(readCompletedSkillSteps(), migrateSkillStepKeys(incoming.skillSteps)),
+    ),
+  );
+  localStorage.setItem(
+    checklistStorageKey,
+    JSON.stringify(
+      mergeList(readLocalStringArray(checklistStorageKey), incoming.starterKit),
+    ),
+  );
+  if (incoming.resume && !localStorage.getItem(academyResumeStorageKey)) {
+    localStorage.setItem(academyResumeStorageKey, incoming.resume);
+  }
   emitAcademyProgressChange();
 }

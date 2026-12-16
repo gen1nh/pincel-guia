@@ -42,6 +42,7 @@ import {
   useStudioPreferences,
 } from '../infrastructure/studio-preferences';
 import { moduleGuides } from '../domain/module-guides';
+import { decodeMixShareParam } from '../domain/color/share-link';
 import {
   canonicalPathFor,
   celModelIds,
@@ -52,7 +53,12 @@ import {
 } from './route-inventory';
 
 type Page =
-  'home' | 'laboratory' | 'academy' | 'search' | 'not-found' | LabTool;
+  | 'home'
+  | 'laboratory'
+  | 'academy'
+  | 'search'
+  | 'not-found'
+  | Exclude<LabTool, 'inventory'>;
 const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
   academy: () => import('../features/academy/academy'),
   atelier: () => import('../features/paint-mixer/recipe-library'),
@@ -111,9 +117,21 @@ const routeHref = (target: Page) => '/' + pages[target];
 const footerDestinations = [
   { page: 'academy', label: 'Academia' },
   { page: 'laboratory', label: 'Laboratório' },
+  { page: 'ai', label: 'Estúdio IA' },
   { page: 'costs', label: 'Orçamento' },
   { page: 'search', label: 'Buscar' },
 ] as const;
+
+function readSharedMixFromSearch() {
+  try {
+    const query = window.location.search;
+    if (!query) return undefined;
+    const raw = new URLSearchParams(query).get('m');
+    return raw ? decodeMixShareParam(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 const communityLinks = [
   {
     label: 'Instagram (@gen1nh)',
@@ -191,14 +209,28 @@ function StudioApp() {
     };
   }, []);
   const [visited, setVisited] = useState(() => new Set([page]));
+  const [sharedInitialMix] = useState(readSharedMixFromSearch);
+  const [useSharedInitial, setUseSharedInitial] = useState(() =>
+    Boolean(sharedInitialMix),
+  );
   const [primerRequest, setPrimerRequest] = useState(0);
-  const [initialPrimer, setInitialPrimer] = useState<PrimerSetup>();
+  const [initialPrimer, setInitialPrimer] = useState<PrimerSetup | undefined>(
+    () => sharedInitialMix?.primer,
+  );
   const [initialPaints, setInitialPaints] = useState<
       RecipePaint[] | undefined
-    >(),
-    [initialPreparation, setInitialPreparation] = useState<Preparation>(),
-    [initialThinner, setInitialThinner] = useState(0),
-    [initialOrigin, setInitialOrigin] = useState<MixOriginNote>(),
+    >(() => sharedInitialMix?.paints),
+    [initialPreparation, setInitialPreparation] = useState<
+      Preparation | undefined
+    >(() => sharedInitialMix?.preparation),
+    [initialThinner, setInitialThinner] = useState(
+      () => sharedInitialMix?.thinner ?? 0,
+    ),
+    [initialOrigin, setInitialOrigin] = useState<MixOriginNote | undefined>(() =>
+      sharedInitialMix
+        ? { source: 'share', targetHex: sharedInitialMix.hex }
+        : undefined,
+    ),
     [mixVersion, setMixVersion] = useState(0);
   const [draft, setDraft] = useState(readMixDraft);
   const [aiIncomingImage, setAiIncomingImage] = useState<{
@@ -327,6 +359,13 @@ function StudioApp() {
     setVisited((current) => new Set([...current, next]));
     setPage(next);
   }
+  function openLabTarget(tool: LabTool) {
+    if (tool === 'inventory') {
+      go('colors', undefined, 'encontrar-cores/minhas-tintas');
+      return;
+    }
+    go(tool);
+  }
   function followPage(event: MouseEvent<HTMLAnchorElement>, next: Page) {
     if (
       event.metaKey ||
@@ -353,6 +392,7 @@ function StudioApp() {
         /* The replacement still applies to this session. */
       }
       setDraft(undefined);
+      setUseSharedInitial(false);
       setInitialPaints(paints);
       setInitialThinner(thinner);
       setInitialPreparation(preparation);
@@ -603,7 +643,7 @@ function StudioApp() {
                         key={mixVersion}
                         active={page === 'lab'}
                         onDirtyChange={onMixDirty}
-                        restoredDraft={draft}
+                        restoredDraft={useSharedInitial ? undefined : draft}
                         onDraftChange={setDraft}
                         onCorrect={(hex, drops, paints) => {
                           setColorRequest({
@@ -789,7 +829,7 @@ function StudioApp() {
                           )
                         }
                         onFind={(hex) => find(hex, true)}
-                        onOpen={go}
+                        onOpen={openLabTarget}
                       />
                     </motion.div>
                   ) : page === 'search' ? (
@@ -827,7 +867,7 @@ function StudioApp() {
                         description={t.pages.laboratory.description}
                         guide={moduleGuides.laboratory}
                       />
-                      <StudioShortcuts onOpen={go} />
+                      <StudioShortcuts onOpen={openLabTarget} />
                     </motion.div>
                   ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
                       page,
@@ -911,9 +951,11 @@ function StudioApp() {
                         ? t.nav.academy
                         : target === 'laboratory'
                           ? t.nav.laboratoryFull
-                          : target === 'costs'
-                            ? t.nav.costs
-                            : t.nav.search;
+                          : target === 'ai'
+                            ? t.shortcuts.ai.title
+                            : target === 'costs'
+                              ? t.nav.costs
+                              : t.nav.search;
                     return (
                       <a
                         key={target}

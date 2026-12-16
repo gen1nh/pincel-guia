@@ -154,6 +154,90 @@
   display: grid;
   gap: var(--space-section);
 }
+.lab-your-things {
+  display: grid;
+  gap: 12px;
+}
+.lab-things-heading {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.lab-things-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.lab-thing-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-ui),
+    border-color var(--motion-ui),
+    transform var(--motion-ui);
+}
+.lab-thing-card:hover {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+.lab-thing-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--accent);
+}
+.lab-thing-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lab-thing-copy strong {
+  font-size: 0.94rem;
+}
+.lab-thing-copy span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.lab-thing-arrow {
+  color: var(--muted);
+}
+.home-tools-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.home-tools-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.home-tools-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.home-tool-pill {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}
 .studio-home {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -772,6 +856,9 @@
   }
   .studio-hero-figure {
     order: 2;
+  }
+  .home-tools-strip {
+    order: 3;
   }
 }
 

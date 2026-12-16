@@ -88,6 +88,11 @@
   font-family: var(--font-code);
 }
 
+.ai-styles-upload-stack {
+  display: grid;
+  gap: 10px;
+  justify-items: stretch;
+}
 .ai-styles-upload-compact {
   min-height: 150px;
 }

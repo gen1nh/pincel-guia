@@ -50,8 +50,8 @@ export function imageDimensions(buffer: ArrayBuffer): Dimensions | undefined {
   const chunk = data.getUint32(12);
   const size = data.getUint32(16, true);
   if (size > length - 20) return;
-  if (chunk === 0x56503858 && size >= 10) {
-    const width = data.getUint32(23, true) & 0xffffff;
+  if (chunk === 0x56503858 && size >= 10 && length >= 30) {
+    const width = data.getUint8(24) + data.getUint16(25, true) * 256;
     const height = data.getUint8(27) + data.getUint16(28, true) * 256;
     return { width: width + 1, height: height + 1 };
   }

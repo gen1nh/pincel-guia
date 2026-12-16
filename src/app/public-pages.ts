@@ -72,10 +72,10 @@ export const publicPages = {
       'Explore todas as cores de cada fabricante (Acrilex, Vallejo, Citadel, Tamiya, Scale75, Army Painter) em quadradinhos de cor.',
   },
   '/encontrar-cores/minhas-tintas': {
-    title: 'Minhas tintas salvas | Pincel Guia',
+    title: 'Minhas tintas (estoque) | Pincel Guia',
     heading: 'Minhas tintas',
     description:
-      'Gerencie seu estoque pessoal de tintas no navegador e leia rótulos por foto.',
+      'Gerencie seu estoque pessoal de tintas no navegador e leia rótulos por foto para filtrar misturas e buscas.',
   },
   '/encontrar-cores/extrair-imagem': {
     title: 'Extrair cores de uma imagem | Pincel Guia',
@@ -90,8 +90,8 @@ export const publicPages = {
       'Calcule quais tintas e quantas gotas adicionar para aproximar uma mistura da cor desejada.',
   },
   '/estilos-ia': {
-    title: 'Estilos de pintura com IA | Pincel Guia',
-    heading: 'Estilos com IA',
+    title: 'Estúdio IA para miniaturas | Pincel Guia',
+    heading: 'Estúdio IA',
     description:
       'Envie uma foto da miniatura e visualize variações de cel shading, NMM, OSL e grimdark.',
   },

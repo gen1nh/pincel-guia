@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Camera, Grid2x2 } from 'lucide-react';
+import { Camera, Grid2x2, Sparkles } from 'lucide-react';
 import {
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
 import { IMAGE_LIMITS } from '../../domain/site-config';
-import { downscaleImageFile } from '../../infrastructure/file-io';
+import {
+  downscaleImageFile,
+  loadSamplePhotoFile,
+} from '../../infrastructure/file-io';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
 import {
@@ -113,6 +116,11 @@ export function PaintInventory({
         <div>
           <h2>{t.inventory.title}</h2>
           <p className="muted">{t.inventory.subtitle}</p>
+          <p className="muted upload-privacy-note">
+            <small>
+              {t.inventory.privacyBeforeUpload} · {t.common.savedBrowserOnly}
+            </small>
+          </p>
         </div>
         {ids.size > 0 && (
           <small className="color-results-count">
@@ -155,6 +163,21 @@ export function PaintInventory({
             }}
           />
         </label>
+        <button
+          type="button"
+          className="tool-secondary tool-compact"
+          disabled={reading}
+          onClick={() => {
+            void loadSamplePhotoFile(
+              '/artwork/laboratorio/mistura.webp',
+              'frascos-exemplo.webp',
+            )
+              .then(readLabel)
+              .catch(() => setMessage(t.inventory.samplePhotoError));
+          }}
+        >
+          <Sparkles size={14} aria-hidden="true" /> {t.common.trySamplePhoto}
+        </button>
       </div>
 
       {reading && <StudioLoader label={t.inventory.readingStatus} />}

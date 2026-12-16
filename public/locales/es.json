@@ -50,7 +50,9 @@
     "close": "Cerrar",
     "scrollControlsLabel": "Atajos de desplazamiento",
     "scrollTop": "Ir arriba",
-    "scrollBottom": "Ir abajo"
+    "scrollBottom": "Ir abajo",
+    "savedBrowserOnly": "Guardado solo en este navegador.",
+    "trySamplePhoto": "Probar con foto de ejemplo"
   },
   "examples": {
     "heading": "O prueba ahora con una miniatura de ejemplo:",
@@ -119,6 +121,8 @@
     "ctaStartMix": "Mezclar pinturas",
     "ctaResumeMix": "Retomar mezcla",
     "ctaFirstMini": "Pintar mi primera miniatura",
+    "toolsStripAria": "Accesos rápidos a herramientas",
+    "toolsStripLabel": "Herramientas rápidas",
     "paletteTitle": "Elige un color",
     "paletteSubtitle": "Compara pinturas cercanas en diez catálogos.",
     "paletteSearchButton": "Buscar pinturas",
@@ -180,13 +184,18 @@
       "description": "Busca en catálogos, explora marcas o extrae de una foto."
     },
     "ai": {
-      "title": "Estilos con IA",
+      "title": "Estudio IA",
       "description": "Sube una foto de la miniatura y previsualiza cel shading, NMM y grimdark."
     },
     "atelier": {
       "title": "Mi taller",
       "description": "Abre tus recetas guardadas."
     },
+    "inventory": {
+      "title": "Mis pinturas",
+      "description": "Inventario de mesa para filtrar búsquedas, correcciones y etiquetas."
+    },
+    "yourThingsHeading": "Tu espacio",
     "cel": {
       "title": "Pintura 2D y 3D",
       "description": "Genera paletas de luz y sombra en ilustración 2D o prueba shaders y archivos .STL en 3D."
@@ -202,7 +211,7 @@
       "description": "Mezcla pinturas, explora paletas y organiza tus recetas."
     },
     "mixer": {
-      "title": "Mezcla de colores",
+      "title": "Mezclar pinturas",
       "description": "Elige las pinturas y ajusta las gotas para probar tu mezcla."
     },
     "colorTools": {
@@ -210,7 +219,7 @@
       "description": "Busca pinturas y mezclas, explora catálogos por marca, extrae de foto o corrige una mezcla."
     },
     "aiStyles": {
-      "title": "Estilos con IA",
+      "title": "Estudio IA",
       "description": "Sube la foto de tu miniatura o impresión 3D para imaginar acabados antes de abrir los frascos."
     },
     "celShading": {
@@ -265,6 +274,10 @@
     "scaleBack": "Volver a mezcla",
     "scaleRatioTitle": "Proporción de muestra",
     "originTitle": "Mezcla traída de Corregir mezcla",
+    "sharedOriginNote": "Receta abierta desde un enlace compartido: ajusta las gotas o guárdala en Mi taller.",
+    "copyShareLink": "Copiar enlace de mezcla",
+    "shareLinkCopied": "Enlace de mezcla copiado.",
+    "shareLinkError": "No se pudo copiar el enlace de mezcla.",
     "applyRatioBtn": "Aplicar esta proporción a la mezcla",
     "appliedRatioNotice": "Proporción aplicada a las pinturas activas."
   },
@@ -313,7 +326,7 @@
     "noteLabel": "Nota de aplicación (opcional)",
     "notePlaceholder": "Pieza, zona o resultado de prueba",
     "storageUnavailable": "Recetas locales no disponibles. Abre Mi taller para exportar los datos originales.",
-    "localNotice": "La receta permanece guardada en este navegador.",
+    "localNotice": "Guardado solo en este navegador.",
     "saving": "Guardando…",
     "saveButton": "Guardar receta",
     "savedNotice": "Recetas actualizadas."
@@ -414,10 +427,14 @@
     "readingStatus": "Leyendo etiqueta de foto…",
     "emptyOwned": "Tu inventario está vacío. Busca arriba, escanea un frasco o explora todas las marcas por cuadros.",
     "emptySearch": "No se encontraron pinturas.",
-    "exploreBrandsBtn": "Explorar catálogo por marca"
+    "exploreBrandsBtn": "Explorar catálogo por marca",
+    "privacyBeforeUpload": "La lectura de etiquetas se hace 100 % en el navegador (sin subida).",
+    "samplePhotoError": "No se pudo cargar la foto de ejemplo."
   },
   "imageExtractor": {
     "pickImage": "Elegir imagen de referencia",
+    "privacyBeforeUpload": "Extracción y recorte locales: tu foto no sale del navegador.",
+    "samplePhotoError": "No se pudo cargar la foto de ejemplo.",
     "changeImage": "Cambiar imagen",
     "fileHint": "PNG, JPEG o WebP · hasta 20 MB y 24 MP",
     "cropBtn": "Recortar zona",
@@ -434,7 +451,7 @@
     "isolateBtn": "Aislar miniatura (IA)",
     "isolatingBtn": "Aislando fondo…",
     "isolateError": "No se pudo aislar el fondo localmente. Verifica la conexión en la primera carga o recorta manualmente.",
-    "sendToAiBtn": "Estudiar en Estilos con IA",
+    "sendToAiBtn": "Estudiar en Estudio IA",
     "correctThisColor": "Corregir mezcla hacia este color"
   },
   "corrector": {
@@ -471,6 +488,8 @@
     "pickPhoto": "Seleccionar foto de miniatura o 3D",
     "changePhoto": "Cambiar foto",
     "photoHint": "PNG, JPEG o WebP · vista previa local",
+    "privacyBeforeUpload": "La vista previa local no sale del navegador; la generación con IA envía la foto.",
+    "samplePhotoError": "No se pudo cargar la foto de ejemplo.",
     "noteLabel": "Preferencia de paleta o detalle (opcional)",
     "notePlaceholder": "Ej.: armadura azul con capa roja",
     "promptSummary": "Ver o copiar prompt del estilo",
@@ -604,6 +623,10 @@
     "cameraGroupLabel": "Cámara y encuadre",
     "stageGroupLabel": "Escenario y acabado",
     "hairOnlyHint": "La ilustración 2D edita la paleta vectorial del cabello; cambia a Modelo 3D para pintar otras zonas y usar pincel libre.",
+    "sampleStudyBadge": "Estudio de ejemplo (cabello)",
+    "copyShareLink": "Copiar enlace de tonos",
+    "shareLinkCopied": "Enlace de tonos copiado.",
+    "shareLinkError": "No se pudo copiar el enlace de tonos.",
     "brushUndoCapNotice": "Límite del historial de pincel alcanzado (últimos 12 trazos).",
     "brushMeshTooDenseNotice": "Malla demasiado densa para pincel/deshacer en este dispositivo.",
     "stageBgDark": "Fondo oscuro",
@@ -829,7 +852,7 @@
     "deleteRecipeAria": "Eliminar receta",
     "openInMixer": "Abrir en mezclador",
     "backupTitle": "Respaldo de recetas",
-    "backupSubtitle": "Exporta todas las recetas, inventario, fotos y presupuestos en un único archivo JSON.",
+    "backupSubtitle": "Exporta recetas, inventario, fotos, presupuestos, progreso de Academia y preferencias en un único archivo JSON.",
     "exportFull": "Exportar respaldo completo",
     "exportRecipesOnly": "Solo recetas",
     "importBackup": "Importar respaldo JSON",
@@ -1023,9 +1046,9 @@
     "openTool": "Practicar en: {tool}",
     "branchCompletedToast": "¡Rama \"{branch}\" completada!",
     "toolNames": {
-      "lab": "Mezclador",
+      "lab": "Mezclar pinturas",
       "colors": "Buscar colores",
-      "ai": "Estilos IA",
+      "ai": "Estudio IA",
       "cel": "Pintura 2D y 3D"
     },
     "nodes": {
@@ -1130,7 +1153,7 @@
   "guides": {
     "laboratory": {
       "title": "Cómo funciona el Laboratorio de color",
-      "purpose": "Reúne Mezclar pinturas (con Mi taller), Encontrar colores, Estilos con IA y Pintura 2D y 3D.",
+      "purpose": "Reúne Mezclar pinturas (con Mi taller), Encontrar colores, Estudio IA y Pintura 2D y 3D.",
       "whenToUse": "Cuando vas a la mesa de pintura a preparar colores, comparar recetas o planificar luces.",
       "steps": [
         "Elige la herramienta según tu objetivo actual.",
@@ -1139,7 +1162,7 @@
       ]
     },
     "mixer": {
-      "title": "Cómo funciona la Mezcla de colores",
+      "title": "Cómo funciona Mezclar pinturas",
       "purpose": "Simula pigmentos en gotas con Spectral.js permitiendo equilibrar proporciones, dilución e imprimación.",
       "whenToUse": "Para probar un color mezclando 2 o más pinturas y ver su lectura sobre imprimación blanca, gris o negra.",
       "steps": [
@@ -1202,7 +1225,7 @@
       "note": "Para cambios entre tonos opuestos se requieren muchas gotas; usa las recetas desde cero si prefieres ahorrar tinta."
     },
     "aiStyles": {
-      "title": "Cómo funciona Estilos con IA",
+      "title": "Cómo funciona Estudio IA",
       "purpose": "Genera un estudio visual rápido (Cel Shading, NMM, Grimdark, OSL, Cenital, Estudio) sobre la foto de tu pieza.",
       "whenToUse": "Para planificar luces, sombras y contrastes antes de empezar a pintar.",
       "steps": [

@@ -30,6 +30,7 @@ import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
+import { loadSamplePhotoFile } from '../../infrastructure/file-io';
 import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
@@ -421,23 +422,46 @@ export function AiStyles({
                 </div>
               </div>
             ) : (
-              <label className="image-upload ai-styles-upload-compact">
-                <span className="image-upload-badge" aria-hidden="true">
-                  <ImagePlus size={22} />
-                </span>
-                <strong>{t.aiStyles.pickPhoto}</strong>
-                <small>{t.aiStyles.photoHint}</small>
-                <input
-                  type="file"
-                  aria-label="Foto da miniatura ou peça"
-                  accept="image/png,image/jpeg,image/webp,image/*"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void handleFileSelect(file);
-                    event.target.value = '';
+              <div className="ai-styles-upload-stack">
+                <p className="muted upload-privacy-note">
+                  <small>{t.aiStyles.privacyBeforeUpload}</small>
+                </p>
+                <label className="image-upload ai-styles-upload-compact">
+                  <span className="image-upload-badge" aria-hidden="true">
+                    <ImagePlus size={22} />
+                  </span>
+                  <strong>{t.aiStyles.pickPhoto}</strong>
+                  <small>{t.aiStyles.photoHint}</small>
+                  <input
+                    type="file"
+                    aria-label="Foto da miniatura ou peça"
+                    accept="image/png,image/jpeg,image/webp,image/*"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void handleFileSelect(file);
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  disabled={busyPhoto}
+                  onClick={() => {
+                    void loadSamplePhotoFile(
+                      '/artwork/home-hero-480.webp',
+                      'busto-orc-exemplo.webp',
+                    )
+                      .then(handleFileSelect)
+                      .catch(() =>
+                        setErrorMessage(t.aiStyles.samplePhotoError),
+                      );
                   }}
-                />
-              </label>
+                >
+                  <Sparkles size={14} aria-hidden="true" />{' '}
+                  {t.common.trySamplePhoto}
+                </button>
+              </div>
             )}
           </section>
 

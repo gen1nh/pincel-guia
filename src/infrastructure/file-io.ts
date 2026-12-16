@@ -17,6 +17,36 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+export async function copyTextToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const helper = document.createElement('textarea');
+  helper.value = text;
+  helper.setAttribute('readonly', '');
+  helper.style.position = 'fixed';
+  helper.style.opacity = '0';
+  document.body.appendChild(helper);
+  helper.select();
+  const copied = document.execCommand('copy');
+  helper.remove();
+  if (!copied) throw new Error('Clipboard copy failed');
+}
+
+export async function loadSamplePhotoFile(
+  url: string,
+  fileName: string,
+): Promise<File> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error('Sample photo unavailable');
+  }
+  const blob = await response.blob();
+  const type = blob.type || 'image/webp';
+  return new File([blob], fileName, { type });
+}
+
 export async function downscaleImageFile(
   file: File,
   maxEdge: number,

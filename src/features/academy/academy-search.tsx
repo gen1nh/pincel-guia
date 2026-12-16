@@ -37,10 +37,10 @@ const kinds = {
 
 const studioToolEntries = [
   {
-    title: 'Misturador de tintas por gotas',
+    title: 'Misturar tintas (simulador por gotas)',
     kind: 'Ferramenta' as const,
     context:
-      'Spectral.js, diluição, aerógrafo, airbrush, pincel, gotas, primer preto cinza branco, salvar receita e escala de mistura',
+      'Spectral.js, diluição, aerógrafo, airbrush, pincel, gotas, primer preto cinza branco, salvar receita em Meu ateliê e escala de mistura',
     url: '/misturar-tintas',
   },
   {
@@ -65,7 +65,7 @@ const studioToolEntries = [
     url: '/encontrar-cores/corrigir-mistura',
   },
   {
-    title: 'Minhas tintas e Leitor de rótulo por foto (OCR)',
+    title: 'Minhas tintas (estoque) e Leitor de rótulo (OCR)',
     kind: 'Ferramenta' as const,
     context:
       'Inventário de estoque pessoal, escanear frasco ou rótulo Acrilex Vallejo Citadel por foto',
@@ -79,10 +79,10 @@ const studioToolEntries = [
     url: '/encontrar-cores/marcas',
   },
   {
-    title: 'Estilos com IA (prévia local e Cloudflare Workers AI)',
+    title: 'Estúdio IA (prévia local e Cloudflare Workers AI)',
     kind: 'Ferramenta' as const,
     context:
-      'Imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
+      'Estilos com IA: imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
     url: '/estilos-ia',
   },
   {
@@ -109,11 +109,11 @@ const studioToolEntries = [
 ];
 
 const suggestedQueries = [
-  'Misturador',
+  'Misturar tintas',
   'Orçamento 3D',
   'Primer',
   'Aerógrafo',
-  'Estilos com IA',
+  'Estúdio IA',
   'Cel Shading',
   'NMM',
   'Pele de orc',
