@@ -42,7 +42,14 @@ import {
   useStudioPreferences,
 } from '../infrastructure/studio-preferences';
 import { moduleGuides } from '../domain/module-guides';
-import { celModels } from '../features/cel-shading/model-catalog';
+import {
+  canonicalPathFor,
+  celModelIds,
+  colorSubRoutes,
+  noIndexPaths,
+  ogImageForPath,
+  studioPages,
+} from './route-inventory';
 
 type Page =
   'home' | 'laboratory' | 'academy' | 'search' | 'not-found' | LabTool;
@@ -99,19 +106,7 @@ const MaterialCosts = lazyWithRetry(() =>
     ({ MaterialCosts }) => ({ default: MaterialCosts }),
   ),
 );
-const pages = {
-  home: '',
-  laboratory: 'laboratorio',
-  academy: 'academia',
-  lab: 'misturar-tintas',
-  colors: 'encontrar-cores',
-  ai: 'estilos-ia',
-  cel: 'cel-shading',
-  atelier: 'meu-atelie',
-  costs: 'orcamento',
-  search: 'buscar',
-  'not-found': '404',
-} satisfies Record<Page, string>;
+const pages: Record<Page, string> = studioPages;
 const routeHref = (target: Page) => '/' + pages[target];
 const footerDestinations = [
   { page: 'academy', label: 'Academia' },
@@ -129,25 +124,19 @@ const communityLinks = [
     href: 'https://github.com/gen1nh',
   },
 ] as const;
-const colorSubRoutes = new Set([
-  'buscar-tinta',
-  'marcas',
-  'minhas-tintas',
-  'extrair-imagem',
-  'corrigir-mistura',
-]);
-const celModelIds = new Set(celModels.map((model) => model.id));
+const colorSubRouteSet = new Set(colorSubRoutes);
+const celModelIdSet = new Set(celModelIds);
 
 function readPage(): Page {
   const path = readStudioPath().split('?')[0]!.replace(/\/+$/, '');
   const [segment, nested, third, extra] = path.split('/');
   if (segment === 'encontrar-cores') {
     if (nested === undefined) return 'colors';
-    return !third && colorSubRoutes.has(nested) ? 'colors' : 'not-found';
+    return !third && colorSubRouteSet.has(nested) ? 'colors' : 'not-found';
   }
   if (segment === 'cel-shading') {
     if (nested === undefined) return 'cel';
-    if (nested === '3d' && !extra && (!third || celModelIds.has(third)))
+    if (nested === '3d' && !extra && (!third || celModelIdSet.has(third)))
       return 'cel';
     return 'not-found';
   }
@@ -174,46 +163,21 @@ function StudioApp() {
   useEffect(() => {
     function syncMetadata() {
       const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
-      const canonical =
-        path === '/custos-de-materiais'
-          ? '/orcamento'
-          : path === '/encontrar-cores/buscar-tinta'
-            ? '/encontrar-cores'
-            : path === '/academia/primeira-miniatura'
-              ? '/academia/cursos/fundamentos'
-              : path.startsWith('/academia/materiais/')
-                ? '/academia/cursos/materiais/' +
-                  path.slice('/academia/materiais/'.length)
-                : path;
+      const canonical = canonicalPathFor(path);
       const isValidCel3d =
         path.startsWith('/cel-shading/3d/') &&
-        celModelIds.has(path.slice('/cel-shading/3d/'.length));
+        celModelIdSet.has(path.slice('/cel-shading/3d/'.length));
       const entry =
         publicPages[canonical as keyof typeof publicPages] ??
         (isValidCel3d ? publicPages['/cel-shading/3d'] : undefined);
       if (!entry && path.startsWith('/academia/')) return;
-      const ogImage =
-        canonical === '/orcamento'
-          ? '/artwork/laboratorio/orcamento.webp'
-          : canonical === '/misturar-tintas'
-            ? '/artwork/laboratorio/mistura.webp'
-            : canonical?.startsWith('/encontrar-cores')
-              ? '/artwork/laboratorio/cores.webp'
-              : canonical === '/estilos-ia'
-                ? '/artwork/laboratorio/estilos-ia.webp'
-                : canonical?.startsWith('/cel-shading')
-                  ? '/artwork/laboratorio/cel-shading.webp'
-                  : canonical === '/meu-atelie'
-                    ? '/artwork/laboratorio/atelie.webp'
-                    : canonical?.startsWith('/academia')
-                      ? '/artwork/academia/cursos.webp'
-                      : '/artwork/og-share.png';
+      const ogImage = ogImageForPath(canonical);
       applyPageMetadata(
         entry?.title ?? 'Página indisponível | Pincel Guia',
         entry?.description,
         entry ? canonical : undefined,
         ogImage,
-        path === '/buscar' || path === '/meu-atelie' || !entry,
+        noIndexPaths.has(path) || !entry,
       );
     }
     syncMetadata();
