@@ -1,0 +1,30 @@
+{
+  "$comment": "Fonte única dos prompts de IA: consumido pelo front (src/domain/ai-styles/style-presets.ts, exibição/cópia) e pelo Worker (cloudflare/ai-style-worker/worker.js, geração). Editar aqui muda os dois. O negativePrompt é anexado ao prompt enviado ('; Avoid: ...') porque o endpoint multipart do FLUX.2 não recebe campo negative_prompt separado neste Worker.",
+  "noteSuffix": "; optional subtle detail adjustment requested by user: ",
+  "presets": {
+    "cel-shading": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, hair strands, pose, clothing folds, accessories and EVERY existing base color hue and placement (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over the exact original colors with clean stepped shadow planes and subtle delicate recess lines over a clean neutral dark studio background",
+      "negativePrompt": "recolored areas, invented colors, zoomed out, changed pose, changed face, thick heavy black outlines, watermark, text"
+    },
+    "grimdark": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base color hues (do NOT replace the original outfit or skin colors); apply ONLY grimdark oil-wash miniature shading over the existing colors with deep recess contrast and weathered edges over a clean neutral dark studio background",
+      "negativePrompt": "changed base color scheme, zoomed out, changed pose, changed face, bright neon, cartoon cel shading, watermark, text"
+    },
+    "nmm": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and existing base color regions; apply ONLY crisp Non-Metallic Metal NMM specular highlights and smooth matte shadow transitions respecting the exact original color palette over a clean neutral dark studio background",
+      "negativePrompt": "recolored clothes or armor, zoomed out, changed pose, grainy photo, blurry highlights, watermark, text"
+    },
+    "osl": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base colors; add ONLY subtle directional Object Source Lighting OSL rim highlights on one side against cool shadow on the opposite side while keeping true base hues intact over a clean neutral dark studio background",
+      "negativePrompt": "washed out whole figure in orange, changed base colors, zoomed out, changed pose, flat lighting, watermark, text"
+    },
+    "slapchop": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original color placement; apply ONLY zenithal slapchop drybrushed edge highlights and translucent glaze shadows over the exact original hues over a clean neutral dark studio background",
+      "negativePrompt": "grayscale monotone figure, erased colors, zoomed out, changed pose, muddy low contrast, watermark, text"
+    },
+    "toy-pastel": {
+      "prompt": "Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and every original color hue; render ONLY an ultra-clean matte studio paint finish with soft diffused lighting and smooth shading transitions over those exact original colors over a clean neutral dark studio background",
+      "negativePrompt": "recolored zones, zoomed out, changed pose, gritty dirt, harsh black lines, watermark, text"
+    }
+  }
+}
