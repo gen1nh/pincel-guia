@@ -16,7 +16,9 @@ function isOriginNote(value: unknown): value is MixOriginNote {
   if (!value || typeof value !== 'object') return false;
   const note = value as Partial<MixOriginNote>;
   return (
-    (note.source === 'correction' || note.source === 'correction-fresh') &&
+    (note.source === 'correction' ||
+      note.source === 'correction-fresh' ||
+      note.source === 'share') &&
     typeof note.targetHex === 'string' &&
     isHexColor(note.targetHex) &&
     (note.currentHex === undefined ||

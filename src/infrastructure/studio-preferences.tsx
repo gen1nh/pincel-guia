@@ -35,7 +35,45 @@ const defaultPreferences: StudioPreferences = {
   soundEnabled: true,
 };
 
-const storageKey = 'minipaint:preferences:v1';
+export const preferencesStorageKey = 'minipaint:preferences:v1';
+const storageKey = preferencesStorageKey;
+const preferencesSyncEvent = 'minipaint:preferences-sync';
+
+function sanitizePreferences(raw: unknown): StudioPreferences | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const parsed = raw as Partial<StudioPreferences>;
+  return {
+    language:
+      parsed.language === 'en' || parsed.language === 'es'
+        ? parsed.language
+        : 'pt',
+    textScale:
+      parsed.textScale === '112' || parsed.textScale === '125'
+        ? parsed.textScale
+        : '100',
+    highContrast: Boolean(parsed.highContrast),
+    wideSpacing: Boolean(parsed.wideSpacing),
+    reducedMotion: parsed.reducedMotion === 'reduce' ? 'reduce' : 'system',
+    soundEnabled: parsed.soundEnabled !== false,
+  };
+}
+
+export function isStudioPreferencesBackup(
+  value: unknown,
+): value is StudioPreferences {
+  return Boolean(sanitizePreferences(value));
+}
+
+export function readPreferencesBackup(): StudioPreferences {
+  return readStoredPreferences();
+}
+
+export function restorePreferencesBackup(raw: StudioPreferences): void {
+  const clean = sanitizePreferences(raw);
+  if (!clean) return;
+  localStorage.setItem(storageKey, JSON.stringify(clean));
+  window.dispatchEvent(new CustomEvent(preferencesSyncEvent, { detail: clean }));
+}
 
 const loadedDictionaries = new Map<StudioLanguage, UiDictionary>([
   ['pt', defaultLocale],
@@ -155,6 +193,15 @@ export function StudioPreferencesProvider({
       active = false;
     };
   }, [prefs.language]);
+
+  useEffect(() => {
+    const handleSync = (event: Event) => {
+      const next = (event as CustomEvent<StudioPreferences>).detail;
+      if (next) setPrefs(next);
+    };
+    window.addEventListener(preferencesSyncEvent, handleSync);
+    return () => window.removeEventListener(preferencesSyncEvent, handleSync);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;

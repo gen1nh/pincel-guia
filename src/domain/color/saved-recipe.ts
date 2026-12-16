@@ -12,7 +12,7 @@ export type RecipePaint = {
   range?: string;
 };
 export type MixOriginNote = {
-  source: 'correction' | 'correction-fresh';
+  source: 'correction' | 'correction-fresh' | 'share';
   currentHex?: string;
   currentDrops?: number;
   targetHex: string;

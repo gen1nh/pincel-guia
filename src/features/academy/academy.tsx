@@ -21,6 +21,8 @@ import { readLocalStringArray } from '../../infrastructure/local-string-list';
 import { animateCourseCelebration } from '../../ui/studio-gsap';
 import { useEffect, useRef, useState } from 'react';
 import {
+  academyResumeStorageKey,
+  checklistStorageKey,
   readCompletedCourseLessons,
   subscribeAcademyProgress,
   toggleAcademyCourseLesson,
@@ -138,15 +140,13 @@ const moduleDefs = [
   },
 ] as const;
 
-const checklistKey = 'minipaint:material-roadmap-checklist:v1';
 function readChecklist(): string[] {
-  return readLocalStringArray(checklistKey);
+  return readLocalStringArray(checklistStorageKey);
 }
 
-const resumeKey = 'minipaint:academy-resume:v1';
 function readResume() {
   try {
-    return localStorage.getItem(resumeKey);
+    return localStorage.getItem(academyResumeStorageKey);
   } catch {
     return null;
   }
@@ -208,7 +208,7 @@ export function Academy({
     if (view !== 'course' || !available) return;
     setLastLesson(id);
     try {
-      localStorage.setItem(resumeKey, id);
+      localStorage.setItem(academyResumeStorageKey, id);
     } catch {
       // The current lesson can still be used during this visit.
     }
@@ -219,7 +219,7 @@ export function Academy({
     function syncChecklist(event: StorageEvent) {
       if (
         event.storageArea === localStorage &&
-        (event.key === checklistKey || event.key === null)
+        (event.key === checklistStorageKey || event.key === null)
       ) {
         setKitChecks(readChecklist());
       }
@@ -374,7 +374,7 @@ export function Academy({
         : current.filter((entry) => entry !== item);
     try {
       const next = update(readChecklist());
-      localStorage.setItem(checklistKey, JSON.stringify(next));
+      localStorage.setItem(checklistStorageKey, JSON.stringify(next));
       setKitChecks(next);
     } catch {
       setKitChecks(update);
@@ -1010,6 +1010,9 @@ export function Academy({
                 viewed,
                 total: course.lessons.length,
               })}
+            </p>
+            <p className="muted">
+              <small>{t.common.savedBrowserOnly}</small>
             </p>
             <ol>
               {course.lessons.map((item, index) => {

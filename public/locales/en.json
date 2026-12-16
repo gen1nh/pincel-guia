@@ -50,7 +50,9 @@
     "close": "Close",
     "scrollControlsLabel": "Scroll shortcuts",
     "scrollTop": "Scroll to top",
-    "scrollBottom": "Scroll to bottom"
+    "scrollBottom": "Scroll to bottom",
+    "savedBrowserOnly": "Saved only in this browser.",
+    "trySamplePhoto": "Try sample photo"
   },
   "examples": {
     "heading": "Or try right away with a miniature sample:",
@@ -119,6 +121,8 @@
     "ctaStartMix": "Mix paints",
     "ctaResumeMix": "Resume mix",
     "ctaFirstMini": "Paint my first miniature",
+    "toolsStripAria": "Quick tool links",
+    "toolsStripLabel": "Quick tools",
     "paletteTitle": "Pick a color",
     "paletteSubtitle": "Compare closest paints across ten catalogs.",
     "paletteSearchButton": "Search paints",
@@ -180,13 +184,18 @@
       "description": "Search catalogs, browse every brand swatch, or sample from a photo."
     },
     "ai": {
-      "title": "AI paint styles",
+      "title": "AI Studio",
       "description": "Upload a photo of your sculpt and preview cel shading, NMM, and grimdark finishes."
     },
     "atelier": {
       "title": "My studio",
       "description": "Open your saved recipes and comparisons."
     },
+    "inventory": {
+      "title": "My paints",
+      "description": "Bench paint inventory to filter searches, fixes, and label scans."
+    },
+    "yourThingsHeading": "Your workspace",
     "cel": {
       "title": "2D & 3D Painting",
       "description": "Generate light-and-shadow palettes on the 2D figure or test shaders and .STL models in 3D."
@@ -202,7 +211,7 @@
       "description": "Mix pigments, browse brand palettes, and manage your recipes."
     },
     "mixer": {
-      "title": "Paint mixing",
+      "title": "Mix paints",
       "description": "Pick commercial or custom paints and adjust drops to test a blend."
     },
     "colorTools": {
@@ -210,7 +219,7 @@
       "description": "Match paints and mixes, browse full brand catalogs, extract from photos, or fix a wet-palette mix."
     },
     "aiStyles": {
-      "title": "AI paint styles",
+      "title": "AI Studio",
       "description": "Upload a miniature or 3D print photo to preview finish styles before opening your paint bottles."
     },
     "celShading": {
@@ -265,6 +274,10 @@
     "scaleBack": "Back to mix",
     "scaleRatioTitle": "Sample ratio",
     "originTitle": "Mix sent from Fix mix",
+    "sharedOriginNote": "Recipe opened from a shared link — adjust drops or save it to My studio.",
+    "copyShareLink": "Copy mix link",
+    "shareLinkCopied": "Mix link copied.",
+    "shareLinkError": "Could not copy mix link.",
     "applyRatioBtn": "Apply this ratio to the mix",
     "appliedRatioNotice": "Ratio applied to the active paints."
   },
@@ -313,7 +326,7 @@
     "noteLabel": "Application note (optional)",
     "notePlaceholder": "Miniature, part, or test notes",
     "storageUnavailable": "Local recipes unavailable. Open My studio to export raw entries and recover valid recipes.",
-    "localNotice": "Saved locally in this browser.",
+    "localNotice": "Saved only in this browser.",
     "saving": "Saving…",
     "saveButton": "Save recipe",
     "savedNotice": "Recipes updated."
@@ -414,10 +427,14 @@
     "readingStatus": "Reading bottle label…",
     "emptyOwned": "Your paint stock is empty. Search above, scan a bottle label, or explore all brands by swatch.",
     "emptySearch": "No paints matched your search.",
-    "exploreBrandsBtn": "Browse brand catalog"
+    "exploreBrandsBtn": "Browse brand catalog",
+    "privacyBeforeUpload": "Label OCR runs 100% in your browser (no upload).",
+    "samplePhotoError": "Could not load the sample photo."
   },
   "imageExtractor": {
     "pickImage": "Choose reference image",
+    "privacyBeforeUpload": "Extraction and cropping stay local — your photo never leaves your browser.",
+    "samplePhotoError": "Could not load the sample photo.",
     "changeImage": "Change image",
     "fileHint": "PNG, JPEG, or WebP · up to 20 MB and 24 MP",
     "cropBtn": "Crop area",
@@ -434,7 +451,7 @@
     "isolateBtn": "Isolate mini (local AI)",
     "isolatingBtn": "Isolating background…",
     "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually.",
-    "sendToAiBtn": "Study in AI Styles",
+    "sendToAiBtn": "Study in AI Studio",
     "correctThisColor": "Correct mix to this color"
   },
   "corrector": {
@@ -471,6 +488,8 @@
     "pickPhoto": "Select miniature or 3D print photo",
     "changePhoto": "Change photo",
     "photoHint": "PNG, JPEG, or WebP · instant browser preview",
+    "privacyBeforeUpload": "Local preview never leaves your browser; AI generation uploads the photo.",
+    "samplePhotoError": "Could not load the sample photo.",
     "noteLabel": "Palette preference or detail (optional)",
     "notePlaceholder": "e.g. blue armor with red cloak",
     "promptSummary": "View or copy style prompt",
@@ -604,6 +623,10 @@
     "cameraGroupLabel": "Camera & framing",
     "stageGroupLabel": "Stage & finish",
     "hairOnlyHint": "The 2D illustration edits the hair vector palette; switch to 3D Model to paint multiple zones and use the free brush.",
+    "sampleStudyBadge": "Sample study (hair)",
+    "copyShareLink": "Copy tones link",
+    "shareLinkCopied": "Tones link copied.",
+    "shareLinkError": "Could not copy tones link.",
     "brushUndoCapNotice": "Brush undo limit reached (last 12 strokes).",
     "brushMeshTooDenseNotice": "Mesh too dense for brush/undo on this device.",
     "stageBgDark": "Dark stage",
@@ -829,7 +852,7 @@
     "deleteRecipeAria": "Delete recipe",
     "openInMixer": "Open in mixer",
     "backupTitle": "Recipe backup",
-    "backupSubtitle": "Export all saved mixes, paint inventory, bench photos, and quote history as one portable JSON file.",
+    "backupSubtitle": "Export recipes, paint inventory, bench photos, quotes, Academy progress, and preferences as one portable JSON file.",
     "exportFull": "Export full backup",
     "exportRecipesOnly": "Recipes only",
     "importBackup": "Import JSON backup",
@@ -1023,9 +1046,9 @@
     "openTool": "Practice in: {tool}",
     "branchCompletedToast": "Branch \"{branch}\" completed!",
     "toolNames": {
-      "lab": "Paint Mixer",
+      "lab": "Mix paints",
       "colors": "Find Colors",
-      "ai": "AI Styles",
+      "ai": "AI Studio",
       "cel": "2D & 3D Painting"
     },
     "nodes": {
@@ -1130,7 +1153,7 @@
   "guides": {
     "laboratory": {
       "title": "How the Color Laboratory works",
-      "purpose": "Groups practical painting tools: Mix paints (with My studio), Find colors, AI paint styles, and 2D & 3D Painting.",
+      "purpose": "Groups practical painting tools: Mix paints (with My studio), Find colors, AI Studio, and 2D & 3D Painting.",
       "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
       "steps": [
         "Choose the tool matching your current goal.",
@@ -1139,7 +1162,7 @@
       ]
     },
     "mixer": {
-      "title": "How Paint Mixing works",
+      "title": "How Mix paints works",
       "purpose": "Simulates pigment mixing in drops using Spectral.js with thinner ratios and white/gray/black primer previews.",
       "whenToUse": "To build custom colors from 2+ paints, scale drop batches, or preview how transparent layers read over primer.",
       "steps": [
@@ -1202,7 +1225,7 @@
       "note": "Very distant hues require many drops to overpower existing pigment; use clean zero-base recipes below if preferred."
     },
     "aiStyles": {
-      "title": "How AI paint styles works",
+      "title": "How AI Studio works",
       "purpose": "Applies a quick visual finish study (Cel Shading, NMM, Grimdark, OSL, Zenithal, Studio) over a photo of your miniature.",
       "whenToUse": "To plan highlight placement and contrast before touching a brush.",
       "steps": [

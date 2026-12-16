@@ -50,7 +50,9 @@
     "close": "Fechar",
     "scrollControlsLabel": "Atalhos de rolagem",
     "scrollTop": "Ir para o topo",
-    "scrollBottom": "Ir para o rodapé"
+    "scrollBottom": "Ir para o rodapé",
+    "savedBrowserOnly": "Salvo só neste navegador.",
+    "trySamplePhoto": "Testar com foto de exemplo"
   },
   "examples": {
     "heading": "Ou teste agora com um exemplo de miniatura:",
@@ -119,6 +121,8 @@
     "ctaStartMix": "Misturar tintas",
     "ctaResumeMix": "Retomar mistura",
     "ctaFirstMini": "Pintar minha primeira miniatura",
+    "toolsStripAria": "Atalhos rápidos das ferramentas",
+    "toolsStripLabel": "Ferramentas rápidas",
     "paletteTitle": "Escolha uma cor",
     "paletteSubtitle": "Compare tintas próximas em dez catálogos.",
     "paletteSearchButton": "Buscar tintas",
@@ -180,13 +184,18 @@
       "description": "Busque tintas, veja o catálogo por marca ou extraia de foto."
     },
     "ai": {
-      "title": "Estilos com IA",
+      "title": "Estúdio IA",
       "description": "Suba uma foto da miniatura e visualize estilos como cel shading, NMM e grimdark."
     },
     "atelier": {
       "title": "Meu ateliê",
-      "description": "Abra suas receitas salvas."
+      "description": "Abra suas receitas salvas no navegador."
     },
+    "inventory": {
+      "title": "Minhas tintas",
+      "description": "Estoque pessoal da bancada para filtrar buscas, correções e ler rótulos."
+    },
+    "yourThingsHeading": "Suas coisas",
     "cel": {
       "title": "Pintura 2D & 3D",
       "description": "Gere paletas de luz e sombra na ilustração 2D ou teste shaders e .STL direto em 3D."
@@ -202,7 +211,7 @@
       "description": "Misture tintas, explore paletas e organize suas receitas."
     },
     "mixer": {
-      "title": "Mistura de cores",
+      "title": "Misturar tintas",
       "description": "Escolha as tintas e ajuste as gotas para criar sua mistura."
     },
     "colorTools": {
@@ -210,7 +219,7 @@
       "description": "Busque tintas e misturas próximas, navegue pelas marcas, extraia de foto ou corrija uma mistura."
     },
     "aiStyles": {
-      "title": "Estilos com IA",
+      "title": "Estúdio IA",
       "description": "Envie a foto da miniatura ou peça impressa para imaginar acabamentos antes de ir para as tintas."
     },
     "celShading": {
@@ -265,6 +274,10 @@
     "scaleBack": "Voltar à mistura",
     "scaleRatioTitle": "Proporção da amostra",
     "originTitle": "Mistura trazida de Corrigir mistura",
+    "sharedOriginNote": "Receita aberta por link compartilhado — você pode ajustar as gotas ou salvar no Meu ateliê.",
+    "copyShareLink": "Copiar link da mistura",
+    "shareLinkCopied": "Link da mistura copiado.",
+    "shareLinkError": "Não foi possível copiar o link da mistura.",
     "applyRatioBtn": "Aplicar esta proporção na mistura",
     "appliedRatioNotice": "Proporção aplicada às tintas da mistura."
   },
@@ -313,7 +326,7 @@
     "noteLabel": "Observação da aplicação (opcional)",
     "notePlaceholder": "Peça, região ou resultado do teste",
     "storageUnavailable": "Receitas locais indisponíveis. Abra Meu ateliê para baixar os dados originais e recuperar as receitas válidas.",
-    "localNotice": "A receita fica salva neste navegador.",
+    "localNotice": "Salvo só neste navegador.",
     "saving": "Salvando…",
     "saveButton": "Salvar receita",
     "savedNotice": "Receitas atualizadas."
@@ -414,10 +427,14 @@
     "readingStatus": "Lendo o rótulo da foto…",
     "emptyOwned": "Seu estoque pessoal ainda está vazio. Busque um frasco acima, fotografe o rótulo ou explore todas as marcas em quadradinhos.",
     "emptySearch": "Nenhuma tinta encontrada para essa busca.",
-    "exploreBrandsBtn": "Explorar catálogo por marca"
+    "exploreBrandsBtn": "Explorar catálogo por marca",
+    "privacyBeforeUpload": "Leitura de rótulo feita 100% no navegador (sem upload).",
+    "samplePhotoError": "Não foi possível carregar a foto de exemplo."
   },
   "imageExtractor": {
     "pickImage": "Escolher imagem de referência",
+    "privacyBeforeUpload": "Extração e recorte locais — sua foto não sai do navegador.",
+    "samplePhotoError": "Não foi possível carregar a foto de exemplo.",
     "changeImage": "Trocar imagem",
     "fileHint": "PNG, JPEG ou WebP · até 20 MB e 24 megapixels",
     "cropBtn": "Recortar referência",
@@ -434,7 +451,7 @@
     "isolateBtn": "Isolar miniatura (IA)",
     "isolatingBtn": "Isolando fundo…",
     "isolateError": "Não foi possível isolar o fundo localmente. Confira sua conexão na primeira execução ou recorte manualmente.",
-    "sendToAiBtn": "Estudar em Estilos com IA",
+    "sendToAiBtn": "Estudar no Estúdio IA",
     "correctThisColor": "Corrigir mistura com esta cor"
   },
   "corrector": {
@@ -471,6 +488,8 @@
     "pickPhoto": "Selecionar foto da miniatura ou impressão 3D",
     "changePhoto": "Trocar foto",
     "photoHint": "PNG, JPEG ou WebP · prévia local no navegador",
+    "privacyBeforeUpload": "Prévia local não sai do navegador; geração com IA envia a foto.",
+    "samplePhotoError": "Não foi possível carregar a foto de exemplo.",
     "noteLabel": "Preferência de paleta ou detalhe (opcional)",
     "notePlaceholder": "Ex.: armadura azul com capa vermelha",
     "promptSummary": "Ver ou copiar prompt do estilo",
@@ -604,6 +623,10 @@
     "cameraGroupLabel": "Câmera e orientação",
     "stageGroupLabel": "Acabamento e palco",
     "hairOnlyHint": "A ilustração 2D edita a paleta vetorial do cabelo; alterne para Modelo 3D para pintar outras regiões e usar pincel livre.",
+    "sampleStudyBadge": "Estudo de exemplo (cabelo)",
+    "copyShareLink": "Copiar link dos tons",
+    "shareLinkCopied": "Link dos tons copiado.",
+    "shareLinkError": "Não foi possível copiar o link dos tons.",
     "brushUndoCapNotice": "Limite de histórico de pincel atingido (últimos 12 traços).",
     "brushMeshTooDenseNotice": "Malha muito densa para pincel/desfazer neste dispositivo.",
     "stageBgDark": "Fundo escuro",
@@ -829,7 +852,7 @@
     "deleteRecipeAria": "Excluir",
     "openInMixer": "Abrir no misturador",
     "backupTitle": "Backup de receitas",
-    "backupSubtitle": "Exporte todas as receitas, estoque de tintas, fotos de bancada e histórico em um único JSON portátil.",
+    "backupSubtitle": "Exporte receitas, estoque de tintas, fotos de bancada, orçamento, progresso da Academia e preferências em um único JSON portátil.",
     "exportFull": "Exportar backup",
     "exportRecipesOnly": "Só receitas",
     "importBackup": "Importar backup (adiciona receitas)",
@@ -1025,7 +1048,7 @@
     "toolNames": {
       "lab": "Misturar tintas",
       "colors": "Encontrar cores",
-      "ai": "Estilos com IA",
+      "ai": "Estúdio IA",
       "cel": "Pintura 2D & 3D"
     },
     "nodes": {
@@ -1130,7 +1153,7 @@
   "guides": {
     "laboratory": {
       "title": "Como funciona o Laboratório de cores",
-      "purpose": "Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estilos com IA e Pintura 2D & 3D.",
+      "purpose": "Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estúdio IA e Pintura 2D & 3D.",
       "whenToUse": "Quando você já vai para a bancada preparar cores, comparar receitas ou planejar acabamentos.",
       "steps": [
         "Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, gerar estudo visual ou simular luz).",
@@ -1139,7 +1162,7 @@
       ]
     },
     "mixer": {
-      "title": "Como funciona a Mistura de cores",
+      "title": "Como funciona Misturar tintas",
       "purpose": "Simula o comportamento aproximado de pigmentos em gotas usando Spectral.js, permitindo equilibrar proporções, diluição e prévia sobre primer antes de gastar tinta.",
       "whenToUse": "Para descobrir uma nova cor combinando 2 ou mais tintas, escalar gotas de uma receita ou testar cobertura sobre primer branco, cinza ou preto.",
       "steps": [
@@ -1202,7 +1225,7 @@
       "note": "Correções entre cores muito distantes exigem mais gotas para vencer o pigmento anterior; se preferir economia, use as receitas do zero abaixo."
     },
     "aiStyles": {
-      "title": "Como funciona Estilos com IA",
+      "title": "Como funciona o Estúdio IA",
       "purpose": "Gera um estudo visual rápido (Cel Shading, NMM, Grimdark, OSL, Zenital ou Estúdio) em cima da foto da sua peça para planejar contraste e pontos de luz.",
       "whenToUse": "Para visualizar como um estilo artístico fica na sua escultura ou impressão 3D antes de começar a pintar.",
       "steps": [

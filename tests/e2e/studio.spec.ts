@@ -6,7 +6,7 @@ test('adds a paint from the catalog and changes its quantity', async ({
   await page.goto('/');
   await openMixerFromHome(page);
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await expect(page.locator('output')).toContainText(/Resultado estimado\s*#/);
   await page.getByRole('button', { name: 'Adicionar tinta' }).click();
@@ -70,7 +70,7 @@ test('mobile mixer remains within the viewport', async ({ page }) => {
   await page.goto('/');
   await openMixerFromHome(page);
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -91,7 +91,7 @@ test('saved recipe survives reload and deletion requires confirmation', async ({
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await openLabTool(page, 'Meu ateliê');
   await page.getByRole('button', { name: 'Excluir', exact: true }).click();
@@ -125,7 +125,7 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
   for (const tool of [
     'Misturar tintas',
     'Encontrar cores',
-    'Estilos com IA',
+    'Estúdio IA',
     'Pintura 2D & 3D',
   ]) {
     await expect(
@@ -1041,7 +1041,7 @@ test('first miniature shortcut, kit and academy history connect the beginner jou
   await page.getByRole('button', { name: 'Voltar à aula' }).click();
   await page.getByRole('button', { name: 'Comparar sobre primer' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Voltar à aula' }).click();
   await expect(
@@ -1207,7 +1207,7 @@ test('academy restores the active lesson from URLs and browser history', async (
 
   await page.getByRole('button', { name: 'Comparar sobre primer' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await page.goBack();
   await expect(primer).toBeVisible();
@@ -1316,7 +1316,7 @@ test('AI styles page generates a local study from an uploaded miniature photo an
 }) => {
   await page.goto('/estilos-ia');
   await expect(
-    page.getByRole('heading', { name: 'Estilos com IA' }),
+    page.getByRole('heading', { name: 'Estúdio IA' }),
   ).toBeVisible();
 
   const pngBase64 =

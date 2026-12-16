@@ -10,7 +10,7 @@ export const moduleGuides = {
   laboratory: {
     title: 'Como funciona o Laboratório de cores',
     purpose:
-      'Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estilos com IA e Pintura 2D & 3D.',
+      'Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estúdio IA e Pintura 2D & 3D.',
     whenToUse:
       'Quando você já vai para a bancada preparar cores, comparar receitas ou planejar luz e acabamentos.',
     steps: [
@@ -20,7 +20,7 @@ export const moduleGuides = {
     ],
   },
   mixer: {
-    title: 'Como funciona a Mistura de cores',
+    title: 'Como funciona Misturar tintas',
     purpose:
       'Simula o comportamento aproximado de pigmentos em gotas usando Spectral.js, permitindo equilibrar proporções, diluição e prévia sobre primer antes de gastar tinta.',
     whenToUse:
@@ -95,7 +95,7 @@ export const moduleGuides = {
     note: 'Mudanças entre cores muito opostas (como verde para rosa) exigem várias gotas extras para cobrir o pigmento anterior — quando isso acontecer, o app também mostra receitas limpas do zero caso prefira economizar tinta.',
   },
   aiStyles: {
-    title: 'Como funciona Estilos com IA',
+    title: 'Como funciona o Estúdio IA',
     purpose:
       'Gera uma referência rápida de acabamento (Cel Shading, NMM, Grimdark, OSL, Zenital, Estúdio) em cima da foto da sua própria peça cinza ou imprimada.',
     whenToUse:

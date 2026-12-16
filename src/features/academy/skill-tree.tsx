@@ -208,7 +208,8 @@ export function SkillTree({
               {formatMessage(st.progressLabel, {
                 done: completedCount,
                 total: allSkillNodes.length,
-              })}
+              })}{' '}
+              · <small>{t.common.savedBrowserOnly}</small>
             </span>
           </div>
           {(completedCount > 0 || doneSteps.length > 0) && (

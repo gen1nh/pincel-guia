@@ -10,6 +10,7 @@ import {
 import {
   ArrowUpRight,
   GraduationCap,
+  Link2,
   Maximize2,
   Minimize2,
   Pipette,
@@ -17,6 +18,17 @@ import {
 } from 'lucide-react';
 import type { CustomCelModelSource } from './cel-model';
 import { celPalette } from '../../domain/color/cel-palette';
+import {
+  decodeCelShareParam,
+  encodeCelShareParam,
+  type CelShareRegion,
+} from '../../domain/color/share-link';
+import {
+  readCelDraft,
+  writeCelDraft,
+} from '../../infrastructure/cel-draft-store';
+import { copyTextToClipboard } from '../../infrastructure/file-io';
+import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import type { CatalogPaint } from '../../domain/color/catalog';
 import {
@@ -50,6 +62,35 @@ function readCelRoute() {
   return { threeDimensional: true, modelId: known };
 }
 
+function readSharedCelState() {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('c');
+    return raw ? decodeCelShareParam(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function settingsFromShare(
+  regionsMap: Record<string, CelShareRegion>,
+): Partial<Record<Region, RegionSettings>> {
+  const next: Partial<Record<Region, RegionSettings>> = {};
+  for (const [key, entry] of Object.entries(regionsMap)) {
+    next[key as Region] = {
+      contrast: entry.contrast,
+      temperature: entry.temperature,
+      paint: {
+        brand: entry.brand ?? '',
+        name: entry.name ?? entry.hex.toUpperCase(),
+        code: '',
+        range: '',
+        hex: entry.hex,
+      },
+    };
+  }
+  return next;
+}
+
 export function CelShading({
   onFind,
   onMixTone,
@@ -64,14 +105,27 @@ export function CelShading({
   onOpenCourse?: (coursePath: string) => void;
 }) {
   const { t } = useStudioPreferences();
+  const notify = useStudioNotice();
   const initialRoute = readCelRoute();
-  const [threeDimensional, setThreeDimensional] = useState(
-    initialRoute.threeDimensional,
+  const [initialShare] = useState(readSharedCelState);
+  const [initialDraft] = useState(() =>
+    initialShare ? undefined : readCelDraft(),
+  );
+  const [threeDimensional, setThreeDimensional] = useState(() =>
+    initialShare?.mode ? initialShare.mode === '3d' : initialRoute.threeDimensional,
   );
   const [theaterMode, setTheaterMode] = useState(false);
-  const [modelId, setModelId] = useState(
-    initialRoute.modelId ?? celModels[0]!.id,
-  );
+  const [modelId, setModelId] = useState(() => {
+    const sharedModel =
+      initialShare?.modelId && celModels.some((m) => m.id === initialShare.modelId)
+        ? initialShare.modelId
+        : undefined;
+    const draftModel =
+      initialDraft?.modelId && celModels.some((m) => m.id === initialDraft.modelId)
+        ? initialDraft.modelId
+        : undefined;
+    return initialRoute.modelId ?? sharedModel ?? draftModel ?? celModels[0]!.id;
+  });
   useEffect(() => {
     function syncCelRoute() {
       const path = readStudioPath().split('?')[0]!.replace(/\/+$/, '');
@@ -87,11 +141,24 @@ export function CelShading({
       window.removeEventListener('studio-navigate', syncCelRoute);
     };
   }, []);
-  const [region, setRegion] = useState<Region>('hair');
+  const [region, setRegion] = useState<Region>(
+    () => (initialShare?.region as Region) ?? (initialDraft?.region as Region) ?? 'hair',
+  );
   const [paintOnClick, setPaintOnClick] = useState(false);
   const [settings, setSettings] = useState<
     Partial<Record<Region, RegionSettings>>
-  >({});
+  >(() =>
+    initialShare
+      ? settingsFromShare(initialShare.regions)
+      : (initialDraft?.settings as Partial<Record<Region, RegionSettings>>) ?? {},
+  );
+  useEffect(() => {
+    if (Object.keys(settings).length > 0) {
+      writeCelDraft({ region, modelId, settings });
+    } else if (!initialShare) {
+      writeCelDraft(undefined);
+    }
+  }, [region, modelId, settings, initialShare]);
   const model = celModels.find(({ id }) => id === modelId) ?? celModels[0]!;
   const options = threeDimensional ? model.zones : regions;
   const active = options.find(({ id }) => id === region) ?? options[0]!;
@@ -174,6 +241,7 @@ export function CelShading({
                     setSettings({});
                     setRegion('hair');
                     setPaintOnClick(false);
+                    writeCelDraft(undefined);
                   }}
                 >
                   <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
@@ -286,6 +354,55 @@ export function CelShading({
             <h2>{t.celShading.step2Title}</h2>
             <div className="cel-preview-actions">
               <span className="studio-tag-pill">{activeLabel}</span>
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                onClick={async () => {
+                  const shareRegions: Record<string, CelShareRegion> = {};
+                  for (const [key, entry] of Object.entries(settings)) {
+                    if (!entry) continue;
+                    const opt = options.find((item) => item.id === key);
+                    const hex =
+                      entry.paint?.hex ??
+                      (threeDimensional ? opt?.original : undefined) ??
+                      '#d46b26';
+                    shareRegions[key] = {
+                      hex,
+                      contrast: entry.contrast,
+                      temperature: entry.temperature,
+                      ...(entry.paint?.name ? { name: entry.paint.name } : {}),
+                      ...(entry.paint?.brand ? { brand: entry.paint.brand } : {}),
+                    };
+                  }
+                  if (!shareRegions[active.id]) {
+                    shareRegions[active.id] = {
+                      hex: displayBase,
+                      contrast,
+                      temperature,
+                      ...(paint?.name ? { name: paint.name } : {}),
+                      ...(paint?.brand ? { brand: paint.brand } : {}),
+                    };
+                  }
+                  const encoded = encodeCelShareParam({
+                    mode: threeDimensional ? '3d' : '2d',
+                    modelId,
+                    region: active.id,
+                    regions: shareRegions,
+                  });
+                  const basePath = threeDimensional
+                    ? `/cel-shading/3d/${modelId}`
+                    : '/cel-shading';
+                  const shareUrl = `${window.location.origin}${basePath}?c=${encoded}`;
+                  try {
+                    await copyTextToClipboard(shareUrl);
+                    notify(t.celShading.shareLinkCopied);
+                  } catch {
+                    notify(t.celShading.shareLinkError, true);
+                  }
+                }}
+              >
+                <Link2 size={14} aria-hidden="true" /> {t.celShading.copyShareLink}
+              </button>
               {onOpenCourse && (
                 <button
                   type="button"

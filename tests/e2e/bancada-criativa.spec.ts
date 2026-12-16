@@ -76,7 +76,7 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
     .getByRole('button', { name: /Abrir sombra de Couro escuro no misturador/ })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Preto.*Trocar tinta/ }),
@@ -425,7 +425,7 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
   expect(workers.some((url) => url.includes('mix-search-worker'))).toBe(true);
   await recipe.click();
   await expect(
-    page.getByRole('heading', { name: 'Mistura de cores' }),
+    page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
 });
 
@@ -479,9 +479,9 @@ test('smart search indexes studio tools and accessibility panel switches languag
   page,
 }) => {
   await page.goto('/buscar');
-  await page.getByRole('button', { name: 'Estilos com IA' }).click();
+  await page.getByRole('button', { name: 'Estúdio IA' }).click();
   await expect(
-    page.getByRole('link', { name: /Estilos com IA/ }),
+    page.getByRole('main').getByRole('link', { name: /Estúdio IA/ }),
   ).toBeVisible();
   await expect(page.getByText(/DragonFruit/i)).toHaveCount(0);
 
@@ -689,4 +689,138 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   await expect(
     page.getByRole('checkbox', { name: /Sons de conclusão e erro/ }),
   ).not.toBeChecked();
+});
+
+test('etapa 5 discovery: hub Suas coisas, home strip, and footer Estúdio IA without duplicate Mix CTA', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const toolsNav = page.getByRole('navigation', {
+    name: 'Atalhos rápidos das ferramentas',
+  });
+  await expect(toolsNav.getByRole('button', { name: /Estúdio IA/ })).toBeVisible();
+  await expect(toolsNav.getByRole('button', { name: /Misturar tintas/ })).toHaveCount(0);
+
+  const footer = page
+    .getByRole('contentinfo')
+    .getByRole('navigation', { name: 'Rodapé' });
+  await footer.getByRole('link', { name: 'Estúdio IA' }).click();
+  await expect(page).toHaveURL(/\/estilos-ia$/);
+  await expect(page.getByRole('heading', { name: 'Estúdio IA' })).toBeVisible();
+
+  await page.goto('/laboratorio');
+  await expect(page.getByRole('heading', { name: 'Suas coisas' })).toBeVisible();
+  const things = page.locator('.lab-your-things');
+  await things.getByRole('button', { name: /Minhas tintas/ }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+});
+
+test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistence', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/misturar-tintas');
+  await page.getByRole('button', { name: 'Copiar link da mistura' }).click();
+  const mixUrl = await page.evaluate(() => navigator.clipboard.readText());
+  expect(mixUrl).toContain('/misturar-tintas?m=');
+
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'minipaint:mix-draft:v1',
+      JSON.stringify({
+        paints: [
+          { name: 'Rascunho Local', brand: 'Teste', hex: '#000000', drops: 9 },
+        ],
+        thinner: 0,
+        hex: '#000000',
+      }),
+    );
+  });
+  await page.goto(mixUrl);
+  await expect(page.locator('.mix-origin-banner')).toContainText(
+    'Receita aberta por link compartilhado',
+  );
+  await expect(page.getByText(/Rascunho Local/)).toHaveCount(0);
+
+  await page.goto('/cel-shading');
+  await expect(page.getByText('Estudo de exemplo (cabelo)')).toBeVisible();
+  await page.getByRole('slider', { name: 'Contraste' }).fill('0.35');
+  await page.getByRole('button', { name: 'Copiar link dos tons' }).click();
+  const celUrl = await page.evaluate(() => navigator.clipboard.readText());
+  expect(celUrl).toContain('/cel-shading?c=');
+
+  await page.reload();
+  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.35');
+
+  await page.evaluate(() => localStorage.removeItem('minipaint:cel-draft:v1'));
+  await page.goto(celUrl);
+  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.35');
+});
+
+test('etapa 5 sample photos, privacy notices before upload, and backup v4 restores academy + prefs', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/estilos-ia');
+  await expect(
+    page.getByText('Prévia local não sai do navegador; geração com IA envia a foto.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
+  await expect(
+    page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
+  ).toBeVisible();
+
+  await page.goto('/encontrar-cores/extrair-imagem');
+  await expect(
+    page.getByText('Extração e recorte locais — sua foto não sai do navegador.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
+  await expect(page.getByRole('heading', { name: 'Cores principais da foto' })).toBeVisible();
+
+  await page.goto('/encontrar-cores/minhas-tintas');
+  await expect(
+    page.getByText(/Leitura de rótulo feita 100% no navegador \(sem upload\)\./),
+  ).toBeVisible();
+
+  await page.goto('/meu-atelie');
+  await page.evaluate(() => {
+    localStorage.setItem('minipaint:academy:v1', JSON.stringify(['fundamentos/prep']));
+    localStorage.setItem('minipaint:material-roadmap-checklist:v1', JSON.stringify(['Primer']));
+    localStorage.setItem(
+      'minipaint:preferences:v1',
+      JSON.stringify({
+        language: 'pt',
+        textScale: '112',
+        highContrast: false,
+        wideSpacing: false,
+        reducedMotion: 'system',
+        soundEnabled: true,
+      }),
+    );
+  });
+  await page.getByText('Backup de receitas', { exact: true }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar backup', exact: true }).click();
+  const path = await (await pending).path();
+
+  const fresh = await browser.newPage();
+  try {
+    await fresh.goto(page.url());
+    await fresh.getByText('Backup de receitas', { exact: true }).click();
+    await fresh.getByLabel('Importar backup (adiciona receitas)').setInputFiles(path!);
+    await expect(fresh.getByText('Backup do Ateliê restaurado.')).toBeVisible();
+    const restored = await fresh.evaluate(() => ({
+      lessons: JSON.parse(localStorage.getItem('minipaint:academy:v1')!),
+      checklist: JSON.parse(
+        localStorage.getItem('minipaint:material-roadmap-checklist:v1')!,
+      ),
+      prefs: JSON.parse(localStorage.getItem('minipaint:preferences:v1')!),
+    }));
+    expect(restored.lessons).toContain('fundamentos/prep');
+    expect(restored.checklist).toContain('Primer');
+    expect(restored.prefs.textScale).toBe('112');
+  } finally {
+    await fresh.close();
+  }
 });

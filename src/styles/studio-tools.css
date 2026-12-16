@@ -1227,10 +1227,20 @@
 .cel-artwork-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
+}
+.cel-artwork-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.upload-privacy-note {
+  margin: 0;
+  line-height: 1.4;
 }
 .cel-artwork-toggle {
   flex: 0 0 auto;

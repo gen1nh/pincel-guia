@@ -13,7 +13,23 @@ import { primers } from '../../domain/color/primer';
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { StudioHeading } from '../../ui/studio-heading';
-import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import {
+  isStudioPreferencesBackup,
+  preferencesStorageKey,
+  readPreferencesBackup,
+  restorePreferencesBackup,
+  useStudioPreferences,
+} from '../../infrastructure/studio-preferences';
+import {
+  academyLessonsStorageKey,
+  academyResumeStorageKey,
+  checklistStorageKey,
+  isAcademyBackupPayload,
+  readAcademyBackup,
+  restoreAcademyBackup,
+  skillTreeStepsStorageKey,
+  skillTreeStorageKey,
+} from '../../infrastructure/academy-progress-store';
 import { formatMessage } from '../../domain/i18n';
 import { useFlipGrid } from '../../ui/studio-gsap';
 import { FilterBar } from '../../ui/filter-bar';
@@ -201,11 +217,13 @@ export function RecipeLibrary({
       );
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
-        version: 3,
+        version: 4,
         recipes: saved,
         bench,
         ownedPaints: readOwnedPaintIds(),
         budget: readBudgetHistory(),
+        academy: readAcademyBackup(),
+        preferences: readPreferencesBackup(),
       });
       if (exceedsAtelierBackupLimit(new Blob([contents]).size)) {
         notify(
@@ -228,6 +246,8 @@ export function RecipeLibrary({
       recipesRaw: string | null,
       budgetRaw: string | null,
       ownedRaw: string | null,
+      academyRaw: Record<string, string | null>,
+      preferencesRaw: string | null,
     ) => {
       try {
         if (recipesRaw === null) localStorage.removeItem(recipeStorageKey);
@@ -236,6 +256,12 @@ export function RecipeLibrary({
         else localStorage.setItem(materialCostDraftKey, budgetRaw);
         if (ownedRaw === null) localStorage.removeItem(ownedPaintsStorageKey);
         else localStorage.setItem(ownedPaintsStorageKey, ownedRaw);
+        for (const [key, value] of Object.entries(academyRaw)) {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        }
+        if (preferencesRaw === null) localStorage.removeItem(preferencesStorageKey);
+        else localStorage.setItem(preferencesStorageKey, preferencesRaw);
         setSaved(readRecipes());
       } catch {
         // Ignore rollback failure when storage itself is locked.
@@ -266,7 +292,7 @@ export function RecipeLibrary({
       }
       const data = JSON.parse(await file.text());
       if (
-        ![1, 2, 3].includes(data.version) ||
+        ![1, 2, 3, 4].includes(data.version) ||
         !Array.isArray(data.recipes) ||
         !data.recipes.every(isSavedRecipe)
       ) {
@@ -283,7 +309,7 @@ export function RecipeLibrary({
         throw new Error();
       }
       const budget =
-        data.version === 3 ? parseBudgetHistory(data.budget) : undefined;
+        data.version >= 3 ? parseBudgetHistory(data.budget) : undefined;
       if (
         budget &&
         (!Array.isArray(data.ownedPaints) ||
@@ -291,10 +317,26 @@ export function RecipeLibrary({
       ) {
         throw new Error('Backup de estoque inválido.');
       }
+      if (
+        data.version >= 4 &&
+        ((data.academy !== undefined && !isAcademyBackupPayload(data.academy)) ||
+          (data.preferences !== undefined &&
+            !isStudioPreferencesBackup(data.preferences)))
+      ) {
+        throw new Error('Backup da Academia ou preferências inválido.');
+      }
 
       const prevRecipesRaw = readRawRecipes();
       const prevBudgetRaw = localStorage.getItem(materialCostDraftKey);
       const prevOwnedRaw = localStorage.getItem(ownedPaintsStorageKey);
+      const prevAcademyRaw: Record<string, string | null> = {
+        [academyLessonsStorageKey]: localStorage.getItem(academyLessonsStorageKey),
+        [skillTreeStorageKey]: localStorage.getItem(skillTreeStorageKey),
+        [skillTreeStepsStorageKey]: localStorage.getItem(skillTreeStepsStorageKey),
+        [checklistStorageKey]: localStorage.getItem(checklistStorageKey),
+        [academyResumeStorageKey]: localStorage.getItem(academyResumeStorageKey),
+      };
+      const prevPreferencesRaw = localStorage.getItem(preferencesStorageKey);
 
       let added = 0;
       const ids = new Map<string, string>();
@@ -325,8 +367,18 @@ export function RecipeLibrary({
           await mergeBudgetHistory(budget);
           mergeOwnedPaintIds(data.ownedPaints);
         }
+        if (data.version >= 4) {
+          if (data.academy) restoreAcademyBackup(data.academy);
+          if (data.preferences) restorePreferencesBackup(data.preferences);
+        }
       } catch {
-        restoreSnapshot(prevRecipesRaw, prevBudgetRaw, prevOwnedRaw);
+        restoreSnapshot(
+          prevRecipesRaw,
+          prevBudgetRaw,
+          prevOwnedRaw,
+          prevAcademyRaw,
+          prevPreferencesRaw,
+        );
         let benchRolledBack = true;
         if (benchModule && restoredBench) {
           try {
@@ -624,6 +676,9 @@ export function RecipeLibrary({
           <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </summary>
         <p>{t.atelier.backupSubtitle}</p>
+        <p className="muted">
+          <small>{t.common.savedBrowserOnly}</small>
+        </p>
         <button className="tool-secondary" onClick={() => void exportBackup()}>
           {t.atelier.exportFull}
         </button>

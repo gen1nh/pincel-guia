@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
+import { loadSamplePhotoFile } from '../../infrastructure/file-io';
 import { ColorField } from '../../ui/color-field';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dominantColors } from '../../domain/color/image-palette';
@@ -341,6 +342,9 @@ export function ImageExtractor({
     <section className="tool-surface image-workbench">
       <div className="image-workbench-main">
         <div className="image-stage">
+          <p className="muted upload-privacy-note">
+            <small>{t.imageExtractor.privacyBeforeUpload}</small>
+          </p>
           <div className="image-stage-bar">
             <label
               className={ready ? 'image-upload is-loaded' : 'image-upload'}
@@ -365,6 +369,23 @@ export function ImageExtractor({
                 }}
               />
             </label>
+            {!ready && (
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                onClick={() => {
+                  void loadSamplePhotoFile(
+                    '/artwork/home-hero-480.webp',
+                    'busto-orc-exemplo.webp',
+                  )
+                    .then(load)
+                    .catch(() => notify(t.imageExtractor.samplePhotoError, true));
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />{' '}
+                {t.common.trySamplePhoto}
+              </button>
+            )}
             {ready && (
               <div className="image-crop-actions">
                 {cropping ? (

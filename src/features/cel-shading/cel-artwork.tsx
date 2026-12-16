@@ -90,7 +90,12 @@ export default function CelArtwork({
   return (
     <figure className="cel-artwork">
       <div className="cel-artwork-bar">
-        <span className="cel-artwork-label">Ilustração 2D · Wikipe-tan</span>
+        <div className="cel-artwork-meta">
+          <span className="cel-artwork-label">Ilustração 2D · Wikipe-tan</span>
+          <span className="studio-tag-pill is-neutral">
+            {cs.sampleStudyBadge}
+          </span>
+        </div>
         <div className="cel-artwork-bar-actions">
           {onOpenCourse && (
             <button

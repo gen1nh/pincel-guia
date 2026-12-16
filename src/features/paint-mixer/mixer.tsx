@@ -12,12 +12,15 @@ import {
   ArrowLeft,
   ArrowRight,
   Droplet,
+  Link2,
   Pipette,
   Plus,
   RotateCcw,
   Trash2,
   X,
 } from 'lucide-react';
+import { encodeMixShareParam } from '../../domain/color/share-link';
+import { copyTextToClipboard } from '../../infrastructure/file-io';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
@@ -292,9 +295,11 @@ export function Mixer({
             <div className="mix-origin-copy">
               <strong>{t.mixer.originTitle}</strong>
               <span>
-                {originBanner.source === 'correction' && originBanner.currentHex
-                  ? `Cálculo gerado a partir de ${originBanner.currentDrops ?? ''} gotas de ${originBanner.currentHex} para aproximar ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`
-                  : `Receita limpa calculada para chegar em ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`}
+                {originBanner.source === 'share'
+                  ? t.mixer.sharedOriginNote
+                  : originBanner.source === 'correction' && originBanner.currentHex
+                    ? `Cálculo gerado a partir de ${originBanner.currentDrops ?? ''} gotas de ${originBanner.currentHex} para aproximar ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`
+                    : `Receita limpa calculada para chegar em ${originBanner.targetName ? `${originBanner.targetName} (${originBanner.targetHex})` : originBanner.targetHex}.`}
               </span>
             </div>
             <button
@@ -587,6 +592,28 @@ export function Mixer({
                 onClick={resetMix}
               >
                 <RotateCcw size={16} aria-hidden="true" /> {t.common.clearMix}
+              </button>
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={async () => {
+                  const payload = {
+                    paints: paints.map(recipePaint),
+                    thinner,
+                    hex: spectralHex,
+                    preparation,
+                    primer,
+                  };
+                  const shareUrl = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(payload)}`;
+                  try {
+                    await copyTextToClipboard(shareUrl);
+                    notify(t.mixer.shareLinkCopied);
+                  } catch {
+                    notify(t.mixer.shareLinkError, true);
+                  }
+                }}
+              >
+                <Link2 size={16} aria-hidden="true" /> {t.mixer.copyShareLink}
               </button>
               {onCorrect && (
                 <button
