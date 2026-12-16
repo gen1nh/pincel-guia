@@ -100,7 +100,7 @@ export async function inspectThreeMfPackage(
   maxExpandedBytes = MAX_DEFAULT_3MF_EXPANDED,
 ): Promise<ThreeMfInspection> {
   if (buffer.byteLength < 22) {
-    throw new RangeError('Arquivo .3MF inválido.');
+    throw new RangeError('invalid-3mf');
   }
   const view = new DataView(buffer);
   const searchStart = Math.max(0, buffer.byteLength - 65_557);
@@ -112,7 +112,7 @@ export async function inspectThreeMfPackage(
     }
   }
   if (eocdOffset < 0) {
-    throw new RangeError('Arquivo .3MF sem diretório ZIP válido.');
+    throw new RangeError('invalid-3mf');
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
@@ -137,9 +137,8 @@ export async function inspectThreeMfPackage(
       totalUncompressedBytes > maxExpandedBytes ||
       uncompressedSize > maxExpandedBytes
     ) {
-      throw new RangeError(
-        'Arquivo .3MF expande além do limite seguro de memória no navegador.',
-      );
+      // Error code, translated by the estimator (pt/en/es).
+      throw new RangeError('3mf-expanded-too-large');
     }
 
     const nameBytes = new Uint8Array(

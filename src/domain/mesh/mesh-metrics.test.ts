@@ -246,7 +246,7 @@ describe('computeMeshMetrics, 3MF archive inspection, and print estimates', () =
     );
     await expect(
       inspectThreeMfPackage(bombZip, 180 * 1024 * 1024),
-    ).rejects.toThrow(/limite seguro/i);
+    ).rejects.toThrow('3mf-expanded-too-large');
   });
 
   it('estimates resin mL with support allowance and PLA filament grams with infill', () => {
