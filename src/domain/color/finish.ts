@@ -45,8 +45,7 @@ const contrastPattern = /\b(xpress|speedpaint|contrast|instant colors)\b/i;
 const sprayPattern = /\bspray\b/i;
 // Anchored: a trailing \b after "(3rd Gen)" never matches, which used
 // to leave the whole AK Air (3rd Gen) line out of the Air filter.
-const airPattern =
-  /^(model air|game air|warpaints air|air|air \(3rd gen\))$/i;
+const airPattern = /^(model air|game air|warpaints air|air|air \(3rd gen\))$/i;
 const airbrushPattern = /\bairbrush\b/i;
 const technicalRangePattern =
   /^(technical|dry|weathering fx|soil works|game color special fx|auxiliary \(3rd gen\))$/i;
@@ -70,8 +69,7 @@ export function classifyPaintFinish(
   if (technicalNamePattern.test(name) || mediumProductPattern.test(name))
     return 'technical';
   if (primerPattern.test(range) || primerPattern.test(name)) return 'primer';
-  if (washRangePattern.test(range) || washNamePattern.test(name))
-    return 'wash';
+  if (washRangePattern.test(range) || washNamePattern.test(name)) return 'wash';
   if (contrastPattern.test(range)) return 'contrast';
   if (sprayPattern.test(range)) return 'spray';
   if (airPattern.test(range) || airbrushPattern.test(range)) return 'air';
@@ -112,7 +110,11 @@ export function findCrossBrandEquivalents(
     const sameFinish = finish === sourceFinish;
     const effectiveScore = sameFinish ? distance : distance + 2.5;
     const prev = byBrand.get(candidate.brand);
-    const prevScore = prev ? (prev.sameFinish ? prev.distance : prev.distance + 2.5) : Infinity;
+    const prevScore = prev
+      ? prev.sameFinish
+        ? prev.distance
+        : prev.distance + 2.5
+      : Infinity;
 
     if (!prev || effectiveScore < prevScore) {
       byBrand.set(candidate.brand, {

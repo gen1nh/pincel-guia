@@ -10,13 +10,7 @@ export type LocalStyleEffect = {
 };
 
 export type StylePreset = {
-  id:
-    | 'cel-shading'
-    | 'grimdark'
-    | 'nmm'
-    | 'osl'
-    | 'slapchop'
-    | 'toy-pastel';
+  id: 'cel-shading' | 'grimdark' | 'nmm' | 'osl' | 'slapchop' | 'toy-pastel';
   label: string;
   subtitle: string;
   description: string;

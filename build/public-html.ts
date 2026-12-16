@@ -21,9 +21,7 @@ const escapeHtml = (value: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 
-const canonicalAliases = buildCanonicalAliases(
-  Object.keys(academyPublicPages),
-);
+const canonicalAliases = buildCanonicalAliases(Object.keys(academyPublicPages));
 
 const cel3dPages = Object.fromEntries(
   celModels.map((model) => [
@@ -135,9 +133,7 @@ export function publicHtml(): Plugin {
         const description = escapeHtml(page.description);
         const url = origin ? escapeHtml(origin + canonicalPath) : undefined;
         const imageAsset = ogImageForPath(canonicalPath);
-        const imageUrl = origin
-          ? escapeHtml(origin + imageAsset)
-          : imageAsset;
+        const imageUrl = origin ? escapeHtml(origin + imageAsset) : imageAsset;
         const metadata = [
           '<meta name="description" content="' + description + '">',
           '<meta property="og:site_name" content="Pincel Guia">',
@@ -231,9 +227,8 @@ export function publicHtml(): Plugin {
             /<!-- pincel:seo -->[\s\S]*?<!-- \/pincel:seo -->/,
             '<title>' + title + '</title>\n    ' + metadata.join('\n    '),
           )
-          .replace(
-            /<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/,
-            (match) => (path === '/' ? match : extraLd),
+          .replace(/<!-- pincel:ld -->[\s\S]*?<!-- \/pincel:ld -->/, (match) =>
+            path === '/' ? match : extraLd,
           )
           .replace(
             '<div id="root"></div>',

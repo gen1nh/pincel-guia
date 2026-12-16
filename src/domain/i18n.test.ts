@@ -1,10 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  currencyFormatterFor,
-  defaultLocale,
-  formatShortDate,
-} from './i18n';
+import { currencyFormatterFor, defaultLocale, formatShortDate } from './i18n';
 
 /**
  * Dictionary parity: en/es are fetched at runtime and deep-merged over

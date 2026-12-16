@@ -63,8 +63,7 @@ export const canonicalAliases: Readonly<Record<string, string>> = {
  * their canonical home is `/academia/cursos/materiais/<lesson>`.
  */
 export const academyMateriaisLegacyPrefix = '/academia/materiais/';
-export const academyMateriaisCanonicalPrefix =
-  '/academia/cursos/materiais/';
+export const academyMateriaisCanonicalPrefix = '/academia/cursos/materiais/';
 
 /** Canonical path for any known alias, or the path itself. */
 export function canonicalPathFor(path: string): string {

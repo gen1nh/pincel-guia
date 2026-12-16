@@ -37,10 +37,14 @@ function createRateLimiterStub(limit: number) {
 describe('Cloudflare AI Worker security and dimension rules', () => {
   it('allows only exact listed origins and rejects *.vercel.app spoofs', () => {
     const allowed = ['https://pincel-guia.vercel.app'];
-    expect(isAllowedOrigin('https://pincel-guia.vercel.app', allowed)).toBe(true);
+    expect(isAllowedOrigin('https://pincel-guia.vercel.app', allowed)).toBe(
+      true,
+    );
     expect(isAllowedOrigin('https://attacker.vercel.app', allowed)).toBe(false);
     expect(isAllowedOrigin('', allowed)).toBe(false);
-    expect(isAllowedOrigin('http://localhost:5173', allowed, false)).toBe(false);
+    expect(isAllowedOrigin('http://localhost:5173', allowed, false)).toBe(
+      false,
+    );
     expect(isAllowedOrigin('http://localhost:5173', allowed, true)).toBe(true);
   });
 
@@ -52,7 +56,10 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
         Origin: 'https://fake-pincel.vercel.app',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ styleId: 'cel-shading', imageBase64: TINY_JPEG_B64 }),
+      body: JSON.stringify({
+        styleId: 'cel-shading',
+        imageBase64: TINY_JPEG_B64,
+      }),
     });
 
     const res = await worker.fetch(req, {
@@ -114,7 +121,9 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
   it('counts failed AI attempts toward the rate limit and stops fallback on quota errors', async () => {
     const aiRun = vi
       .fn()
-      .mockRejectedValue(new Error('4006 daily allocation of 10,000 neurons exceeded'));
+      .mockRejectedValue(
+        new Error('4006 daily allocation of 10,000 neurons exceeded'),
+      );
     const limiter = createRateLimiterStub(2);
     const makeReq = () =>
       new Request('https://worker.example/', {

@@ -50,8 +50,7 @@ describe('finish classifier against the real catalog', () => {
     const counts = Object.fromEntries(
       paintFinishOrder.map((finish) => [
         finish,
-        catalog.filter((paint) => classifyPaintFinish(paint) === finish)
-          .length,
+        catalog.filter((paint) => classifyPaintFinish(paint) === finish).length,
       ]),
     ) as Record<PaintFinish, number>;
     // Regression snapshot: a deliberate classifier change updates these
@@ -153,9 +152,9 @@ describe('finish classifier against the real catalog', () => {
     expect(
       classifyPaintFinish(find('Citadel', 'Munitorum Varnish', 'Spray')!),
     ).toBe('technical');
-    expect(
-      classifyPaintFinish(find('Citadel', 'Leadbelcher', 'Spray')!),
-    ).toBe('spray');
+    expect(classifyPaintFinish(find('Citadel', 'Leadbelcher', 'Spray')!)).toBe(
+      'spray',
+    );
   });
 
   it('varnish/medium/texture names are technical in any range', () => {

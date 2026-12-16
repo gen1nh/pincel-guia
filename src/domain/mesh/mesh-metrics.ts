@@ -232,7 +232,8 @@ export function estimatePrintMaterial(
     throw new RangeError('Métricas da malha 3D inválidas.');
   }
   const wallCm = Math.max(0.08, Math.min(0.8, config.wallThicknessMm / 10));
-  const supportsFactor = 1 + Math.max(0, Math.min(80, config.supportsPct)) / 100;
+  const supportsFactor =
+    1 + Math.max(0, Math.min(80, config.supportsPct)) / 100;
   const shellCm3 = Math.min(metrics.volumeCm3, metrics.surfaceAreaCm2 * wallCm);
 
   if (config.technology === 'resin') {

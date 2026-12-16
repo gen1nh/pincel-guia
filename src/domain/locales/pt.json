@@ -858,11 +858,7 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Receitas alinhadas às cores do busto acima: teste as proporções no misturador antes de aplicar na peça.",
-    "roles": [
-      "Sombra",
-      "Base",
-      "Luz"
-    ],
+    "roles": ["Sombra", "Base", "Luz"],
     "openSr": "Abrir {role} de {card} no misturador",
     "cards": {
       "orc": {
