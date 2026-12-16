@@ -13,6 +13,14 @@
 
 import stylePrompts from '../../src/domain/ai-styles/style-prompts.json';
 
+/**
+ * Minimal shapes for `tsc --checkJs` (the repo typecheck covers this
+ * Worker). Bindings stay loosely typed: they are provided by the
+ * Cloudflare runtime, not by anything this repo can verify.
+ * @typedef {{ prompt: string, negativePrompt: string }} StylePreset
+ * @typedef {Record<string, any>} WorkerEnv
+ */
+
 export const MODELS = [
   '@cf/black-forest-labs/flux-2-klein-9b',
   '@cf/black-forest-labs/flux-2-klein-4b',
@@ -39,6 +47,7 @@ export const PRESETS = stylePrompts.presets;
  * appended to the prompt text ('; Avoid: ...') instead of being defined
  * and silently dropped. Mirrors buildStylePrompt in the front end.
  */
+/** @param {StylePreset} preset @param {unknown} [note] */
 export function buildPresetPrompt(preset, note = '') {
   const base = `${preset.prompt}; Avoid: ${preset.negativePrompt}`;
   const cleanNote =
@@ -48,6 +57,7 @@ export function buildPresetPrompt(preset, note = '') {
   return cleanNote ? base + stylePrompts.noteSuffix + cleanNote : base;
 }
 
+/** @param {unknown} raw @returns {string[]} */
 export function parseAllowedOrigins(raw) {
   return String(raw || 'https://pincel-guia.vercel.app')
     .split(',')
@@ -55,6 +65,7 @@ export function parseAllowedOrigins(raw) {
     .filter(Boolean);
 }
 
+/** @param {unknown} origin @param {string[]} allowedOrigins @param {boolean} [allowLocalDev] */
 export function isAllowedOrigin(origin, allowedOrigins, allowLocalDev = false) {
   if (!origin || typeof origin !== 'string') return false;
   if (allowedOrigins.includes(origin)) return true;
@@ -64,8 +75,10 @@ export function isAllowedOrigin(origin, allowedOrigins, allowLocalDev = false) {
   return false;
 }
 
+/** @param {string} origin @param {string[]} allowedOrigins @param {boolean} [allowLocalDev] @returns {Record<string, string>} */
 export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
   const ok = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+  /** @type {Record<string, string>} */
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers':
@@ -81,6 +94,7 @@ export function corsHeaders(origin, allowedOrigins, allowLocalDev = false) {
 const UNPROTECTED_MINUTE_CAP = 3;
 const UNPROTECTED_HOURLY_CAP = 10;
 
+/** @param {unknown} raw @param {number | null} fallback @returns {number | null} */
 function parsePositiveIntLimit(raw, fallback) {
   if (raw === undefined || raw === null || raw === '') return fallback;
   const value = Number(raw);
@@ -93,6 +107,7 @@ function parsePositiveIntLimit(raw, fallback) {
  * invalid (NaN, zero, fractional) — the caller must deny the generation.
  * Without required Turnstile the caps are clamped down regardless of vars.
  */
+/** @param {WorkerEnv} [env] */
 export function resolveRateLimits(env) {
   const hourly = parsePositiveIntLimit(env?.HOURLY_LIMIT, 30);
   const minute = parsePositiveIntLimit(env?.MINUTE_LIMIT, 6);
@@ -109,6 +124,7 @@ export function resolveRateLimits(env) {
   };
 }
 
+/** @param {unknown} a @param {unknown} b */
 function timingSafeEqual(a, b) {
   const left = String(a || '');
   const right = String(b || '');
@@ -120,6 +136,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+/** @param {string} b64 */
 function base64ToBlob(b64) {
   const clean = b64.includes(',') ? b64.slice(b64.indexOf(',') + 1) : b64;
   const binary = atob(clean);
@@ -136,6 +153,7 @@ function base64ToBlob(b64) {
  * while preserving the photo's original aspect ratio and bounding total pixel
  * count (~640x640 max) to keep daily Neuron usage low.
  */
+/** @param {unknown} rawWidth @param {unknown} rawHeight */
 export function fitFluxDimensions(rawWidth, rawHeight) {
   const w = Number(rawWidth);
   const h = Number(rawHeight);
@@ -155,6 +173,7 @@ export function fitFluxDimensions(rawWidth, rawHeight) {
     scale = Math.min(scale, pixelCapScale);
   }
 
+  /** @param {number} val @param {number} ceiling */
   const snap16 = (val, ceiling) =>
     Math.min(ceiling, Math.max(FLUX_MIN_EDGE, Math.round(val / 16) * 16));
 
@@ -168,6 +187,7 @@ export function fitFluxDimensions(rawWidth, rawHeight) {
  * Prevents burning fallback 4B Neurons on deterministic client errors,
  * safety blocks, or exhausted daily Neuron quota.
  */
+/** @param {unknown} rawMessage */
 export function isNonRetryableAiError(rawMessage) {
   const lower = String(rawMessage || '').toLowerCase();
   return (
@@ -186,6 +206,7 @@ export function isNonRetryableAiError(rawMessage) {
   );
 }
 
+/** @param {string[]} rawErrors */
 export function mapFriendlyError(rawErrors) {
   const joined = rawErrors.join(' | ').toLowerCase();
   if (
@@ -219,6 +240,7 @@ export function mapFriendlyError(rawErrors) {
  * Global per-IP SQLite-backed Durable Object rate limiter (Workers Free tier).
  */
 export class RateLimiterDO {
+  /** @param {any} state */
   constructor(state) {
     this.state = state;
     this.ready = false;
@@ -236,6 +258,7 @@ export class RateLimiterDO {
     this.ready = true;
   }
 
+  /** @param {string} bucketKey @param {number} limit @param {number} windowMs @param {number} nowMs */
   async consumeWindow(bucketKey, limit, windowMs, nowMs) {
     if (this.state?.storage?.sql) {
       this.ensureTable();
@@ -289,6 +312,7 @@ export class RateLimiterDO {
     });
   }
 
+  /** @param {Request} request */
   async fetch(request) {
     const body = await request.json();
     const minuteCap = parsePositiveIntLimit(body?.minuteCap, null);
@@ -319,6 +343,7 @@ export class RateLimiterDO {
   }
 }
 
+/** @param {WorkerEnv} env @param {string} ip @param {number} hourlyCap @param {number} minuteCap */
 async function consumeRateLimitAttempt(env, ip, hourlyCap, minuteCap) {
   // No Durable Object binding means no atomic limiter: fail closed instead
   // of falling back to a best-effort cache that bots can outrun.
@@ -340,6 +365,7 @@ async function consumeRateLimitAttempt(env, ip, hourlyCap, minuteCap) {
   return status;
 }
 
+/** @param {string} secret @param {unknown} token @param {string} [remoteIp] */
 async function verifyTurnstile(secret, token, remoteIp) {
   if (!token || typeof token !== 'string') return false;
   const form = new FormData();
@@ -360,6 +386,7 @@ async function verifyTurnstile(secret, token, remoteIp) {
 }
 
 export default {
+  /** @param {Request} request @param {WorkerEnv} env */
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const allowedOrigins = parseAllowedOrigins(env?.ALLOWED_ORIGINS);
@@ -457,7 +484,8 @@ export default {
         }
       }
 
-      const preset = PRESETS[body?.styleId];
+      const preset =
+        /** @type {Record<string, StylePreset>} */ (PRESETS)[body?.styleId];
       const imageBase64 =
         typeof body?.imageBase64 === 'string' ? body.imageBase64 : '';
       if (!preset || !imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
