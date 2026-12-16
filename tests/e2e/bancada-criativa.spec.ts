@@ -611,6 +611,10 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
 
   await page.goto('/orcamento');
   await page.getByText('Calcular volume por arquivo .STL ou .3MF').click();
+  await expect(page.locator('details.budget-mesh-disclosure')).toHaveAttribute(
+    'open',
+    '',
+  );
   await page.getByLabel(/Selecionar arquivo \.STL/).setInputFiles({
     name: 'mini-cube.stl',
     mimeType: 'application/sla',

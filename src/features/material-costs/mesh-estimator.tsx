@@ -119,7 +119,7 @@ export function MeshEstimator({
   const [infillPct, setInfillPct] = useState(15);
   const [supportsPct, setSupportsPct] = useState(15);
   const [applied, setApplied] = useState(false);
-  const [disclosureOpen, setDisclosureOpen] = useState(Boolean(incomingMesh));
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const lastStlRef = useRef<{ name: string; buffer: ArrayBuffer } | null>(null);
   const activeJobRef = useRef<MeshWorkerJob | null>(null);
   const runIdRef = useRef(0);
@@ -220,7 +220,7 @@ export function MeshEstimator({
 
   useEffect(() => {
     if (!incomingMesh) return;
-    setDisclosureOpen(true);
+    if (detailsRef.current) detailsRef.current.open = true;
     abortActiveRun();
     const nextRun = runIdRef.current;
     void processMeshBuffer(
@@ -255,6 +255,7 @@ export function MeshEstimator({
   }, [metrics, technology, hollowResin, infillPct, supportsPct]);
 
   async function readMeshFile(file: File) {
+    if (detailsRef.current) detailsRef.current.open = true;
     setError('');
     setUnitNotice('');
     setApplied(false);
@@ -305,9 +306,8 @@ export function MeshEstimator({
 
   return (
     <details
+      ref={detailsRef}
       className="studio-disclosure budget-mesh-disclosure"
-      open={disclosureOpen}
-      onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
     >
       <summary>
         <span>
