@@ -49,6 +49,42 @@ export type ArchivedProposal = {
   proposal?: Partial<ProposalFields>;
   fields: Pick<ProposalFields, (typeof proposalTextKeys)[number]>;
 };
+/**
+ * True only when two archived proposals are the same work: pieces, total,
+ * texts, supplies and every proposal field (production costs included).
+ * Deciding "already archived" from pieces+total+texts alone discarded a
+ * draft whose supplies differed. Material ids are local bookkeeping and
+ * savedAt is metadata, so neither counts. Legacy entries without
+ * materials/proposal only match equally empty entries.
+ */
+export function isSameArchivedProposal(
+  a: ArchivedProposal,
+  b: ArchivedProposal,
+): boolean {
+  if (a.pieces !== b.pieces || a.total !== b.total) return false;
+  if ((a.batch ?? String(a.pieces)) !== (b.batch ?? String(b.pieces)))
+    return false;
+  if (!proposalTextKeys.every((key) => a.fields[key] === b.fields[key]))
+    return false;
+  const materialsA = a.materials ?? [];
+  const materialsB = b.materials ?? [];
+  if (materialsA.length !== materialsB.length) return false;
+  const sameMaterial = (x: MaterialEntry, y: MaterialEntry) =>
+    x.name === y.name &&
+    x.unit === y.unit &&
+    x.price === y.price &&
+    x.packageSize === y.packageSize &&
+    x.used === y.used &&
+    (x.includeInQuote ?? false) === (y.includeInQuote ?? false);
+  if (!materialsA.every((item, index) => sameMaterial(item, materialsB[index]!)))
+    return false;
+  return (Object.keys(proposalDefaults) as (keyof ProposalFields)[]).every(
+    (key) =>
+      (a.proposal?.[key] ?? proposalDefaults[key]) ===
+      (b.proposal?.[key] ?? proposalDefaults[key]),
+  );
+}
+
 export type MaterialCostDraft = {
   batch: string;
   materials: MaterialEntry[];
@@ -274,18 +310,10 @@ export async function mergeBudgetHistory(
       names.add(key);
     }
     const archive = [...(draft.archive ?? [])];
-    const archiveKey = ({ pieces, total, fields }: ArchivedProposal) =>
-      JSON.stringify([
-        pieces,
-        total,
-        ...proposalTextKeys.map((key) => fields[key]),
-      ]);
-    const entries = new Set(archive.map(archiveKey));
     for (const entry of incoming.archive) {
-      const key = archiveKey(entry);
-      if (entries.has(key)) continue;
+      if (archive.some((existing) => isSameArchivedProposal(entry, existing)))
+        continue;
       archive.push(entry);
-      entries.add(key);
     }
     return { ...draft, presets, archive };
   });

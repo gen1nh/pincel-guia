@@ -571,6 +571,8 @@ export function MeshEstimator({
                   <option value="cm">{me.unitOptions.cm}</option>
                   <option value="in">{me.unitOptions.in}</option>
                   <option value="m">{me.unitOptions.m}</option>
+                  <option value="micron">{me.unitOptions.micron}</option>
+                  <option value="ft">{me.unitOptions.ft}</option>
                 </select>
               </label>
 

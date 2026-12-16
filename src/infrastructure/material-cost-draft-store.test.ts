@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   emptyMaterialCostDraft,
+  isSameArchivedProposal,
+  proposalDefaults,
+  type ArchivedProposal,
   materialCostDraftKey,
   materialCostRecoveryKey,
   readMaterialCostDraft,
@@ -122,5 +125,88 @@ describe('material-cost-draft-store granular recovery', () => {
 
     expect(next.batch).toBe('4');
     expect(next.archive).toHaveLength(1);
+  });
+});
+
+describe('isSameArchivedProposal', () => {
+  const base: ArchivedProposal = {
+    pieces: 2,
+    total: 100,
+    batch: '2',
+    materials: [
+      {
+        id: 1,
+        name: 'Resina',
+        unit: 'mL',
+        price: '120',
+        packageSize: '1000',
+        used: '30',
+      },
+    ],
+    proposal: { ...proposalDefaults, client: 'Ana', laborHours: '2' },
+    fields: {
+      seller: '',
+      client: 'Ana',
+      project: 'Orc',
+      validity: '',
+      terms: '',
+    },
+  };
+
+  it('matches only when pieces, total, texts, materials and proposal all match', () => {
+    expect(isSameArchivedProposal(base, { ...base, savedAt: 'x' })).toBe(true);
+    // Material ids are local bookkeeping, not content.
+    expect(
+      isSameArchivedProposal(base, {
+        ...base,
+        materials: base.materials?.map((item) => ({ ...item, id: 99 })),
+      }),
+    ).toBe(true);
+  });
+
+  it('never treats different supplies as already archived', () => {
+    // Same pieces/total/texts, different supplies: the old dedupe dropped
+    // this draft without archiving it when reopening a proposal.
+    expect(
+      isSameArchivedProposal(base, {
+        ...base,
+        materials: [
+          {
+            id: 1,
+            name: 'Primer',
+            unit: 'mL',
+            price: '60',
+            packageSize: '500',
+            used: '15',
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isSameArchivedProposal(base, {
+        ...base,
+        materials: base.materials?.map((item) => ({ ...item, used: '60' })),
+      }),
+    ).toBe(false);
+    expect(isSameArchivedProposal(base, { ...base, materials: [] })).toBe(
+      false,
+    );
+  });
+
+  it('never treats different production costs or legacy entries as archived', () => {
+    expect(
+      isSameArchivedProposal(base, {
+        ...base,
+        proposal: { ...base.proposal, laborHours: '5' },
+      }),
+    ).toBe(false);
+    // Legacy archive entries without materials/proposal cannot prove the
+    // current draft is the same work, so they must not swallow it.
+    const legacy: ArchivedProposal = {
+      pieces: base.pieces,
+      total: base.total,
+      fields: base.fields,
+    };
+    expect(isSameArchivedProposal(base, legacy)).toBe(false);
   });
 });

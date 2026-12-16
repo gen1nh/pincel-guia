@@ -3,7 +3,6 @@ import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { useGsapStagger } from '../../ui/studio-gsap';
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -49,16 +48,22 @@ import {
   useOwnedPaints,
 } from '../../infrastructure/use-owned-paints';
 import { ColorField } from '../../ui/color-field';
+import {
+  importWithChunkReload,
+  lazyWithRetry,
+} from '../../ui/lazy-retry';
 
-const loadImageExtractor = () => import('./image-extractor');
-const loadCorrector = () => import('./corrector');
+const loadImageExtractor = () =>
+  importWithChunkReload(() => import('./image-extractor'));
+const loadCorrector = () =>
+  importWithChunkReload(() => import('./corrector'));
 
-const ImageExtractor = lazy(() =>
+const ImageExtractor = lazyWithRetry(() =>
   loadImageExtractor().then(({ ImageExtractor }) => ({
     default: ImageExtractor,
   })),
 );
-const Corrector = lazy(() =>
+const Corrector = lazyWithRetry(() =>
   loadCorrector().then(({ Corrector }) => ({ default: Corrector })),
 );
 

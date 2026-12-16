@@ -85,6 +85,49 @@ describe('computeMeshMetrics, 3MF archive inspection, and print estimates', () =
     expect(cmScaled.surfaceAreaCm2).toBeCloseTo(600, 3);
   });
 
+  it('converts 3MF micron and foot units with the correct factor', () => {
+    // micron/foot used to map to mm/in without a factor, so dimensions
+    // came out 1000x / 12x off unless the user noticed and corrected.
+    expect(extractUnitFromModelXml('<model unit="micron">')).toEqual({
+      unit: 'micron',
+      nonStandardUnit: 'micron',
+    });
+    expect(extractUnitFromModelXml('<model unit="foot">')).toEqual({
+      unit: 'ft',
+      nonStandardUnit: 'ft',
+    });
+
+    const { positions, indices } = cubePositionsAndIndices();
+    const metrics = computeMeshMetrics(positions, indices);
+
+    // Same cube expressed in microns: 10_000 micron side = 10 mm side.
+    const micronCube = {
+      ...metrics,
+      widthMm: 10_000,
+      depthMm: 10_000,
+      heightMm: 10_000,
+      volumeCm3: 1e9,
+      surfaceAreaCm2: 6e6,
+    };
+    const fromMicron = scaleMeshMetrics(micronCube, 'micron');
+    expect(fromMicron.widthMm).toBeCloseTo(10, 5);
+    expect(fromMicron.volumeCm3).toBeCloseTo(1, 5);
+    expect(fromMicron.surfaceAreaCm2).toBeCloseTo(6, 5);
+
+    // 1 foot side = 304.8 mm side, volume (30.48 cm)^3.
+    const footCube = {
+      ...metrics,
+      widthMm: 1,
+      depthMm: 1,
+      heightMm: 1,
+      volumeCm3: 0.001,
+      surfaceAreaCm2: 0.06,
+    };
+    const fromFoot = scaleMeshMetrics(footCube, 'ft');
+    expect(fromFoot.widthMm).toBeCloseTo(304.8, 5);
+    expect(fromFoot.volumeCm3).toBeCloseTo(30.48 ** 3, 3);
+  });
+
   it('rejects meshes containing NaN or Infinity coordinates instead of producing NaN', () => {
     const bad = new Float32Array([0, 0, 0, Number.NaN, 10, 0, 10, 10, 0]);
     expect(() => computeMeshMetrics(bad)).toThrow(/vértices inválidos/i);

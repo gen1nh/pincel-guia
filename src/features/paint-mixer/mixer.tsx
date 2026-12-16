@@ -36,7 +36,14 @@ import {
   type MixOriginNote,
   type RecipePaint,
 } from '../../domain/color/saved-recipe';
-type Paint = RecipePaint & { id: number };
+import {
+  defaultMixPaints,
+  defaultMixSnapshot,
+  mixFormula,
+  mixSnapshot,
+  type MixPaint,
+} from './mix-snapshot';
+type Paint = MixPaint;
 export function Mixer({
   initialPaints,
   initialThinner = 0,
@@ -73,22 +80,7 @@ export function Mixer({
       (restoredDraft?.paints ?? initialPaints)?.map((p, i) => ({
         ...recipePaint(p),
         id: i + 1,
-      })) ?? [
-        {
-          id: 1,
-          name: 'Preto',
-          brand: 'Personalizada',
-          hex: '#202020',
-          drops: 2,
-        },
-        {
-          id: 2,
-          name: 'Vermelho',
-          brand: 'Personalizada',
-          hex: '#b82d32',
-          drops: 5,
-        },
-      ],
+      })) ?? defaultMixPaints.map((paint) => ({ ...paint })),
   );
 
   const [adding, setAdding] = useState(false);
@@ -107,7 +99,7 @@ export function Mixer({
   );
   const [primer, setPrimer] = useState(restoredDraft?.primer ?? initialPrimer);
   const formula = useMemo(
-    () => JSON.stringify([paints, preparation, thinner]),
+    () => mixFormula(paints, preparation, thinner),
     [paints, preparation, thinner],
   );
   const previousFormula = useRef(formula);
@@ -119,7 +111,7 @@ export function Mixer({
       );
     }
   }, [formula]);
-  const snapshot = JSON.stringify([formula, primer]);
+  const snapshot = mixSnapshot(paints, preparation, thinner, primer);
   const baseline = useRef(restoredDraft ? null : snapshot);
   useLayoutEffect(() => {
     onDirtyChange?.(baseline.current !== snapshot);
@@ -255,22 +247,13 @@ export function Mixer({
     nextId.current = 3;
     hasSeededDraft.current = false;
     previousDraftKey.current = '';
-    setPaints([
-      {
-        id: 1,
-        name: 'Preto',
-        brand: 'Personalizada',
-        hex: '#202020',
-        drops: 2,
-      },
-      {
-        id: 2,
-        name: 'Vermelho',
-        brand: 'Personalizada',
-        hex: '#b82d32',
-        drops: 5,
-      },
-    ]);
+    // Baseline moves to the clean mix: otherwise (restored draft starts
+    // with a null baseline) the persist effect re-saves the default mix
+    // as a draft and a reload restores what was just cleared.
+    baseline.current = defaultMixSnapshot();
+    onDirtyChange?.(false);
+    onDraftChange?.(undefined);
+    setPaints(defaultMixPaints.map((paint) => ({ ...paint })));
     setPreparation({ application: 'color' });
     setThinner(0);
     setPrimer(undefined);

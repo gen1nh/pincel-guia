@@ -23,6 +23,7 @@ import {
   materialUnits,
   emptyMaterialCostDraft,
   proposalTextKeys,
+  isSameArchivedProposal,
   type ArchivedProposal,
   materialCostDraftKey,
   type MaterialCostDraft,
@@ -644,14 +645,12 @@ export function MaterialCosts({
       // caso tenha valor diferente antes de restaurar insumos e custos completos.
       const entry = quoteEntryFromDraft(current);
       const existingArchive = current.archive ?? [];
+      // Só é "já arquivado" se for o mesmo trabalho inteiro (insumos e
+      // custos de produção incluídos); mesmo total/textos com insumos
+      // diferentes arquiva, nunca descarta o rascunho.
       const alreadyArchived =
         entry &&
-        existingArchive.some(
-          (item) =>
-            item.pieces === entry.pieces &&
-            item.total === entry.total &&
-            proposalTextKeys.every((k) => item.fields[k] === entry.fields[k]),
-        );
+        existingArchive.some((item) => isSameArchivedProposal(entry, item));
       const restoredMaterials = (previous.materials ?? []).map((item) => ({
         ...item,
       }));

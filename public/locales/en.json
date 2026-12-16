@@ -742,7 +742,9 @@
       "mm": "Millimeters (mm)",
       "cm": "Centimeters (cm)",
       "in": "Inches (in)",
-      "m": "Meters (m)"
+      "m": "Meters (m)",
+      "micron": "Micrometers (µm)",
+      "ft": "Feet (ft)"
     },
     "dimensions": "Dimensions",
     "meshVolume": "Mesh volume",
