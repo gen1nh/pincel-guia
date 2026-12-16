@@ -11,6 +11,8 @@
  * Origin header can only drain a small slice of the daily free quota.
  */
 
+import stylePrompts from '../../src/domain/ai-styles/style-prompts.json';
+
 export const MODELS = [
   '@cf/black-forest-labs/flux-2-klein-9b',
   '@cf/black-forest-labs/flux-2-klein-4b',
@@ -24,44 +26,27 @@ const FLUX_MAX_EDGE = 640;
 const FLUX_PANO_MAX_EDGE = 768;
 const FLUX_MAX_PIXELS = 640 * 640;
 
-export const PRESETS = {
-  'cel-shading': {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, expression, hair strands, pose, clothing folds, accessories and EVERY existing base color hue and placement (do NOT recolor hair, skin or outfit unless explicitly requested); apply ONLY matte hand-painted anime cel shading over the exact original colors with clean stepped shadow planes and subtle delicate recess lines over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored areas, invented colors, zoomed out, changed pose, changed face, thick heavy black outlines, watermark, text',
-  },
-  grimdark: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base color hues (do NOT replace the original outfit or skin colors); apply ONLY grimdark oil-wash miniature shading over the existing colors with deep recess contrast and weathered edges over a clean neutral dark studio background',
-    negative_prompt:
-      'changed base color scheme, zoomed out, changed pose, changed face, bright neon, cartoon cel shading, watermark, text',
-  },
-  nmm: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and existing base color regions; apply ONLY crisp Non-Metallic Metal NMM specular highlights and smooth matte shadow transitions respecting the exact original color palette over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored clothes or armor, zoomed out, changed pose, grainy photo, blurry highlights, watermark, text',
-  },
-  osl: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original base colors; add ONLY subtle directional Object Source Lighting OSL rim highlights on one side against cool shadow on the opposite side while keeping true base hues intact over a clean neutral dark studio background',
-    negative_prompt:
-      'washed out whole figure in orange, changed base colors, zoomed out, changed pose, flat lighting, watermark, text',
-  },
-  slapchop: {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and original color placement; apply ONLY zenithal slapchop drybrushed edge highlights and translucent glaze shadows over the exact original hues over a clean neutral dark studio background',
-    negative_prompt:
-      'grayscale monotone figure, erased colors, zoomed out, changed pose, muddy low contrast, watermark, text',
-  },
-  'toy-pastel': {
-    prompt:
-      'Strictly preserve the exact miniature character in input_image_0 with identical camera angle, framing, facial features, eyes, pose, accessories and every original color hue; render ONLY an ultra-clean matte studio paint finish with soft diffused lighting and smooth shading transitions over those exact original colors over a clean neutral dark studio background',
-    negative_prompt:
-      'recolored zones, zoomed out, changed pose, gritty dirt, harsh black lines, watermark, text',
-  },
-};
+/**
+ * Prompt text comes from the single shared source
+ * (src/domain/ai-styles/style-prompts.json), the same file the front end
+ * displays/copies — no divergent copy lives in this Worker.
+ */
+export const PRESETS = stylePrompts.presets;
+
+/**
+ * Builds the exact prompt sent to the model. The FLUX.2 multipart call
+ * has no separate negative_prompt field here, so the negative prompt is
+ * appended to the prompt text ('; Avoid: ...') instead of being defined
+ * and silently dropped. Mirrors buildStylePrompt in the front end.
+ */
+export function buildPresetPrompt(preset, note = '') {
+  const base = `${preset.prompt}; Avoid: ${preset.negativePrompt}`;
+  const cleanNote =
+    typeof note === 'string'
+      ? note.replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
+      : '';
+  return cleanNote ? base + stylePrompts.noteSuffix + cleanNote : base;
+}
 
 export function parseAllowedOrigins(raw) {
   return String(raw || 'https://pincel-guia.vercel.app')
@@ -549,13 +534,7 @@ export default {
         );
       }
 
-      const cleanNote =
-        typeof body?.note === 'string'
-          ? body.note.replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '').trim().slice(0, 80)
-          : '';
-      const prompt = cleanNote
-        ? `${preset.prompt}; optional subtle detail adjustment requested by user: ${cleanNote}`
-        : preset.prompt;
+      const prompt = buildPresetPrompt(preset, body?.note);
 
       const { width, height } = fitFluxDimensions(body?.width, body?.height);
 

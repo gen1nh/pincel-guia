@@ -19,6 +19,9 @@ describe('stylePresets and buildStylePrompt', () => {
     expect(findStylePreset('unknown').id).toBe('cel-shading');
     const prompt = buildStylePrompt('nmm', '  armadura   azul   cobalto ');
     expect(prompt).toContain('Non-Metallic Metal');
-    expect(prompt).toContain('palette preference: armadura azul cobalto');
+    expect(prompt).toContain(
+      'optional subtle detail adjustment requested by user: armadura azul cobalto',
+    );
+    expect(prompt).toContain('; Avoid: ');
   });
 });

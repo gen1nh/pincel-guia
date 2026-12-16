@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, {
+  buildPresetPrompt,
   fitFluxDimensions,
+  PRESETS,
   resolveRateLimits,
   isAllowedOrigin,
   isNonRetryableAiError,
 } from './worker.js';
+import {
+  buildStylePrompt,
+  stylePresets,
+} from '../../src/domain/ai-styles/style-presets';
 
 const TINY_JPEG_B64 = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01,
@@ -271,5 +277,27 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
       fetchSpy.mockRestore();
     }
     expect(aiRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('shared style prompts (front × Worker single source)', () => {
+  it('Worker presets are exactly the front presets', () => {
+    expect(Object.keys(PRESETS).sort()).toEqual(
+      stylePresets.map((preset) => preset.id).sort(),
+    );
+    for (const preset of stylePresets) {
+      expect(PRESETS[preset.id].prompt).toBe(preset.prompt);
+      expect(PRESETS[preset.id].negativePrompt).toBe(preset.negativePrompt);
+    }
+  });
+
+  it('prompt sent by the Worker equals the prompt shown in the UI, negative included', () => {
+    for (const preset of stylePresets) {
+      for (const note of ['', '  armadura   azul! ']) {
+        const sent = buildPresetPrompt(PRESETS[preset.id], note);
+        expect(sent).toBe(buildStylePrompt(preset.id, note));
+        expect(sent).toContain('; Avoid: ' + preset.negativePrompt);
+      }
+    }
   });
 });
