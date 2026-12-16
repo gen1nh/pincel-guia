@@ -1,5 +1,5 @@
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
-import { roundCents } from './material-cost';
+import { roundCents } from '../../domain/budget/quote';
 
 export type QuoteThemeId = 'editorial' | 'studio' | 'minimal';
 
