@@ -42,7 +42,12 @@ import {
   prefersReducedMotion,
   useAnimatedNumber,
 } from '../../ui/studio-gsap';
-import { calculateBatchQuote, materialCost, roundCents } from './material-cost';
+import {
+  budgetExpenseKeys,
+  computeBudgetQuote,
+  parseBudgetNumber,
+  roundCents,
+} from '../../domain/budget/quote';
 import {
   formatQuoteIssueDate,
   formatUnitBreakdown,
@@ -74,16 +79,6 @@ const units = {
   'un.': ['count', 1],
 } as const;
 
-function readNumber(value: string) {
-  const raw = value.trim();
-  const cleaned = raw.includes(',')
-    ? /^(?:\d+|\d{1,3}(?:\.\d{3})+)?[,]\d*$/.test(raw)
-      ? raw.replaceAll('.', '').replace(',', '.')
-      : ''
-    : raw;
-  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned) ? Number(cleaned) : NaN;
-}
-
 type MaterialValues = Omit<MaterialEntry, 'id'>;
 
 function newMaterialId() {
@@ -96,7 +91,7 @@ function changeUnit(item: MaterialValues, unit: MaterialEntry['unit']) {
   const [from, fromScale] = units[item.unit];
   const [to, toScale] = units[unit];
   function convert(value: string) {
-    const amount = readNumber(value) * (fromScale / toScale);
+    const amount = parseBudgetNumber(value) * (fromScale / toScale);
     return from === to && Number.isFinite(amount)
       ? quantityFormat.format(amount)
       : '';
@@ -110,9 +105,9 @@ function changeUnit(item: MaterialValues, unit: MaterialEntry['unit']) {
 }
 
 function describeMaterialStatus(item: MaterialEntry, cost?: number) {
-  const price = readNumber(item.price);
-  const pkg = readNumber(item.packageSize);
-  const used = readNumber(item.used);
+  const price = parseBudgetNumber(item.price);
+  const pkg = parseBudgetNumber(item.packageSize);
+  const used = parseBudgetNumber(item.used);
   if (cost !== undefined) {
     return {
       complete: true,
@@ -133,99 +128,10 @@ function describeMaterialStatus(item: MaterialEntry, cost?: number) {
   };
 }
 
-const quoteNumericKeys = [
-  'laborHours',
-  'hourlyRate',
-  'packaging',
-  'shipping',
-  'overhead',
-  'fee',
-  'margin',
-] as const;
-
-// Preço da proposta a partir de um rascunho qualquer (não só do estado da
-// tela): ao vivo quando os custos atuais fecham um preço válido. O
-// `prepared` só vale como fallback quando não há custos atuais — rascunho
-// antigo ou proposta reaberta do histórico, com materiais e horas zerados.
-// Se já há custos atuais (mesmo incompletos), um total antigo não pode
-// aparecer na prévia como se fosse o preço deste trabalho.
-// `source` marca a origem do valor para a tela poder dizer quando a prévia
-// mostra uma proposta salva e não o preço do lote atual — sem isso, o
-// Resumo ("adicione um insumo para calcular o preço") contradizia a Prévia
-// (que mostrava o total salvo).
-// Espelha a lógica de cálculo do componente; é duplicada de propósito para
-// poder calcular a partir do rascunho gravado dentro do `save()`, onde os
-// valores da tela podem estar desatualizados por uma edição ainda na fila.
-function quoteFromDraft(
-  draft: MaterialCostDraft,
-): { pieces: number; total: number; source: 'live' | 'saved' } | undefined {
-  const pieces = readNumber(draft.batch);
-  const priced = draft.materials.map((item) => ({
-    item,
-    cost: materialCost(
-      readNumber(item.price),
-      readNumber(item.packageSize),
-      readNumber(item.used),
-    ),
-  }));
-  const included = priced.filter(
-    ({ item }) =>
-      item.includeInQuote ||
-      [item.price, item.packageSize, item.used].some((value) => value.trim()),
-  );
-  const complete = included.every(({ cost }) => cost !== undefined);
-  const validPieces = Number.isSafeInteger(pieces) && pieces >= 1;
-  const total = priced.reduce((sum, row) => sum + (row.cost ?? 0), 0);
-  const expenses = quoteNumericKeys.map((key) =>
-    draft.proposal[key].trim() ? readNumber(draft.proposal[key]) : 0,
-  );
-  const [
-    hours = 0,
-    rate = 0,
-    packaging = 0,
-    shipping = 0,
-    overhead = 0,
-    fee = 0,
-    margin = 0,
-  ] = expenses;
-  const laborAndExtras = hours * rate + packaging + shipping + overhead;
-  const rawProductionCost = total + laborAndExtras;
-  const { sale: roundedSale } = calculateBatchQuote(
-    total,
-    laborAndExtras,
-    fee,
-    margin,
-  );
-  const excessiveMarginOrFee = fee + margin >= 100;
-  const validQuote =
-    validPieces &&
-    complete &&
-    expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    !excessiveMarginOrFee &&
-    Number.isFinite(roundedSale) &&
-    rawProductionCost > 0;
-  if (validQuote)
-    return {
-      pieces,
-      total: roundedSale,
-      source: 'live',
-    };
-  const hasCurrentCosts =
-    draft.materials.length > 0 ||
-    quoteNumericKeys.some((key) => draft.proposal[key].trim() !== '');
-  if (!hasCurrentCosts && draft.prepared && draft.prepared.total > 0)
-    return {
-      pieces: draft.prepared.pieces,
-      total: draft.prepared.total,
-      source: 'saved',
-    };
-  return undefined;
-}
-
 function quoteEntryFromDraft(
   draft: MaterialCostDraft,
 ): ArchivedProposal | undefined {
-  const quote = quoteFromDraft(draft);
+  const quote = computeBudgetQuote(draft).resolved;
   if (!quote || quote.total <= 0) return undefined;
   const fields = Object.fromEntries(
     proposalTextKeys.map((key) => [key, draft.proposal[key]]),
@@ -454,64 +360,30 @@ export function MaterialCosts({
       }
     });
   }
-  const pieces = readNumber(batch);
-  const priced = materials.map((item) => {
-    return {
-      item,
-      cost: materialCost(
-        readNumber(item.price),
-        readNumber(item.packageSize),
-        readNumber(item.used),
-      ),
-    };
-  });
-  const included = priced.filter(
-    ({ item }) =>
-      item.includeInQuote ||
-      [item.price, item.packageSize, item.used].some((value) => value.trim()),
-  );
-  const complete = included.every(({ cost }) => cost !== undefined);
-  const validPieces = Number.isSafeInteger(pieces) && pieces >= 1;
-  const total = priced.reduce((sum, row) => sum + (row.cost ?? 0), 0);
-  const ready =
-    included.length > 0 && complete && Number.isFinite(total) && validPieces;
-
-  const expenses = (
-    [
-      'laborHours',
-      'hourlyRate',
-      'packaging',
-      'shipping',
-      'overhead',
-      'fee',
-      'margin',
-    ] as const
-  ).map((key) => (proposal[key].trim() ? readNumber(proposal[key]) : 0));
-  const [
-    hours = 0,
-    rate = 0,
-    packaging = 0,
-    shipping = 0,
-    overhead = 0,
-    fee = 0,
-    margin = 0,
-  ] = expenses;
-  const laborAndExtras = hours * rate + packaging + shipping + overhead;
-  const rawProductionCost = total + laborAndExtras;
+  // Single pricing source: domain/budget/quote.ts computes the screen
+  // numbers and the resolved proposal price from the same draft, so the
+  // Resumo and the Prévia can never disagree (live price when the costs
+  // close, saved `prepared` fallback only without current costs).
+  const quote = computeBudgetQuote(draft);
   const {
+    pieces,
+    validPieces,
+    complete,
+    materialsTotal: total,
+    laborAndExtras,
     productionCost,
     sale: roundedSale,
-    feeAndMarginAmount: rawFeeAndMargin,
-  } = calculateBatchQuote(total, laborAndExtras, fee, margin);
-  const excessiveMarginOrFee = fee + margin >= 100;
-  const validQuote =
-    validPieces &&
-    complete &&
-    expenses.every((value) => Number.isFinite(value) && value >= 0) &&
-    !excessiveMarginOrFee &&
-    Number.isFinite(roundedSale) &&
-    rawProductionCost > 0;
-  const feeAndMarginAmount = validQuote ? rawFeeAndMargin : 0;
+    feeAndMarginAmount,
+    excessiveMarginOrFee,
+    valid: validQuote,
+  } = quote;
+  const { packaging, shipping, overhead, fee, margin } = quote.expenses;
+  const priced = materials.map((item, index) => ({
+    item,
+    cost: quote.materialCosts[index],
+  }));
+  const ready =
+    quote.includedCount > 0 && complete && Number.isFinite(total) && validPieces;
   const activeExtrasCount = [packaging, shipping, overhead, fee, margin].filter(
     (value) => value > 0,
   ).length;
@@ -528,10 +400,7 @@ export function MaterialCosts({
   const marginShare = validQuote
     ? Math.max(0, 100 - materialsShare - laborShare)
     : 0;
-  // Proposta ao vivo, calculada do mesmo rascunho que a tela exibe (ver
-  // `quoteFromDraft`): preço atual quando os custos fecham, fallback para
-  // `prepared` só sem custos atuais, e nada quando há custos incompletos.
-  const liveQuote = quoteFromDraft(draft);
+  const liveQuote = quote.resolved;
   const proposalPieces = liveQuote?.pieces;
   const proposalTotal = liveQuote?.total;
   // A prévia mostra uma proposta salva (não o preço do lote atual) quando
@@ -665,7 +534,7 @@ export function MaterialCosts({
       };
       const hasRestoredBreakdown =
         restoredMaterials.length > 0 ||
-        quoteNumericKeys.some((key) => restoredProposal[key].trim() !== '');
+        budgetExpenseKeys.some((key) => restoredProposal[key].trim() !== '');
       return {
         ...current,
         materials: restoredMaterials,
@@ -749,7 +618,7 @@ export function MaterialCosts({
     Boolean(proposal.project.trim()) ||
     Boolean(proposal.client.trim()) ||
     Number(batch) !== 1 ||
-    expenses.some((value) => value > 0);
+    Object.values(quote.expenses).some((value) => value > 0);
   async function exportPdf() {
     if (
       !exportable ||
