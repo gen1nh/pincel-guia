@@ -105,7 +105,56 @@ export type MeshMetricsAccumulator = {
     z3: number,
   ) => void;
   finish: () => MeshMetrics;
+  /** Metrics plus the bounding box, for combining disjoint parts. */
+  finishPart: () => MeshMetricsPart;
 };
+
+/** One disjoint part of a mesh: metrics (volume already absolute) + bounds. */
+export type MeshMetricsPart = {
+  metrics: MeshMetrics;
+  min: readonly [number, number, number];
+  max: readonly [number, number, number];
+};
+
+/**
+ * Combines disjoint parts (e.g. several 3MF build items): volumes and
+ * areas sum per part — so a part with inverted winding cannot cancel
+ * another — and the bounding box is the union.
+ */
+export function combineMeshMetricsParts(
+  parts: readonly MeshMetricsPart[],
+): MeshMetrics {
+  if (parts.length === 0) throw new RangeError('invalid-geometry');
+  let triangleCount = 0;
+  let volumeCm3 = 0;
+  let surfaceAreaCm2 = 0;
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (const part of parts) {
+    if (!isFiniteMeshMetrics(part.metrics)) {
+      throw new RangeError('invalid-geometry');
+    }
+    triangleCount += part.metrics.triangleCount;
+    volumeCm3 += part.metrics.volumeCm3;
+    surfaceAreaCm2 += part.metrics.surfaceAreaCm2;
+    for (let axis = 0; axis < 3; axis += 1) {
+      if (part.min[axis]! < min[axis]!) min[axis] = part.min[axis]!;
+      if (part.max[axis]! > max[axis]!) max[axis] = part.max[axis]!;
+    }
+  }
+  const combined: MeshMetrics = {
+    triangleCount,
+    volumeCm3,
+    surfaceAreaCm2,
+    widthMm: Math.max(0, max[0] - min[0]),
+    depthMm: Math.max(0, max[1] - min[1]),
+    heightMm: Math.max(0, max[2] - min[2]),
+  };
+  if (!isFiniteMeshMetrics(combined)) {
+    throw new RangeError('invalid-geometry');
+  }
+  return combined;
+}
 
 export function createMeshMetricsAccumulator(): MeshMetricsAccumulator {
   let triangleCount = 0;
@@ -117,6 +166,27 @@ export function createMeshMetricsAccumulator(): MeshMetricsAccumulator {
   let maxX = -Infinity;
   let maxY = -Infinity;
   let maxZ = -Infinity;
+
+  const finishPart = (): MeshMetricsPart => {
+    const validBox = Number.isFinite(minX) && triangleCount > 0;
+    const volumeCm3 = Math.max(0, Math.abs(signedVolumeMm3) / 1000);
+    const surfaceAreaCm2 = Math.max(0, areaMm2 / 100);
+    if (!Number.isFinite(volumeCm3) || !Number.isFinite(surfaceAreaCm2)) {
+      throw new RangeError('Malha 3D gerou dimensões numéricas inválidas.');
+    }
+    return {
+      metrics: {
+        triangleCount,
+        volumeCm3,
+        surfaceAreaCm2,
+        widthMm: validBox ? Math.max(0, maxX - minX) : 0,
+        depthMm: validBox ? Math.max(0, maxY - minY) : 0,
+        heightMm: validBox ? Math.max(0, maxZ - minZ) : 0,
+      },
+      min: validBox ? [minX, minY, minZ] : [0, 0, 0],
+      max: validBox ? [maxX, maxY, maxZ] : [0, 0, 0],
+    };
+  };
 
   return {
     addTriangle(x1, y1, z1, x2, y2, z2, x3, y3, z3) {
@@ -171,22 +241,8 @@ export function createMeshMetricsAccumulator(): MeshMetricsAccumulator {
       const nz = abx * acy - aby * acx;
       areaMm2 += 0.5 * Math.hypot(nx, ny, nz);
     },
-    finish() {
-      const validBox = Number.isFinite(minX) && triangleCount > 0;
-      const volumeCm3 = Math.max(0, Math.abs(signedVolumeMm3) / 1000);
-      const surfaceAreaCm2 = Math.max(0, areaMm2 / 100);
-      if (!Number.isFinite(volumeCm3) || !Number.isFinite(surfaceAreaCm2)) {
-        throw new RangeError('Malha 3D gerou dimensões numéricas inválidas.');
-      }
-      return {
-        triangleCount,
-        volumeCm3,
-        surfaceAreaCm2,
-        widthMm: validBox ? Math.max(0, maxX - minX) : 0,
-        depthMm: validBox ? Math.max(0, maxY - minY) : 0,
-        heightMm: validBox ? Math.max(0, maxZ - minZ) : 0,
-      };
-    },
+    finish: () => finishPart().metrics,
+    finishPart,
   };
 }
 

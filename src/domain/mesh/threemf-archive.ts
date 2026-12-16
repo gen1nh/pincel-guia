@@ -120,8 +120,7 @@ export async function inspectThreeMfPackage(
   let cursor = cdOffset;
   let totalUncompressedBytes = 0;
   let modelCandidate:
-    | { localOffset: number; compressedSize: number; method: number }
-    | undefined;
+    { localOffset: number; compressedSize: number; method: number } | undefined;
 
   for (let n = 0; n < totalEntries && cursor + 46 <= eocdOffset; n += 1) {
     if (view.getUint32(cursor, true) !== 0x02014b50) break;
