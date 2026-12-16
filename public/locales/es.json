@@ -742,7 +742,9 @@
       "mm": "Milímetros (mm)",
       "cm": "Centímetros (cm)",
       "in": "Pulgadas (in)",
-      "m": "Metros (m)"
+      "m": "Metros (m)",
+      "micron": "Micrómetros (µm)",
+      "ft": "Pies (ft)"
     },
     "dimensions": "Dimensiones",
     "meshVolume": "Volumen de pieza",

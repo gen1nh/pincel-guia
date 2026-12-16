@@ -7,13 +7,15 @@ export type MeshMetrics = {
   heightMm: number;
 };
 
-export type MeshUnit = 'mm' | 'cm' | 'm' | 'in';
+export type MeshUnit = 'mm' | 'cm' | 'm' | 'in' | 'micron' | 'ft';
 
 export const meshUnitToMmFactor: Record<MeshUnit, number> = {
   mm: 1,
   cm: 10,
   m: 1000,
   in: 25.4,
+  micron: 0.001,
+  ft: 304.8,
 };
 
 export type PrintTechnology = 'resin' | 'pla' | 'petg' | 'abs';
