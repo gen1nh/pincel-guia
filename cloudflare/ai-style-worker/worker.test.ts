@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, {
   fitFluxDimensions,
+  resolveRateLimits,
   isAllowedOrigin,
   isNonRetryableAiError,
 } from './worker.js';
@@ -163,5 +164,112 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
 
     const square = fitFluxDimensions(1024, 1024);
     expect(square).toEqual({ width: 640, height: 640 });
+  });
+
+  const makeAiRequest = (headers = {}) =>
+    new Request('https://worker.example/', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://pincel-guia.vercel.app',
+        'CF-Connecting-IP': '198.51.100.9',
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify({
+        styleId: 'cel-shading',
+        imageBase64: TINY_JPEG_B64,
+        width: 512,
+        height: 512,
+      }),
+    });
+
+  it('fails closed when the rate limiter throws, without calling AI', async () => {
+    const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
+    const brokenLimiter = {
+      idFromName: (ip) => ip,
+      get: () => ({
+        fetch: async () => {
+          throw new Error('durable object unavailable');
+        },
+      }),
+    };
+    const res = await worker.fetch(makeAiRequest(), {
+      AI: { run: aiRun },
+      RATE_LIMITER: brokenLimiter,
+      ALLOWED_ORIGINS: 'https://pincel-guia.vercel.app',
+    });
+    expect(res.status).toBe(503);
+    expect(aiRun).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on invalid or NaN rate limits and on a missing limiter', async () => {
+    const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
+    for (const env of [
+      { HOURLY_LIMIT: 'abc', RATE_LIMITER: createRateLimiterStub(10) },
+      { MINUTE_LIMIT: 'NaN', RATE_LIMITER: createRateLimiterStub(10) },
+      { HOURLY_LIMIT: '0', RATE_LIMITER: createRateLimiterStub(10) },
+      {},
+    ]) {
+      const res = await worker.fetch(makeAiRequest(), {
+        AI: { run: aiRun },
+        ALLOWED_ORIGINS: 'https://pincel-guia.vercel.app',
+        ...env,
+      });
+      expect(res.status).toBe(503);
+    }
+    expect(aiRun).not.toHaveBeenCalled();
+    expect(resolveRateLimits({ HOURLY_LIMIT: 'x' })).toBeNull();
+  });
+
+  it('caps limits and disables the 4B fallback while Turnstile is not required', async () => {
+    expect(
+      resolveRateLimits({ HOURLY_LIMIT: '30', MINUTE_LIMIT: '6' }),
+    ).toEqual({ hourlyCap: 10, minuteCap: 3, turnstileRequired: false });
+    expect(
+      resolveRateLimits({
+        HOURLY_LIMIT: '30',
+        MINUTE_LIMIT: '6',
+        REQUIRE_TURNSTILE: 'true',
+      }),
+    ).toEqual({ hourlyCap: 30, minuteCap: 6, turnstileRequired: true });
+
+    const aiRun = vi
+      .fn()
+      .mockRejectedValue(new Error('503 temporary upstream instability'));
+    const res = await worker.fetch(makeAiRequest(), {
+      AI: { run: aiRun },
+      RATE_LIMITER: createRateLimiterStub(10),
+      ALLOWED_ORIGINS: 'https://pincel-guia.vercel.app',
+    });
+    expect(res.status).toBe(503);
+    expect(aiRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a valid Turnstile token when REQUIRE_TURNSTILE=true', async () => {
+    const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
+    const baseEnv = {
+      AI: { run: aiRun },
+      RATE_LIMITER: createRateLimiterStub(10),
+      ALLOWED_ORIGINS: 'https://pincel-guia.vercel.app',
+      REQUIRE_TURNSTILE: 'true',
+    };
+    // Required but secret missing: fail closed, never generate.
+    const noSecret = await worker.fetch(makeAiRequest(), baseEnv);
+    expect(noSecret.status).toBe(503);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ success: false }));
+    try {
+      const badToken = await worker.fetch(
+        makeAiRequest({ 'X-Turnstile-Token': 'bad-token' }),
+        { ...baseEnv, TURNSTILE_SECRET: 'test-secret' },
+      );
+      expect(badToken.status).toBe(403);
+      expect((await badToken.json()).code).toBe('turnstile_failed');
+    } finally {
+      fetchSpy.mockRestore();
+    }
+    expect(aiRun).not.toHaveBeenCalled();
   });
 });
