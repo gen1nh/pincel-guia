@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeMeshMetrics,
+  createMeshMetricsAccumulator,
   estimatePrintMaterial,
   scaleMeshMetrics,
 } from './mesh-metrics';
@@ -126,6 +127,27 @@ describe('computeMeshMetrics, 3MF archive inspection, and print estimates', () =
     const fromFoot = scaleMeshMetrics(footCube, 'ft');
     expect(fromFoot.widthMm).toBeCloseTo(304.8, 5);
     expect(fromFoot.volumeCm3).toBeCloseTo(30.48 ** 3, 3);
+  });
+
+  it('streaming accumulator (mesh worker path) matches computeMeshMetrics exactly', () => {
+    const { positions, indices } = cubePositionsAndIndices();
+    const accumulator = createMeshMetricsAccumulator();
+    for (let i = 0; i < indices.length; i += 3) {
+      const coords = [indices[i]!, indices[i + 1]!, indices[i + 2]!].flatMap(
+        (vertex) => [
+          positions[vertex * 3]!,
+          positions[vertex * 3 + 1]!,
+          positions[vertex * 3 + 2]!,
+        ],
+      ) as [number, number, number, number, number, number, number, number, number];
+      accumulator.addTriangle(...coords);
+    }
+    expect(accumulator.finish()).toEqual(computeMeshMetrics(positions, indices));
+    expect(() =>
+      createMeshMetricsAccumulator().addTriangle(
+        0, 0, 0, Number.NaN, 1, 0, 0, 1, 0,
+      ),
+    ).toThrow(/vértices inválidos/i);
   });
 
   it('rejects meshes containing NaN or Infinity coordinates instead of producing NaN', () => {
