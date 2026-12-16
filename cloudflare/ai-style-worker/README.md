@@ -15,12 +15,12 @@ Este Worker permite gerar variações *foto -> estilo* (`@cf/black-forest-labs/f
 
 A ordem importa: primeiro o front com a site key, depois o Worker exigindo token — inverter quebra a geração legítima no intervalo entre os deploys.
 
-- [ ] 1. No painel da Cloudflare (Turnstile → Add widget), criar um widget **Managed** para o domínio `pincel-guia.vercel.app` (e o domínio final, se houver) e copiar **site key** e **secret key**.
-- [ ] 2. Na Vercel, definir `VITE_TURNSTILE_SITE_KEY=<site key>` (Production) e fazer deploy do front (merge na `main`). Conferir em `/estilos-ia` que o widget aparece e a geração ainda funciona (Worker ainda não exige token, mas já valida se o secret estiver definido).
-- [ ] 3. No Worker, definir o secret: `cd cloudflare/ai-style-worker && wrangler secret put TURNSTILE_SECRET` (colar a secret key; nunca commitar).
-- [ ] 4. Em `wrangler.toml`, trocar `REQUIRE_TURNSTILE = "false"` por `"true"`. Opcional, já com Turnstile ligado: subir `MINUTE_LIMIT`/`HOURLY_LIMIT` (ex.: `6`/`30`) e `ENABLE_4B_FALLBACK = "true"`.
-- [ ] 5. Publicar o Worker (deploy separado do da Vercel): `wrangler deploy`.
-- [ ] 6. Verificação ao vivo: (a) geração pelo site com o widget confirmado → gera normalmente; (b) requisição sem token (ex.: `curl` com `Origin` forjado) → `403 turnstile_failed`, sem gastar Neurons; (c) prévia local intacta ao trocar de estilo, mesmo sem confirmar o widget.
+- [x] 1. No painel da Cloudflare (Turnstile → Add widget), criar um widget **Managed** para o domínio `pincel-guia.vercel.app` (e o domínio final, se houver) e copiar **site key** e **secret key**.
+- [x] 2. Na Vercel, definir `VITE_TURNSTILE_SITE_KEY=<site key>` (Production) e fazer deploy do front (merge na `main`). Conferir em `/estilos-ia` que o widget aparece e a geração ainda funciona (Worker ainda não exige token, mas já valida se o secret estiver definido).
+- [x] 3. No Worker, definir o secret: `cd cloudflare/ai-style-worker && wrangler secret put TURNSTILE_SECRET` (colar a secret key; nunca commitar).
+- [x] 4. Em `wrangler.toml`, trocar `REQUIRE_TURNSTILE = "false"` por `"true"`. Opcional, já com Turnstile ligado: subir `MINUTE_LIMIT`/`HOURLY_LIMIT` (ex.: `6`/`30`) e `ENABLE_4B_FALLBACK = "true"`.
+- [x] 5. Publicar o Worker (deploy separado do da Vercel): `wrangler deploy`.
+- [ ] 6. Verificação ao vivo: (a) geração pelo site com o widget confirmado → gera normalmente (testar no navegador em `/estilos-ia`); (b) requisição sem token (ex.: `curl` com `Origin` forjado) → `403 turnstile_failed`, sem gastar Neurons (verificado); (c) prévia local intacta ao trocar de estilo, mesmo sem confirmar o widget.
 
 > Nada no repositório prova que o Worker publicado é esta versão — a etapa só fecha com a verificação ao vivo do passo 6.
 
