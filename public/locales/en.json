@@ -540,7 +540,13 @@
     ],
     "loadingLocal": "Rendering preview…",
     "generatingTitle": "Generating with AI · {preset}",
-    "footerDisclaimer": "Simplified digital lighting and palette study (does not measure physical paint opacity). Copy the prompt to run with full detail in ChatGPT or Gemini."
+    "footerDisclaimer": "Simplified digital lighting and palette study (does not measure physical paint opacity). Copy the prompt to run with full detail in ChatGPT or Gemini.",
+    "turnstileLabel": "Anti-bot check",
+    "turnstileHint": "Confirm you are not a robot to generate with AI. The local preview stays free, no check needed.",
+    "turnstileRequired": "Complete the anti-bot check above to generate with AI. Your local preview is already ready.",
+    "turnstileExpired": "The anti-bot check expired. Confirm again to generate with AI.",
+    "turnstileError": "The anti-bot check could not load. Check your connection and try again — the local preview is still available.",
+    "turnstileRetry": "Retry the check"
   },
   "celShading": {
     "step1Title": "Zone, paint & light",

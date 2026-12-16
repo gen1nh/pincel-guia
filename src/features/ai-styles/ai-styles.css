@@ -621,3 +621,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ai-turnstile {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.ai-turnstile-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ai-turnstile-widget {
+  width: 100%;
+  min-height: 65px;
+}
