@@ -196,7 +196,9 @@ export function RecipeLibrary({
 
   async function exportBackup() {
     try {
-      const { readBenchBackup } = await importWithChunkReload(() => import('./bench-photos'));
+      const { readBenchBackup } = await importWithChunkReload(
+        () => import('./bench-photos'),
+      );
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
         version: 3,
@@ -314,7 +316,10 @@ export function RecipeLibrary({
       let restoredBench: RestoredBenchBackup | undefined;
       try {
         if (benchModule) {
-          restoredBench = await benchModule.restoreBenchBackup(data.bench, ids);
+          restoredBench = await benchModule.restoreBenchBackup(
+            data.bench,
+            ids,
+          );
         }
         if (budget) {
           await mergeBudgetHistory(budget);
@@ -746,7 +751,9 @@ export function RecipeLibrary({
             void persist((current) => current.filter((item) => item.id !== id))
               .then(async (result) => {
                 if (!result) return;
-                const { deleteBenchPhotos } = await importWithChunkReload(() => import('./bench-photos'));
+                const { deleteBenchPhotos } = await importWithChunkReload(
+                  () => import('./bench-photos'),
+                );
                 await deleteBenchPhotos(id);
               })
               .catch(() =>

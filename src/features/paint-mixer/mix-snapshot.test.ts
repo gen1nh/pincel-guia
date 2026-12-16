@@ -22,7 +22,15 @@ describe('mix snapshot baseline', () => {
 
   it('differs from a restored draft snapshot', () => {
     const restored = mixSnapshot(
-      [{ id: 1, name: 'Azul', brand: 'Personalizada', hex: '#2244aa', drops: 3 }],
+      [
+        {
+          id: 1,
+          name: 'Azul',
+          brand: 'Personalizada',
+          hex: '#2244aa',
+          drops: 3,
+        },
+      ],
       { application: 'brush' },
       2,
       undefined,
