@@ -86,9 +86,7 @@ self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
       return;
     }
     const idx = geometry.getIndex();
-    const triCount = Math.floor(
-      (idx ? idx.count : pos.count) / 3,
-    );
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
     if (triCount <= 0 || triCount > MESH_LIMITS.maxTriangles) {
       geometry.dispose();
       self.postMessage({

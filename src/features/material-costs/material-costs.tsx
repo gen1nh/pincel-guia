@@ -44,10 +44,7 @@ import {
 } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { useStudioNotice } from '../../ui/studio-notice';
-import {
-  prefersReducedMotion,
-  useAnimatedNumber,
-} from '../../ui/studio-gsap';
+import { prefersReducedMotion, useAnimatedNumber } from '../../ui/studio-gsap';
 import {
   budgetExpenseKeys,
   computeBudgetQuote,
@@ -315,7 +312,11 @@ export function MaterialCosts({
 }: {
   active: boolean;
   incomingMesh?: IncomingMeshHandoff;
-  onOpenIn3d?: (source: { name: string; ext: 'stl'; buffer: ArrayBuffer }) => void;
+  onOpenIn3d?: (source: {
+    name: string;
+    ext: 'stl';
+    buffer: ArrayBuffer;
+  }) => void;
 }) {
   const { t, prefs } = useStudioPreferences();
   const bf = t.budgetFull;
@@ -341,7 +342,9 @@ export function MaterialCosts({
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [reopenedIssuedAt, setReopenedIssuedAt] = useState<string | undefined>();
+  const [reopenedIssuedAt, setReopenedIssuedAt] = useState<
+    string | undefined
+  >();
   const [editor, setEditor] = useState<{
     initial: MaterialEntry | null;
   } | null>(null);
@@ -411,7 +414,10 @@ export function MaterialCosts({
     cost: quote.materialCosts[index],
   }));
   const ready =
-    quote.includedCount > 0 && complete && Number.isFinite(total) && validPieces;
+    quote.includedCount > 0 &&
+    complete &&
+    Number.isFinite(total) &&
+    validPieces;
   const activeExtrasCount = [packaging, shipping, overhead, fee, margin].filter(
     (value) => value > 0,
   ).length;
@@ -671,9 +677,7 @@ export function MaterialCosts({
     } catch (error) {
       playStudioSound('error');
       setDownloadError(
-        error instanceof RangeError
-          ? error.message
-          : bf.downloadPdfError,
+        error instanceof RangeError ? error.message : bf.downloadPdfError,
       );
     } finally {
       setDownloading(false);
@@ -719,9 +723,7 @@ export function MaterialCosts({
     } catch (error) {
       playStudioSound('error');
       setDownloadError(
-        error instanceof RangeError
-          ? error.message
-          : bf.logoError,
+        error instanceof RangeError ? error.message : bf.logoError,
       );
     }
   }
@@ -833,9 +835,7 @@ export function MaterialCosts({
                 </button>
               </div>
             </div>
-            <p className="budget-status-hint">
-              {bf.batchHint}
-            </p>
+            <p className="budget-status-hint">{bf.batchHint}</p>
             <MeshEstimator
               incomingMesh={incomingMesh}
               onOpenIn3d={onOpenIn3d}
@@ -971,7 +971,8 @@ export function MaterialCosts({
                             {cost !== undefined && validPieces && (
                               <span>
                                 {' '}
-                                · {currency.format(cost / pieces)}/{bf.pieceSingular}
+                                · {currency.format(cost / pieces)}/
+                                {bf.pieceSingular}
                               </span>
                             )}
                           </small>
@@ -1008,7 +1009,9 @@ export function MaterialCosts({
                             >
                               <Pencil size={14} aria-hidden="true" />
                               <span>
-                                {status.complete ? bf.editSupply : bf.completeSupply}
+                                {status.complete
+                                  ? bf.editSupply
+                                  : bf.completeSupply}
                               </span>
                             </button>
                           </div>
@@ -1144,9 +1147,7 @@ export function MaterialCosts({
               {bf.clientCardTitle}
             </h2>
             {savedQuote && (
-              <p className="budget-status-hint">
-                {bf.savedPreviewHint}
-              </p>
+              <p className="budget-status-hint">{bf.savedPreviewHint}</p>
             )}
             <div className="quote-expenses">
               {(
@@ -1166,9 +1167,7 @@ export function MaterialCosts({
                   <input
                     type={key === 'validity' ? 'date' : 'text'}
                     placeholder={
-                      key === 'contact'
-                        ? bf.contactOptionalHint
-                        : undefined
+                      key === 'contact' ? bf.contactOptionalHint : undefined
                     }
                     value={proposal[key]}
                     onChange={(event) =>
@@ -1284,9 +1283,7 @@ export function MaterialCosts({
               hidden={!materials.length && !validQuote && !savedQuote}
             >
               <div>
-                <dt>
-                  {savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}
-                </dt>
+                <dt>{savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}</dt>
                 <dd>{displayedTotal}</dd>
               </div>
               {(savedQuote
@@ -1383,9 +1380,7 @@ export function MaterialCosts({
               </dl>
             </div>
             {validQuote && roundedSale <= 0 && (
-              <p className="budget-status-hint">
-                {bf.minTotalHint}
-              </p>
+              <p className="budget-status-hint">{bf.minTotalHint}</p>
             )}
           </section>
 
@@ -1467,9 +1462,7 @@ export function MaterialCosts({
                   )}
                   <div>
                     <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
-                    <span>
-                      {proposal.contact.trim() || bf.defaultSubtitle}
-                    </span>
+                    <span>{proposal.contact.trim() || bf.defaultSubtitle}</span>
                   </div>
                 </div>
                 <div className="quote-doc-title">
@@ -1559,7 +1552,10 @@ export function MaterialCosts({
               {effectiveIssuedAt && (
                 <p className="budget-status-hint">
                   {formatMessage(bf.savedDateHint, {
-                    date: formatQuoteIssueDate(effectiveIssuedAt, prefs.language),
+                    date: formatQuoteIssueDate(
+                      effectiveIssuedAt,
+                      prefs.language,
+                    ),
                   })}
                 </p>
               )}
@@ -1592,8 +1588,7 @@ export function MaterialCosts({
                   disabled={!exportable || downloading}
                   onClick={() => void exportImage()}
                 >
-                  <ImageIcon size={16} aria-hidden="true" />{' '}
-                  {bf.exportWhatsapp}
+                  <ImageIcon size={16} aria-hidden="true" /> {bf.exportWhatsapp}
                 </button>
                 {downloadError && <p role="alert">{downloadError}</p>}
               </div>

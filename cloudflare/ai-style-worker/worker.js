@@ -52,7 +52,11 @@ export function buildPresetPrompt(preset, note = '') {
   const base = `${preset.prompt}; Avoid: ${preset.negativePrompt}`;
   const cleanNote =
     typeof note === 'string'
-      ? note.replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
+      ? note
+          .replace(/[^a-zA-Z0-9À-ÿ ,.-]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 80)
       : '';
   return cleanNote ? base + stylePrompts.noteSuffix + cleanNote : base;
 }
@@ -274,7 +278,9 @@ export class RateLimiterDO {
       ];
       const existing = rows[0];
       const count = existing ? Number(existing.count) : 0;
-      const expiresAt = existing ? Number(existing.expires_at) : nowMs + windowMs;
+      const expiresAt = existing
+        ? Number(existing.expires_at)
+        : nowMs + windowMs;
       if (count >= limit) {
         return {
           allowed: false,
@@ -391,7 +397,11 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const allowedOrigins = parseAllowedOrigins(env?.ALLOWED_ORIGINS);
     const allowLocalDev = env?.ALLOW_LOCAL_DEV === 'true';
-    const originAllowed = isAllowedOrigin(origin, allowedOrigins, allowLocalDev);
+    const originAllowed = isAllowedOrigin(
+      origin,
+      allowedOrigins,
+      allowLocalDev,
+    );
     const headers = corsHeaders(origin, allowedOrigins, allowLocalDev);
 
     if (!originAllowed) {
@@ -412,8 +422,13 @@ export default {
     }
 
     try {
-      const declaredLength = Number(request.headers.get('Content-Length') || '0');
-      if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+      const declaredLength = Number(
+        request.headers.get('Content-Length') || '0',
+      );
+      if (
+        Number.isFinite(declaredLength) &&
+        declaredLength > MAX_REQUEST_BYTES
+      ) {
         return Response.json(
           { error: 'Requisição maior que o limite permitido.' },
           { status: 413, headers },
@@ -422,7 +437,9 @@ export default {
 
       if (env?.REQUIRE_TURNSTILE === 'true' && !env?.TURNSTILE_SECRET) {
         return Response.json(
-          { error: 'Validação Turnstile obrigatória não configurada no Worker.' },
+          {
+            error: 'Validação Turnstile obrigatória não configurada no Worker.',
+          },
           { status: 503, headers },
         );
       }
@@ -432,8 +449,7 @@ export default {
           /^Bearer\s+/i,
           '',
         );
-        const appToken =
-          request.headers.get('X-App-Token') || bearer;
+        const appToken = request.headers.get('X-App-Token') || bearer;
         if (!timingSafeEqual(appToken, env.APP_TOKEN)) {
           return Response.json(
             { error: 'Token de acesso inválido ou ausente.' },
@@ -471,7 +487,11 @@ export default {
       if (env?.TURNSTILE_SECRET) {
         const tsToken =
           request.headers.get('X-Turnstile-Token') || body?.turnstileToken;
-        const verified = await verifyTurnstile(env.TURNSTILE_SECRET, tsToken, ip);
+        const verified = await verifyTurnstile(
+          env.TURNSTILE_SECRET,
+          tsToken,
+          ip,
+        );
         if (!verified) {
           return Response.json(
             {
@@ -484,11 +504,16 @@ export default {
         }
       }
 
-      const preset =
-        /** @type {Record<string, StylePreset>} */ (PRESETS)[body?.styleId];
+      const preset = /** @type {Record<string, StylePreset>} */ (PRESETS)[
+        body?.styleId
+      ];
       const imageBase64 =
         typeof body?.imageBase64 === 'string' ? body.imageBase64 : '';
-      if (!preset || !imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
+      if (
+        !preset ||
+        !imageBase64 ||
+        imageBase64.length > MAX_IMAGE_BASE64_CHARS
+      ) {
         return Response.json(
           {
             error:

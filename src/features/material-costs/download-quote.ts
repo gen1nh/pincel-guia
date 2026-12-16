@@ -611,7 +611,10 @@ export async function downloadQuote({
     color: accent,
   });
   page.drawText(
-    sanitize((view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(), bold),
+    sanitize(
+      (view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(),
+      bold,
+    ),
     {
       x: boxX + 16,
       y: y - 18,

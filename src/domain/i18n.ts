@@ -64,10 +64,7 @@ export function quantityFormatterFor(
 }
 
 /** Short numeric date in the UI language (pt/es dd/mm/aaaa, en mm/dd/yyyy). */
-export function formatShortDate(
-  date: Date,
-  language: StudioLanguage,
-): string {
+export function formatShortDate(date: Date, language: StudioLanguage): string {
   return new Intl.DateTimeFormat(localeCodeFor(language), {
     day: '2-digit',
     month: '2-digit',

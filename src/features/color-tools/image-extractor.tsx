@@ -20,10 +20,7 @@ import {
   pointerCanvasCoords,
   readCanvasHex,
 } from './canvas-sample';
-import {
-  formatPaintMeta,
-  type CatalogPaint,
-} from '../../domain/color/catalog';
+import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
 import { closenessLabel, matchPaints } from '../../domain/color/match';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import ReactCrop, { type PercentCrop } from 'react-image-crop';
@@ -166,11 +163,9 @@ export function ImageExtractor({
       .then((res) => res.blob())
       .then((blob) => {
         if (!active) return;
-        const file = new File(
-          [blob],
-          incomingImage.fileName || 'estudo.png',
-          { type: blob.type || 'image/png' },
-        );
+        const file = new File([blob], incomingImage.fileName || 'estudo.png', {
+          type: blob.type || 'image/png',
+        });
         void load(file);
       })
       .catch(() => {});
@@ -345,205 +340,201 @@ export function ImageExtractor({
   return (
     <section className="tool-surface image-workbench">
       <div className="image-workbench-main">
-      <div className="image-stage">
-        <div className="image-stage-bar">
-          <label className={ready ? 'image-upload is-loaded' : 'image-upload'}>
-            <span className="image-upload-badge" aria-hidden="true">
-              <ImagePlus size={ready ? 16 : 24} />
-            </span>
-            <strong>
-              {ready
-                ? t.imageExtractor.changeImage
-                : t.imageExtractor.pickImage}
-            </strong>
-            {!ready && <small>{t.imageExtractor.fileHint}</small>}
-            <input
-              type="file"
-              aria-label="Imagem de referência"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void load(file);
-                event.currentTarget.value = '';
-              }}
-            />
-          </label>
-          {ready && (
-            <div className="image-crop-actions">
-              {cropping ? (
-                <>
-                  <button
-                    type="button"
-                    className="tool-primary"
-                    disabled={!crop.width || !crop.height}
-                    onClick={() => extractRegion(crop)}
-                  >
-                    {t.imageExtractor.applyCropBtn}
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={closeCrop}
-                  >
-                    {t.imageExtractor.cancelCropBtn}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    ref={cropTrigger}
-                    className="tool-secondary"
-                    onClick={() => {
-                      setHover(null);
-                      setCrop(
-                        region ?? {
-                          unit: '%',
-                          x: 10,
-                          y: 10,
-                          width: 80,
-                          height: 80,
-                        },
-                      );
-                      setCropping(true);
-                      requestAnimationFrame(() => {
-                        canvas.current
-                          ?.closest('.ReactCrop')
-                          ?.querySelector<HTMLElement>(
-                            '[aria-label="Área da imagem para recorte"]',
-                          )
-                          ?.focus();
-                      });
-                    }}
-                  >
-                    {t.imageExtractor.cropBtn}
-                  </button>
-                  {region && (
+        <div className="image-stage">
+          <div className="image-stage-bar">
+            <label
+              className={ready ? 'image-upload is-loaded' : 'image-upload'}
+            >
+              <span className="image-upload-badge" aria-hidden="true">
+                <ImagePlus size={ready ? 16 : 24} />
+              </span>
+              <strong>
+                {ready
+                  ? t.imageExtractor.changeImage
+                  : t.imageExtractor.pickImage}
+              </strong>
+              {!ready && <small>{t.imageExtractor.fileHint}</small>}
+              <input
+                type="file"
+                aria-label="Imagem de referência"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void load(file);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
+            {ready && (
+              <div className="image-crop-actions">
+                {cropping ? (
+                  <>
+                    <button
+                      type="button"
+                      className="tool-primary"
+                      disabled={!crop.width || !crop.height}
+                      onClick={() => extractRegion(crop)}
+                    >
+                      {t.imageExtractor.applyCropBtn}
+                    </button>
                     <button
                       type="button"
                       className="tool-secondary"
-                      onClick={() => extractRegion()}
+                      onClick={closeCrop}
                     >
-                      {t.imageExtractor.wholeImageBtn}
+                      {t.imageExtractor.cancelCropBtn}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    disabled={isolating}
-                    onClick={() => void isolateMiniature()}
-                  >
-                    <Scissors size={15} aria-hidden="true" />{' '}
-                    {isolating
-                      ? t.imageExtractor.isolatingBtn
-                      : t.imageExtractor.isolateBtn}
-                  </button>
-                  {onSendToAi && (
+                  </>
+                ) : (
+                  <>
                     <button
                       type="button"
+                      ref={cropTrigger}
                       className="tool-secondary"
                       onClick={() => {
-                        const c = canvas.current;
-                        if (!c) return;
-                        onSendToAi({
-                          dataUrl: c.toDataURL('image/png'),
-                          fileName: 'referencia-cores.png',
+                        setHover(null);
+                        setCrop(
+                          region ?? {
+                            unit: '%',
+                            x: 10,
+                            y: 10,
+                            width: 80,
+                            height: 80,
+                          },
+                        );
+                        setCropping(true);
+                        requestAnimationFrame(() => {
+                          canvas.current
+                            ?.closest('.ReactCrop')
+                            ?.querySelector<HTMLElement>(
+                              '[aria-label="Área da imagem para recorte"]',
+                            )
+                            ?.focus();
                         });
                       }}
                     >
-                      <Sparkles size={15} aria-hidden="true" />{' '}
-                      {t.imageExtractor.sendToAiBtn}
+                      {t.imageExtractor.cropBtn}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={resetExtractor}
-                  >
-                    <RotateCcw size={15} aria-hidden="true" /> {t.common.reset}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {ready && (
-          <div className="image-live-strip" aria-live="off">
-            <div className="image-loupe-wrap" title="Ampliação em pixels reais">
-              <canvas
-                ref={loupe}
-                width={65}
-                height={65}
-                className="image-loupe-canvas"
-                aria-hidden="true"
-              />
-              <span className="image-loupe-reticle" aria-hidden="true" />
-            </div>
-            {hover ? (
-              <div className="image-live-readout">
-                <span
-                  className="image-live-swatch"
-                  style={{ background: hover.hex }}
-                  aria-hidden="true"
-                />
-                <div>
-                  <strong>
-                    Sob o cursor · <code>{hover.hex}</code>
-                  </strong>
-                  <small>
-                    {hoverMatch
-                      ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand}) · Clique para travar`
-                      : 'Clique para travar esta cor'}
-                  </small>
-                </div>
-              </div>
-            ) : (
-              <div className="image-live-hint">
-                <strong>Passe o mouse na foto para inspecionar</strong>
-                <small>Clique ou arraste para fixar a cor na caixa ao lado.</small>
+                    {region && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() => extractRegion()}
+                      >
+                        {t.imageExtractor.wholeImageBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      disabled={isolating}
+                      onClick={() => void isolateMiniature()}
+                    >
+                      <Scissors size={15} aria-hidden="true" />{' '}
+                      {isolating
+                        ? t.imageExtractor.isolatingBtn
+                        : t.imageExtractor.isolateBtn}
+                    </button>
+                    {onSendToAi && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() => {
+                          const c = canvas.current;
+                          if (!c) return;
+                          onSendToAi({
+                            dataUrl: c.toDataURL('image/png'),
+                            fileName: 'referencia-cores.png',
+                          });
+                        }}
+                      >
+                        <Sparkles size={15} aria-hidden="true" />{' '}
+                        {t.imageExtractor.sendToAiBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={resetExtractor}
+                    >
+                      <RotateCcw size={15} aria-hidden="true" />{' '}
+                      {t.common.reset}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
-        )}
 
-        <div className="image-sampling" hidden={!ready}>
-          <ReactCrop
-            crop={cropping ? crop : undefined}
-            disabled={!cropping}
-            onChange={(_, percent) => setCrop(percent)}
-            ariaLabels={{
-              cropArea: 'Área da imagem para recorte',
-              nwDragHandle: 'Canto superior esquerdo',
-              nDragHandle: 'Borda superior',
-              neDragHandle: 'Canto superior direito',
-              eDragHandle: 'Borda direita',
-              seDragHandle: 'Canto inferior direito',
-              sDragHandle: 'Borda inferior',
-              swDragHandle: 'Canto inferior esquerdo',
-              wDragHandle: 'Borda esquerda',
-            }}
-          >
-            <div className="image-canvas-frame">
-              <canvas
-                ref={canvas}
-                className="image-canvas"
-                aria-label="Imagem para selecionar uma cor"
-                onPointerDown={(event) => {
-                  if (cropping || event.button !== 0) return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  const coords = pointerCanvasCoords(
-                    event.clientX,
-                    event.clientY,
-                    event.currentTarget,
-                  );
-                  if (!coords) return;
-                  setHover(null);
-                  sample(coords.x, coords.y);
-                }}
-                onPointerMove={(event) => {
-                  if (cropping) return;
-                  if (event.buttons === 1) {
+          {ready && (
+            <div className="image-live-strip" aria-live="off">
+              <div
+                className="image-loupe-wrap"
+                title="Ampliação em pixels reais"
+              >
+                <canvas
+                  ref={loupe}
+                  width={65}
+                  height={65}
+                  className="image-loupe-canvas"
+                  aria-hidden="true"
+                />
+                <span className="image-loupe-reticle" aria-hidden="true" />
+              </div>
+              {hover ? (
+                <div className="image-live-readout">
+                  <span
+                    className="image-live-swatch"
+                    style={{ background: hover.hex }}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <strong>
+                      Sob o cursor · <code>{hover.hex}</code>
+                    </strong>
+                    <small>
+                      {hoverMatch
+                        ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand}) · Clique para travar`
+                        : 'Clique para travar esta cor'}
+                    </small>
+                  </div>
+                </div>
+              ) : (
+                <div className="image-live-hint">
+                  <strong>Passe o mouse na foto para inspecionar</strong>
+                  <small>
+                    Clique ou arraste para fixar a cor na caixa ao lado.
+                  </small>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="image-sampling" hidden={!ready}>
+            <ReactCrop
+              crop={cropping ? crop : undefined}
+              disabled={!cropping}
+              onChange={(_, percent) => setCrop(percent)}
+              ariaLabels={{
+                cropArea: 'Área da imagem para recorte',
+                nwDragHandle: 'Canto superior esquerdo',
+                nDragHandle: 'Borda superior',
+                neDragHandle: 'Canto superior direito',
+                eDragHandle: 'Borda direita',
+                seDragHandle: 'Canto inferior direito',
+                sDragHandle: 'Borda inferior',
+                swDragHandle: 'Canto inferior esquerdo',
+                wDragHandle: 'Borda esquerda',
+              }}
+            >
+              <div className="image-canvas-frame">
+                <canvas
+                  ref={canvas}
+                  className="image-canvas"
+                  aria-label="Imagem para selecionar uma cor"
+                  onPointerDown={(event) => {
+                    if (cropping || event.button !== 0) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
                     const coords = pointerCanvasCoords(
                       event.clientX,
                       event.clientY,
@@ -552,183 +543,198 @@ export function ImageExtractor({
                     if (!coords) return;
                     setHover(null);
                     sample(coords.x, coords.y);
-                    return;
-                  }
-                  previewPointer(
-                    event.clientX,
-                    event.clientY,
-                    event.currentTarget,
-                  );
-                }}
-                onPointerLeave={() => setHover(null)}
-              />
-              {point.sampled && !cropping && (
-                <span
-                  aria-hidden="true"
-                  className="image-sample-marker"
-                  style={{
-                    left: `${(100 * (point.x + 0.5)) / point.width}%`,
-                    top: `${(100 * (point.y + 0.5)) / point.height}%`,
                   }}
-                />
-              )}
-              {hover && !cropping && (
-                <span
-                  aria-hidden="true"
-                  className="image-hover-marker"
-                  style={{
-                    left: `${(100 * (hover.x + 0.5)) / Math.max(1, point.width)}%`,
-                    top: `${(100 * (hover.y + 0.5)) / Math.max(1, point.height)}%`,
-                  }}
-                />
-              )}
-            </div>
-          </ReactCrop>
-        </div>
-      </div>
-
-      {ready && (
-        <div className="tool-settings image-sidebar">
-          {region && !cropping && (
-            <small role="status">Paleta extraída do recorte.</small>
-          )}
-          {!palette.length && (
-            <p role="status">Nenhuma cor visível na seleção.</p>
-          )}
-
-          <div className="image-selected-card">
-            <ColorField
-              label="Cor selecionada"
-              hex={picked}
-              onChange={setPicked}
-            />
-            <button
-              className="tool-primary image-search-btn"
-              onClick={() => onPick(picked)}
-            >
-              {t.imageExtractor.searchThisColor}{' '}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-            {onCorrectHex && (
-              <button
-                type="button"
-                className="tool-secondary image-search-btn"
-                onClick={() => onCorrectHex(picked)}
-              >
-                <Pipette size={16} aria-hidden="true" />{' '}
-                {t.imageExtractor.correctThisColor}
-              </button>
-            )}
-          </div>
-
-          {pickedMatches.length > 0 && (
-            <div className="image-picked-matches">
-              <div className="studio-card-head">
-                <h3>{t.imageExtractor.closestTitle}</h3>
-                <span className="studio-tag-pill">
-                  {closenessLabel(pickedMatches[0]!.distance, true)}
-                </span>
-              </div>
-              <ul className="image-match-list">
-                {pickedMatches.map(({ paint, distance }) => (
-                  <li key={`${paint.brand}-${paint.code}-${paint.name}`}>
-                    <div className="image-match-swatches" aria-hidden="true">
-                      <span style={{ background: picked }} title="Cor na foto" />
-                      <span
-                        style={{ background: paint.hex }}
-                        title="Cor da tinta"
-                      />
-                    </div>
-                    <div className="image-match-meta">
-                      <strong>{paint.name}</strong>
-                      <small>{formatPaintMeta(paint)}</small>
-                      <small className="image-match-badge">
-                        {closenessLabel(distance, true)} · {paint.hex}
-                      </small>
-                    </div>
-                    {onMix && (
-                      <button
-                        type="button"
-                        className="tool-secondary image-match-btn"
-                        onClick={() => onMix([{ ...paint, drops: 1 }])}
-                      >
-                        Misturar <ArrowUpRight size={14} aria-hidden="true" />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div
-            className="image-coordinates"
-            role="group"
-            aria-label="Ajuste fino do ponto"
-          >
-            <div className="image-coordinates-head">
-              <strong>Ajuste fino do ponto</strong>
-              <button
-                type="button"
-                className="tool-secondary image-center-btn"
-                onClick={() => {
-                  const image = canvas.current;
-                  if (image)
-                    sample(
-                      Math.floor(image.width / 2),
-                      Math.floor(image.height / 2),
+                  onPointerMove={(event) => {
+                    if (cropping) return;
+                    if (event.buttons === 1) {
+                      const coords = pointerCanvasCoords(
+                        event.clientX,
+                        event.clientY,
+                        event.currentTarget,
+                      );
+                      if (!coords) return;
+                      setHover(null);
+                      sample(coords.x, coords.y);
+                      return;
+                    }
+                    previewPointer(
+                      event.clientX,
+                      event.clientY,
+                      event.currentTarget,
                     );
-                }}
-              >
-                <Crosshair size={15} aria-hidden="true" /> Selecionar centro
-              </button>
-            </div>
-            <label className="inline-check image-smooth-toggle">
-              <input
-                type="checkbox"
-                checked={smoothSample}
-                onChange={(event) => {
-                  const next = event.target.checked;
-                  setSmoothSample(next);
-                  if (point.sampled) sample(point.x, point.y, next);
-                }}
-              />
-              Suavizar ruído da foto (média 3×3 px)
-            </label>
-            <label>
-              Coluna ({point.x + 1} de {point.width})
-              <input
-                type="range"
-                aria-label="Coluna da amostra"
-                min={0}
-                max={point.width - 1}
-                value={point.x}
-                onChange={(event) =>
-                  sample(Number(event.target.value), point.y)
-                }
-              />
-            </label>
-            <label>
-              Linha ({point.y + 1} de {point.height})
-              <input
-                type="range"
-                aria-label="Linha da amostra"
-                min={0}
-                max={point.height - 1}
-                value={point.y}
-                onChange={(event) =>
-                  sample(point.x, Number(event.target.value))
-                }
-              />
-            </label>
-            {transparent && (
-              <small role="status">
-                Ponto transparente. A cor selecionada foi mantida.
-              </small>
-            )}
+                  }}
+                  onPointerLeave={() => setHover(null)}
+                />
+                {point.sampled && !cropping && (
+                  <span
+                    aria-hidden="true"
+                    className="image-sample-marker"
+                    style={{
+                      left: `${(100 * (point.x + 0.5)) / point.width}%`,
+                      top: `${(100 * (point.y + 0.5)) / point.height}%`,
+                    }}
+                  />
+                )}
+                {hover && !cropping && (
+                  <span
+                    aria-hidden="true"
+                    className="image-hover-marker"
+                    style={{
+                      left: `${(100 * (hover.x + 0.5)) / Math.max(1, point.width)}%`,
+                      top: `${(100 * (hover.y + 0.5)) / Math.max(1, point.height)}%`,
+                    }}
+                  />
+                )}
+              </div>
+            </ReactCrop>
           </div>
         </div>
-      )}
+
+        {ready && (
+          <div className="tool-settings image-sidebar">
+            {region && !cropping && (
+              <small role="status">Paleta extraída do recorte.</small>
+            )}
+            {!palette.length && (
+              <p role="status">Nenhuma cor visível na seleção.</p>
+            )}
+
+            <div className="image-selected-card">
+              <ColorField
+                label="Cor selecionada"
+                hex={picked}
+                onChange={setPicked}
+              />
+              <button
+                className="tool-primary image-search-btn"
+                onClick={() => onPick(picked)}
+              >
+                {t.imageExtractor.searchThisColor}{' '}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              {onCorrectHex && (
+                <button
+                  type="button"
+                  className="tool-secondary image-search-btn"
+                  onClick={() => onCorrectHex(picked)}
+                >
+                  <Pipette size={16} aria-hidden="true" />{' '}
+                  {t.imageExtractor.correctThisColor}
+                </button>
+              )}
+            </div>
+
+            {pickedMatches.length > 0 && (
+              <div className="image-picked-matches">
+                <div className="studio-card-head">
+                  <h3>{t.imageExtractor.closestTitle}</h3>
+                  <span className="studio-tag-pill">
+                    {closenessLabel(pickedMatches[0]!.distance, true)}
+                  </span>
+                </div>
+                <ul className="image-match-list">
+                  {pickedMatches.map(({ paint, distance }) => (
+                    <li key={`${paint.brand}-${paint.code}-${paint.name}`}>
+                      <div className="image-match-swatches" aria-hidden="true">
+                        <span
+                          style={{ background: picked }}
+                          title="Cor na foto"
+                        />
+                        <span
+                          style={{ background: paint.hex }}
+                          title="Cor da tinta"
+                        />
+                      </div>
+                      <div className="image-match-meta">
+                        <strong>{paint.name}</strong>
+                        <small>{formatPaintMeta(paint)}</small>
+                        <small className="image-match-badge">
+                          {closenessLabel(distance, true)} · {paint.hex}
+                        </small>
+                      </div>
+                      {onMix && (
+                        <button
+                          type="button"
+                          className="tool-secondary image-match-btn"
+                          onClick={() => onMix([{ ...paint, drops: 1 }])}
+                        >
+                          Misturar <ArrowUpRight size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div
+              className="image-coordinates"
+              role="group"
+              aria-label="Ajuste fino do ponto"
+            >
+              <div className="image-coordinates-head">
+                <strong>Ajuste fino do ponto</strong>
+                <button
+                  type="button"
+                  className="tool-secondary image-center-btn"
+                  onClick={() => {
+                    const image = canvas.current;
+                    if (image)
+                      sample(
+                        Math.floor(image.width / 2),
+                        Math.floor(image.height / 2),
+                      );
+                  }}
+                >
+                  <Crosshair size={15} aria-hidden="true" /> Selecionar centro
+                </button>
+              </div>
+              <label className="inline-check image-smooth-toggle">
+                <input
+                  type="checkbox"
+                  checked={smoothSample}
+                  onChange={(event) => {
+                    const next = event.target.checked;
+                    setSmoothSample(next);
+                    if (point.sampled) sample(point.x, point.y, next);
+                  }}
+                />
+                Suavizar ruído da foto (média 3×3 px)
+              </label>
+              <label>
+                Coluna ({point.x + 1} de {point.width})
+                <input
+                  type="range"
+                  aria-label="Coluna da amostra"
+                  min={0}
+                  max={point.width - 1}
+                  value={point.x}
+                  onChange={(event) =>
+                    sample(Number(event.target.value), point.y)
+                  }
+                />
+              </label>
+              <label>
+                Linha ({point.y + 1} de {point.height})
+                <input
+                  type="range"
+                  aria-label="Linha da amostra"
+                  min={0}
+                  max={point.height - 1}
+                  value={point.y}
+                  onChange={(event) =>
+                    sample(point.x, Number(event.target.value))
+                  }
+                />
+              </label>
+              {transparent && (
+                <small role="status">
+                  Ponto transparente. A cor selecionada foi mantida.
+                </small>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {ready && palette.length > 0 && (

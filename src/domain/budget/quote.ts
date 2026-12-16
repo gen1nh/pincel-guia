@@ -85,7 +85,9 @@ export function calculateBatchQuote(
   const divisor = 1 - (feePercent + marginPercent) / 100;
   const sale = divisor > 0 ? roundCents(productionCost / divisor) : 0;
   const feeAndMarginAmount =
-    divisor > 0 && sale > 0 ? Math.max(0, roundCents(sale - productionCost)) : 0;
+    divisor > 0 && sale > 0
+      ? Math.max(0, roundCents(sale - productionCost))
+      : 0;
   return { productionCost, sale, feeAndMarginAmount };
 }
 

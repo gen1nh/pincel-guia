@@ -1,9 +1,6 @@
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
 import { roundCents } from '../../domain/budget/quote';
-import {
-  formatShortDate,
-  type StudioLanguage,
-} from '../../domain/i18n';
+import { formatShortDate, type StudioLanguage } from '../../domain/i18n';
 
 export type QuoteThemeId = 'editorial' | 'studio' | 'minimal';
 
@@ -142,10 +139,7 @@ export function resolveQuotePresentation(
     client: proposal.client.trim() || mergedCopy.notSpecified,
     project: proposal.project.trim() || mergedCopy.defaultProject,
     validity: proposal.validity
-      ? formatShortDate(
-          new Date(proposal.validity + 'T12:00:00'),
-          language,
-        )
+      ? formatShortDate(new Date(proposal.validity + 'T12:00:00'), language)
       : mergedCopy.onRequest,
     terms: proposal.terms.trim(),
     issuedAt: formatQuoteIssueDate(issuedAtIso, language),

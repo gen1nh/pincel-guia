@@ -396,7 +396,11 @@ export async function exportQuoteImage({
     footerY + 6,
   );
   ctx.textAlign = 'right';
-  ctx.fillText(`${view.copy.issuedAtPrefix} ${view.issuedAt}`, width - padX, footerY + 6);
+  ctx.fillText(
+    `${view.copy.issuedAtPrefix} ${view.issuedAt}`,
+    width - padX,
+    footerY + 6,
+  );
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/png'),

@@ -236,7 +236,9 @@ function StudioApp() {
     page === 'cel' ||
     page === 'atelier';
   const mixDirty = useRef(Boolean(draft));
-  const onMixDirty = useCallback((dirty: boolean) => { mixDirty.current = dirty; }, []);
+  const onMixDirty = useCallback((dirty: boolean) => {
+    mixDirty.current = dirty;
+  }, []);
   const [pendingMix, setPendingMix] = useState<(() => void) | null>(null);
   const main = useRef<HTMLElement>(null);
   const focusHeading = useRef(false);
@@ -537,405 +539,427 @@ function StudioApp() {
               </motion.button>
             </div>
           </header>
-        <main
-          ref={main}
-          id="conteudo"
-          className="workspace-content"
-          tabIndex={-1}
-        >
-          {(inLabTool ||
-            (page === 'costs' && readStudioHistory().toolReturn)) && (
-            <PageBackButton
-              label={
-                readStudioHistory().toolReturn ??
-                (inLabTool ? t.backToLab : t.backToHome)
-              }
-              onClick={() => {
-                if (readStudioHistory().toolReturn) history.back();
-                else go(inLabTool ? 'laboratory' : 'home');
-              }}
-            />
-          )}
-          <StudioErrorBoundary resetKey={page} onHome={() => go('home')}>
-            <Suspense
-              fallback={
-                <div className="workspace-loading">
-                  <StudioLoader variant="fullscreen" label={t.loadingTool} />
-                </div>
-              }
-            >
-            {(page === 'lab' || page === 'atelier') && (
-              <div
-                className="tool-modes paint-studio-tabs"
-                role="group"
-                aria-label={t.shortcuts.lab.title}
+          <main
+            ref={main}
+            id="conteudo"
+            className="workspace-content"
+            tabIndex={-1}
+          >
+            {(inLabTool ||
+              (page === 'costs' && readStudioHistory().toolReturn)) && (
+              <PageBackButton
+                label={
+                  readStudioHistory().toolReturn ??
+                  (inLabTool ? t.backToLab : t.backToHome)
+                }
+                onClick={() => {
+                  if (readStudioHistory().toolReturn) history.back();
+                  else go(inLabTool ? 'laboratory' : 'home');
+                }}
+              />
+            )}
+            <StudioErrorBoundary resetKey={page} onHome={() => go('home')}>
+              <Suspense
+                fallback={
+                  <div className="workspace-loading">
+                    <StudioLoader variant="fullscreen" label={t.loadingTool} />
+                  </div>
+                }
               >
-                <button
-                  type="button"
-                  aria-pressed={page === 'lab'}
-                  onClick={() => go('lab', undefined, 'misturar-tintas', false)}
-                >
-                  {t.shortcuts.lab.title}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={page === 'atelier'}
-                  onClick={() => go('atelier', undefined, 'meu-atelie', false)}
-                >
-                  {t.shortcuts.atelier.title}
-                </button>
-              </div>
-            )}
-            {(visited.has('lab') || visited.has('atelier')) && (
-              <div className="page-panel" hidden={page !== 'lab'}>
-                <StudioErrorBoundary
-                  key="lab"
-                  resetKey={page}
-                  onHome={() => go('home')}
-                >
-                  <Mixer
-                    key={mixVersion}
-                    active={page === 'lab'}
-                    onDirtyChange={onMixDirty}
-                    restoredDraft={draft}
-                    onDraftChange={setDraft}
-                    onCorrect={(hex, drops, paints) => {
-                      setColorRequest({ hex, drops, paints, automatic: false });
-                      go(
-                        'colors',
-                        'correct-current-mix',
-                        'encontrar-cores/corrigir-mistura',
-                      );
-                    }}
-                    onFindSimilar={(hex, context) =>
-                      find(hex, true, context, 'mix-nearest-paint')
-                    }
-                    initialPaints={initialPaints}
-                    initialThinner={initialThinner}
-                    initialPreparation={initialPreparation}
-                    initialPrimer={initialPrimer}
-                    initialOrigin={initialOrigin}
-                    primerRequest={primerRequest}
-                  />
-                </StudioErrorBoundary>
-              </div>
-            )}
-            {visited.has('colors') && (
-              <div className="page-panel" hidden={page !== 'colors'}>
-                <StudioErrorBoundary
-                  key="colors"
-                  resetKey={page}
-                  onHome={() => go('home')}
-                >
-                  <ColorTools
-                    request={colorRequest}
-                    incomingExtractorImage={extractorIncomingImage}
-                    onMix={(paints, origin) =>
-                      openMix(paints, 0, undefined, undefined, origin)
-                    }
-                    onSendToAi={(img) => {
-                      setAiIncomingImage({ id: Date.now(), ...img });
-                      go('ai');
-                    }}
-                  />
-                </StudioErrorBoundary>
-              </div>
-            )}
-            {visited.has('ai') && (
-              <div className="page-panel" hidden={page !== 'ai'}>
-                <StudioErrorBoundary
-                  key="ai"
-                  resetKey={page}
-                  onHome={() => go('home')}
-                >
-                  <AiStyles
-                    onCel={() => go('cel')}
-                    incomingImage={aiIncomingImage}
-                    onExtractPalette={(img) => {
-                      setExtractorIncomingImage({ id: Date.now(), ...img });
-                      go('colors', undefined, 'encontrar-cores/extrair-imagem');
-                    }}
-                  />
-                </StudioErrorBoundary>
-              </div>
-            )}
-            {visited.has('cel') && (
-              <div className="page-panel" hidden={page !== 'cel'}>
-                <StudioErrorBoundary
-                  key="cel"
-                  resetKey={page}
-                  onHome={() => go('home')}
-                >
-                  <CelShading
-                    incomingCustomModel={celIncomingModel}
-                    onFind={(hex, context, trigger) =>
-                      find(hex, true, context, trigger)
-                    }
-                    onMixTone={(hex, label) =>
-                      openMix(
-                        [
-                          {
-                            name: label,
-                            brand: '',
-                            hex,
-                            drops: 2,
-                          },
-                        ],
-                        0,
-                        undefined,
-                        undefined,
-                        {
-                          source: 'correction-fresh',
-                          targetHex: hex,
-                          targetName: label,
-                        },
-                      )
-                    }
-                    onOpenInBudget={(source) => {
-                      if (source.ext !== 'stl') return;
-                      setBudgetIncomingMesh({
-                        id: Date.now(),
-                        name: source.name,
-                        ext: 'stl',
-                        buffer: source.buffer.slice(0),
-                      });
-                      go('costs');
-                    }}
-                    onOpenCourse={(coursePath) =>
-                      go('academy', undefined, coursePath.replace(/^\//, ''))
-                    }
-                  />
-                </StudioErrorBoundary>
-              </div>
-            )}
-            {visited.has('costs') && (
-              <div className="page-panel" hidden={page !== 'costs'}>
-                <StudioErrorBoundary
-                  key="costs"
-                  resetKey={page}
-                  onHome={() => go('home')}
-                >
-                  <MaterialCosts
-                    active={page === 'costs'}
-                    incomingMesh={budgetIncomingMesh}
-                    onOpenIn3d={(source) => {
-                      setCelIncomingModel(source);
-                      go('cel', undefined, 'cel-shading/3d');
-                    }}
-                  />
-                </StudioErrorBoundary>
-              </div>
-            )}
-            <StudioErrorBoundary
-              key={`route-${page}`}
-              resetKey={page}
-              onHome={() => go('home')}
-            >
-            {page === 'not-found' ? (
-              <motion.div
-                key="not-found"
-                className="page-transition-stage"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <StudioHeading
-                  title={t.notFoundTitle}
-                  description={t.notFoundDesc}
-                >
-                  <a
-                    className="tool-secondary"
-                    href="/"
-                    onClick={(event) => followPage(event, 'home')}
+                {(page === 'lab' || page === 'atelier') && (
+                  <div
+                    className="tool-modes paint-studio-tabs"
+                    role="group"
+                    aria-label={t.shortcuts.lab.title}
                   >
-                    {t.backToHome}
-                  </a>
-                </StudioHeading>
-              </motion.div>
-            ) : page === 'home' ? (
-              <motion.div
-                key="home"
-                className="page-transition-stage"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <StudioHome
-                  hasDraft={Boolean(draft)}
-                  onAcademy={() =>
-                    go(
-                      'academy',
-                      'home-first-lesson',
-                      'academia/cursos/fundamentos',
-                    )
-                  }
-                  onFind={(hex) => find(hex, true)}
-                  onOpen={go}
-                />
-              </motion.div>
-            ) : page === 'search' ? (
-              <motion.div
-                key="search"
-                className="tool-page search-page"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <StudioHeading
-                  title={t.pages.search.title}
-                  description={t.pages.search.description}
-                  guide={moduleGuides.search}
-                />
-                <AcademySearch
-                  onOpen={(path) => {
-                    navigateStudio(path, {
-                      academyReturn: { label: 'Voltar à busca' },
-                    });
-                    window.dispatchEvent(new PopStateEvent('popstate'));
-                  }}
-                />
-              </motion.div>
-            ) : page === 'laboratory' ? (
-              <motion.div
-                key="laboratory"
-                className="tool-page laboratory-page"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <StudioHeading
-                  title={t.pages.laboratory.title}
-                  description={t.pages.laboratory.description}
-                  guide={moduleGuides.laboratory}
-                />
-                <StudioShortcuts onOpen={go} />
-              </motion.div>
-            ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
-                page,
-              ) ? null : page === 'atelier' ? (
-              <motion.div
-                key="atelier"
-                className="page-transition-stage"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <RecipeLibrary
-                  onLoad={(recipe) =>
-                    openMix(
-                      recipe.paints,
-                      recipe.thinner,
-                      recipe.preparation,
-                      recipe.primer,
-                    )
-                  }
-                  onMix={() => go('lab')}
-                  onCorrect={(hex, drops, paints) => {
-                    setColorRequest({ hex, drops, paints, automatic: false });
-                    go(
-                      'colors',
-                      'correct-saved-recipe',
-                      'encontrar-cores/corrigir-mistura',
-                    );
-                  }}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="academy"
-                className="page-transition-stage"
-                initial={{ scale: 0.992 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-              >
-                <Academy
-                  onFind={find}
-                  onPrimer={() => {
-                    setPrimerRequest((request) => request + 1);
-                    go('lab');
-                  }}
-                  onShading={() => go('cel')}
-                  onMixer={() => go('lab')}
-                  onAi={() => go('ai')}
-                  onColors={() => go('colors')}
-                  onRecipe={openMix}
-                />
-              </motion.div>
-            )}
-            </StudioErrorBoundary>
-          </Suspense>
-          </StudioErrorBoundary>
-        </main>
-        <footer className="studio-footer">
-          <div className="studio-footer-grid">
-            <div className="studio-footer-about">
-              <a
-                className="studio-footer-brand"
-                href={routeHref('home')}
-                onClick={(event) => followPage(event, 'home')}
-              >
-                Pincel <em>Guia</em>
-              </a>
-              <p>{t.footer.about}</p>
-            </div>
-            <div className="studio-footer-column">
-              <h2>{t.footer.navigationTitle}</h2>
-              <nav aria-label={t.navFooterLabel}>
-                {footerDestinations.map(({ page: target }) => {
-                  const navText =
-                    target === 'academy'
-                      ? t.nav.academy
-                      : target === 'laboratory'
-                        ? t.nav.laboratoryFull
-                        : target === 'costs'
-                          ? t.nav.costs
-                          : t.nav.search;
-                  return (
-                    <a
-                      key={target}
-                      href={routeHref(target)}
-                      onClick={(event) => followPage(event, target)}
+                    <button
+                      type="button"
+                      aria-pressed={page === 'lab'}
+                      onClick={() =>
+                        go('lab', undefined, 'misturar-tintas', false)
+                      }
                     >
-                      {navText}
-                    </a>
-                  );
-                })}
-              </nav>
+                      {t.shortcuts.lab.title}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={page === 'atelier'}
+                      onClick={() =>
+                        go('atelier', undefined, 'meu-atelie', false)
+                      }
+                    >
+                      {t.shortcuts.atelier.title}
+                    </button>
+                  </div>
+                )}
+                {(visited.has('lab') || visited.has('atelier')) && (
+                  <div className="page-panel" hidden={page !== 'lab'}>
+                    <StudioErrorBoundary
+                      key="lab"
+                      resetKey={page}
+                      onHome={() => go('home')}
+                    >
+                      <Mixer
+                        key={mixVersion}
+                        active={page === 'lab'}
+                        onDirtyChange={onMixDirty}
+                        restoredDraft={draft}
+                        onDraftChange={setDraft}
+                        onCorrect={(hex, drops, paints) => {
+                          setColorRequest({
+                            hex,
+                            drops,
+                            paints,
+                            automatic: false,
+                          });
+                          go(
+                            'colors',
+                            'correct-current-mix',
+                            'encontrar-cores/corrigir-mistura',
+                          );
+                        }}
+                        onFindSimilar={(hex, context) =>
+                          find(hex, true, context, 'mix-nearest-paint')
+                        }
+                        initialPaints={initialPaints}
+                        initialThinner={initialThinner}
+                        initialPreparation={initialPreparation}
+                        initialPrimer={initialPrimer}
+                        initialOrigin={initialOrigin}
+                        primerRequest={primerRequest}
+                      />
+                    </StudioErrorBoundary>
+                  </div>
+                )}
+                {visited.has('colors') && (
+                  <div className="page-panel" hidden={page !== 'colors'}>
+                    <StudioErrorBoundary
+                      key="colors"
+                      resetKey={page}
+                      onHome={() => go('home')}
+                    >
+                      <ColorTools
+                        request={colorRequest}
+                        incomingExtractorImage={extractorIncomingImage}
+                        onMix={(paints, origin) =>
+                          openMix(paints, 0, undefined, undefined, origin)
+                        }
+                        onSendToAi={(img) => {
+                          setAiIncomingImage({ id: Date.now(), ...img });
+                          go('ai');
+                        }}
+                      />
+                    </StudioErrorBoundary>
+                  </div>
+                )}
+                {visited.has('ai') && (
+                  <div className="page-panel" hidden={page !== 'ai'}>
+                    <StudioErrorBoundary
+                      key="ai"
+                      resetKey={page}
+                      onHome={() => go('home')}
+                    >
+                      <AiStyles
+                        onCel={() => go('cel')}
+                        incomingImage={aiIncomingImage}
+                        onExtractPalette={(img) => {
+                          setExtractorIncomingImage({ id: Date.now(), ...img });
+                          go(
+                            'colors',
+                            undefined,
+                            'encontrar-cores/extrair-imagem',
+                          );
+                        }}
+                      />
+                    </StudioErrorBoundary>
+                  </div>
+                )}
+                {visited.has('cel') && (
+                  <div className="page-panel" hidden={page !== 'cel'}>
+                    <StudioErrorBoundary
+                      key="cel"
+                      resetKey={page}
+                      onHome={() => go('home')}
+                    >
+                      <CelShading
+                        incomingCustomModel={celIncomingModel}
+                        onFind={(hex, context, trigger) =>
+                          find(hex, true, context, trigger)
+                        }
+                        onMixTone={(hex, label) =>
+                          openMix(
+                            [
+                              {
+                                name: label,
+                                brand: '',
+                                hex,
+                                drops: 2,
+                              },
+                            ],
+                            0,
+                            undefined,
+                            undefined,
+                            {
+                              source: 'correction-fresh',
+                              targetHex: hex,
+                              targetName: label,
+                            },
+                          )
+                        }
+                        onOpenInBudget={(source) => {
+                          if (source.ext !== 'stl') return;
+                          setBudgetIncomingMesh({
+                            id: Date.now(),
+                            name: source.name,
+                            ext: 'stl',
+                            buffer: source.buffer.slice(0),
+                          });
+                          go('costs');
+                        }}
+                        onOpenCourse={(coursePath) =>
+                          go(
+                            'academy',
+                            undefined,
+                            coursePath.replace(/^\//, ''),
+                          )
+                        }
+                      />
+                    </StudioErrorBoundary>
+                  </div>
+                )}
+                {visited.has('costs') && (
+                  <div className="page-panel" hidden={page !== 'costs'}>
+                    <StudioErrorBoundary
+                      key="costs"
+                      resetKey={page}
+                      onHome={() => go('home')}
+                    >
+                      <MaterialCosts
+                        active={page === 'costs'}
+                        incomingMesh={budgetIncomingMesh}
+                        onOpenIn3d={(source) => {
+                          setCelIncomingModel(source);
+                          go('cel', undefined, 'cel-shading/3d');
+                        }}
+                      />
+                    </StudioErrorBoundary>
+                  </div>
+                )}
+                <StudioErrorBoundary
+                  key={`route-${page}`}
+                  resetKey={page}
+                  onHome={() => go('home')}
+                >
+                  {page === 'not-found' ? (
+                    <motion.div
+                      key="not-found"
+                      className="page-transition-stage"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <StudioHeading
+                        title={t.notFoundTitle}
+                        description={t.notFoundDesc}
+                      >
+                        <a
+                          className="tool-secondary"
+                          href="/"
+                          onClick={(event) => followPage(event, 'home')}
+                        >
+                          {t.backToHome}
+                        </a>
+                      </StudioHeading>
+                    </motion.div>
+                  ) : page === 'home' ? (
+                    <motion.div
+                      key="home"
+                      className="page-transition-stage"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <StudioHome
+                        hasDraft={Boolean(draft)}
+                        onAcademy={() =>
+                          go(
+                            'academy',
+                            'home-first-lesson',
+                            'academia/cursos/fundamentos',
+                          )
+                        }
+                        onFind={(hex) => find(hex, true)}
+                        onOpen={go}
+                      />
+                    </motion.div>
+                  ) : page === 'search' ? (
+                    <motion.div
+                      key="search"
+                      className="tool-page search-page"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <StudioHeading
+                        title={t.pages.search.title}
+                        description={t.pages.search.description}
+                        guide={moduleGuides.search}
+                      />
+                      <AcademySearch
+                        onOpen={(path) => {
+                          navigateStudio(path, {
+                            academyReturn: { label: 'Voltar à busca' },
+                          });
+                          window.dispatchEvent(new PopStateEvent('popstate'));
+                        }}
+                      />
+                    </motion.div>
+                  ) : page === 'laboratory' ? (
+                    <motion.div
+                      key="laboratory"
+                      className="tool-page laboratory-page"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <StudioHeading
+                        title={t.pages.laboratory.title}
+                        description={t.pages.laboratory.description}
+                        guide={moduleGuides.laboratory}
+                      />
+                      <StudioShortcuts onOpen={go} />
+                    </motion.div>
+                  ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
+                      page,
+                    ) ? null : page === 'atelier' ? (
+                    <motion.div
+                      key="atelier"
+                      className="page-transition-stage"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <RecipeLibrary
+                        onLoad={(recipe) =>
+                          openMix(
+                            recipe.paints,
+                            recipe.thinner,
+                            recipe.preparation,
+                            recipe.primer,
+                          )
+                        }
+                        onMix={() => go('lab')}
+                        onCorrect={(hex, drops, paints) => {
+                          setColorRequest({
+                            hex,
+                            drops,
+                            paints,
+                            automatic: false,
+                          });
+                          go(
+                            'colors',
+                            'correct-saved-recipe',
+                            'encontrar-cores/corrigir-mistura',
+                          );
+                        }}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="academy"
+                      className="page-transition-stage"
+                      initial={{ scale: 0.992 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <Academy
+                        onFind={find}
+                        onPrimer={() => {
+                          setPrimerRequest((request) => request + 1);
+                          go('lab');
+                        }}
+                        onShading={() => go('cel')}
+                        onMixer={() => go('lab')}
+                        onAi={() => go('ai')}
+                        onColors={() => go('colors')}
+                        onRecipe={openMix}
+                      />
+                    </motion.div>
+                  )}
+                </StudioErrorBoundary>
+              </Suspense>
+            </StudioErrorBoundary>
+          </main>
+          <footer className="studio-footer">
+            <div className="studio-footer-grid">
+              <div className="studio-footer-about">
+                <a
+                  className="studio-footer-brand"
+                  href={routeHref('home')}
+                  onClick={(event) => followPage(event, 'home')}
+                >
+                  Pincel <em>Guia</em>
+                </a>
+                <p>{t.footer.about}</p>
+              </div>
+              <div className="studio-footer-column">
+                <h2>{t.footer.navigationTitle}</h2>
+                <nav aria-label={t.navFooterLabel}>
+                  {footerDestinations.map(({ page: target }) => {
+                    const navText =
+                      target === 'academy'
+                        ? t.nav.academy
+                        : target === 'laboratory'
+                          ? t.nav.laboratoryFull
+                          : target === 'costs'
+                            ? t.nav.costs
+                            : t.nav.search;
+                    return (
+                      <a
+                        key={target}
+                        href={routeHref(target)}
+                        onClick={(event) => followPage(event, target)}
+                      >
+                        {navText}
+                      </a>
+                    );
+                  })}
+                </nav>
+              </div>
+              <div className="studio-footer-column">
+                <h2>{t.footer.communityTitle}</h2>
+                <p>
+                  {t.footer.communityCopyPrefix} <strong>Geninho</strong>{' '}
+                  {t.footer.communityCopySuffix}
+                </p>
+                <ul className="studio-footer-links">
+                  {communityLinks.map(({ label, href }) => (
+                    <li key={href}>
+                      <a href={href} target="_blank" rel="noreferrer">
+                        {label}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                        <span className="sr-only">{t.footer.newTabHint}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            <div className="studio-footer-column">
-              <h2>{t.footer.communityTitle}</h2>
-              <p>
-                {t.footer.communityCopyPrefix} <strong>Geninho</strong>{' '}
-                {t.footer.communityCopySuffix}
-              </p>
-              <ul className="studio-footer-links">
-                {communityLinks.map(({ label, href }) => (
-                  <li key={href}>
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {label}
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                      <span className="sr-only">{t.footer.newTabHint}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </footer>
-        <ConfirmDialog
-          open={pendingMix !== null}
-          title="Substituir mistura?"
-          description="A receita em edição tem alterações pendentes."
-          confirmLabel="Substituir mistura"
-          onCancel={() => setPendingMix(null)}
-          onConfirm={() => {
-            pendingMix?.();
-            setPendingMix(null);
-          }}
-        />
-        <ScrollControls />
-      </StudioNoticeProvider>
-    </div>
+          </footer>
+          <ConfirmDialog
+            open={pendingMix !== null}
+            title="Substituir mistura?"
+            description="A receita em edição tem alterações pendentes."
+            confirmLabel="Substituir mistura"
+            onCancel={() => setPendingMix(null)}
+            onConfirm={() => {
+              pendingMix?.();
+              setPendingMix(null);
+            }}
+          />
+          <ScrollControls />
+        </StudioNoticeProvider>
+      </div>
     </MotionConfig>
   );
 }

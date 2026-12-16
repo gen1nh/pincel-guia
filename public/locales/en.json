@@ -858,11 +858,7 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
-    "roles": [
-      "Shadow",
-      "Base",
-      "Highlight"
-    ],
+    "roles": ["Shadow", "Base", "Highlight"],
     "openSr": "Open {role} for {card} in mixer",
     "cards": {
       "orc": {

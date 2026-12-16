@@ -858,11 +858,7 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en el mezclador antes de pintar.",
-    "roles": [
-      "Sombra",
-      "Base",
-      "Luz"
-    ],
+    "roles": ["Sombra", "Base", "Luz"],
     "openSr": "Abrir {role} de {card} en el mezclador",
     "cards": {
       "orc": {
