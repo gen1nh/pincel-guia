@@ -28,13 +28,14 @@ export function normalizeThreeMfUnit(rawUnit: string | undefined): {
     case 'in':
       return { unit: 'in', nonStandardUnit: 'in' };
     case 'micron':
+    case 'microns':
     case 'micrometer':
     case 'micrometers':
-      return { unit: 'mm', nonStandardUnit: 'micron' };
+      return { unit: 'micron', nonStandardUnit: 'micron' };
     case 'foot':
     case 'feet':
     case 'ft':
-      return { unit: 'in', nonStandardUnit: 'ft' };
+      return { unit: 'ft', nonStandardUnit: 'ft' };
     case 'millimeter':
     case 'millimeters':
     case 'mm':
