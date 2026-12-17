@@ -6,6 +6,10 @@ import { Bookmark } from 'lucide-react';
 import type { Preparation } from '../../domain/color/dilution';
 import { recipePaint, type RecipePaint } from '../../domain/color/saved-recipe';
 import { readRecipes, updateRecipes } from '../../infrastructure/recipe-store';
+import {
+  readPersistenceDenied,
+  requestStudioPersistence,
+} from '../../infrastructure/storage-persist';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
@@ -91,6 +95,7 @@ export function SaveRecipe({
                 },
               ]);
               onSaved();
+              void requestStudioPersistence();
               playStudioSound('success');
               setName('');
               setApplicationNote('');
@@ -125,6 +130,9 @@ export function SaveRecipe({
           {storageError && <p role="alert">{s.storageUnavailable}</p>}
           {error && <p role="alert">{error}</p>}
           <small>{s.localNotice}</small>
+          {readPersistenceDenied() && (
+            <small className="muted">{t.common.storageEvictWarning}</small>
+          )}
           <div className="studio-dialog-actions">
             <button
               type="button"

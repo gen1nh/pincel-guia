@@ -18,7 +18,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { readLocalStringArray } from '../../infrastructure/local-string-list';
-import { animateCourseCelebration } from '../../ui/studio-gsap';
+import { animateCourseCelebration } from '../../ui/studio-motion';
 import { useEffect, useRef, useState } from 'react';
 import {
   academyResumeStorageKey,

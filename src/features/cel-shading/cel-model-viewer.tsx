@@ -24,7 +24,7 @@ import {
   type CelShaderMode,
   type CustomCelModelSource,
 } from './cel-model';
-import { prefersReducedMotion } from '../../ui/studio-gsap';
+import { prefersReducedMotion } from '../../ui/studio-motion';
 import type { Region, RegionPalettes, CelModelEntry } from './model-catalog';
 import { celModels } from './model-catalog';
 import { MESH_LIMITS } from '../../domain/site-config';

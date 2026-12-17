@@ -31,7 +31,7 @@ import {
   skillTreeStorageKey,
 } from '../../infrastructure/academy-progress-store';
 import { formatMessage } from '../../domain/i18n';
-import { useFlipGrid } from '../../ui/studio-gsap';
+import { useFlipGrid } from '../../ui/studio-motion';
 import { FilterBar } from '../../ui/filter-bar';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { paintBrandLabel } from '../../domain/color/saved-recipe';
@@ -57,7 +57,11 @@ import {
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
 import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
-import type { RestoredBenchBackup } from './bench-photos';
+import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
+import {
+  readPersistenceDenied,
+  requestStudioPersistence,
+} from '../../infrastructure/storage-persist';
 
 const BenchPhotos = lazyWithRetry(() => import('./bench-photos'));
 
@@ -213,7 +217,7 @@ export function RecipeLibrary({
   async function exportBackup() {
     try {
       const { readBenchBackup } = await importWithChunkReload(
-        () => import('./bench-photos'),
+        () => import('../../infrastructure/bench-photos-store'),
       );
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
@@ -300,7 +304,11 @@ export function RecipeLibrary({
       }
       const incoming = data.recipes as SavedRecipe[];
       const benchModule =
-        data.version >= 2 ? await importWithChunkReload(() => import('./bench-photos')) : undefined;
+        data.version >= 2
+          ? await importWithChunkReload(
+              () => import('../../infrastructure/bench-photos-store'),
+            )
+          : undefined;
       if (
         benchModule &&
         (!Array.isArray(data.bench) ||
@@ -402,6 +410,7 @@ export function RecipeLibrary({
         list.filter((id) => nextRecipes.some((recipe) => recipe.id === id)),
       );
       if (benchModule) {
+        void requestStudioPersistence();
         notify(
           incoming.length > 0
             ? `Backup do Ateliê restaurado. Receitas adicionadas: ${added}. Duplicadas ignoradas: ${incoming.length - added}.`
@@ -677,7 +686,10 @@ export function RecipeLibrary({
         </summary>
         <p>{t.atelier.backupSubtitle}</p>
         <p className="muted">
-          <small>{t.common.savedBrowserOnly}</small>
+          <small>
+            {t.common.savedBrowserOnly}
+            {readPersistenceDenied() ? ` ${t.common.storageEvictWarning}` : ''}
+          </small>
         </p>
         <button className="tool-secondary" onClick={() => void exportBackup()}>
           {t.atelier.exportFull}
@@ -807,7 +819,7 @@ export function RecipeLibrary({
               .then(async (result) => {
                 if (!result) return;
                 const { deleteBenchPhotos } = await importWithChunkReload(
-                  () => import('./bench-photos'),
+                  () => import('../../infrastructure/bench-photos-store'),
                 );
                 await deleteBenchPhotos(id);
               })
