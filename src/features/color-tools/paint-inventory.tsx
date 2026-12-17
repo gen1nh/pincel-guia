@@ -161,7 +161,6 @@ export function PaintInventory({
     <section className="tool-surface inventory-section">
       <div className="color-results-head">
         <div>
-          <h2>{t.inventory.title}</h2>
           <p className="muted">
             {t.inventory.subtitle} {t.inventory.privacyBeforeUpload}
           </p>

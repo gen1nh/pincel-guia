@@ -266,7 +266,6 @@ export function BrandCatalog({
     <section className="tool-surface brand-catalog-section">
       <div className="color-results-head">
         <div>
-          <h2>{t.brandCatalog.title}</h2>
           <p className="muted">{t.brandCatalog.subtitle}</p>
         </div>
         <small className="color-results-count">

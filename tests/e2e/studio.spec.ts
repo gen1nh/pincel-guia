@@ -243,7 +243,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(
     preview.getByRole('cell', { name: 'Pintura de três miniaturas' }),
   ).toBeVisible();
-  await expect(preview.getByRole('cell', { name: /30,00/ })).toBeVisible();
+  await expect(preview.locator('.quote-doc-total-box')).toContainText(/30,00/);
   const printed = page.waitForEvent('console', {
     predicate: (message) => message.text() === 'budget-print-requested',
   });
@@ -260,7 +260,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(
     page.getByRole('group', { name: /Resina Anycubic/ }),
   ).toHaveCount(1);
-  await expect(preview.getByRole('cell', { name: /30,00/ })).toBeVisible();
+  await expect(preview.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await expect(
     preview.getByRole('cell', { name: '3', exact: true }),
   ).toBeVisible();

@@ -244,7 +244,7 @@ test('archives the current proposal only after confirmation', async ({
   await expect(
     page.getByRole('textbox', { name: 'Cliente', exact: true }),
   ).toHaveValue('Ana');
-  await expect(page.getByRole('cell', { name: /30,00/ })).toBeVisible();
+  await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await page
     .getByRole('button', {
       name: 'Salvar no histórico e começar novo trabalho',
@@ -255,7 +255,7 @@ test('archives the current proposal only after confirmation', async ({
   });
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByRole('group', { name: /Resina/ })).toBeVisible();
-  await expect(page.getByRole('cell', { name: /30,00/ })).toBeVisible();
+  await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await page
     .getByRole('button', {
       name: 'Salvar no histórico e começar novo trabalho',
@@ -269,7 +269,7 @@ test('archives the current proposal only after confirmation', async ({
   ).toBeVisible();
   await page.getByText('Propostas anteriores (1)', { exact: true }).click();
   await page.getByRole('button', { name: 'Reabrir Projeto anterior' }).click();
-  await expect(page.getByRole('cell', { name: /30,00/ })).toBeVisible();
+  await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await expect(
     page.getByRole('textbox', { name: 'Cliente', exact: true }),
   ).toHaveValue('Ana');
@@ -482,7 +482,7 @@ test('smart search indexes studio tools and accessibility panel switches languag
   await page.goto('/buscar');
   await page.getByRole('button', { name: 'Estúdio IA' }).click();
   await expect(
-    page.getByRole('main').getByRole('link', { name: /Estúdio IA/ }),
+    page.getByRole('main').getByRole('link', { name: /^Estúdio IA/ }),
   ).toBeVisible();
   await expect(page.getByText(/DragonFruit/i)).toHaveCount(0);
 
@@ -508,7 +508,7 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
 }) => {
   await page.goto('/encontrar-cores/marcas');
   await expect(
-    page.getByRole('heading', { name: 'Catálogo por marca' }),
+    page.getByRole('heading', { name: 'Catálogo por marca', level: 1 }),
   ).toBeVisible();
   await page.getByRole('button', { name: /Acrilex/ }).first().click();
   const checkbox = page.getByRole('checkbox', { name: /Amarelo Ouro/ });
@@ -519,7 +519,7 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('heading', { name: 'Brand catalog' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brand catalog', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'How it works' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
   await expect(
@@ -787,12 +787,16 @@ test('glossary search, specific H1s and 44px touch targets', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/misturar-tintas');
   const help = page.getByRole('button', { name: /Como funciona/ }).first();
-  const helpBox = await help.boundingBox();
-  expect(helpBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const helpHeight = await help.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  expect(helpHeight).toBeGreaterThanOrEqual(44);
   await page.goto('/encontrar-cores/marcas');
   const ownedLabel = page.locator('.paint-square-owned').first();
-  const labelBox = await ownedLabel.boundingBox();
-  expect(labelBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const labelHeight = await ownedLabel.evaluate(
+    (el) => (el as HTMLElement).offsetHeight,
+  );
+  expect(labelHeight).toBeGreaterThanOrEqual(44);
 });
 
 test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistence', async ({
