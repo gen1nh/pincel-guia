@@ -57,7 +57,8 @@ import {
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
 import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
-import type { RestoredBenchBackup } from './bench-photos';
+import './atelier.css';
+import type { RestoredBenchBackup } from '../../infrastructure/bench-photo-store';
 
 const BenchPhotos = lazyWithRetry(() => import('./bench-photos'));
 
@@ -213,7 +214,7 @@ export function RecipeLibrary({
   async function exportBackup() {
     try {
       const { readBenchBackup } = await importWithChunkReload(
-        () => import('./bench-photos'),
+        () => import('../../infrastructure/bench-photo-store'),
       );
       const bench = await readBenchBackup(saved.map(({ id }) => id));
       const contents = JSON.stringify({
@@ -300,7 +301,11 @@ export function RecipeLibrary({
       }
       const incoming = data.recipes as SavedRecipe[];
       const benchModule =
-        data.version >= 2 ? await importWithChunkReload(() => import('./bench-photos')) : undefined;
+        data.version >= 2
+          ? await importWithChunkReload(
+              () => import('../../infrastructure/bench-photo-store'),
+            )
+          : undefined;
       if (
         benchModule &&
         (!Array.isArray(data.bench) ||
@@ -807,7 +812,7 @@ export function RecipeLibrary({
               .then(async (result) => {
                 if (!result) return;
                 const { deleteBenchPhotos } = await importWithChunkReload(
-                  () => import('./bench-photos'),
+                  () => import('../../infrastructure/bench-photo-store'),
                 );
                 await deleteBenchPhotos(id);
               })

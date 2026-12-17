@@ -1,3 +1,3 @@
 import {describe,it,expect} from 'vitest';
-import {parseCatalog,searchCatalog} from './catalog';
-describe('catalog',()=>{it('searches names and codes without accents',()=>{const p=parseCatalog({brand:'Acrilex',rows:[['Azul Céu','123','Fosca','#abcdef']]});expect(searchCatalog(p,'ceu 123')).toEqual(p)});it('rejects invalid hex',()=>expect(()=>parseCatalog({brand:'A',rows:[['B','1','C','bad']]})).toThrow())});
+import {paintKey,parseCatalog,searchCatalog} from './catalog';
+describe('catalog',()=>{it('searches names and codes without accents',()=>{const p=parseCatalog({brand:'Acrilex',rows:[['Azul Céu','123','Fosca','#abcdef']]});expect(searchCatalog(p,'ceu 123')).toEqual(p)});it('builds stable paintKey identifiers',()=>{expect(paintKey({brand:'Vallejo',range:'Model Color',code:'70.950',name:'Black'})).toBe('["Vallejo","Model Color","70.950"]');expect(paintKey({brand:'Acrilex',range:'Fosca',code:'',name:'Preto'})).toBe('["Acrilex","Fosca","Preto"]');});it('rejects invalid hex',()=>expect(()=>parseCatalog({brand:'A',rows:[['B','1','C','bad']]})).toThrow())});

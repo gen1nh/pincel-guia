@@ -692,8 +692,8 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {visited.has('ai') && (
-                  <div className="page-panel" hidden={page !== 'ai'}>
+                {page === 'ai' && (
+                  <div className="page-panel">
                     <StudioErrorBoundary
                       key="ai"
                       resetKey={page}
@@ -714,8 +714,8 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {visited.has('cel') && (
-                  <div className="page-panel" hidden={page !== 'cel'}>
+                {page === 'cel' && (
+                  <div className="page-panel">
                     <StudioErrorBoundary
                       key="cel"
                       resetKey={page}

@@ -9,6 +9,12 @@ export type CatalogPaint = {
   hex: string;
 };
 
+export function paintKey(
+  paint: Pick<CatalogPaint, 'brand' | 'range' | 'code' | 'name'>,
+): string {
+  return JSON.stringify([paint.brand, paint.range, paint.code || paint.name]);
+}
+
 export function formatPaintMeta(paint: {
   brand?: string;
   code?: string;

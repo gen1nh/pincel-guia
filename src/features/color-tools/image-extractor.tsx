@@ -26,6 +26,7 @@ import { closenessLabel, matchPaints } from '../../domain/color/match';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import ReactCrop, { type PercentCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
+import './image-extractor.css';
 
 function closestDistinctPaints(
   hex: string,
