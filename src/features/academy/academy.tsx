@@ -178,7 +178,7 @@ export function Academy({
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
   const [done, setDone] = useState(readProgress);
-  const [lastLesson, setLastLesson] = useState(readResume);
+  const [storedResume] = useState(readResume);
   const [labChoice, setLabChoice] = useState<Record<string, string>>({});
   const [kitChecks, setKitChecks] = useState(readChecklist);
   const notify = useStudioNotice();
@@ -186,6 +186,7 @@ export function Academy({
   const course = courses.find((c) => c.id === courseId) ?? courses[0]!;
   const lesson = course.lessons[lessonIndex] ?? course.lessons[0]!;
   const id = course.id + '/' + lesson.id;
+  const lastLesson = view === 'course' && available ? id : storedResume;
   const video = lesson.video;
   const viewed = course.lessons.filter((item) =>
     done.includes(course.id + '/' + item.id),
@@ -206,7 +207,6 @@ export function Academy({
   const resumeIndex = resumeLesson ? lessons.indexOf(resumeLesson) : 0;
   useEffect(() => {
     if (view !== 'course' || !available) return;
-    setLastLesson(id);
     try {
       localStorage.setItem(academyResumeStorageKey, id);
     } catch {

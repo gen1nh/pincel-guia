@@ -1,18 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GraduationCap, Pipette, Search, X } from 'lucide-react';
 import portrait from './wikipe-tan.svg?url';
-import type { RegionPalettes } from './artwork-colors';
+import type { Region, RegionPalettes } from './artwork-colors';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
-const hairPlanes = ['deep', 'shadow', 'base', 'light', 'bright'];
+const celPlanes = ['deep', 'shadow', 'base', 'light', 'bright'];
 
-const artworkSpots = [
-  { index: 4, x: 46, y: 15, roleFallback: 'Brilho especular' },
-  { index: 3, x: 64, y: 22, roleFallback: 'Luz' },
-  { index: 2, x: 24, y: 55, roleFallback: 'Tom base' },
-  { index: 1, x: 75, y: 58, roleFallback: 'Sombra' },
-  { index: 0, x: 56, y: 74, roleFallback: 'Sombra profunda' },
-] as const;
+type ArtworkSpot = {
+  index: number;
+  x: number;
+  y: number;
+  roleFallback: string;
+};
+
+const spotsByRegion: Record<string, readonly ArtworkSpot[]> = {
+  hair: [
+    { index: 4, x: 46, y: 15, roleFallback: 'Brilho especular' },
+    { index: 3, x: 64, y: 22, roleFallback: 'Luz' },
+    { index: 2, x: 24, y: 55, roleFallback: 'Tom base' },
+    { index: 1, x: 75, y: 58, roleFallback: 'Sombra' },
+    { index: 0, x: 56, y: 74, roleFallback: 'Sombra profunda' },
+  ],
+  body: [
+    { index: 4, x: 47, y: 45, roleFallback: 'Brilho especular' },
+    { index: 3, x: 53, y: 48, roleFallback: 'Luz' },
+    { index: 2, x: 49, y: 52, roleFallback: 'Tom base' },
+    { index: 1, x: 44, y: 57, roleFallback: 'Sombra' },
+    { index: 0, x: 43, y: 63, roleFallback: 'Sombra profunda' },
+  ],
+  clothes: [
+    { index: 4, x: 66, y: 74, roleFallback: 'Brilho especular' },
+    { index: 3, x: 57, y: 78, roleFallback: 'Luz' },
+    { index: 2, x: 32, y: 84, roleFallback: 'Tom base' },
+    { index: 1, x: 36, y: 92, roleFallback: 'Sombra' },
+    { index: 0, x: 28, y: 88, roleFallback: 'Sombra profunda' },
+  ],
+};
 
 export type CelPaletteStop = {
   role: string;
@@ -22,6 +45,7 @@ export type CelPaletteStop = {
 export default function CelArtwork({
   palettes,
   activePalette,
+  activeRegion = 'hair',
   regionLabel,
   onFindTone,
   onMixTone,
@@ -29,11 +53,13 @@ export default function CelArtwork({
 }: {
   palettes: RegionPalettes;
   activePalette?: readonly CelPaletteStop[];
+  activeRegion?: Region;
   regionLabel?: string;
   onFindTone?: (hex: string, context: string) => void;
   onMixTone?: (hex: string, label: string) => void;
   onOpenCourse?: () => void;
 }) {
+  const artworkSpots = spotsByRegion[activeRegion] ?? spotsByRegion.hair!;
   const { t } = useStudioPreferences();
   const cs = t.celShading;
   const [showOriginal, setShowOriginal] = useState(false);
@@ -66,11 +92,18 @@ export default function CelArtwork({
   const imageUrl = useMemo(() => {
     if (!raw) return undefined;
     let source = raw;
-    if (!showOriginal && palettes.hair) {
-      const variables = hairPlanes
-        .map((plane, index) => `--hair-${plane}:${palettes.hair?.[index]}`)
-        .join(';');
-      source = source.replace('<svg ', `<svg style="${variables}" `);
+    if (!showOriginal) {
+      const declarations: string[] = [];
+      for (const [regionKey, stops] of Object.entries(palettes)) {
+        if (!stops) continue;
+        for (let index = 0; index < celPlanes.length; index++) {
+          const hex = stops[index];
+          if (hex) declarations.push(`--${regionKey}-${celPlanes[index]}:${hex}`);
+        }
+      }
+      if (declarations.length > 0) {
+        source = source.replace('<svg ', `<svg style="${declarations.join(';')}" `);
+      }
     }
     return `data:image/svg+xml,${encodeURIComponent(source)}`;
   }, [raw, showOriginal, palettes]);
@@ -83,7 +116,10 @@ export default function CelArtwork({
   const spotEntry =
     activeSpot !== undefined ? activePalette?.[activeSpot.index] : undefined;
   const spotHex =
-    spotEntry?.hex ?? palettes.hair?.[activeSpot?.index ?? 2] ?? '#d46b26';
+    spotEntry?.hex ??
+    palettes[activeRegion]?.[activeSpot?.index ?? 2] ??
+    palettes.hair?.[activeSpot?.index ?? 2] ??
+    '#d46b26';
   const spotRole = spotEntry?.role ?? activeSpot?.roleFallback ?? '';
   const zoneName = regionLabel ?? 'Cabelo';
 

@@ -95,10 +95,20 @@ export function ColorField({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(hex);
   const [hue, setHue] = useState(() => hexToHsv(hex).h);
+  const [prevHex, setPrevHex] = useState(hex);
+  if (hex !== prevHex) {
+    setPrevHex(hex);
+    setDraft(hex);
+    const parsed = hexToHsv(hex);
+    if (parsed.s > 0.02 && parsed.v > 0.02) {
+      setHue(parsed.h);
+    }
+  }
   const [coords, setCoords] = useState<{ top: number; left: number }>({
     top: 0,
     left: 0,
   });
+  const [portalHost, setPortalHost] = useState<Element | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const padRef = useRef<HTMLDivElement>(null);
@@ -107,19 +117,12 @@ export function ColorField({
   const eyeDropperSupported =
     typeof window !== 'undefined' && 'EyeDropper' in window;
 
-  useEffect(() => {
-    setDraft(hex);
-    const parsed = hexToHsv(hex);
-    if (parsed.s > 0.02 && parsed.v > 0.02) {
-      setHue(parsed.h);
-    }
-  }, [hex]);
-
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
     function place() {
       const trigger = triggerRef.current;
       if (!trigger) return;
+      setPortalHost(trigger.closest('.studio') ?? document.body);
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(276, window.innerWidth - 24);
       const estHeight = popoverRef.current?.offsetHeight ?? 316;
@@ -195,11 +198,6 @@ export function ColorField({
       /* Cancelado pelo usuário */
     }
   }
-
-  const portalHost =
-    (typeof document !== 'undefined'
-      ? (triggerRef.current?.closest('.studio') ?? document.body)
-      : undefined) as Element | undefined;
 
   return (
     <div className="color-field">

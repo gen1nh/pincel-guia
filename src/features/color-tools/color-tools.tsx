@@ -198,13 +198,25 @@ export function ColorTools({
     setShowAll(true);
     setSearchRequested(true);
   }
-  useLayoutEffect(() => {
-    if (!request) return;
-    setMode(request.drops === undefined ? 'search' : 'correct', false);
-    if (request.drops !== undefined) return;
-    updateTarget(request.hex, request.automatic, request.context);
-    setShowAll(!request.automatic);
-  }, [request, updateTarget, setMode]);
+  const [prevRequest, setPrevRequest] = useState<typeof request>(undefined);
+  if (request !== prevRequest) {
+    setPrevRequest(request);
+    if (request) {
+      const nextMode: Mode = request.drops === undefined ? 'search' : 'correct';
+      if (mode !== nextMode) {
+        setTool({
+          mode: nextMode,
+          opened: opened.has(nextMode) ? opened : new Set([...opened, nextMode]),
+        });
+      }
+      if (request.drops === undefined) {
+        setTarget(request.hex);
+        setContext(request.context);
+        setSearchRequested(request.automatic);
+        setShowAll(!request.automatic);
+      }
+    }
+  }
   const ranges = useMemo(
     () =>
       [

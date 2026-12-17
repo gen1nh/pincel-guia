@@ -96,51 +96,12 @@ export function AiStyles({
   }, []);
 
   useEffect(() => {
-    if (!busyAi) {
-      setAiStageIndex(0);
-      return;
-    }
+    if (!busyAi) return;
     const timer = window.setInterval(() => {
       setAiStageIndex((prev) => (prev + 1) % 3);
     }, 1800);
     return () => window.clearInterval(timer);
   }, [busyAi]);
-
-  useEffect(() => {
-    if (!incomingImage) return;
-    let active = true;
-    void fetch(incomingImage.dataUrl)
-      .then((res) => res.blob())
-      .then((blob) => {
-        if (!active) return;
-        const file = new File(
-          [blob],
-          incomingImage.fileName || 'referencia.png',
-          { type: blob.type || 'image/png' },
-        );
-        void handleFileSelect(file);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-    // Keyed by handoff id on purpose: a new incoming item re-runs this,
-    // re-renders with the same item must not.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingImage?.id]);
-
-  const preset = findStylePreset(presetId);
-  const presetLabel =
-    t.aiStyles.presets[preset.id as keyof typeof t.aiStyles.presets]?.label ??
-    preset.label;
-  const fullPrompt = buildStylePrompt(preset.id, note);
-  const isCustomWorker = workerUrl.trim() !== defaultAiWorkerUrl;
-  const exceedsAiAspectRatio = Boolean(
-    source &&
-    Math.max(source.width, source.height) /
-      Math.min(source.width, source.height) >
-      3.05,
-  );
 
   async function applyLocalPreview(previewUrl: string, targetPresetId: string) {
     const id = ++localRunId.current;
@@ -209,6 +170,42 @@ export function AiStyles({
     }
   }
 
+  useEffect(() => {
+    if (!incomingImage) return;
+    let active = true;
+    void fetch(incomingImage.dataUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (!active) return;
+        const file = new File(
+          [blob],
+          incomingImage.fileName || 'referencia.png',
+          { type: blob.type || 'image/png' },
+        );
+        void handleFileSelect(file);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // Keyed by handoff id on purpose: a new incoming item re-runs this,
+    // re-renders with the same item must not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingImage?.id]);
+
+  const preset = findStylePreset(presetId);
+  const presetLabel =
+    t.aiStyles.presets[preset.id as keyof typeof t.aiStyles.presets]?.label ??
+    preset.label;
+  const fullPrompt = buildStylePrompt(preset.id, note);
+  const isCustomWorker = workerUrl.trim() !== defaultAiWorkerUrl;
+  const exceedsAiAspectRatio = Boolean(
+    source &&
+    Math.max(source.width, source.height) /
+      Math.min(source.width, source.height) >
+      3.05,
+  );
+
   function selectPreset(nextId: string) {
     aiAbortRef.current?.abort();
     setBusyAi(false);
@@ -252,6 +249,7 @@ export function AiStyles({
     const controller = new AbortController();
     aiAbortRef.current = controller;
     if (viewMode === 'original') setViewMode('compare');
+    setAiStageIndex(0);
     setBusyAi(true);
     setErrorMessage('');
     setStatusMessage(`Gerando estudo "${preset.label}" com IA...`);
