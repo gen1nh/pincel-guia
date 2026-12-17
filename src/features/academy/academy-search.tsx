@@ -21,6 +21,7 @@ import {
 import { projectGroups } from '../../domain/academy/projects';
 import { benchGuides } from '../../domain/academy/workshop';
 import { searchText } from '../../domain/search-text';
+import { formatMessage } from '../../domain/i18n';
 import { CoverImage, VideoCover } from '../../ui/media-card';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -37,86 +38,114 @@ const kinds = {
 
 const studioToolEntries = [
   {
-    title: 'Misturar tintas (simulador por gotas)',
+    title: 'Misturar tintas',
     kind: 'Ferramenta' as const,
     context:
       'Spectral.js, diluição, aerógrafo, airbrush, pincel, gotas, primer preto cinza branco, salvar receita em Meu ateliê e escala de mistura',
     url: '/misturar-tintas',
   },
   {
-    title: 'Buscar tinta por cor (Acrilex, Vallejo, Citadel)',
+    title: 'Encontrar cores',
     kind: 'Ferramenta' as const,
     context:
-      'Catálogo de tintas, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
+      'Buscar tinta por cor, catálogo Acrilex Vallejo Citadel, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
     url: '/encontrar-cores',
   },
   {
-    title: 'Extrair paleta e cores de foto de referência',
+    title: 'Extrair de imagem',
     kind: 'Ferramenta' as const,
     context:
       'Capturar cores de imagem, miniatura, conta-gotas, recorte e lupinha de precisão',
     url: '/encontrar-cores/extrair-imagem',
   },
   {
-    title: 'Corrigir mistura pronta por gotas',
+    title: 'Corrigir mistura',
     kind: 'Ferramenta' as const,
     context:
       'Ajustar tinta errada na paleta, consertar mistura clara escura quente fria com contagem exata de gotas',
     url: '/encontrar-cores/corrigir-mistura',
   },
   {
-    title: 'Minhas tintas (estoque) e Leitor de rótulo (OCR)',
+    title: 'Minhas tintas',
     kind: 'Ferramenta' as const,
     context:
-      'Inventário de estoque pessoal, escanear frasco ou rótulo Acrilex Vallejo Citadel por foto',
+      'Estoque pessoal, leitor de rótulo OCR, escanear frasco Acrilex Vallejo Citadel por foto',
     url: '/encontrar-cores/minhas-tintas',
   },
   {
-    title: 'Catálogo completo de cores por marca',
+    title: 'Catálogo por marca',
     kind: 'Ferramenta' as const,
     context:
       'Quadradinhos de todas as tintas por fabricante Acrilex Vallejo Citadel Tamiya AK Scale75 Army Painter',
     url: '/encontrar-cores/marcas',
   },
   {
-    title: 'Estúdio IA (prévia local e Cloudflare Workers AI)',
+    title: 'Estúdio IA',
     kind: 'Ferramenta' as const,
     context:
-      'Estilos com IA: imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
+      'Prévia local e geração com IA: imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
     url: '/estilos-ia',
   },
   {
-    title: 'Cel Shading e visualizador 2D / 3D',
+    title: 'Pintura 2D & 3D',
     kind: 'Ferramenta' as const,
     context:
-      'Testar 5 tons de sombra a brilho por região no boneco 2D ou modelo 3D interativo',
+      'Cel shading, testar 5 tons de sombra a brilho por região na ilustração 2D ou modelo 3D interativo',
     url: '/cel-shading',
   },
   {
-    title: 'Orçamento de Pintura Personalizada e Impressão 3D',
+    title: 'Orçamento',
     kind: 'Ferramenta' as const,
     context:
-      'Calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
+      'Pintura personalizada e impressão 3D: calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
     url: '/orcamento',
   },
   {
-    title: 'Roadmap interativo de pintura (Árvore de evolução)',
+    title: 'Laboratório',
+    kind: 'Ferramenta' as const,
+    context:
+      'Todas as ferramentas: Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo',
+    url: '/laboratorio',
+  },
+  {
+    title: 'Meu ateliê',
+    kind: 'Ferramenta' as const,
+    context:
+      'Receitas salvas, comparar misturas, fotos e notas da peça e Backup completo',
+    url: '/meu-atelie',
+  },
+  {
+    title: 'Quero comprar',
+    kind: 'Ferramenta' as const,
+    context:
+      'Lista de compras de tintas, wishlist, copiar lista, baixar lista e levar ao Orçamento',
+    url: '/encontrar-cores/minhas-tintas?lista=quero-comprar',
+  },
+  {
+    title: 'Backup completo',
+    kind: 'Ferramenta' as const,
+    context:
+      'Exportar e importar JSON com receitas, estoque, Quero comprar, Orçamento, progresso da Academia e preferências',
+    url: '/meu-atelie?secao=backup',
+  },
+  {
+    title: 'Roadmap interativo',
     kind: 'Curso' as const,
     context:
-      'Árvore genealógica do zero para se especializar em cel shading, realismo NMM, grimdark e aerógrafo passo a passo',
+      'Do zero para se especializar em cel shading, realismo NMM, grimdark e aerógrafo passo a passo',
     url: '/academia/trilha',
   },
 ];
 
 const suggestedQueries = [
   'Misturar tintas',
-  'Orçamento 3D',
+  'Orçamento',
   'Primer',
   'Aerógrafo',
   'Estúdio IA',
-  'Cel Shading',
-  'NMM',
-  'Pele de orc',
+  'Pintura 2D & 3D',
+  'Meu ateliê',
+  'Quero comprar',
 ];
 
 const techniques = [
@@ -273,7 +302,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   }
 
   return (
-    <section className="academy-search-section" aria-label="Busca da Academia">
+    <section className="academy-search-section" aria-label={t.pages.search.title}>
       <FilterBar
         as="div"
         variant="panel"
@@ -348,8 +377,11 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <>
           <p role="status">
             {results.length
-              ? `Mostrando ${Math.min(limit, results.length)} de ${results.length} resultados`
-              : 'Nenhum resultado na Academia.'}
+              ? formatMessage(t.academy.searchResultsCount, {
+                  shown: Math.min(limit, results.length),
+                  total: results.length,
+                })
+              : t.academy.searchNoResults}
           </p>
           <ul className="academy-search-results" ref={resultList}>
             {results.slice(0, limit).map((item, position) => {
@@ -413,7 +445,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               className="tool-secondary"
               onClick={() => setLimit((current) => current + 16)}
             >
-              Mostrar mais resultados
+              {t.academy.searchShowMore}
             </button>
           )}
         </>

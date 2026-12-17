@@ -453,7 +453,7 @@ export function RecipeLibrary({
         notify(
           benchRolledBack
             ? 'Não houve espaço suficiente no navegador para restaurar fotos, estoque ou histórico. Nenhuma alteração parcial foi mantida.'
-            : 'Não houve espaço suficiente no navegador para restaurar o backup. Receitas, estoque e histórico foram revertidos, mas fotos de bancada importadas podem ter permanecido neste navegador.',
+            : 'Não houve espaço suficiente no navegador para restaurar o backup. Receitas, estoque e histórico foram revertidos, mas fotos da peça importadas podem ter permanecido neste navegador.',
           true,
         );
         return;
@@ -879,7 +879,7 @@ export function RecipeLibrary({
                 await deleteBenchPhotos(id);
               })
               .catch(() =>
-                notify('Não foi possível remover as fotos de bancada.', true),
+                notify('Não foi possível remover as fotos da peça.', true),
               );
           }
         }}

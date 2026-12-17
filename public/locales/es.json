@@ -7,12 +7,11 @@
     "home": "Inicio",
     "academy": "Academia",
     "laboratoryLead": "Laboratorio",
-    "laboratoryExtended": " de color",
-    "laboratoryFull": "Laboratorio de color",
+    "laboratoryFull": "Laboratorio",
     "costs": "Presupuesto",
     "search": "Buscar"
   },
-  "ctaMix": "Mezclar",
+  "ctaMix": "Mezclar pinturas",
   "ctaResumeMix": "Retomar mezcla",
   "backToLab": "Volver al laboratorio",
   "backToHome": "Volver al inicio",
@@ -179,7 +178,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mezclar pinturas",
-      "description": "Arma una mezcla, ajusta las gotas y abre tus recetas guardadas en el taller."
+      "description": "Arma una mezcla y ajusta gotas, dilución e imprimación."
     },
     "colors": {
       "title": "Encontrar colores",
@@ -195,7 +194,7 @@
     },
     "inventory": {
       "title": "Mis pinturas",
-      "description": "Inventario de mesa para filtrar búsquedas, correcciones y etiquetas."
+      "description": "Tu inventario de pinturas para filtrar búsquedas, correcciones y etiquetas."
     },
     "wishlist": {
       "title": "Quiero comprar",
@@ -203,11 +202,11 @@
     },
     "yourThingsHeading": "Tu espacio",
     "cel": {
-      "title": "Pintura 2D y 3D",
+      "title": "Pintura 2D & 3D",
       "description": "Genera paletas de luz y sombra en ilustración 2D o prueba shaders y archivos .STL en 3D."
     },
     "costs": {
-      "title": "Calcular presupuesto",
+      "title": "Presupuesto",
       "description": "Estima resina, pinturas, mano de obra y exporta propuestas en PDF o imagen."
     },
     "backup": {
@@ -217,8 +216,8 @@
   },
   "pages": {
     "laboratory": {
-      "title": "Laboratorio de color",
-      "description": "Mezcla pinturas, explora paletas y organiza tus recetas."
+      "title": "Laboratorio",
+      "description": "Mezclar pinturas, Encontrar colores, Estudio IA, Pintura 2D & 3D, Mi taller, Mis pinturas, Quiero comprar, Presupuesto y Copia de seguridad completa en un solo lugar."
     },
     "mixer": {
       "title": "Mezclar pinturas",
@@ -233,7 +232,7 @@
       "description": "Sube la foto de tu miniatura o impresión 3D para imaginar acabados antes de abrir los frascos."
     },
     "celShading": {
-      "title": "Pintura 2D y 3D",
+      "title": "Pintura 2D & 3D",
       "description": "Crea 5 tonos de luz y sombra desde una pintura y pruébalos en vivo en ilustración 2D o modelos 3D/.STL."
     },
     "atelier": {
@@ -352,12 +351,12 @@
     "findEquivalents": "Buscar equivalentes / catálogo"
   },
   "benchPhotos": {
-    "legend": "Cuaderno de mesa",
+    "legend": "Fotos y notas de la pieza",
     "localNote": "Fotos y apuntes permanecen en este navegador.",
     "piece": "Pieza probada",
     "primer": "Imprimación utilizada",
     "light": "Iluminación de prueba",
-    "saveButton": "Guardar apuntes de mesa",
+    "saveButton": "Guardar fotos y notas de la pieza",
     "savedStatus": "Apuntes guardados.",
     "saveError": "No se pudieron guardar los apuntes.",
     "loadError": "No se pudieron cargar los apuntes.",
@@ -388,7 +387,7 @@
     "hideMixes": "Ocultar mezclas",
     "showMixes": "Ver mezclas",
     "calculatingMixes": "Calculando mezclas…",
-    "openInMixer": "Abrir en mezclador",
+    "openInMixer": "Abrir en Mezclar pinturas",
     "approxNote": "Muestras digitales aproximadas. Prueba una gota real antes de pintar.",
     "markOwned": "La tengo",
     "allOwnedBadge": "100% en tu mesa",
@@ -397,7 +396,7 @@
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
-    "subtitle": "Explora todos los colores de cada fabricante en cuadraditos, marca los que tienes o llévalos directo al mezclador.",
+    "subtitle": "Explora todos los colores de cada fabricante en cuadraditos, marca los que tienes o llévalos directo en Mezclar pinturas.",
     "allBrands": "Todas las marcas",
     "filterPlaceholder": "Filtrar color, gama o código",
     "lineLabel": "Gama",
@@ -483,7 +482,7 @@
     "dropsOwnedLabel": "Gotas existentes de este color",
     "calcBtn": "Calcular corrección",
     "calculating": "Calculando corrección…",
-    "openInMixer": "Abrir en Mezclador"
+    "openInMixer": "Abrir en Mezclar pinturas"
   },
   "correctorExtra": {
     "calcError": "No se pudo calcular la corrección. Revisa las gotas e intenta de nuevo.",
@@ -521,7 +520,7 @@
     "downloadStudy": "Descargar estudio",
     "bridgeTitle": "¿Prefieres ajustar 5 tonos manualmente por región?",
     "bridgeDesc": "Configura sombras y luces en ilustración 2D o modelo 3D.",
-    "bridgeBtn": "Abrir en Pintura 2D y 3D",
+    "bridgeBtn": "Abrir en Pintura 2D & 3D",
     "presets": {
       "cel-shading": {
         "label": "Cel Shading / Anime",
@@ -873,7 +872,7 @@
     "editNotesLabel": "Notas y cuaderno",
     "saveNotesButton": "Guardar notas",
     "deleteRecipeAria": "Eliminar receta",
-    "openInMixer": "Abrir en mezclador",
+    "openInMixer": "Abrir en Mezclar pinturas",
     "backupTitle": "Respaldo de recetas",
     "backupSubtitle": "Exporta recetas, inventario, fotos, presupuestos, progreso de Academia y preferencias en un único archivo JSON.",
     "exportFull": "Exportar respaldo completo",
@@ -907,9 +906,9 @@
   },
   "paintCards": {
     "title": "Fichas de pintura",
-    "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en el mezclador antes de pintar.",
+    "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en Mezclar pinturas antes de pintar.",
     "roles": ["Sombra", "Base", "Luz"],
-    "openSr": "Abrir {role} de {card} en el mezclador",
+    "openSr": "Abrir {role} de {card} en Mezclar pinturas",
     "cards": {
       "orc": {
         "name": "Piel de orco",
@@ -941,25 +940,28 @@
     "libraryTitle": "Biblioteca",
     "libraryDesc": "Guías gratuitas en PDF enlazadas a sus fuentes originales.",
     "tipsTitle": "Consejos prácticos",
-    "tipsDesc": "Técnicas de mesa, pincel, aerógrafo y manuales en PDF.",
+    "tipsDesc": "Técnicas prácticas, pincel, aerógrafo y manuales en PDF.",
     "benchTitle": "Fichas y etapas de pintura",
-    "benchDesc": "Sigue una pieza de imprimación a brillo y envía recetas directo al mezclador.",
+    "benchDesc": "Sigue una pieza de imprimación a brillo y envía recetas directo en Mezclar pinturas.",
     "roadmapTitle": "Roadmap interactivo",
-    "roadmapDesc": "Sigue el árbol genealógico completo desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo.",
-    "searchPlaceholder": "Buscar clases, consejos, proyectos y PDFs",
-    "searchInputLabel": "Buscar en la Academia",
-    "clearSearchLabel": "Limpiar búsqueda de la Academia",
+    "roadmapDesc": "Sigue el Roadmap interactivo completo desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo.",
+    "searchPlaceholder": "Buscar herramientas, clases, proyectos y PDFs",
+    "searchInputLabel": "Buscar en Pincel Guia",
+    "clearSearchLabel": "Limpiar búsqueda",
     "typeLabel": "Tipo de contenido",
     "allTypes": "Todos los tipos",
     "techniqueLabel": "Técnica",
     "allTechniques": "Todas las técnicas",
     "levelLabel": "Nivel",
     "allLevels": "Todos los niveles",
-    "completedBadge": "Ruta completada",
+    "completedBadge": "Curso completado",
     "markWatched": "Marcar como visto",
     "markRead": "Marcar como vista",
     "unmarkWatched": "Desmarcar visto",
     "unmarkRead": "Desmarcar vista",
+    "searchNoResults": "Sin resultados para esa búsqueda. Prueba otro término o limpia los filtros.",
+    "searchResultsCount": "Mostrando {shown} de {total} resultados",
+    "searchShowMore": "Mostrar más resultados",
     "searchEmptyHint": "Escribe al menos dos letras para buscar herramientas, clases, proyectos y PDFs, o elige un atajo:"
   },
   "academyExtra": {
@@ -991,8 +993,8 @@
         "description": "Técnicas rápidas de pincel, dilución, control y aerógrafo."
       },
       "bench": {
-        "title": "Fichas y etapas",
-        "description": "Recorre imprimación a brillos y abre fórmulas directo en el mezclador."
+        "title": "Fichas y etapas de pintura",
+        "description": "Recorre imprimación a brillos y abre fórmulas directo en Mezclar pinturas."
       },
       "library": {
         "title": "Biblioteca de PDFs",
@@ -1015,7 +1017,7 @@
     "backToProjects": "Volver a los proyectos",
     "seeEssentialKit": "Ver kit esencial",
     "trainingBtn": "Prácticas de pintura",
-    "cardsBtn": "Fichas y etapas",
+    "cardsBtn": "Fichas y etapas de pintura",
     "pdfLibraryBtn": "Biblioteca de PDFs",
     "lessonLabel": "Clase",
     "videosSuffix": "vídeos",
@@ -1034,8 +1036,8 @@
     "searchPaintAria": "Buscar pintura",
     "labPracticeTitle": "Práctica en laboratorio",
     "primerTool": "Comparar sobre imprimación",
-    "mixerTool": "Abrir mezclador",
-    "shadingTool": "Probar luz y sombra en Pintura 2D y 3D",
+    "mixerTool": "Abrir Mezclar pinturas",
+    "shadingTool": "Probar luz y sombra en Pintura 2D & 3D",
     "complementaryMaterial": "Material complementario",
     "starterKitChecklistTitle": "Lista del kit esencial",
     "coursePaletteLabel": "Paleta de la clase",
@@ -1089,7 +1091,7 @@
       "lab": "Mezclar pinturas",
       "colors": "Buscar colores",
       "ai": "Estudio IA",
-      "cel": "Pintura 2D y 3D"
+      "cel": "Pintura 2D & 3D"
     },
     "nodes": {
       "preparo": {
@@ -1102,7 +1104,7 @@
         "title": "Control y Dilución",
         "badge": "Etapa 02",
         "summary": "Consigue textura de leche ligera en paleta húmeda y carga solo la punta del pincel.",
-        "drill": "Prueba proporciones de dilución en el Mezclador y aplica dos manos finas sin marcas."
+        "drill": "Prueba proporciones de dilución en Mezclar pinturas y aplica dos manos finas sin marcas."
       },
       "camadas-wash": {
         "title": "Capas Base y Lavados",
@@ -1144,7 +1146,7 @@
         "title": "Veladuras y Transiciones",
         "badge": "Realismo · Nivel 2",
         "summary": "Funde transiciones suaves mediante capas muy diluidas y semitransparentes.",
-        "drill": "Prepara un tono medio en el Mezclador y calcula capas sobre imprimación."
+        "drill": "Prepara un tono medio en Mezclar pinturas y calcula capas sobre imprimación."
       },
       "nmm-aco-ouro": {
         "title": "NMM Acero y Oro",
@@ -1174,7 +1176,7 @@
         "title": "Presión y Dilución",
         "badge": "Aerógrafo · Nivel 1",
         "summary": "Ajusta PSI, distancia y proporción de diluyente sin salpicar ni crear telarañas.",
-        "drill": "Activa modo Aerógrafo en el Mezclador para calcular la dilución inicial."
+        "drill": "Activa modo Aerógrafo en Mezclar pinturas para calcular la dilución inicial."
       },
       "aero-zenital": {
         "title": "Pre-sombreado Cenital",
@@ -1192,13 +1194,13 @@
   },
   "guides": {
     "laboratory": {
-      "title": "Cómo funciona el Laboratorio de color",
-      "purpose": "Reúne Mezclar pinturas (con Mi taller), Encontrar colores, Estudio IA y Pintura 2D y 3D.",
+      "title": "Cómo funciona el Laboratorio",
+      "purpose": "Reúne Mezclar pinturas, Encontrar colores, Estudio IA, Pintura 2D & 3D, Mi taller, Mis pinturas, Quiero comprar, Presupuesto y Copia de seguridad completa.",
       "whenToUse": "Cuando vas a la mesa de pintura a preparar colores, comparar recetas o planificar luces.",
       "steps": [
         "Elige la herramienta según tu objetivo actual.",
         "Los borradores y el inventario se guardan localmente en el navegador.",
-        "Guarda fórmulas aprobadas en la pestaña Mi taller dentro del Mezclador."
+        "Guarda fórmulas aprobadas en Mi taller."
       ]
     },
     "mixer": {
@@ -1219,7 +1221,7 @@
       "steps": [
         "Elige el color y filtra por fabricante, línea o \"Solo mis pinturas\".",
         "Revisa las pinturas comerciales más cercanas agrupadas por marca.",
-        "Abre \"Ver mezclas\" para generar recetas en gotas y pasar al Mezclador."
+        "Abre \"Ver mezclas\" para generar recetas en gotas y pasar a Mezclar pinturas."
       ]
     },
     "colorBrands": {
@@ -1229,7 +1231,7 @@
       "steps": [
         "Elige una marca arriba o filtra por línea, nombre o código.",
         "Marca \"Tengo\" en las pinturas que ya tienes en tu mesa.",
-        "Usa los accesos en cada cuadro para abrir en el Mezclador o buscar similares."
+        "Usa los accesos en cada cuadro para abrir en Mezclar pinturas o buscar similares."
       ]
     },
     "colorInventory": {
@@ -1250,7 +1252,7 @@
       "steps": [
         "Sube tu foto y recorta si necesitas enfocarte en una zona.",
         "Haz clic sobre la imagen o elige una tarjeta de color dominante.",
-        "Pulsa Mezclar para llevar esa pintura directa al Mezclador."
+        "Pulsa Mezclar para llevar esa pintura directa a Mezclar pinturas."
       ]
     },
     "colorCorrect": {
@@ -1276,7 +1278,7 @@
       "note": "La generación gratuita por Worker tiene límite por hora para estudios rápidos."
     },
     "celShading": {
-      "title": "Cómo funciona Pintura 2D y 3D",
+      "title": "Cómo funciona Pintura 2D & 3D",
       "purpose": "Genera 5 tonos escalonados (Sombra profunda, Sombra, Base, Luz y Brillo) sobre ilustración 2D interactiva o modelos 3D y .STL.",
       "whenToUse": "Para pintar estilo anime/cómic, probar shaders 3D (Cel Toon, NMM, Mate) y ampliar en Modo cine.",
       "steps": [
@@ -1337,11 +1339,11 @@
     },
     "academyBench": {
       "title": "Cómo funciona Consejos y Mesa",
-      "purpose": "Reúne la guía visual de 4 etapas, fichas de pintura conectadas al Mezclador y biblioteca en PDF.",
+      "purpose": "Reúne la guía visual de 4 etapas, fichas de pintura conectadas a Mezclar pinturas y biblioteca en PDF.",
       "whenToUse": "Como consulta rápida mientras pintas en tu mesa.",
       "steps": [
         "Revisa el orden de etapas desde imprimación hasta luces.",
-        "Haz clic en cualquier tono de las fichas para abrirlo en el Mezclador.",
+        "Haz clic en cualquier tono de las fichas para abrirlo en Mezclar pinturas.",
         "Descarga guías y listas de verificación en la Biblioteca."
       ]
     },
@@ -1369,7 +1371,7 @@
   "wishlist": {
     "wantBtn": "Quiero",
     "inWishlistLabel": "En lista",
-    "tabOwned": "Tengo en mesa",
+    "tabOwned": "Lo tengo",
     "tabWishlist": "Quiero comprar",
     "emptyWishlist": "Aún no hay pinturas en Quiero comprar. Márcalas en Buscar o en el Catálogo por marca.",
     "copyListBtn": "Copiar lista",
@@ -1382,6 +1384,6 @@
     "sendToBudgetError": "No se pudo llevar la lista a Presupuesto. Inténtalo de nuevo."
   },
   "breadcrumbs": {
-    "cel": "Pintura 2D y 3D"
+    "cel": "Pintura 2D & 3D"
   }
 }

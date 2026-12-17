@@ -7,12 +7,11 @@
     "home": "Início",
     "academy": "Academia",
     "laboratoryLead": "Laboratório",
-    "laboratoryExtended": " de cores",
-    "laboratoryFull": "Laboratório de cores",
+    "laboratoryFull": "Laboratório",
     "costs": "Orçamento",
     "search": "Buscar"
   },
-  "ctaMix": "Misturar",
+  "ctaMix": "Misturar tintas",
   "ctaResumeMix": "Retomar mistura",
   "backToLab": "Voltar ao laboratório",
   "backToHome": "Voltar ao início",
@@ -179,7 +178,7 @@
   "shortcuts": {
     "lab": {
       "title": "Misturar tintas",
-      "description": "Monte uma mistura, ajuste as gotas e abra suas receitas salvas do ateliê."
+      "description": "Monte uma mistura e ajuste as gotas, a diluição e o primer."
     },
     "colors": {
       "title": "Encontrar cores",
@@ -195,7 +194,7 @@
     },
     "inventory": {
       "title": "Minhas tintas",
-      "description": "Estoque pessoal da bancada para filtrar buscas, correções e ler rótulos."
+      "description": "Seu estoque pessoal de tintas para filtrar buscas, correções e ler rótulos."
     },
     "wishlist": {
       "title": "Quero comprar",
@@ -207,7 +206,7 @@
       "description": "Gere paletas de luz e sombra na ilustração 2D ou teste shaders e .STL direto em 3D."
     },
     "costs": {
-      "title": "Calcular orçamento",
+      "title": "Orçamento",
       "description": "Estime resina, tintas, mão de obra e exporte proposta em PDF ou imagem."
     },
     "backup": {
@@ -217,8 +216,8 @@
   },
   "pages": {
     "laboratory": {
-      "title": "Laboratório de cores",
-      "description": "Misture tintas, explore paletas e organize suas receitas."
+      "title": "Laboratório",
+      "description": "Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo em um só lugar."
     },
     "mixer": {
       "title": "Misturar tintas",
@@ -352,15 +351,15 @@
     "findEquivalents": "Buscar equivalentes / catálogo"
   },
   "benchPhotos": {
-    "legend": "Caderno de bancada",
-    "localNote": "As fotos e os dados de bancada ficam neste navegador.",
+    "legend": "Fotos e notas da peça",
+    "localNote": "As fotos e as notas da peça ficam neste navegador.",
     "piece": "Peça testada",
     "primer": "Primer usado na peça",
     "light": "Iluminação do teste",
-    "saveButton": "Salvar dados de bancada",
-    "savedStatus": "Dados de bancada salvos.",
-    "saveError": "Não foi possível salvar os dados de bancada.",
-    "loadError": "Não foi possível carregar os dados de bancada.",
+    "saveButton": "Salvar fotos e notas da peça",
+    "savedStatus": "Fotos e notas da peça salvas.",
+    "saveError": "Não foi possível salvar as fotos e notas da peça.",
+    "loadError": "Não foi possível carregar as fotos e notas da peça.",
     "photoBefore": "Foto antes da pintura",
     "photoAfter": "Foto depois da pintura",
     "removePhoto": "Remover foto",
@@ -388,16 +387,16 @@
     "hideMixes": "Ocultar misturas",
     "showMixes": "Ver misturas",
     "calculatingMixes": "Calculando misturas…",
-    "openInMixer": "Abrir no misturador",
+    "openInMixer": "Abrir em Misturar tintas",
     "approxNote": "Amostras digitais e misturas aproximadas. Teste em uma amostra antes de pintar.",
     "markOwned": "Tenho",
-    "allOwnedBadge": "100% na sua bancada",
+    "allOwnedBadge": "100% no seu estoque",
     "catalogSingular": "marca",
     "catalogsPlural": "marcas"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
-    "subtitle": "Explore todas as tintas de cada fabricante em quadradinhos de cor, marque o que já tem na bancada ou abra direto no misturador.",
+    "subtitle": "Explore todas as tintas de cada fabricante em quadradinhos de cor, marque o que já tem no estoque ou abra direto em Misturar tintas.",
     "allBrands": "Todas as marcas",
     "filterPlaceholder": "Filtrar cor, linha ou código",
     "lineLabel": "Linha",
@@ -432,7 +431,7 @@
   },
   "inventory": {
     "title": "Minhas tintas",
-    "subtitle": "Monte seu estoque da bancada (buscando ou lendo a foto do frasco) para filtrar buscas e correções só com tintas que você já possui.",
+    "subtitle": "Monte seu estoque de tintas (buscando ou lendo a foto do frasco) para filtrar buscas e correções só com tintas que você já possui.",
     "savedSingular": "tinta no estoque",
     "savedPlural": "tintas no estoque",
     "searchLabel": "Buscar no catálogo",
@@ -483,7 +482,7 @@
     "dropsOwnedLabel": "Gotas que você já tem dessa cor",
     "calcBtn": "Calcular correção",
     "calculating": "Calculando correção…",
-    "openInMixer": "Abrir no Misturador"
+    "openInMixer": "Abrir em Misturar tintas"
   },
   "correctorExtra": {
     "calcError": "Não foi possível calcular a correção. Confira as gotas e tente novamente.",
@@ -873,9 +872,9 @@
     "editNotesLabel": "Observação da aplicação",
     "saveNotesButton": "Salvar observação",
     "deleteRecipeAria": "Excluir",
-    "openInMixer": "Abrir no misturador",
+    "openInMixer": "Abrir em Misturar tintas",
     "backupTitle": "Backup de receitas",
-    "backupSubtitle": "Exporte receitas, estoque de tintas, fotos de bancada, orçamento, progresso da Academia e preferências em um único JSON portátil.",
+    "backupSubtitle": "Exporte receitas, estoque de tintas, fotos da peça, orçamento, progresso da Academia e preferências em um único JSON portátil.",
     "exportFull": "Exportar backup",
     "exportRecipesOnly": "Só receitas",
     "importBackup": "Importar backup (adiciona receitas)",
@@ -907,9 +906,9 @@
   },
   "paintCards": {
     "title": "Fichas de pintura",
-    "subtitle": "Receitas alinhadas às cores do busto acima: teste as proporções no misturador antes de aplicar na peça.",
+    "subtitle": "Receitas alinhadas às cores do busto acima: teste as proporções em Misturar tintas antes de aplicar na peça.",
     "roles": ["Sombra", "Base", "Luz"],
-    "openSr": "Abrir {role} de {card} no misturador",
+    "openSr": "Abrir {role} de {card} em Misturar tintas",
     "cards": {
       "orc": {
         "name": "Pele de orc",
@@ -941,25 +940,28 @@
     "libraryTitle": "Biblioteca",
     "libraryDesc": "Guias gratuitos em PDF para abrir e consultar na fonte original.",
     "tipsTitle": "Dicas práticas",
-    "tipsDesc": "Consulte técnicas de bancada, controle do pincel, aerógrafo e manuais em PDF.",
+    "tipsDesc": "Consulte técnicas práticas, controle do pincel, aerógrafo e manuais em PDF.",
     "benchTitle": "Fichas e etapas de pintura",
     "benchDesc": "Acompanhe uma peça do primer ao brilho e monte receitas de sombra, base e luz.",
     "roadmapTitle": "Roadmap interativo",
-    "roadmapDesc": "Siga a árvore genealógica completa do zero até cel shading, NMM, grimdark e aerógrafo.",
-    "searchPlaceholder": "Buscar aulas, dicas, projetos e PDFs",
-    "searchInputLabel": "Buscar na Academia",
-    "clearSearchLabel": "Limpar busca da Academia",
+    "roadmapDesc": "Siga o Roadmap interativo completo do zero até cel shading, NMM, grimdark e aerógrafo.",
+    "searchPlaceholder": "Buscar ferramentas, aulas, projetos e PDFs",
+    "searchInputLabel": "Buscar no Pincel Guia",
+    "clearSearchLabel": "Limpar busca",
     "typeLabel": "Tipo de conteúdo",
     "allTypes": "Todos os tipos",
     "techniqueLabel": "Técnica",
     "allTechniques": "Todas as técnicas",
     "levelLabel": "Nível",
     "allLevels": "Todos os níveis",
-    "completedBadge": "Trilha concluída",
+    "completedBadge": "Curso concluído",
     "markWatched": "Marcar como visto",
     "markRead": "Marcar como vista",
     "unmarkWatched": "Desmarcar como visto",
     "unmarkRead": "Desmarcar como vista",
+    "searchNoResults": "Nenhum resultado para essa busca. Tente outro termo ou limpe os filtros.",
+    "searchResultsCount": "Mostrando {shown} de {total} resultados",
+    "searchShowMore": "Mostrar mais resultados",
     "searchEmptyHint": "Digite pelo menos duas letras para buscar ferramentas, aulas, projetos e PDFs, ou escolha um atalho:"
   },
   "academyExtra": {
@@ -1034,7 +1036,7 @@
     "searchPaintAria": "Buscar tinta",
     "labPracticeTitle": "Prática no laboratório",
     "primerTool": "Comparar sobre primer",
-    "mixerTool": "Abrir misturador",
+    "mixerTool": "Abrir Misturar tintas",
     "shadingTool": "Testar luz e sombra em Pintura 2D & 3D",
     "complementaryMaterial": "Material complementar",
     "starterKitChecklistTitle": "Checklist do kit essencial",
@@ -1079,7 +1081,7 @@
     "statusUnlocked": "Disponível",
     "statusLocked": "Etapa anterior recomendada",
     "prerequisitesLabel": "Depende de",
-    "drillLabel": "Treino de bancada",
+    "drillLabel": "Treino prático",
     "completeAction": "Concluir etapa",
     "completedAction": "Etapa concluída",
     "openLesson": "Ir para a aula",
@@ -1102,7 +1104,7 @@
         "title": "Controle & Diluição",
         "badge": "Etapa 02",
         "summary": "Aprenda o ponto de leite na paleta úmida e como carregar só a ponta do pincel sem empoçar.",
-        "drill": "Teste no Misturador a proporção de diluente e aplique duas demãos finas sem textura."
+        "drill": "Teste em Misturar tintas a proporção de diluente e aplique duas demãos finas sem textura."
       },
       "camadas-wash": {
         "title": "Base & Washes",
@@ -1174,7 +1176,7 @@
         "title": "Pressão & Diluição",
         "badge": "Aerógrafo · Nível 1",
         "summary": "Regule PSI, distância do gatilho e proporção exata de thinner sem efeito teia nem respingo.",
-        "drill": "Ative o modo Aerógrafo no Misturador e calcule a receita inicial de diluente."
+        "drill": "Ative o modo Aerógrafo em Misturar tintas e calcule a receita inicial de diluente."
       },
       "aero-zenital": {
         "title": "Pré-Sombreamento",
@@ -1192,13 +1194,13 @@
   },
   "guides": {
     "laboratory": {
-      "title": "Como funciona o Laboratório de cores",
-      "purpose": "Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estúdio IA e Pintura 2D & 3D.",
+      "title": "Como funciona o Laboratório",
+      "purpose": "Centraliza as ferramentas práticas de pintura: Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo.",
       "whenToUse": "Quando você já vai para a bancada preparar cores, comparar receitas ou planejar acabamentos.",
       "steps": [
         "Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, gerar estudo visual ou simular luz).",
         "As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.",
-        "Salve as fórmulas aprovadas na aba Meu ateliê dentro do Misturador."
+        "Salve as fórmulas aprovadas em Meu ateliê e faça Backup completo quando quiser."
       ]
     },
     "mixer": {
@@ -1219,26 +1221,26 @@
       "steps": [
         "Escolha a cor desejada na amostra e filtre por marca, linha ou \"Somente minhas tintas\".",
         "Analise os frascos mais próximos agrupados por fabricante.",
-        "Abra \"Ver misturas\" para gerar receitas de 2 tintas (ou marque 3 tintas) e envie ao Misturador."
+        "Abra \"Ver misturas\" para gerar receitas de 2 tintas (ou marque 3 tintas) e envie para Misturar tintas."
       ]
     },
     "colorBrands": {
       "title": "Como funciona o Catálogo por marca",
-      "purpose": "Lista visualmente todas as tintas de cada fabricante em quadradinhos de cor para você explorar linhas, marcar as que já possui no estoque e abrir no misturador.",
+      "purpose": "Lista visualmente todas as tintas de cada fabricante em quadradinhos de cor para você explorar linhas, marcar as que já possui no estoque e abrir em Misturar tintas.",
       "whenToUse": "Para navegar por toda a paleta da Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75 e Army Painter em um só lugar.",
       "steps": [
         "Escolha a marca nos filtros ou digite nome, código ou linha da tinta.",
-        "Marque a caixa \"Tenho\" para salvar suas tintas na bancada local.",
-        "Use Buscar ou Abrir no misturador em qualquer quadradinho para montar receitas."
+        "Marque a caixa \"Tenho\" para salvar suas tintas no estoque local.",
+        "Use Buscar ou Abrir em Misturar tintas em qualquer quadradinho para montar receitas."
       ]
     },
     "colorInventory": {
       "title": "Como funciona Minhas tintas",
-      "purpose": "Registra seu estoque local de frascos para que buscas e correções de mistura deem prioridade só às tintas que você já tem na bancada.",
+      "purpose": "Registra seu estoque local de frascos para que buscas e correções de mistura deem prioridade só às tintas que você já tem no estoque.",
       "whenToUse": "Quando você quer gerenciar suas tintas manualmente ou fotografar rótulos para localizá-las no catálogo.",
       "steps": [
         "Busque por nome/código ou envie uma foto nítida do rótulo.",
-        "Marque as tintas que já tem na sua bancada.",
+        "Marque as tintas que já tem no seu estoque.",
         "Ative \"Somente minhas tintas\" na aba Buscar tinta ou Corrigir mistura."
       ],
       "note": "Salvo apenas no seu navegador; inclua seu estoque no backup JSON pelo Meu ateliê."
@@ -1287,7 +1289,7 @@
     },
     "atelier": {
       "title": "Como funciona Meu ateliê",
-      "purpose": "Reúne suas receitas de mistura salvas, observações de pintura, fotos antes/depois de bancada, comparação lado a lado e backup completo.",
+      "purpose": "Reúne suas receitas de mistura salvas, observações de pintura, fotos antes/depois da peça, comparação lado a lado e backup completo.",
       "whenToUse": "Para consultar receitas já aprovadas em exércitos/coleções ou exportar suas informações em segurança.",
       "steps": [
         "Busque receitas por nome, peça ou tinta ingrediente.",
@@ -1307,7 +1309,7 @@
     },
     "search": {
       "title": "Como funciona a Busca",
-      "purpose": "Procura ferramentas do laboratório, aulas dos cursos, dicas de bancada, projetos e PDFs usando busca flexível e sinônimos PT/EN.",
+      "purpose": "Procura ferramentas do Laboratório, aulas dos cursos, dicas práticas, projetos e PDFs usando busca flexível e sinônimos PT/EN.",
       "whenToUse": "Quando quiser ir direto a um assunto específico como NMM, aerógrafo, primer ou pele de orc.",
       "steps": [
         "Digite uma ou mais palavras-chave (ou clique nos termos populares).",
@@ -1317,17 +1319,17 @@
     },
     "academyHome": {
       "title": "Como funciona a Academia",
-      "purpose": "Organiza trilhas gratuitas de estudo, projetos por estilo e guias práticos de bancada sempre creditando os autores originais.",
+      "purpose": "Organiza trilhas gratuitas de estudo, projetos por estilo e guias práticos sempre creditando os autores originais.",
       "whenToUse": "Quando quiser aprender pintura de miniaturas de forma estruturada sem se perder em vídeos soltos.",
       "steps": [
         "Abra o Roadmap interativo para seguir etapa por etapa do zero às especializações.",
-        "Explore Cursos para aulas ordenadas ou Dicas práticas e bancada para fichas e PDFs.",
+        "Explore Cursos para aulas ordenadas ou Dicas práticas e Fichas e etapas de pintura para fichas e PDFs.",
         "Navegue em Projetos por estilo para estudar referências de anime, realismo e fantasia."
       ]
     },
     "academyCourses": {
       "title": "Como funcionam os Cursos",
-      "purpose": "Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático de bancada e links diretos para ferramentas e PDFs.",
+      "purpose": "Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático e links diretos para ferramentas e PDFs.",
       "whenToUse": "Para estudar passo a passo em ordem lógica, registrando quais aulas você já concluiu.",
       "steps": [
         "Escolha uma trilha pelo tema (Fundamentos, Materiais, Iluminação/NMM/OSL ou Cel Shading).",
@@ -1336,12 +1338,12 @@
       ]
     },
     "academyBench": {
-      "title": "Como funciona Dicas e Bancada",
-      "purpose": "Reúne o guia visual \"Uma peça em quatro etapas\", as Fichas de pintura conectadas ao Misturador, regras rápidas de diluição e PDFs originais gratuitos.",
+      "title": "Como funciona Dicas práticas e Fichas e etapas de pintura",
+      "purpose": "Reúne o guia visual \"Uma peça em quatro etapas\", as Fichas de pintura conectadas a Misturar tintas, regras rápidas de diluição e PDFs originais gratuitos.",
       "whenToUse": "Como consulta rápida enquanto você está com a miniatura na mão e precisa checar etapas, consistência da tinta ou fórmulas prontas.",
       "steps": [
         "Compare as quatro etapas visuais do primer às luzes finais para entender a ordem de aplicação.",
-        "Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto no Misturador.",
+        "Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto em Misturar tintas.",
         "Acesse Dicas práticas ou Biblioteca de PDFs para checklists e referências externas creditadas."
       ]
     },
@@ -1360,8 +1362,8 @@
       "purpose": "Organiza a evolução do zero até Cel Shading, NMM, Grimdark e Aerógrafo com vídeo sob demanda, checklist prático e paletas ligadas ao Laboratório.",
       "whenToUse": "Quando você está começando do zero ou quer planejar quais etapas praticar para dominar um estilo.",
       "steps": [
-        "Filtre por trilha ou toque em qualquer etapa para carregar vídeo e checklist prático.",
-        "Marque os 3 passos de bancada e toque nas cores sugeridas para buscar tintas.",
+        "Filtre por especialização ou toque em qualquer etapa para carregar vídeo e checklist prático.",
+        "Marque os 3 passos práticos e toque nas cores sugeridas para buscar tintas.",
         "Conclua a etapa para avançar sua barra de evolução e abrir a aula ou ferramenta."
       ]
     }
@@ -1369,7 +1371,7 @@
   "wishlist": {
     "wantBtn": "Quero",
     "inWishlistLabel": "Na lista",
-    "tabOwned": "Tenho na bancada",
+    "tabOwned": "Tenho",
     "tabWishlist": "Quero comprar",
     "emptyWishlist": "Nenhuma tinta na lista Quero comprar. Marque tintas no Catálogo ou na Busca.",
     "copyListBtn": "Copiar lista",

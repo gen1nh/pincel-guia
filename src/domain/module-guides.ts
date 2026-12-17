@@ -8,15 +8,15 @@ export type ModuleGuide = {
 
 export const moduleGuides = {
   laboratory: {
-    title: 'Como funciona o Laboratório de cores',
+    title: 'Como funciona o Laboratório',
     purpose:
-      'Centraliza as ferramentas práticas de pintura: Misturar tintas (com Meu ateliê), Encontrar cores, Estúdio IA e Pintura 2D & 3D.',
+      'Centraliza as ferramentas práticas de pintura: Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo.',
     whenToUse:
       'Quando você já vai para a bancada preparar cores, comparar receitas ou planejar luz e acabamentos.',
     steps: [
       'Escolha a ferramenta pelo objetivo do momento (misturar, buscar cor, gerar estudo visual ou simular luz).',
       'As cores e rascunhos ficam salvos localmente no navegador enquanto você alterna entre módulos.',
-      'Salve suas fórmulas aprovadas na aba Meu ateliê dentro do Misturador.',
+      'Salve suas fórmulas aprovadas em Meu ateliê e faça Backup completo quando quiser.',
     ],
   },
   mixer: {
@@ -41,7 +41,7 @@ export const moduleGuides = {
     steps: [
       'Escolha a cor no seletor, cole um HEX ou use os filtros de fabricante, linha e "Somente minhas tintas".',
       'Veja as tintas comerciais mais próximas agrupadas por marca no catálogo.',
-      'Clique em "Ver misturas" (e marque 3 tintas se precisar) para gerar receitas proporcionais e abrir direto no Misturador.',
+      'Clique em "Ver misturas" (e marque 3 tintas se precisar) para gerar receitas proporcionais e abrir direto em Misturar tintas.',
     ],
   },
   colorBrands: {
@@ -52,14 +52,14 @@ export const moduleGuides = {
       'Para navegar por todas as cores de Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75 e Army Painter em um só mural.',
     steps: [
       'Escolha uma marca no topo ou filtre por nome, código ou linha de tinta.',
-      'Marque "Tenho" nos quadradinhos das tintas que você possui na bancada.',
-      'Use os botões de ação no cartão para buscar cores próximas ou abrir direto no Misturador.',
+      'Marque "Tenho" nos quadradinhos das tintas que você possui no estoque.',
+      'Use os botões de ação no cartão para buscar cores próximas ou abrir direto em Misturar tintas.',
     ],
   },
   colorInventory: {
     title: 'Como funciona Minhas tintas',
     purpose:
-      'Guarda localmente a lista de tintas que você já tem na bancada para que Busca e Correção sugiram apenas cores que estão ao seu alcance.',
+      'Guarda localmente a lista de tintas que você já tem no estoque para que Busca e Correção sugiram apenas cores que estão ao seu alcance.',
     whenToUse:
       'Para cadastrar seus frascos (buscando por nome/código ou lendo o rótulo pela foto) e evitar receitas com tintas que você não comprou.',
     steps: [
@@ -78,7 +78,7 @@ export const moduleGuides = {
     steps: [
       'Envie sua foto e, se quiser focar em uma área pequena, use Recortar referência.',
       'Passe e clique direto sobre a área da foto ou escolha uma das cores dominantes extraídas abaixo.',
-      'Clique em Misturar em qualquer tinta sugerida para levar a cor direto ao Misturador.',
+      'Clique em Misturar em qualquer tinta sugerida para levar a cor direto para Misturar tintas.',
     ],
   },
   colorCorrect: {
@@ -90,7 +90,7 @@ export const moduleGuides = {
     steps: [
       'Em 1 · Cor atual na paleta, defina a cor que você quer alterar (ou clique em Pegar cor de foto) e quantas gotas já tem dela.',
       'Em 2 · Cor desejada, escolha a cor final que você quer alcançar.',
-      'Clique em Calcular correção para ver a quantidade exata de cada tinta e, se quiser ajustar mais fino, clique em Abrir no Misturador.',
+      'Clique em Calcular correção para ver a quantidade exata de cada tinta e, se quiser ajustar mais fino, clique em Abrir em Misturar tintas.',
     ],
     note: 'Mudanças entre cores muito opostas (como verde para rosa) exigem várias gotas extras para cobrir o pigmento anterior — quando isso acontecer, o app também mostra receitas limpas do zero caso prefira economizar tinta.',
   },
@@ -122,7 +122,7 @@ export const moduleGuides = {
   atelier: {
     title: 'Como funciona Meu ateliê',
     purpose:
-      'Reúne todas as receitas salvas por você, com fotos da peça, primer utilizado, anotações de bancada, comparação lado a lado e backup completo.',
+      'Reúne todas as receitas salvas por você, com fotos da peça, primer utilizado, anotações da peça, comparação lado a lado e backup completo.',
     whenToUse:
       'Para consultar misturas antigas, comparar duas receitas antes de retocar uma peça e exportar seu histórico em JSON.',
     steps: [
@@ -146,31 +146,31 @@ export const moduleGuides = {
   search: {
     title: 'Como funciona a Busca geral',
     purpose:
-      'Indexa cursos, aulas em vídeo, guias de bancada, projetos e PDFs da Academia com tolerância a erros de digitação.',
+      'Indexa cursos, aulas em vídeo, guias práticos, projetos e PDFs da Academia com tolerância a erros de digitação.',
     whenToUse:
       'Quando você sabe o nome de uma técnica (ex.: zenital, glaze, wet palette, verniz) e quer ir direto à aula ou ficha certa.',
     steps: [
       'Digite o termo desejado na busca.',
-      'Use os botões de filtro para restringir entre cursos, projetos, bancada ou biblioteca.',
+      'Use os botões de filtro para restringir entre cursos, projetos, fichas ou biblioteca.',
       'Clique em qualquer resultado para abrir direto no ponto indicado e voltar mantendo o termo buscado.',
     ],
   },
   academyHome: {
     title: 'Como funciona a Academia',
     purpose:
-      'Organiza conteúdos gratuitos selecionados e creditados aos autores originais em trilhas de estudo, projetos por estilo e guias práticos de bancada.',
+      'Organiza conteúdos gratuitos selecionados e creditados aos autores originais em trilhas de estudo, projetos por estilo e guias práticos.',
     whenToUse:
       'Para aprender técnicas do básico ao avançado sem precisar caçar vídeos soltos.',
     steps: [
       'Comece por Cursos se quiser uma sequência guiada com aulas, resumos e marcação de progresso.',
-      'Abra Dicas e Bancada para consultar materiais essenciais, preparação, fichas de tinta e PDFs gratuitos.',
+      'Abra Dicas práticas e Fichas e etapas de pintura para consultar materiais essenciais, preparação, fichas de tinta e PDFs gratuitos.',
       'Explore Projetos por estilo para ver referências reais e comparar abordagens de pintores diferentes.',
     ],
   },
   academyCourses: {
     title: 'Como funcionam os Cursos',
     purpose:
-      'Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático de bancada e links diretos para ferramentas e PDFs.',
+      'Trilhas estruturadas com vídeo sob demanda, resumo objetivo em português, exercício prático e links diretos para ferramentas e PDFs.',
     whenToUse:
       'Para estudar passo a passo em ordem lógica, registrando quais aulas você já concluiu.',
     steps: [
@@ -180,14 +180,14 @@ export const moduleGuides = {
     ],
   },
   academyBench: {
-    title: 'Como funciona Dicas e Bancada',
+    title: 'Como funciona Dicas práticas e Fichas e etapas de pintura',
     purpose:
-      'Reúne o guia visual "Uma peça em quatro etapas", as Fichas de pintura conectadas ao Misturador, regras rápidas de diluição e PDFs originais gratuitos.',
+      'Reúne o guia visual "Uma peça em quatro etapas", as Fichas de pintura conectadas a Misturar tintas, regras rápidas de diluição e PDFs originais gratuitos.',
     whenToUse:
       'Como consulta rápida enquanto você está com a miniatura na mão e precisa checar etapas, consistência da tinta ou fórmulas prontas.',
     steps: [
       'Compare as quatro etapas visuais do primer às luzes finais para entender a ordem de aplicação.',
-      'Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto no Misturador.',
+      'Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto em Misturar tintas.',
       'Acesse Dicas práticas ou Biblioteca de PDFs para checklists e referências externas creditadas.',
     ],
   },
@@ -206,12 +206,12 @@ export const moduleGuides = {
   academyRoadmap: {
     title: 'Como funciona o Roadmap interativo',
     purpose:
-      'Organiza a trilha evolutiva completa do zero até Cel Shading, NMM, Grimdark e Aerógrafo com vídeo, checklist prático e paletas ligadas ao Laboratório.',
+      'Organiza o Roadmap interativo completo do zero até Cel Shading, NMM, Grimdark e Aerógrafo com vídeo, checklist prático e paletas ligadas ao Laboratório.',
     whenToUse:
       'Quando você está começando do zero ou quer acompanhar etapa por etapa o que praticar para dominar um acabamento.',
     steps: [
-      'Filtre por trilha ou toque em qualquer etapa para carregar o vídeo explicativo e o passo a passo.',
-      'Marque os 3 itens práticos da bancada e clique nas cores recomendadas para buscar tintas no catálogo.',
+      'Filtre por especialização ou toque em qualquer etapa para carregar o vídeo explicativo e o passo a passo.',
+      'Marque os 3 itens práticos e clique nas cores recomendadas para buscar tintas no catálogo.',
       'Conclua cada etapa para avançar sua barra de evolução e ir direto à aula ou ferramenta.',
     ],
   },

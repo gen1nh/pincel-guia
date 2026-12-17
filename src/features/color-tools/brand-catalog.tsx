@@ -79,7 +79,7 @@ export function PaintSwatchGrid({
               <label className="paint-square-owned">
                 <input
                   type="checkbox"
-                  aria-label={`${paint.name} · ${meta} · Tenho na bancada`}
+                  aria-label={`${paint.name} · ${meta} · Tenho`}
                   checked={isOwned}
                   onChange={(event) => {
                     try {
@@ -142,8 +142,8 @@ export function PaintSwatchGrid({
                   <button
                     type="button"
                     className="paint-square-action"
-                    title={`Abrir ${paint.name} no misturador`}
-                    aria-label={`Abrir ${paint.name} no misturador`}
+                    title={`Abrir ${paint.name} em Misturar tintas`}
+                    aria-label={`Abrir ${paint.name} em Misturar tintas`}
                     onClick={() => onMix([{ ...paint, drops: 1 }])}
                   >
                     <ArrowUpRight size={14} aria-hidden="true" />

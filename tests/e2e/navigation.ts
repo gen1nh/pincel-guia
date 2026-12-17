@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export async function openLabTool(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Principal' });
-  await nav.getByRole('link', { name: 'Laboratório de cores' }).click();
+  await nav.getByRole('link', { name: 'Laboratório' }).click();
   if (name === 'Meu ateliê') {
     // Canonical path: the hub card goes straight to /meu-atelie.
     await page

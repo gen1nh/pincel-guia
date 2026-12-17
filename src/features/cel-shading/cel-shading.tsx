@@ -532,7 +532,7 @@ export function CelShading({
             ))}
           </ul>
           <p className="muted">
-            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente no Misturador.
+            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente em Misturar tintas.
           </p>
         </section>
 

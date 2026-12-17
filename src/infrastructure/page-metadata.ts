@@ -1,7 +1,7 @@
 import { DEFAULT_PUBLIC_ORIGIN } from '../domain/site-config';
 
 const defaultDescription =
-  'Cursos de pintura de miniaturas, guia de materiais e laboratório de cores.';
+  'Cursos de pintura de miniaturas, guia de materiais e laboratório.';
 
 function upsertMeta(
   selector: string,

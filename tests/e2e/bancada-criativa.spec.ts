@@ -74,7 +74,7 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
     page.getByRole('heading', { name: 'Pele de orc' }),
   ).toBeVisible();
   await page
-    .getByRole('button', { name: /Abrir sombra de Couro escuro no misturador/ })
+    .getByRole('button', { name: /Abrir sombra de Couro escuro em Misturar tintas/ })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Misturar tintas' }),
@@ -420,7 +420,7 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
   expect(workers).toHaveLength(0);
   await page.getByRole('button', { name: 'Ver misturas' }).click();
   const recipe = page
-    .getByRole('button', { name: 'Abrir no misturador' })
+    .getByRole('button', { name: 'Abrir em Misturar tintas' })
     .first();
   await expect(recipe).toBeVisible();
   expect(workers.some((url) => url.includes('mix-search-worker'))).toBe(true);
@@ -532,7 +532,7 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/laboratorio');
-  await expect(page.getByRole('link', { name: /Calcular orçamento/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Calcular orçamento|Orçamento/ })).toHaveCount(0);
 
   await page.goto('/estilos-ia');
   const styleButtons = page.locator('.ai-style-preset');
@@ -561,7 +561,7 @@ test('laboratory removes quote shortcut, ai-styles shows miniature style cards, 
   await expect(page.getByText('1 of 16 milestones completed')).toBeVisible();
 
   await page.goto('/orcamento');
-  await expect(page.getByRole('heading', { name: 'Project quote', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quote', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'WhatsApp PNG Card' })).toBeVisible();
 });

@@ -6,15 +6,14 @@
   "nav": {
     "home": "Home",
     "academy": "Academy",
-    "laboratoryLead": "Color",
-    "laboratoryExtended": " lab",
-    "laboratoryFull": "Color lab",
+    "laboratoryLead": "Laboratory",
+    "laboratoryFull": "Laboratory",
     "costs": "Quote",
     "search": "Search"
   },
   "ctaMix": "Mix paints",
   "ctaResumeMix": "Resume mix",
-  "backToLab": "Back to lab",
+  "backToLab": "Back to Laboratory",
   "backToHome": "Back to home",
   "loadingTool": "Loading tool…",
   "notFoundTitle": "Page unavailable",
@@ -179,7 +178,7 @@
   "shortcuts": {
     "lab": {
       "title": "Mix paints",
-      "description": "Build a formula, fine-tune drop ratios, and access your saved studio recipes."
+      "description": "Build a mix and adjust drops, dilution and primer."
     },
     "colors": {
       "title": "Find colors",
@@ -195,7 +194,7 @@
     },
     "inventory": {
       "title": "My paints",
-      "description": "Bench paint inventory to filter searches, fixes, and label scans."
+      "description": "Your paint inventory to filter searches, fixes, and label scans."
     },
     "wishlist": {
       "title": "Wishlist",
@@ -207,7 +206,7 @@
       "description": "Generate light-and-shadow palettes on the 2D figure or test shaders and .STL models in 3D."
     },
     "costs": {
-      "title": "Project quote",
+      "title": "Quote",
       "description": "Calculate resin, paints, labor, and export PDF or WhatsApp proposals."
     },
     "backup": {
@@ -217,8 +216,8 @@
   },
   "pages": {
     "laboratory": {
-      "title": "Color laboratory",
-      "description": "Mix pigments, browse brand palettes, and manage your recipes."
+      "title": "Laboratory",
+      "description": "Mix paints, Find colors, AI Studio, 2D & 3D Painting, My studio, My paints, Wishlist, Quote and Full backup in one place."
     },
     "mixer": {
       "title": "Mix paints",
@@ -241,7 +240,7 @@
       "description": "Reopen, compare, and back up your saved paint recipes."
     },
     "budget": {
-      "title": "Project quote",
+      "title": "Quote",
       "description": "Calculate material and labor costs, set margin, and export a client proposal on one screen."
     },
     "search": {
@@ -352,15 +351,15 @@
     "findEquivalents": "Find equivalents / catalog"
   },
   "benchPhotos": {
-    "legend": "Bench log",
-    "localNote": "Photos and bench notes stay stored in this browser.",
+    "legend": "Piece photos and notes",
+    "localNote": "Photos and piece notes stay stored in this browser.",
     "piece": "Miniature tested",
     "primer": "Primer used",
     "light": "Test lighting",
     "saveButton": "Save bench log",
-    "savedStatus": "Bench notes saved.",
-    "saveError": "Could not save bench notes.",
-    "loadError": "Could not load bench notes.",
+    "savedStatus": "Piece notes saved.",
+    "saveError": "Could not save piece notes.",
+    "loadError": "Could not load piece notes.",
     "photoBefore": "Before photo",
     "photoAfter": "After photo",
     "removePhoto": "Remove photo",
@@ -388,16 +387,16 @@
     "hideMixes": "Hide mixes",
     "showMixes": "See mixes",
     "calculatingMixes": "Calculating mixes…",
-    "openInMixer": "Open in mixer",
+    "openInMixer": "Open in Mix paints",
     "approxNote": "Digital swatches and estimated mixes. Test on a sample surface before painting.",
     "markOwned": "In stock",
-    "allOwnedBadge": "100% on your bench",
+    "allOwnedBadge": "100% in your inventory",
     "catalogSingular": "brand",
     "catalogsPlural": "brands"
   },
   "brandCatalog": {
     "title": "Brand catalog",
-    "subtitle": "Browse every shade from each manufacturer as color tiles, mark paints you own, or load straight into the mixer.",
+    "subtitle": "Browse every shade from each manufacturer as color tiles, mark paints you own, or load straight in Mix paints.",
     "allBrands": "All brands",
     "filterPlaceholder": "Filter color, range, or code",
     "lineLabel": "Range",
@@ -432,7 +431,7 @@
   },
   "inventory": {
     "title": "My paints",
-    "subtitle": "Log the bottles on your painting desk (via search or camera label OCR) to limit matches and mix fixes to paints you own.",
+    "subtitle": "Log the bottles you own (via search or camera label OCR) to limit matches and mix fixes to paints you own.",
     "savedSingular": "paint in stock",
     "savedPlural": "paints in stock",
     "searchLabel": "Search catalog",
@@ -483,7 +482,7 @@
     "dropsOwnedLabel": "Drops already on palette",
     "calcBtn": "Calculate fix",
     "calculating": "Calculating fix…",
-    "openInMixer": "Open in Mixer"
+    "openInMixer": "Open in Mix paints"
   },
   "correctorExtra": {
     "calcError": "Could not calculate a correction. Verify drop count and try again.",
@@ -867,15 +866,15 @@
     "compareHint": "Select another recipe card to compare side by side.",
     "compareActive": "Comparing",
     "compareToggle": "Compare",
-    "noNotes": "No bench notes recorded.",
+    "noNotes": "No piece notes recorded.",
     "editNotesAria": "Edit notes for {name}",
     "editNotesTitle": "Edit recipe notes",
-    "editNotesLabel": "Notes & bench log",
+    "editNotesLabel": "Piece notes",
     "saveNotesButton": "Save notes",
     "deleteRecipeAria": "Delete recipe",
-    "openInMixer": "Open in mixer",
+    "openInMixer": "Open in Mix paints",
     "backupTitle": "Recipe backup",
-    "backupSubtitle": "Export recipes, paint inventory, bench photos, quotes, Academy progress, and preferences as one portable JSON file.",
+    "backupSubtitle": "Export recipes, paint inventory, piece photos, quotes, Academy progress, and preferences as one portable JSON file.",
     "exportFull": "Export full backup",
     "exportRecipesOnly": "Recipes only",
     "importBackup": "Import JSON backup",
@@ -907,9 +906,9 @@
   },
   "paintCards": {
     "title": "Paint cards",
-    "subtitle": "Triad recipes matching the bust above — test drop ratios in the Mixer before brushing on.",
+    "subtitle": "Triad recipes matching the bust above — test drop ratios in Mix paints before brushing on.",
     "roles": ["Shadow", "Base", "Highlight"],
-    "openSr": "Open {role} for {card} in mixer",
+    "openSr": "Open {role} for {card} in Mix paints",
     "cards": {
       "orc": {
         "name": "Orc skin",
@@ -935,31 +934,34 @@
   },
   "academy": {
     "homeTitle": "Academy",
-    "homeDesc": "Free courses, projects, and practical bench guides for miniature painting.",
+    "homeDesc": "Free courses, projects, and practical guides for miniature painting.",
     "coursesTitle": "Courses",
     "coursesDesc": "Ordered video tracks taking you from your first miniature to advanced techniques.",
     "libraryTitle": "Library",
     "libraryDesc": "Free PDF guides linking directly to their original creators.",
     "tipsTitle": "Practical tips",
-    "tipsDesc": "Brush control, airbrush basics, and downloadable bench references.",
-    "benchTitle": "Paint cards & 4-stage guide",
-    "benchDesc": "Follow a miniature from primer to highlight and open recipes straight in the mixer.",
+    "tipsDesc": "Brush control, airbrush basics, and downloadable practical references.",
+    "benchTitle": "Paint cards and painting stages",
+    "benchDesc": "Follow a miniature from primer to highlight and open recipes straight in Mix paints.",
     "roadmapTitle": "Interactive Roadmap",
-    "roadmapDesc": "Follow the complete genealogical painting tree from zero to Cel Shading, NMM, Grimdark, and Airbrush.",
-    "searchPlaceholder": "Search lessons, tips, projects & PDFs",
-    "searchInputLabel": "Search Academy",
-    "clearSearchLabel": "Clear Academy search",
+    "roadmapDesc": "Follow the complete Interactive Roadmap from zero to Cel Shading, NMM, Grimdark, and Airbrush.",
+    "searchPlaceholder": "Search tools, lessons, projects & PDFs",
+    "searchInputLabel": "Search Pincel Guia",
+    "clearSearchLabel": "Clear search",
     "typeLabel": "Content type",
     "allTypes": "All types",
     "techniqueLabel": "Technique",
     "allTechniques": "All techniques",
     "levelLabel": "Level",
     "allLevels": "All levels",
-    "completedBadge": "Track completed",
+    "completedBadge": "Course completed",
     "markWatched": "Mark as watched",
     "markRead": "Mark as read",
     "unmarkWatched": "Unmark watched",
     "unmarkRead": "Unmark read",
+    "searchNoResults": "No results for that search. Try another term or clear the filters.",
+    "searchResultsCount": "Showing {shown} of {total} results",
+    "searchShowMore": "Show more results",
     "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:"
   },
   "academyExtra": {
@@ -988,10 +990,10 @@
       },
       "tips": {
         "title": "Practical tips",
-        "description": "Quick desk techniques for brushes, thinning, control, and airbrushing."
+        "description": "Quick practical techniques for brushes, thinning, control, and airbrushing."
       },
       "bench": {
-        "title": "Paint cards & stages",
+        "title": "Paint cards and painting stages",
         "description": "Step from primer to highlight with shadow, base & light recipes."
       },
       "library": {
@@ -1015,7 +1017,7 @@
     "backToProjects": "Back to projects",
     "seeEssentialKit": "View essential kit",
     "trainingBtn": "Painting drills",
-    "cardsBtn": "Paint cards & stages",
+    "cardsBtn": "Paint cards and painting stages",
     "pdfLibraryBtn": "PDF Library",
     "lessonLabel": "Lesson",
     "videosSuffix": "videos",
@@ -1032,9 +1034,9 @@
     "seenSuffix": ", completed",
     "suggestedPaletteAria": "Suggested palette",
     "searchPaintAria": "Find paint",
-    "labPracticeTitle": "Bench practice tool",
+    "labPracticeTitle": "Laboratory practice tool",
     "primerTool": "Compare over primer",
-    "mixerTool": "Open mixer",
+    "mixerTool": "Open Mix paints",
     "shadingTool": "Test light & shadow in 2D & 3D Painting",
     "complementaryMaterial": "Reference PDFs",
     "starterKitChecklistTitle": "Starter kit checklist",
@@ -1074,12 +1076,12 @@
     "trunkHeading": "1 · Common trunk (from zero)",
     "trunkSubtitle": "Master these four core fundamentals before branching into your specialization.",
     "branchesHeading": "2 · Specialization branches",
-    "branchesSubtitle": "Pick a finishing style or progress across multiple trees at your own pace.",
+    "branchesSubtitle": "Pick a finishing style or progress across multiple tracks at your own pace.",
     "statusDone": "Completed",
     "statusUnlocked": "Ready",
     "statusLocked": "Recommended prior step",
     "prerequisitesLabel": "Follows from",
-    "drillLabel": "Bench drill",
+    "drillLabel": "Practice drill",
     "completeAction": "Complete milestone",
     "completedAction": "Milestone completed",
     "openLesson": "Go to lesson",
@@ -1102,7 +1104,7 @@
         "title": "Brush Control & Thinning",
         "badge": "Step 02",
         "summary": "Dial in skim-milk paint consistency on a wet palette and load only the tip without pooling.",
-        "drill": "Test thinner ratios in the Mixer and lay down two ultra-smooth coats without streaks."
+        "drill": "Test thinner ratios in Mix paints and lay down two ultra-smooth coats without streaks."
       },
       "camadas-wash": {
         "title": "Basecoats & Washes",
@@ -1144,7 +1146,7 @@
         "title": "Glazing & Smooth Blends",
         "badge": "Realism · Tier 2",
         "summary": "Build invisible gradients via ultra-thin translucent passes toward the light peak.",
-        "drill": "Mix a mid-tone step in the Mixer and verify coat coverage over primer."
+        "drill": "Mix a mid-tone step in Mix paints and verify coat coverage over primer."
       },
       "nmm-aco-ouro": {
         "title": "NMM Steel & Gold",
@@ -1174,7 +1176,7 @@
         "title": "PSI & Trigger Control",
         "badge": "Airbrush · Tier 1",
         "summary": "Balance compressor PSI, spray distance, and thinner without spiderwebbing or splattering.",
-        "drill": "Enable Airbrush mode in the Mixer to calculate a clean starting thinner ratio."
+        "drill": "Enable Airbrush mode in Mix paints to calculate a clean starting thinner ratio."
       },
       "aero-zenital": {
         "title": "Zenithal Pre-Shade",
@@ -1186,19 +1188,19 @@
         "title": "Filters & Varnish Seal",
         "badge": "Airbrush · Master",
         "summary": "Unify finishes and lock painted surfaces under ultra-thin matte or satin varnish layers.",
-        "drill": "Verify the varnish checklist and log studio finishes in Project Quote."
+        "drill": "Verify the varnish checklist and log studio finishes in Quote."
       }
     }
   },
   "guides": {
     "laboratory": {
-      "title": "How the Color Laboratory works",
-      "purpose": "Groups practical painting tools: Mix paints (with My studio), Find colors, AI Studio, and 2D & 3D Painting.",
+      "title": "How the Laboratory works",
+      "purpose": "Groups practical painting tools: Mix paints, Find colors, AI Studio, 2D & 3D Painting, My studio, My paints, Wishlist, Quote and Full backup.",
       "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
       "steps": [
         "Choose the tool matching your current goal.",
         "Drafts, owned paints, and preferences stay saved locally in your browser.",
-        "Save proven recipes under the My studio tab inside Mix paints."
+        "Save proven recipes in My studio."
       ]
     },
     "mixer": {
@@ -1219,22 +1221,22 @@
       "steps": [
         "Pick the target color and filter by brand, range, or \"Only my paints\".",
         "Review closest commercial paints grouped by manufacturer.",
-        "Click \"See mixes\" (optionally enabling 3-paint mixes) and send straight to the Mixer."
+        "Click \"See mixes\" (optionally enabling 3-paint mixes) and send straight to Mix paints."
       ]
     },
     "colorBrands": {
       "title": "How Brand catalog works",
-      "purpose": "Displays every paint from each brand as visual color squares so you can browse ranges, check shades you own, or load straight into the Mixer.",
+      "purpose": "Displays every paint from each brand as visual color squares so you can browse ranges, check shades you own, or load straight in Mix paints.",
       "whenToUse": "To explore all colors across Acrilex, Vallejo, Citadel, Tamiya, AK, Scale75, and Army Painter in one grid.",
       "steps": [
         "Select a brand card at the top or filter by paint line, name, or bottle code.",
-        "Check \"Own\" on bottles you keep on your painting desk.",
-        "Click Search or Open in mixer on any color square."
+        "Check \"Own\" on bottles you keep in your inventory.",
+        "Click Search or Open in Mix paints on any color square."
       ]
     },
     "colorInventory": {
       "title": "How My paints works",
-      "purpose": "Saves your owned paint inventory locally so search and mix correction prioritize colors already on your desk.",
+      "purpose": "Saves your owned paint inventory locally so search and mix correction prioritize colors already in your inventory.",
       "whenToUse": "To log your bottles by searching or scanning bottle labels via camera.",
       "steps": [
         "Search by brand/code or upload a clear bottle label photo for local OCR.",
@@ -1250,7 +1252,7 @@
       "steps": [
         "Upload your photo and optionally crop a specific region.",
         "Click anywhere on the image or pick an extracted palette card.",
-        "Click Mix on a matched paint to open it straight in the Mixer."
+        "Click Mix on a matched paint to open it straight in Mix paints."
       ]
     },
     "colorCorrect": {
@@ -1287,7 +1289,7 @@
     },
     "atelier": {
       "title": "How My studio works",
-      "purpose": "Stores your saved paint recipes with piece notes, primer tested, before/after bench photos, side-by-side comparison, and full JSON backup.",
+      "purpose": "Stores your saved paint recipes with piece notes, primer tested, before/after piece photos, side-by-side comparison, and full JSON backup.",
       "whenToUse": "To revisit consistent army/bust colors or back up your workspace across devices.",
       "steps": [
         "Filter saved mixes by paint, piece, or formula title.",
@@ -1296,7 +1298,7 @@
       ]
     },
     "budget": {
-      "title": "How Project quote works",
+      "title": "How Quote works",
       "purpose": "Totals 3D resin/filament, paint, consumables, labor, fees, and margin — exporting a clean PDF or WhatsApp image card.",
       "whenToUse": "Before quoting pricing and turnaround for 3D printing or miniature painting commissions.",
       "steps": [
@@ -1317,31 +1319,31 @@
     },
     "academyHome": {
       "title": "How Academy works",
-      "purpose": "Organizes free, author-credited painting courses, style projects, and bench reference sheets.",
+      "purpose": "Organizes free, author-credited painting courses, style projects, and reference sheets.",
       "whenToUse": "To learn step by step without hunting scattered tutorials.",
       "steps": [
         "Open the Interactive Roadmap to follow progression from scratch to specializations.",
-        "Explore Courses for structured tracks or Practical tips & bench for cards and PDFs.",
+        "Explore Courses for structured tracks or Practical tips and Paint cards and painting stages for cards and PDFs.",
         "Browse Projects by style to compare real painter workflows."
       ]
     },
     "academyCourses": {
       "title": "How Courses work",
-      "purpose": "Ordered tracks combining on-demand video, concise notes, bench drills, and direct links to the Color Lab.",
+      "purpose": "Ordered tracks combining on-demand video, concise notes, practice drills, and direct links to the Laboratory.",
       "whenToUse": "To study techniques progressively and mark completed lessons.",
       "steps": [
         "Choose a track (Fundamentals, Materials, Lighting/NMM/OSL, or Cel Shading).",
         "Watch the lesson video, review the drill, and mark complete.",
-        "Launch connected mixer/primer tools straight from the lesson."
+        "Launch connected Mix paints/primer tools straight from the lesson."
       ]
     },
     "academyBench": {
-      "title": "How Tips & Bench works",
-      "purpose": "Gathers the 4-stage visual painting guide, clickable Paint Cards linked to the Mixer, dilution tips, and free PDFs.",
-      "whenToUse": "As a quick desk reference while painting.",
+      "title": "How Practical tips and Paint cards and painting stages works",
+      "purpose": "Gathers the 4-stage visual painting guide, clickable Paint Cards linked to Mix paints, dilution tips, and free PDFs.",
+      "whenToUse": "As a quick reference while painting.",
       "steps": [
         "Follow the 4 stages from primer to edge highlights.",
-        "Click any Paint Card shade to load its recipe into the Mixer.",
+        "Click any Paint Card shade to load its recipe in Mix paints.",
         "Open Tips or PDF Library for downloadable checklists."
       ]
     },
@@ -1360,7 +1362,7 @@
       "purpose": "Guides your progression from scratch into Cel Shading, NMM, Grimdark, and Airbrush with embedded videos, checklists, and palettes.",
       "whenToUse": "When starting from zero or planning which steps to practice for a specific painting finish.",
       "steps": [
-        "Filter by branch or select any milestone to watch its video and inspect the 3 bench tasks.",
+        "Filter by branch or select any milestone to watch its video and inspect the 3 practice tasks.",
         "Check off practice items and click recommended color dots to find matching paints.",
         "Complete each milestone to update your progress bar and jump to full lessons or tools."
       ]
@@ -1369,17 +1371,17 @@
   "wishlist": {
     "wantBtn": "Want",
     "inWishlistLabel": "On list",
-    "tabOwned": "On my bench",
-    "tabWishlist": "Shopping list",
-    "emptyWishlist": "No paints on your shopping list yet. Mark paints in Search or Brand Catalog.",
+    "tabOwned": "I own it",
+    "tabWishlist": "Wishlist",
+    "emptyWishlist": "No paints on your Wishlist yet. Mark paints in Search or Brand Catalog.",
     "copyListBtn": "Copy list",
     "copiedNotice": "Shopping list copied.",
     "copyError": "Could not copy list.",
     "downloadListBtn": "Download .TXT",
-    "sendToBudgetBtn": "Send to Budget",
-    "sentToBudgetNotice": "{count} paint(s) from your list added to Budget supplies.",
-    "sentToBudgetEstimateNotice": "{count} paint(s) added to Budget with an estimated price of R$ 22 per 17 mL — check and edit it in Budget.",
-    "sendToBudgetError": "Could not send the list to Budget. Please try again."
+    "sendToBudgetBtn": "Send to Quote",
+    "sentToBudgetNotice": "{count} paint(s) from your list added to Quote.",
+    "sentToBudgetEstimateNotice": "{count} paint(s) added to Quote with an estimated price of R$ 22 per 17 mL — check and edit it in Quote.",
+    "sendToBudgetError": "Could not send the list to Quote. Please try again."
   },
   "breadcrumbs": {
     "cel": "2D & 3D Painting"

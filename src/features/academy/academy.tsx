@@ -844,7 +844,7 @@ export function Academy({
               </div>
               <div className="academy-lesson-block">
                 <strong className="academy-block-label">
-                  Prática na bancada
+                  Prática guiada
                 </strong>
                 <p>{lesson.drill}</p>
                 <details className="studio-disclosure">

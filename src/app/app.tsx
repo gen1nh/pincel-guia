@@ -341,11 +341,11 @@ function StudioApp() {
       laboratory: 'Voltar ao laboratório',
       costs: 'Voltar ao orçamento',
       academy: 'Voltar à aula',
-      lab: 'Voltar à mistura',
-      ai: 'Voltar aos estilos',
+      lab: 'Voltar a Misturar tintas',
+      ai: 'Voltar ao Estúdio IA',
       cel: 'Voltar à pintura 2D & 3D',
-      colors: 'Voltar à busca de cores',
-      atelier: 'Voltar ao ateliê',
+      colors: 'Voltar a Encontrar cores',
+      atelier: 'Voltar ao Meu ateliê',
     };
     const originLabel = contextual ? returnLabels[page] : undefined;
     const state =
@@ -466,10 +466,7 @@ function StudioApp() {
         <>
           <StudioIcon name="palette" size={18} />
           <span>
-            {t.nav.laboratoryLead}
-            <span className="nav-label-extended">
-              {t.nav.laboratoryExtended}
-            </span>
+{t.nav.laboratoryFull}
           </span>
         </>
       ),

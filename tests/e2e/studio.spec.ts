@@ -113,13 +113,13 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
   await expect(nav.getByRole('link')).toHaveText([
     /^\s*Início\s*$/,
     /^\s*Academia\s*$/,
-    /^\s*Laboratório de cores\s*$/,
+    /^\s*Laboratório\s*$/,
     /^\s*Orçamento\s*$/,
     /^\s*Buscar\s*$/,
   ]);
-  await nav.getByRole('link', { name: 'Laboratório de cores' }).click();
+  await nav.getByRole('link', { name: 'Laboratório' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Laboratório de cores' }),
+    page.getByRole('heading', { name: 'Laboratório' }),
   ).toBeFocused();
   const main = page.getByRole('main');
   for (const tool of [
@@ -145,7 +145,7 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
   ).toBeVisible();
   await main.getByRole('button', { name: 'Voltar ao laboratório' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Laboratório de cores' }),
+    page.getByRole('heading', { name: 'Laboratório' }),
   ).toBeFocused();
 });
 
@@ -509,10 +509,10 @@ test('mobile keyboard navigation focuses the destination heading', async ({
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Principal' })
-    .getByRole('link', { name: 'Laboratório de cores' })
+    .getByRole('link', { name: 'Laboratório' })
     .press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Laboratório de cores' }),
+    page.getByRole('heading', { name: 'Laboratório' }),
   ).toBeFocused();
   await page
     .getByRole('main')
@@ -1181,7 +1181,7 @@ test('academy roadmap opens the expanded course', async ({ page }) => {
     page.getByRole('heading', { name: 'Cel shading anime 2D' }),
   ).toBeFocused();
   await expect(page.getByText('Resumo da aula')).toBeVisible();
-  await expect(page.getByText('Prática na bancada')).toBeVisible();
+  await expect(page.getByText('Prática guiada')).toBeVisible();
   const lessons = page.locator('.academy-lesson-list');
   await expect(
     lessons.getByRole('button', { name: 'Contornos e line art' }),
@@ -1511,7 +1511,7 @@ test('module guide opens discreetly and color correction calculates multi-paint 
     /\+\d+\s+gota/,
   );
 
-  await firstCard.getByRole('button', { name: 'Abrir no Misturador' }).click();
+  await firstCard.getByRole('button', { name: 'Abrir em Misturar tintas' }).click();
   await expect(page).toHaveURL(/\/misturar-tintas$/);
   await expect(
     page.getByText('Mistura trazida de Corrigir mistura'),
