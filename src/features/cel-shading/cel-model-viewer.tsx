@@ -29,6 +29,7 @@ import type { Region, RegionPalettes, CelModelEntry } from './model-catalog';
 import { celModels } from './model-catalog';
 import { formatMessage } from '../../domain/i18n';
 import { MESH_LIMITS } from '../../domain/site-config';
+import { assertViewerMeshWithinCeiling } from '../../domain/mesh/viewer-preflight';
 import {
   runMeshWorker,
   type MeshWorkerJob,
@@ -220,11 +221,33 @@ export default function CelModelViewer({
   if (incomingCustomModel !== prevIncomingModel) {
     setPrevIncomingModel(incomingCustomModel);
     if (incomingCustomModel) {
-      setCustomSource(incomingCustomModel);
-      setCustomVersion((v) => v + 1);
-      setHoveredRegion(null);
-      setHasBrushPaint(false);
-      setCanUndoBrush(false);
+      // Handoff from the budget estimator (ceiling 3.5M) must still obey
+      // the viewer ceiling (1.5M) before the main-thread parser sees it.
+      try {
+        if (!incomingCustomModel.workerStl && !incomingCustomModel.workerGlb) {
+          assertViewerMeshWithinCeiling(
+            incomingCustomModel.ext,
+            incomingCustomModel.buffer,
+            MESH_LIMITS.maxViewerTriangles,
+          );
+        }
+        setUploadError('');
+        setCustomSource(incomingCustomModel);
+        setCustomVersion((v) => v + 1);
+        setHoveredRegion(null);
+        setHasBrushPaint(false);
+        setCanUndoBrush(false);
+      } catch (caught) {
+        const message = caught instanceof Error ? caught.message : '';
+        setUploadError(
+          message === 'too-many-triangles'
+            ? formatMessage(cs.tooManyTriangles, {
+                limit:
+                  MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+              })
+            : cs.invalidModelFile,
+        );
+      }
     }
   }
 
@@ -317,6 +340,12 @@ export default function CelModelViewer({
           buffer,
           workerGlb: result.meshes,
         });
+      } else if (result.triangleCount > MESH_LIMITS.maxViewerTriangles) {
+        setUploadError(
+          formatMessage(cs.tooManyTriangles, {
+            limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+          }),
+        );
       } else {
         applySource({ name: modelName, ext, buffer });
       }
@@ -324,7 +353,28 @@ export default function CelModelViewer({
       const message = caught instanceof Error ? caught.message : '';
       if (message === 'cancelled') return;
       if (message === 'worker-unavailable') {
-        applySource({ name: modelName, ext, buffer });
+        // No worker: the ceiling still applies. Count triangles without
+        // parsing geometry here, and only then fall back to the
+        // main-thread loader — never hand it an unchecked buffer.
+        try {
+          assertViewerMeshWithinCeiling(
+            ext,
+            buffer,
+            MESH_LIMITS.maxViewerTriangles,
+          );
+          applySource({ name: modelName, ext, buffer });
+        } catch (preflightError) {
+          const preflightMessage =
+            preflightError instanceof Error ? preflightError.message : '';
+          setUploadError(
+            preflightMessage === 'too-many-triangles'
+              ? formatMessage(cs.tooManyTriangles, {
+                  limit:
+                    MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+                })
+              : cs.invalidModelFile,
+          );
+        }
       } else if (message === 'too-many-triangles') {
         setUploadError(
           formatMessage(cs.tooManyTriangles, {
