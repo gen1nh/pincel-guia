@@ -1,0 +1,147 @@
+.atelier-empty {
+  display: grid;
+  min-height: 260px;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+}
+.saved-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-inline: 6px;
+}
+.saved-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.comparison-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.comparison-swatches section {
+  overflow-wrap: anywhere;
+}
+.atelier-backup {
+  padding-block: 8px;
+}
+.recipe-application small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.recipe-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.atelier-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.atelier-summary-row p {
+  margin: 0;
+}
+.atelier-page .atelier-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atelier-recipe-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  transition: box-shadow var(--motion-ui);
+}
+.atelier-recipe-card:hover {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+.atelier-card-hero {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  text-align: left;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.atelier-card-hero:hover {
+  background: color-mix(in srgb, var(--surface-hover) 55%, transparent);
+}
+.atelier-card-swatch {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  box-shadow: inset 0 -1px 0 var(--rim);
+}
+.atelier-card-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  width: 100%;
+}
+.atelier-card-body strong {
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+.atelier-pigment-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.atelier-pigment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  font-size: 0.72rem;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atelier-pigment-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.atelier-page .saved-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--rim);
+  background: var(--bg);
+}
+.atelier-compare-toggle {
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  font-size: 0.8rem;
+}
+.atelier-icon-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.atelier-page .atelier-backup {
+  padding-inline: var(--space-group);
+}

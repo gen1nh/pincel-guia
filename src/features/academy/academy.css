@@ -1168,3 +1168,22 @@
     transition: none;
   }
 }
+
+.academy-hub-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.academy-hub-group {
+  display: grid;
+  gap: 12px;
+}
+
+.academy-group-heading {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}

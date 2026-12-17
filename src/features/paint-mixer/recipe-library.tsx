@@ -63,6 +63,7 @@ import {
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
 import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
+import './atelier.css';
 import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
 import {
   readPersistenceDenied,

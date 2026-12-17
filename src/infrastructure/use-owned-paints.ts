@@ -1,15 +1,13 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import type { CatalogPaint } from '../domain/color/catalog';
+import { paintKey, type CatalogPaint } from '../domain/color/catalog';
 import { parseStringArray } from './local-string-list';
 import { requestStudioPersistence } from './storage-persist';
+
+export { paintKey };
 
 const key = 'minipaint:owned-paints:v1';
 export const ownedPaintsStorageKey = key;
 const eventName = 'owned-paints-change';
-
-export function paintKey(paint: CatalogPaint) {
-  return JSON.stringify([paint.brand, paint.range, paint.code || paint.name]);
-}
 
 function snapshot() {
   try {

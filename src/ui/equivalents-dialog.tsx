@@ -1,5 +1,9 @@
 import { type RefObject, useMemo } from 'react';
-import { formatPaintMeta, type CatalogPaint } from '../domain/color/catalog';
+import {
+  formatPaintMeta,
+  paintKey,
+  type CatalogPaint,
+} from '../domain/color/catalog';
 import {
   classifyPaintFinish,
   findCrossBrandEquivalents,
@@ -7,7 +11,6 @@ import {
 import { closenessLabel } from '../domain/color/match';
 import type { RecipePaint } from '../domain/color/saved-recipe';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
-import { paintKey } from '../infrastructure/use-owned-paints';
 import { StudioDialog } from './studio-dialog';
 
 export function EquivalentsDialog({
