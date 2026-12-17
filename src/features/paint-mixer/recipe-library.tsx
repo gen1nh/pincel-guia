@@ -62,7 +62,10 @@ import {
   updateRecipes,
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
-import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
+import {
+  buildAtelierBackupBlob,
+  exceedsAtelierBackupLimit,
+} from '../../infrastructure/atelier-backup';
 import './atelier.css';
 import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
 import {
@@ -223,31 +226,29 @@ export function RecipeLibrary({
 
   async function exportBackup() {
     try {
-      const { readBenchBackup } = await importWithChunkReload(
+      const { streamBenchBackup } = await importWithChunkReload(
         () => import('../../infrastructure/bench-photos-store'),
       );
-      const bench = await readBenchBackup(saved.map(({ id }) => id));
-      const contents = JSON.stringify({
-        version: 4,
-        recipes: saved,
-        bench,
-        ownedPaints: readOwnedPaintIds(),
-        wishlistPaints: readWishlistPaintIds(),
-        budget: readBudgetHistory(),
-        academy: readAcademyBackup(),
-        preferences: readPreferencesBackup(),
-      });
-      if (exceedsAtelierBackupLimit(new Blob([contents]).size)) {
-        notify(
-          'O backup completo excede 128 MB. Use o backup só de receitas ou reduza o tamanho das fotos.',
-          true,
-        );
-        return;
-      }
-      downloadBackup(contents, 'pincel-guia-atelie.json');
-    } catch {
+      // Bench photos stream one entry at a time into Blob parts; the
+      // 128 MB ceiling aborts before converting the remaining photos
+      // instead of after building one giant string.
+      const blob = await buildAtelierBackupBlob(
+        {
+          recipes: saved,
+          ownedPaints: readOwnedPaintIds(),
+          wishlistPaints: readWishlistPaintIds(),
+          budget: readBudgetHistory(),
+          academy: readAcademyBackup(),
+          preferences: readPreferencesBackup(),
+        },
+        streamBenchBackup(saved.map(({ id }) => id)),
+      );
+      downloadBlob(blob, 'pincel-guia-atelie.json');
+    } catch (error) {
       notify(
-        'Não foi possível exportar o caderno. Você ainda pode exportar só as receitas.',
+        error instanceof Error && error.message === 'backup-too-large'
+          ? 'O backup completo excede 128 MB. Use o backup só de receitas ou reduza o tamanho das fotos.'
+          : 'Não foi possível exportar o caderno. Você ainda pode exportar só as receitas.',
         true,
       );
     }
@@ -294,10 +295,14 @@ export function RecipeLibrary({
       }
       if (navigator.storage?.estimate) {
         const { quota, usage } = await navigator.storage.estimate();
+        // Photos land decoded (~3/4 of their base64 size in the file);
+        // demanding 1.25x the file size refused legitimate restores in
+        // the same browser that generated the backup. Rollback covers
+        // a genuine quota failure mid-import.
         if (
           typeof quota === 'number' &&
           typeof usage === 'number' &&
-          quota - usage < file.size * 1.25
+          quota - usage < file.size * 0.85
         ) {
           notify(
             'Espaço insuficiente no navegador para importar este backup sem perda de dados.',
@@ -398,7 +403,14 @@ export function RecipeLibrary({
           if (data.academy) restoreAcademyBackup(data.academy);
           if (data.preferences) restorePreferencesBackup(data.preferences);
         }
-      } catch {
+      } catch (restoreError) {
+        // restoreBenchBackup rolls itself back; only a failed rollback
+        // carries the ids that still need removing.
+        if (!restoredBench && restoreError && typeof restoreError === 'object') {
+          restoredBench = (
+            restoreError as { restoredBench?: RestoredBenchBackup }
+          ).restoredBench;
+        }
         restoreSnapshot(
           prevRecipesRaw,
           prevBudgetRaw,
