@@ -1043,7 +1043,7 @@
     "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:",
     "searchSectionLabel": "Academy search",
     "showingResults": "Showing {shown} of {total} results",
-    "noResults": "No results in the Academy.",
+    "noResults": "No results for that search. Try another term or clear the filters.",
     "showMore": "Show more results",
     "kinds": {
       "Ferramenta": "Tool",

@@ -1043,7 +1043,7 @@
     "searchEmptyHint": "Digite pelo menos duas letras para buscar ferramentas, aulas, projetos e PDFs, ou escolha um atalho:",
     "searchSectionLabel": "Busca da Academia",
     "showingResults": "Mostrando {shown} de {total} resultados",
-    "noResults": "Nenhum resultado na Academia.",
+    "noResults": "Nenhum resultado para essa busca. Tente outro termo ou limpe os filtros.",
     "showMore": "Mostrar mais resultados",
     "kinds": {
       "Ferramenta": "Ferramenta",

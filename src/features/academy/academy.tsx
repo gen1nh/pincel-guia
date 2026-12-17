@@ -187,7 +187,7 @@ export function Academy({
 }) {
   const [{ view, courseId, lessonIndex, available, sectionId, hasLesson }, setRoute] =
     useState(readRoute);
-  const sectionHeading = useRef<HTMLHeadingElement>(null);
+  const sectionHeading = useRef<HTMLParagraphElement>(null);
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
   const [done, setDone] = useState(readProgress);
@@ -794,9 +794,13 @@ export function Academy({
             )}
             <div className="academy-player-header">
               <div className="academy-player-title">
-                <h2 ref={tipHeading} tabIndex={-1}>
+                <p
+                  ref={tipHeading}
+                  tabIndex={-1}
+                  className="academy-player-heading"
+                >
                   {lesson.title}
-                </h2>
+                </p>
                 {video && (
                   <div className="academy-player-meta">
                     <p className="academy-video-credit">

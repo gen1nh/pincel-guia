@@ -593,7 +593,7 @@ test('the scale opens a reference mixture and returns to the unchanged draft', a
     page.getByRole('heading', { name: 'Mistura #602f32' }),
   ).toBeFocused();
   await expect(page.getByText('4 gotas · 50%', { exact: true })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Voltar à mistura' }).click();
+  await page.getByRole('button', { name: 'Voltar a Misturar tintas' }).click();
   await expect(sample).toBeFocused();
   await expect(drops).toHaveValue('12');
   await expect(page.locator('output')).toContainText('#36282a');

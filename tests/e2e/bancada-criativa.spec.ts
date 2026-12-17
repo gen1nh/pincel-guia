@@ -197,8 +197,8 @@ test('keeps bench photos and context with a saved recipe after reload', async ({
   });
   await edit.click();
   await page.getByLabel('Peça testada').fill('Busto de treino');
-  await page.getByRole('button', { name: 'Salvar dados de bancada' }).click();
-  await expect(page.getByText('Dados de bancada salvos.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar fotos e notas da peça' }).click();
+  await expect(page.getByText('Fotos e notas da peça salvas.')).toBeVisible();
   await page
     .getByLabel('Foto antes da pintura')
     .setInputFiles('public/artwork/academia/etapas/primer.webp');
@@ -327,8 +327,8 @@ test('restores the complete atelier backup in a new profile', async ({
   const edit = 'Editar observação de Mistura portátil';
   await page.getByRole('button', { name: edit }).click();
   await page.getByLabel('Peça testada').fill('Busto restaurado');
-  await page.getByRole('button', { name: 'Salvar dados de bancada' }).click();
-  await expect(page.getByText('Dados de bancada salvos.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar fotos e notas da peça' }).click();
+  await expect(page.getByText('Fotos e notas da peça salvas.')).toBeVisible();
   await page
     .getByLabel('Foto antes da pintura')
     .setInputFiles('public/artwork/academia/etapas/primer.webp');
@@ -527,12 +527,12 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   ).toBeVisible();
 });
 
-test('laboratory removes quote shortcut, ai-styles shows miniature style cards, and interactive skill-tree roadmap works end-to-end', async ({
+test('laboratory lists quote entry, ai-styles shows miniature style cards, and interactive skill-tree roadmap works end-to-end', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/laboratorio');
-  await expect(page.getByRole('link', { name: /Calcular orçamento|Orçamento/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('button', { name: /^Orçamento/ }).first()).toBeVisible();
 
   await page.goto('/estilos-ia');
   const styleButtons = page.locator('.ai-style-preset');
