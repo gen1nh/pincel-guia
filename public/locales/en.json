@@ -411,6 +411,7 @@
       "gloss": "Gloss"
     },
     "equivalentsBtn": "Cross-brand equivalents",
+    "equivalentsShort": "Equivalents",
     "equivalentsTitle": "Equivalents in other brands",
     "equivalentsSubtitle": "Closest cross-manufacturer alternatives sorted by perceptual distance and finish match.",
     "equivalentsSameFinish": "Matching finish",

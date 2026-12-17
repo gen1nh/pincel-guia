@@ -995,3 +995,33 @@ test('bloco 4: rejects > 3:1 panorama for AI while keeping local preview and ser
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Imaginar com IA' })).toBeDisabled();
 });
+
+test('figma ui polish: picker hides stepper & lists full catalog, cel 2D pins open on click only, and color search drops duplicate brand bar', async ({
+  page,
+}) => {
+  await page.goto('/misturar-tintas');
+  await expect(page.locator('.mix-title-group .studio-tag-pill')).toHaveCount(0);
+  const firstIngredient = page.locator('.mix-ingredients .ingredient').first();
+  await expect(firstIngredient.locator('.drop-stepper')).toBeVisible();
+  await firstIngredient.getByRole('button', { name: /Trocar tinta/ }).click();
+  await expect(firstIngredient.locator('.drop-stepper')).toBeHidden();
+  await expect(
+    firstIngredient.locator('.catalog-results button').nth(25),
+  ).toBeVisible();
+
+  await page.goto('/cel-shading');
+  await expect(page.locator('.cel-tones .studio-tag-pill')).toHaveCount(0);
+  const firstHotspot = page.locator('.cel-hotspot').first();
+  await firstHotspot.hover();
+  await expect(page.locator('.cel-artwork-tooltip')).toHaveCount(0);
+  await firstHotspot.click();
+  await expect(page.locator('.cel-artwork-tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cel-artwork-tooltip')).toHaveCount(0);
+
+  await page.goto('/encontrar-cores');
+  await page.getByRole('button', { name: 'Buscar tintas próximas' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Todos os catálogos' }),
+  ).toHaveCount(0);
+});

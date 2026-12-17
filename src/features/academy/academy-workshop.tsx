@@ -129,7 +129,7 @@ export function BenchGuides() {
     <div className="academy-workshop-groups">
       <FilterBar
         as="div"
-        variant="panel"
+        variant="inline"
         role="group"
         ariaLabel="Assuntos de dicas"
         pills={[...benchGuides, { id: 'todos', title: 'Todos' }].map(

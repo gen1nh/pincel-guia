@@ -325,9 +325,6 @@ export function Mixer({
               <div className="studio-card-head">
                 <div className="mix-title-group">
                   <h2>{t.mixer.step1Title}</h2>
-                  <span className="studio-tag-pill is-neutral">
-                    {`${paints.length} ${paints.length === 1 ? t.common.paintSingular : t.common.paintsPlural}`}
-                  </span>
                 </div>
                 <button
                   type="button"
@@ -592,47 +589,49 @@ export function Mixer({
               </div>
             </div>
             <div className="mix-actions">
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={resetMix}
-              >
-                <RotateCcw size={16} aria-hidden="true" /> {t.common.clearMix}
-              </button>
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={async () => {
-                  const payload = {
-                    paints: paints.map(recipePaint),
-                    thinner,
-                    hex: spectralHex,
-                    preparation,
-                    primer,
-                  };
-                  const shareUrl = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(payload)}`;
-                  try {
-                    await copyTextToClipboard(shareUrl);
-                    notify(t.mixer.shareLinkCopied);
-                  } catch {
-                    notify(t.mixer.shareLinkError, true);
-                  }
-                }}
-              >
-                <Link2 size={16} aria-hidden="true" /> {t.mixer.copyShareLink}
-              </button>
-              {onCorrect && (
+              <div className="mix-actions-secondary">
                 <button
                   type="button"
-                  id="correct-current-mix"
-                  className="tool-secondary"
-                  onClick={() =>
-                    onCorrect(spectralHex, result.paint, paints.map(recipePaint))
-                  }
+                  className="tool-secondary tool-compact mix-action-btn"
+                  onClick={resetMix}
                 >
-                  {t.mixer.correctThisMix}
+                  <RotateCcw size={15} aria-hidden="true" /> {t.common.clearMix}
                 </button>
-              )}
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact mix-action-btn"
+                  onClick={async () => {
+                    const payload = {
+                      paints: paints.map(recipePaint),
+                      thinner,
+                      hex: spectralHex,
+                      preparation,
+                      primer,
+                    };
+                    const shareUrl = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(payload)}`;
+                    try {
+                      await copyTextToClipboard(shareUrl);
+                      notify(t.mixer.shareLinkCopied);
+                    } catch {
+                      notify(t.mixer.shareLinkError, true);
+                    }
+                  }}
+                >
+                  <Link2 size={15} aria-hidden="true" /> {t.mixer.copyShareLink}
+                </button>
+                {onCorrect && (
+                  <button
+                    type="button"
+                    id="correct-current-mix"
+                    className="tool-secondary tool-compact mix-action-btn"
+                    onClick={() =>
+                      onCorrect(spectralHex, result.paint, paints.map(recipePaint))
+                    }
+                  >
+                    {t.mixer.correctThisMix}
+                  </button>
+                )}
+              </div>
               <SaveRecipe
                 paints={paints}
                 thinner={thinner}

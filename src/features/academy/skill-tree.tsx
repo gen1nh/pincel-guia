@@ -204,8 +204,7 @@ export function SkillTree({
               {formatMessage(st.progressLabel, {
                 done: completedCount,
                 total: allSkillNodes.length,
-              })}{' '}
-              · <small>{t.common.savedBrowserOnly}</small>
+              })}
             </span>
           </div>
           {(completedCount > 0 || doneSteps.length > 0) && (
@@ -468,19 +467,22 @@ export function SkillTree({
                 {formatMessage(st.openTool, { tool: toolLabel })}
               </button>
             )}
-            {selectedNode.pdf && (
-              <a
-                className="tool-secondary"
-                href={selectedNode.pdf.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <FileText size={15} aria-hidden="true" />
-                {selectedNode.pdf.title}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            )}
           </div>
+          {selectedNode.pdf && (
+            <a
+              className="skill-pdf-card"
+              href={selectedNode.pdf.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <FileText size={18} aria-hidden="true" />
+              <span>
+                <strong>{selectedNode.pdf.title}</strong>
+                <small>PDF</small>
+              </span>
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
         </motion.section>
       </div>
     </div>

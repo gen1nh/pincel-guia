@@ -215,35 +215,38 @@
   font: 650 clamp(18px, 2vw, 26px)/1.2 var(--font-code);
 }
 .mix-drop-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-.mix-drop-summary > div {
-  border-radius: var(--radius-control);
-  padding: 10px 12px;
-
-  background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
-}
-
-.mix-drop-summary dt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin: 4px 0 0;
+  padding: 10px 2px;
+  border-top: 1px solid var(--rim);
+  border-bottom: 1px solid var(--rim);
+}
+.mix-drop-summary > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.mix-drop-summary dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 .mix-drop-summary dd {
+  margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
 .mix-drop-summary strong {
   color: var(--text);
-  font-size: 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .mix-preview small {
   color: var(--muted);
@@ -280,6 +283,9 @@
 }
 .ingredient-paint {
   position: relative;
+}
+.ingredient:has(.catalog-selected[aria-expanded='true']) > .ingredient-quantity {
+  display: none;
 }
 .ingredient-paint:has(> .ingredient-remove) .catalog-selected {
   padding-inline-end: 44px;
@@ -574,15 +580,33 @@
 
 .mix-nearest {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
-  padding: 8px 10px;
-
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
   background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.mix-nearest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
 }
 .mix-nearest h3 {
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+}
+.mix-approx-note {
+  font-size: 0.74rem;
+}
+.mix-nearest-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 .mix-nearest p {
   margin: 0;
@@ -591,6 +615,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .mix-nearest-paint small {
@@ -607,14 +632,19 @@
 }
 
 .mix-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.mix-actions-secondary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: end;
-  margin-top: 4px;
+  gap: 6px;
 }
-.mix-actions > * {
-  flex: 1 1 9.5rem;
+.mix-action-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .mix-workbench :is(button, input, summary) {
