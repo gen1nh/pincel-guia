@@ -22,7 +22,7 @@ export function prefersReducedMotion(): boolean {
 }
 
 /** Animates staggered card or swatch entrances whenever triggerKey changes. */
-export function useGsapStagger(
+export function useStaggerEntrance(
   containerRef: RefObject<HTMLElement | null>,
   selector: string,
   triggerKey: string | number,
@@ -61,7 +61,7 @@ export function useGsapStagger(
 }
 
 /** Reveals off-screen sections cleanly on scroll with IntersectionObserver. */
-export function useGsapScrollReveal(
+export function useScrollReveal(
   containerRef: RefObject<HTMLElement | null>,
   selector: string,
 ) {

@@ -1,7 +1,7 @@
 import { StudioHeading } from '../../ui/studio-heading';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import {
   Suspense,
   useCallback,
@@ -297,7 +297,7 @@ export function ColorTools({
     loading: mixing,
     failed: mixFailed,
   } = usePaintCalculation(mixRequest);
-  useGsapStagger(
+  useStaggerEntrance(
     mixesListRef,
     ':scope > li',
     recipes.map((recipe) => recipe.hex).join(','),

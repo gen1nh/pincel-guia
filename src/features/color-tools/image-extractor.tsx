@@ -1,5 +1,5 @@
 import { useStudioNotice } from '../../ui/studio-notice';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
   ArrowRight,
@@ -102,7 +102,7 @@ export function ImageExtractor({
   const [isolating, setIsolating] = useState(false);
   const [picked, setPicked] = useState('#808080');
   const paletteGridRef = useRef<HTMLDivElement>(null);
-  useGsapStagger(paletteGridRef, '.image-palette-card', palette.join(','));
+  useStaggerEntrance(paletteGridRef, '.image-palette-card', palette.join(','));
 
   const loupeX = hover?.x ?? point.x;
   const loupeY = hover?.y ?? point.y;

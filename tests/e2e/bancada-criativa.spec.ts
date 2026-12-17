@@ -903,3 +903,34 @@ test('cel 3D parses GLB off-thread in worker and blocks oversized triangle count
   );
   await expect(page.locator('.cel-model .studio-alert')).toHaveCount(0);
 });
+
+test('bloco 4: rejects > 3:1 panorama for AI while keeping local preview and serving built preview cleanly', async ({
+  page,
+  request,
+}) => {
+  const ptRes = await request.get('/locales/pt.json');
+  expect(ptRes.headers()['content-type'] ?? '').not.toContain('application/json');
+
+  await page.goto('/estilos-ia');
+  const pano = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 80;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#336699';
+    ctx.fillRect(0, 0, 400, 80);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.getByLabel('Foto da miniatura ou peça').setInputFiles({
+    name: 'panoramica.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pano, 'base64'),
+  });
+  await expect(
+    page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'proporção 3:1' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Imaginar com IA' })).toBeDisabled();
+});

@@ -52,6 +52,7 @@
     "scrollTop": "Scroll to top",
     "scrollBottom": "Scroll to bottom",
     "savedBrowserOnly": "Saved only in this browser.",
+    "storageEvictWarning": "Browser has not guaranteed persistent storage; export a JSON backup to prevent data loss.",
     "trySamplePhoto": "Try sample photo"
   },
   "examples": {
@@ -568,7 +569,8 @@
     "turnstileRequired": "Complete the anti-bot check above to generate with AI. Your local preview is already ready.",
     "turnstileExpired": "The anti-bot check expired. Confirm again to generate with AI.",
     "turnstileError": "The anti-bot check could not load. Check your connection and try again — the local preview is still available.",
-    "turnstileRetry": "Retry the check"
+    "turnstileRetry": "Retry the check",
+    "aspectRatioExceeded": "AI generation supports photos up to a 3:1 aspect ratio to preserve proportions. The local preview still works — or crop the photo before sending to AI."
   },
   "celShading": {
     "step1Title": "Zone, paint & light",

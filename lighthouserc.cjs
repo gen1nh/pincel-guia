@@ -25,12 +25,23 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        'categories:performance': ['warn', { minScore: 0.8 }],
-        'categories:accessibility': ['error', { minScore: 0.9 }],
-        'categories:best-practices': ['warn', { minScore: 0.9 }],
-        'categories:seo': ['warn', { minScore: 0.9 }],
-      },
+      assertMatrix: [
+        {
+          matchingUrlPattern: '.*',
+          assertions: {
+            'categories:performance': ['error', { minScore: 0.8 }],
+            'categories:accessibility': ['error', { minScore: 0.9 }],
+            'categories:best-practices': ['error', { minScore: 0.9 }],
+          },
+        },
+        {
+          matchingUrlPattern:
+            '^http://127\\.0\\.0\\.1:4185/(?!meu-atelie$|buscar$).*',
+          assertions: {
+            'categories:seo': ['error', { minScore: 0.9 }],
+          },
+        },
+      ],
     },
     upload: { target: 'filesystem', outputDir: 'lighthouse-reports' },
   },

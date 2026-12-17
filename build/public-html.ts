@@ -262,7 +262,6 @@ export function publicHtml(): Plugin {
               (origin ? 'Sitemap: ' + origin + '/sitemap.xml\n' : ''),
       );
       if (origin && !preview) {
-        const lastmod = new Date().toISOString().slice(0, 10);
         const urls = pages
           .filter(
             ([path]) =>
@@ -272,9 +271,7 @@ export function publicHtml(): Plugin {
             ([path]) =>
               '<url><loc>' +
               escapeHtml(origin + path) +
-              '</loc><lastmod>' +
-              lastmod +
-              '</lastmod></url>',
+              '</loc></url>',
           )
           .join('\n');
         writeFileSync(
