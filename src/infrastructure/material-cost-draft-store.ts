@@ -388,9 +388,9 @@ export async function addPaintsToBudgetDraft(
         id: nextId,
         name: label,
         unit: 'mL',
-        price: hasRealPrice ? paint.price : wishlistPaintEstimate.price,
+        price: hasRealPrice ? paint.price! : wishlistPaintEstimate.price,
         packageSize: hasRealPrice
-          ? paint.packageSize
+          ? paint.packageSize!
           : wishlistPaintEstimate.packageSize,
         used: '1',
         includeInQuote: true,

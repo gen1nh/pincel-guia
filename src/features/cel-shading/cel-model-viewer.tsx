@@ -340,7 +340,10 @@ export default function CelModelViewer({
           buffer,
           workerGlb: result.meshes,
         });
-      } else if (result.triangleCount > MESH_LIMITS.maxViewerTriangles) {
+      } else if (
+        'triangleCount' in result &&
+        result.triangleCount > MESH_LIMITS.maxViewerTriangles
+      ) {
         setUploadError(
           formatMessage(cs.tooManyTriangles, {
             limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
