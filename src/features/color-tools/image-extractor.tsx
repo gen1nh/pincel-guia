@@ -344,22 +344,28 @@ export function ImageExtractor({
     <section className="tool-surface image-workbench">
       <div className="image-workbench-main">
         <div className="image-stage">
-          <p className="muted upload-privacy-note">
-            <small>{t.imageExtractor.privacyBeforeUpload}</small>
-          </p>
           <div className="image-stage-bar">
             <label
-              className={ready ? 'image-upload is-loaded' : 'image-upload'}
+              className={
+                ready
+                  ? 'image-upload is-loaded tool-compact'
+                  : 'image-upload'
+              }
             >
               <span className="image-upload-badge" aria-hidden="true">
-                <ImagePlus size={ready ? 16 : 24} />
+                <ImagePlus size={ready ? 15 : 22} />
               </span>
               <strong>
                 {ready
                   ? t.imageExtractor.changeImage
                   : t.imageExtractor.pickImage}
               </strong>
-              {!ready && <small>{t.imageExtractor.fileHint}</small>}
+              {!ready && (
+                <small>
+                  {t.imageExtractor.fileHint} ·{' '}
+                  {t.imageExtractor.privacyBeforeUpload}
+                </small>
+              )}
               <input
                 type="file"
                 aria-label="Imagem de referência"
@@ -395,7 +401,7 @@ export function ImageExtractor({
                   <>
                     <button
                       type="button"
-                      className="tool-primary"
+                      className="tool-primary tool-compact"
                       disabled={!crop.width || !crop.height}
                       onClick={() => extractRegion(crop)}
                     >
@@ -403,7 +409,7 @@ export function ImageExtractor({
                     </button>
                     <button
                       type="button"
-                      className="tool-secondary"
+                      className="tool-secondary tool-compact"
                       onClick={closeCrop}
                     >
                       {t.imageExtractor.cancelCropBtn}
@@ -414,7 +420,7 @@ export function ImageExtractor({
                     <button
                       type="button"
                       ref={cropTrigger}
-                      className="tool-secondary"
+                      className="tool-secondary tool-compact"
                       onClick={() => {
                         setHover(null);
                         setCrop(
@@ -442,7 +448,7 @@ export function ImageExtractor({
                     {region && (
                       <button
                         type="button"
-                        className="tool-secondary"
+                        className="tool-secondary tool-compact"
                         onClick={() => extractRegion()}
                       >
                         {t.imageExtractor.wholeImageBtn}
@@ -450,11 +456,11 @@ export function ImageExtractor({
                     )}
                     <button
                       type="button"
-                      className="tool-secondary"
+                      className="tool-secondary tool-compact"
                       disabled={isolating}
                       onClick={() => void isolateMiniature()}
                     >
-                      <Scissors size={15} aria-hidden="true" />{' '}
+                      <Scissors size={14} aria-hidden="true" />{' '}
                       {isolating
                         ? t.imageExtractor.isolatingBtn
                         : t.imageExtractor.isolateBtn}
@@ -462,7 +468,7 @@ export function ImageExtractor({
                     {onSendToAi && (
                       <button
                         type="button"
-                        className="tool-secondary"
+                        className="tool-secondary tool-compact"
                         onClick={() => {
                           const c = canvas.current;
                           if (!c) return;
@@ -472,16 +478,16 @@ export function ImageExtractor({
                           });
                         }}
                       >
-                        <Sparkles size={15} aria-hidden="true" />{' '}
+                        <Sparkles size={14} aria-hidden="true" />{' '}
                         {t.imageExtractor.sendToAiBtn}
                       </button>
                     )}
                     <button
                       type="button"
-                      className="tool-secondary"
+                      className="tool-secondary tool-compact image-reset-btn"
                       onClick={resetExtractor}
                     >
-                      <RotateCcw size={15} aria-hidden="true" />{' '}
+                      <RotateCcw size={14} aria-hidden="true" />{' '}
                       {t.common.reset}
                     </button>
                   </>

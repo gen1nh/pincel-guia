@@ -382,7 +382,6 @@ export function AiStyles({
           >
             <div className="studio-card-head">
               <h2>{t.aiStyles.step1Title}</h2>
-              {!source && <span className="studio-tag-pill">Até 15 MB</span>}
             </div>
 
             {source ? (

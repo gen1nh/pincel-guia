@@ -706,12 +706,11 @@ export function RecipeLibrary({
           <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </summary>
         <p>{t.atelier.backupSubtitle}</p>
-        <p className="muted">
-          <small>
-            {t.common.savedBrowserOnly}
-            {readPersistenceDenied() ? ` ${t.common.storageEvictWarning}` : ''}
-          </small>
-        </p>
+        {readPersistenceDenied() && (
+          <p className="muted">
+            <small>{t.common.storageEvictWarning}</small>
+          </p>
+        )}
         <button className="tool-secondary" onClick={() => void exportBackup()}>
           {t.atelier.exportFull}
         </button>

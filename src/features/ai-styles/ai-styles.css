@@ -34,10 +34,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  padding: 10px 0;
+  border-top: 1px solid var(--rim);
+  border-bottom: 1px solid var(--rim);
 }
 
 .ai-styles-photo-bar .image-upload.is-loaded {
@@ -62,7 +61,7 @@
 .ai-styles-photo-thumb {
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   object-fit: cover;
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -454,7 +453,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--bg);
 }
@@ -465,7 +464,7 @@
   height: auto;
   max-height: 360px;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   transition: opacity 220ms ease, filter 220ms ease;
 }
 
@@ -497,7 +496,7 @@
   align-items: center;
   gap: 6px 8px;
   padding: 10px 16px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: rgba(14, 14, 18, 0.82);
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);

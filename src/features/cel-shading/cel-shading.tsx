@@ -481,7 +481,7 @@ export function CelShading({
 
           <div className="cel-zone-picker">
             <div
-              className="tool-modes cel-regions"
+              className="cel-regions"
               role="group"
               aria-label="Região para editar"
             >

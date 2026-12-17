@@ -67,7 +67,7 @@
 }
 .studio-nav-pill[data-kind='location'] {
   background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-navigation a:hover {
   color: var(--text);
@@ -194,7 +194,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--field);
   color: var(--accent);
 }
@@ -213,42 +213,6 @@
 }
 .lab-thing-arrow {
   color: var(--muted);
-}
-.home-tools-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--rim) 65%, transparent);
-}
-.home-tools-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.home-tools-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-}
-.home-tool-pill {
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.home-tool-pill:hover {
-  background: var(--field);
-  color: var(--text);
-  box-shadow: inset 0 1px 0 var(--rim);
 }
 .studio-home {
   display: grid;
@@ -330,14 +294,14 @@
 }
 .studio-hero-photo {
   position: relative;
-  border-radius: calc(var(--radius-panel) + 4px);
+  border-radius: var(--radius-panel);
   aspect-ratio: 16 / 10;
   min-height: clamp(220px, 24vw, 350px);
   width: 100%;
   overflow: hidden;
   background: var(--surface);
   box-shadow:
-    inset 0 1px 0 var(--rim),
+    inset 0 0 0 1px var(--rim),
     var(--shadow-floating);
 }
 .studio-hero-photo::after {
@@ -375,9 +339,9 @@
   justify-content: space-between;
   gap: var(--space-group);
   padding: 14px 18px;
-  border-radius: calc(var(--radius-panel) + 4px);
+  border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .home-palette-main {
   display: flex;
@@ -542,7 +506,7 @@
   border-radius: var(--radius-panel);
   overflow: hidden;
   background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-study img {
   display: block;
@@ -644,7 +608,7 @@
   padding-block: clamp(28px, 4vw, 48px)
     max(clamp(28px, 4vw, 48px), env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 88%, transparent);
-  box-shadow: inset 0 1px 0 var(--rim);
+  border-top: 1px solid var(--rim);
 }
 .studio-footer-grid {
   display: grid;
@@ -873,9 +837,6 @@
   }
   .studio-hero-figure {
     order: 2;
-  }
-  .home-tools-strip {
-    order: 3;
   }
 }
 
