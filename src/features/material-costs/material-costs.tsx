@@ -26,6 +26,7 @@ import {
   proposalTextKeys,
   isSameArchivedProposal,
   type ArchivedProposal,
+  budgetSyncEventName,
   materialCostDraftKey,
   type MaterialCostDraft,
   type ProposalFields,
@@ -369,8 +370,16 @@ export function MaterialCosts({
         setUpdatedInAnotherTab(true);
       }
     }
+    function syncLocal() {
+      if (!pending.current.length)
+        setDraft(readMaterialCostDraft() ?? emptyMaterialCostDraft);
+    }
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    window.addEventListener(budgetSyncEventName, syncLocal);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener(budgetSyncEventName, syncLocal);
+    };
   }, []);
 
   function save(change: (current: MaterialCostDraft) => MaterialCostDraft) {

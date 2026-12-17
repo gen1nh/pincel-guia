@@ -19,6 +19,7 @@ import {
 import {
   ArrowLeftRight,
   ArrowUpRight,
+  Bookmark,
   Check,
   Grid2x2,
   ImagePlus,
@@ -47,6 +48,10 @@ import {
   setOwnedPaint,
   useOwnedPaints,
 } from '../../infrastructure/use-owned-paints';
+import {
+  setWishlistPaint,
+  useWishlistPaints,
+} from '../../infrastructure/use-wishlist-paints';
 import { ColorField } from '../../ui/color-field';
 import {
   importWithChunkReload,
@@ -98,6 +103,7 @@ export function ColorTools({
   incomingExtractorImage,
   onMix,
   onSendToAi,
+  onOpenBudget,
 }: {
   request?: {
     hex: string;
@@ -109,9 +115,11 @@ export function ColorTools({
   incomingExtractorImage?: ImageHandoffPayload;
   onMix: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
+  onOpenBudget?: () => void;
 }) {
   const { t } = useStudioPreferences();
   const { paints, status, brands, retry } = useCatalog();
+  const wishlist = useWishlistPaints();
   const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
   const equivDialog = useRef<HTMLDialogElement>(null);
   const [localCorrectorRequest, setLocalCorrectorRequest] = useState<{
@@ -568,6 +576,7 @@ export function ColorTools({
                         {items.map(({ paint }, index) => {
                           const k = paintKey(paint);
                           const isOwned = owned.has(k);
+                          const isWanted = wishlist.has(k);
                           return (
                             <li
                               key={paint.code || paint.name + index}
@@ -621,6 +630,19 @@ export function ColorTools({
                                 <button
                                   type="button"
                                   className="paint-square-action"
+                                  aria-pressed={isWanted}
+                                  onClick={() =>
+                                    setWishlistPaint(paint, !isWanted)
+                                  }
+                                >
+                                  <Bookmark size={12} aria-hidden="true" />
+                                  {isWanted
+                                    ? t.wishlist.inWishlistLabel
+                                    : t.wishlist.wantBtn}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="paint-square-action"
                                   aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
                                   onClick={() => {
                                     setEquivPaint(paint);
@@ -646,6 +668,7 @@ export function ColorTools({
                   {matches.slice(0, 1).map(({ paint }, index) => {
                     const k = paintKey(paint);
                     const isOwned = owned.has(k);
+                    const isWanted = wishlist.has(k);
                     return (
                       <li key={index} className="color-result-item">
                         <button
@@ -686,6 +709,17 @@ export function ColorTools({
                             {isOwned
                               ? t.brandCatalog.inStockLabel
                               : t.colorSearch.markOwned}
+                          </button>
+                          <button
+                            type="button"
+                            className="paint-square-action"
+                            aria-pressed={isWanted}
+                            onClick={() => setWishlistPaint(paint, !isWanted)}
+                          >
+                            <Bookmark size={12} aria-hidden="true" />
+                            {isWanted
+                              ? t.wishlist.inWishlistLabel
+                              : t.wishlist.wantBtn}
                           </button>
                           <button
                             type="button"
@@ -878,6 +912,7 @@ export function ColorTools({
             setMode('search');
           }}
           onBrowseBrands={() => setMode('brands')}
+          onOpenBudget={onOpenBudget}
         />
       )}
       {opened.has('image') && (

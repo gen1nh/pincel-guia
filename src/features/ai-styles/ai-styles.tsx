@@ -26,6 +26,7 @@ import {
 import { turnstileSiteKey } from '../../infrastructure/turnstile';
 import { TurnstileWidget } from './turnstile-widget';
 import { StudioHeading } from '../../ui/studio-heading';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -469,6 +470,7 @@ export function AiStyles({
                   <Sparkles size={14} aria-hidden="true" />{' '}
                   {t.common.trySamplePhoto}
                 </button>
+                <EmptyGuideSteps guide={t.guides.aiStyles} />
               </div>
             )}
           </section>

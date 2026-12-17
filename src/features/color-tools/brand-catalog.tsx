@@ -1,5 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ArrowUpRight, Search, Sparkles } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bookmark,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import {
   formatPaintMeta,
   searchCatalog,
@@ -11,6 +17,10 @@ import {
   type PaintFinish,
 } from '../../domain/color/finish';
 import { paintKey, setOwnedPaint } from '../../infrastructure/use-owned-paints';
+import {
+  setWishlistPaint,
+  useWishlistPaints,
+} from '../../infrastructure/use-wishlist-paints';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
 import { FilterBar } from '../../ui/filter-bar';
@@ -21,6 +31,8 @@ export function PaintSwatchGrid({
   items,
   owned,
   onToggleOwned,
+  wanted,
+  onToggleWanted,
   onMix,
   onFindSimilar,
   onEquivalents,
@@ -29,6 +41,8 @@ export function PaintSwatchGrid({
   items: readonly CatalogPaint[];
   owned: ReadonlySet<string>;
   onToggleOwned: (paint: CatalogPaint, checked: boolean) => void;
+  wanted?: ReadonlySet<string>;
+  onToggleWanted?: (paint: CatalogPaint, wanted: boolean) => void;
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
   onEquivalents?: (paint: CatalogPaint) => void;
@@ -40,6 +54,7 @@ export function PaintSwatchGrid({
       {items.map((paint) => {
         const key = paintKey(paint);
         const isOwned = owned.has(key);
+        const isWanted = wanted?.has(key) ?? false;
         const meta = formatPaintMeta(paint);
         const finish = classifyPaintFinish(paint);
         return (
@@ -83,6 +98,24 @@ export function PaintSwatchGrid({
                 </span>
               </label>
               <div className="paint-square-actions">
+                {onToggleWanted && (
+                  <button
+                    type="button"
+                    className={`paint-square-action${isWanted ? ' is-wanted' : ''}`}
+                    aria-pressed={isWanted}
+                    title={`${isWanted ? t.wishlist.inWishlistLabel : t.wishlist.wantBtn}: ${paint.name}`}
+                    aria-label={`${isWanted ? t.wishlist.inWishlistLabel : t.wishlist.wantBtn}: ${paint.name}`}
+                    onClick={() => {
+                      try {
+                        onToggleWanted(paint, !isWanted);
+                      } catch {
+                        onError?.('Não foi possível guardar a lista neste navegador.');
+                      }
+                    }}
+                  >
+                    <Bookmark size={14} aria-hidden="true" />
+                  </button>
+                )}
                 {onEquivalents && (
                   <button
                     type="button"
@@ -143,6 +176,7 @@ export function BrandCatalog({
   onFindSimilar: (hex: string, name: string) => void;
 }) {
   const { t } = useStudioPreferences();
+  const wanted = useWishlistPaints();
   const [selectedBrand, setSelectedBrand] = useState('');
   const [selectedRange, setSelectedRange] = useState('');
   const [selectedFinish, setSelectedFinish] = useState<'' | PaintFinish>('');
@@ -372,9 +406,14 @@ export function BrandCatalog({
           <PaintSwatchGrid
             items={visible}
             owned={owned}
+            wanted={wanted}
             onToggleOwned={(paint, checked) => {
               setStorageError('');
               setOwnedPaint(paint, checked);
+            }}
+            onToggleWanted={(paint, nextWanted) => {
+              setStorageError('');
+              setWishlistPaint(paint, nextWanted);
             }}
             onMix={onMix}
             onFindSimilar={onFindSimilar}

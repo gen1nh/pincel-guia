@@ -24,6 +24,7 @@ import { CatalogPicker } from '../../ui/catalog-picker';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogStatus } from '../../ui/catalog-status';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { StudioLoader } from '../../ui/studio-loader';
 import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -560,6 +561,9 @@ export function Corrector({
           <p role="status" className="muted">
             {t.correctorExtra.ownedEmptyHint}
           </p>
+        )}
+        {!displayResults && !calculating && (
+          <EmptyGuideSteps guide={t.guides.colorCorrect} />
         )}
       </section>
 

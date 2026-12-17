@@ -1,21 +1,39 @@
 import { useState } from 'react';
-import { Camera, Grid2x2, Sparkles } from 'lucide-react';
+import {
+  Calculator,
+  Camera,
+  Copy,
+  Download,
+  Grid2x2,
+  Sparkles,
+} from 'lucide-react';
 import {
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
 import { IMAGE_LIMITS } from '../../domain/site-config';
 import {
+  copyTextToClipboard,
+  downloadBlob,
   downscaleImageFile,
   loadSamplePhotoFile,
 } from '../../infrastructure/file-io';
 import { CatalogStatus } from '../../ui/catalog-status';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { StudioLoader } from '../../ui/studio-loader';
 import {
   paintKey,
   setOwnedPaint,
   useOwnedPaints,
 } from '../../infrastructure/use-owned-paints';
+import { formatMessage } from '../../domain/i18n';
+import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
+import {
+  formatWishlistExportText,
+  setWishlistPaint,
+  useWishlistPaints,
+} from '../../infrastructure/use-wishlist-paints';
+import { useStudioNotice } from '../../ui/studio-notice';
 import { FilterBar } from '../../ui/filter-bar';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { PaintSwatchGrid } from './brand-catalog';
@@ -32,6 +50,7 @@ export function PaintInventory({
   onMix,
   onFindSimilar,
   onBrowseBrands,
+  onOpenBudget,
 }: {
   paints: CatalogPaint[];
   status?: string;
@@ -39,15 +58,22 @@ export function PaintInventory({
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
   onBrowseBrands?: () => void;
+  onOpenBudget?: () => void;
 }) {
   const { t } = useStudioPreferences();
+  const notify = useStudioNotice();
   const ids = useOwnedPaints();
+  const wantedIds = useWishlistPaints();
+  const [listMode, setListMode] = useState<'owned' | 'wishlist'>('owned');
   const [query, setQuery] = useState('');
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
+  const wishlistItems = paints.filter((paint) => wantedIds.has(paintKey(paint)));
   const results = query.trim()
     ? searchCatalog(paints, query)
-    : paints.filter((paint) => ids.has(paintKey(paint)));
+    : listMode === 'wishlist'
+      ? wishlistItems
+      : paints.filter((paint) => ids.has(paintKey(paint)));
 
   async function readLabel(file: File) {
     setReading(true);
@@ -122,15 +148,98 @@ export function PaintInventory({
             </small>
           </p>
         </div>
-        {ids.size > 0 && (
+        {(ids.size > 0 || wantedIds.size > 0) && (
           <small className="color-results-count">
             {ids.size}{' '}
             {ids.size === 1
               ? t.inventory.savedSingular
               : t.inventory.savedPlural}
+            {wantedIds.size > 0 && ` · ${wantedIds.size} ${t.wishlist.inWishlistLabel.toLowerCase()}`}
           </small>
         )}
       </div>
+
+      <div
+        className="tool-modes inventory-tabs"
+        role="group"
+        aria-label={t.inventory.title}
+      >
+        <button
+          type="button"
+          aria-pressed={listMode === 'owned'}
+          onClick={() => {
+            setListMode('owned');
+            setQuery('');
+          }}
+        >
+          {t.wishlist.tabOwned} ({ids.size})
+        </button>
+        <button
+          type="button"
+          aria-pressed={listMode === 'wishlist'}
+          onClick={() => {
+            setListMode('wishlist');
+            setQuery('');
+          }}
+        >
+          {t.wishlist.tabWishlist} ({wantedIds.size})
+        </button>
+      </div>
+
+      {listMode === 'wishlist' && wishlistItems.length > 0 && !query.trim() && (
+        <div className="wishlist-actions">
+          <button
+            type="button"
+            className="tool-secondary tool-compact"
+            onClick={async () => {
+              try {
+                await copyTextToClipboard(formatWishlistExportText(wishlistItems));
+                notify(t.wishlist.copiedNotice);
+              } catch {
+                notify(t.wishlist.copyError, true);
+              }
+            }}
+          >
+            <Copy size={14} aria-hidden="true" /> {t.wishlist.copyListBtn}
+          </button>
+          <button
+            type="button"
+            className="tool-secondary tool-compact"
+            onClick={() => {
+              downloadBlob(
+                new Blob([formatWishlistExportText(wishlistItems)], {
+                  type: 'text/plain;charset=utf-8',
+                }),
+                'lista-tintas-pincel-guia.txt',
+              );
+            }}
+          >
+            <Download size={14} aria-hidden="true" /> {t.wishlist.downloadListBtn}
+          </button>
+          {onOpenBudget && (
+            <button
+              type="button"
+              className="tool-primary tool-compact"
+              onClick={async () => {
+                try {
+                  const added = await addPaintsToBudgetDraft(wishlistItems);
+                  notify(
+                    formatMessage(t.wishlist.sentToBudgetNotice, {
+                      count: added,
+                    }),
+                  );
+                  onOpenBudget();
+                } catch {
+                  notify(t.wishlist.copyError, true);
+                }
+              }}
+            >
+              <Calculator size={14} aria-hidden="true" />{' '}
+              {t.wishlist.sendToBudgetBtn}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="inventory-toolbar">
         <FilterBar
@@ -186,8 +295,13 @@ export function PaintInventory({
       {!status && !results.length && (
         <div className="inventory-empty-box">
           <p className="muted">
-            {query ? t.inventory.emptySearch : t.inventory.emptyOwned}
+            {query
+              ? t.inventory.emptySearch
+              : listMode === 'wishlist'
+                ? t.wishlist.emptyWishlist
+                : t.inventory.emptyOwned}
           </p>
+          {!query && <EmptyGuideSteps guide={t.guides.colorInventory} />}
           {!query && onBrowseBrands && (
             <button
               type="button"
@@ -205,8 +319,13 @@ export function PaintInventory({
         <PaintSwatchGrid
           items={results}
           owned={ids}
+          wanted={wantedIds}
           onToggleOwned={(paint, checked) => {
             setOwnedPaint(paint, checked);
+            setMessage('');
+          }}
+          onToggleWanted={(paint, wanted) => {
+            setWishlistPaint(paint, wanted);
             setMessage('');
           }}
           onMix={onMix}

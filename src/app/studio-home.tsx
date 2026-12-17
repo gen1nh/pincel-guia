@@ -169,6 +169,7 @@ export function StudioHome({
                 <ArrowUpRight size={16} aria-hidden="true" />
               </motion.button>
             </motion.div>
+            <p className="home-trust-note">{t.home.trustNote}</p>
           </div>
 
           <figure className="studio-hero-figure">

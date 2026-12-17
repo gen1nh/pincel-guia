@@ -4,6 +4,12 @@ import {
   readOwnedPaintIds,
 } from '../../infrastructure/use-owned-paints';
 import {
+  mergeWishlistPaintIds,
+  readWishlistPaintIds,
+  wishlistPaintsStorageKey,
+} from '../../infrastructure/use-wishlist-paints';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
+import {
   materialCostDraftKey,
   mergeBudgetHistory,
   parseBudgetHistory,
@@ -225,6 +231,7 @@ export function RecipeLibrary({
         recipes: saved,
         bench,
         ownedPaints: readOwnedPaintIds(),
+        wishlistPaints: readWishlistPaintIds(),
         budget: readBudgetHistory(),
         academy: readAcademyBackup(),
         preferences: readPreferencesBackup(),
@@ -250,6 +257,7 @@ export function RecipeLibrary({
       recipesRaw: string | null,
       budgetRaw: string | null,
       ownedRaw: string | null,
+      wishlistRaw: string | null,
       academyRaw: Record<string, string | null>,
       preferencesRaw: string | null,
     ) => {
@@ -260,6 +268,9 @@ export function RecipeLibrary({
         else localStorage.setItem(materialCostDraftKey, budgetRaw);
         if (ownedRaw === null) localStorage.removeItem(ownedPaintsStorageKey);
         else localStorage.setItem(ownedPaintsStorageKey, ownedRaw);
+        if (wishlistRaw === null)
+          localStorage.removeItem(wishlistPaintsStorageKey);
+        else localStorage.setItem(wishlistPaintsStorageKey, wishlistRaw);
         for (const [key, value] of Object.entries(academyRaw)) {
           if (value === null) localStorage.removeItem(key);
           else localStorage.setItem(key, value);
@@ -337,6 +348,7 @@ export function RecipeLibrary({
       const prevRecipesRaw = readRawRecipes();
       const prevBudgetRaw = localStorage.getItem(materialCostDraftKey);
       const prevOwnedRaw = localStorage.getItem(ownedPaintsStorageKey);
+      const prevWishlistRaw = localStorage.getItem(wishlistPaintsStorageKey);
       const prevAcademyRaw: Record<string, string | null> = {
         [academyLessonsStorageKey]: localStorage.getItem(academyLessonsStorageKey),
         [skillTreeStorageKey]: localStorage.getItem(skillTreeStorageKey),
@@ -375,6 +387,12 @@ export function RecipeLibrary({
           await mergeBudgetHistory(budget);
           mergeOwnedPaintIds(data.ownedPaints);
         }
+        if (
+          Array.isArray(data.wishlistPaints) &&
+          data.wishlistPaints.every((id: unknown) => typeof id === 'string')
+        ) {
+          mergeWishlistPaintIds(data.wishlistPaints);
+        }
         if (data.version >= 4) {
           if (data.academy) restoreAcademyBackup(data.academy);
           if (data.preferences) restorePreferencesBackup(data.preferences);
@@ -384,6 +402,7 @@ export function RecipeLibrary({
           prevRecipesRaw,
           prevBudgetRaw,
           prevOwnedRaw,
+          prevWishlistRaw,
           prevAcademyRaw,
           prevPreferencesRaw,
         );
@@ -455,6 +474,7 @@ export function RecipeLibrary({
           <button className="tool-primary" onClick={onMix}>
             <Plus size={18} aria-hidden="true" /> {t.atelier.newMix}
           </button>
+          <EmptyGuideSteps guide={t.guides.atelier} />
         </section>
       )}
       {storageError && (

@@ -119,6 +119,7 @@
     "heroLine1": "Paint your",
     "heroLine2": "miniatures.",
     "heroLead": "Simulate spectral paint mixes, compare commercial ranges, and plan light and shadow before your first brushstroke.",
+    "trustNote": "100% free · No account · Saved only in this browser",
     "ctaStartMix": "Mix paints",
     "ctaResumeMix": "Resume mix",
     "ctaFirstMini": "Paint my first miniature",
@@ -943,10 +944,15 @@
   },
   "academyExtra": {
     "modulesRegion": "Academy modules",
+    "groups": {
+      "learn": "Learn",
+      "practice": "Practice",
+      "consult": "Reference"
+    },
     "modules": {
       "roadmap": {
         "title": "Interactive Roadmap",
-        "description": "Genealogical progression tree from scratch into Cel Shading, NMM, Grimdark & Airbrush."
+        "description": "Step-by-step milestones from scratch into Cel Shading, NMM, Grimdark & Airbrush."
       },
       "courses": {
         "title": "Courses",
@@ -954,18 +960,30 @@
       },
       "projects": {
         "title": "Projects by style",
-        "description": "Showcase paint-alongs covering anime, realism, and fantasy."
+        "description": "Full paint-alongs covering anime, realism, and fantasy with language filter."
+      },
+      "practice": {
+        "title": "Painting drills",
+        "description": "Short focused sessions for brush control, lighting, and smooth blends."
       },
       "tips": {
-        "title": "Practical tips & bench",
-        "description": "Desk techniques, paint cards & stages, and credited external PDF manuals."
+        "title": "Practical tips",
+        "description": "Quick desk techniques for brushes, thinning, control, and airbrushing."
       },
       "bench": {
         "title": "Paint cards & stages",
         "description": "Step from primer to highlight with shadow, base & light recipes."
+      },
+      "library": {
+        "title": "PDF Library",
+        "description": "Free external manuals and reference sheets credited to their original authors."
       }
     },
-    "resumeCourse": "Resume your track",
+    "resumeCourse": "Resume your course",
+    "completedResumeTitle": "Course completed: {title}",
+    "completedResumeDesc": "You completed every lesson in this course. Review any lesson or start another track.",
+    "reviewCourseBtn": "Review course",
+    "completedCta": "Completed · Review",
     "firstMini": "First miniature",
     "continueWhereLeft": "Continue where you left off",
     "startFundamentals": "Start Fundamentals",
@@ -983,9 +1001,9 @@
     "videosSuffix": "videos",
     "lessonSeenSingle": "lesson done",
     "lessonSeenPlural": "lessons done",
-    "continueTrack": "Continue track",
+    "continueTrack": "Continue course",
     "startCourse": "Start course",
-    "completedTrackToast": "Track \"{title}\" completed!",
+    "completedTrackToast": "Course \"{title}\" completed!",
     "watchVideo": "Play video",
     "watchYoutube": "Watch on YouTube",
     "courseContentTitle": "Course syllabus",
@@ -1021,11 +1039,11 @@
     "workshopTopicLabel": "Topic"
   },
   "skillTree": {
-    "filterLabel": "Filter learning path",
-    "progressHeading": "Your painting skill tree",
+    "filterLabel": "Filter Interactive Roadmap milestones",
+    "progressHeading": "Your Roadmap progress",
     "progressLabel": "{done} of {total} milestones completed",
     "resetProgress": "Reset progress",
-    "branchAll": "Full tree",
+    "branchAll": "All milestones",
     "branchNames": {
       "trunk": "Core foundation",
       "cel": "Cel Shading / Anime",
@@ -1327,6 +1345,19 @@
         "Complete each milestone to update your progress bar and jump to full lessons or tools."
       ]
     }
+  },
+  "wishlist": {
+    "wantBtn": "Want",
+    "inWishlistLabel": "On list",
+    "tabOwned": "On my bench",
+    "tabWishlist": "Shopping list",
+    "emptyWishlist": "No paints on your shopping list yet. Mark paints in Search or Brand Catalog.",
+    "copyListBtn": "Copy list",
+    "copiedNotice": "Shopping list copied.",
+    "copyError": "Could not copy list.",
+    "downloadListBtn": "Download .TXT",
+    "sendToBudgetBtn": "Send to Budget",
+    "sentToBudgetNotice": "{count} paint(s) from your list added to Budget supplies."
   },
   "breadcrumbs": {
     "cel": "2D & 3D Painting"
