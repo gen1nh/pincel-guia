@@ -15,25 +15,25 @@ type ArtworkSpot = {
 
 const spotsByRegion: Record<string, readonly ArtworkSpot[]> = {
   hair: [
-    { index: 4, x: 46, y: 15, roleFallback: 'Brilho especular' },
-    { index: 3, x: 64, y: 22, roleFallback: 'Luz' },
-    { index: 2, x: 24, y: 55, roleFallback: 'Tom base' },
-    { index: 1, x: 75, y: 58, roleFallback: 'Sombra' },
-    { index: 0, x: 56, y: 74, roleFallback: 'Sombra profunda' },
+    { index: 4, x: 47, y: 15, roleFallback: 'Brilho especular' },
+    { index: 3, x: 60, y: 22, roleFallback: 'Luz' },
+    { index: 2, x: 26, y: 54, roleFallback: 'Tom base' },
+    { index: 1, x: 74, y: 58, roleFallback: 'Sombra' },
+    { index: 0, x: 64, y: 63, roleFallback: 'Sombra profunda' },
   ],
   body: [
-    { index: 4, x: 47, y: 45, roleFallback: 'Brilho especular' },
-    { index: 3, x: 53, y: 48, roleFallback: 'Luz' },
-    { index: 2, x: 49, y: 52, roleFallback: 'Tom base' },
-    { index: 1, x: 44, y: 57, roleFallback: 'Sombra' },
-    { index: 0, x: 43, y: 63, roleFallback: 'Sombra profunda' },
+    { index: 4, x: 45, y: 40, roleFallback: 'Brilho especular' },
+    { index: 3, x: 52, y: 52, roleFallback: 'Luz' },
+    { index: 2, x: 43, y: 54, roleFallback: 'Tom base' },
+    { index: 1, x: 58, y: 49, roleFallback: 'Sombra' },
+    { index: 0, x: 46, y: 63, roleFallback: 'Sombra profunda' },
   ],
   clothes: [
-    { index: 4, x: 66, y: 74, roleFallback: 'Brilho especular' },
-    { index: 3, x: 57, y: 78, roleFallback: 'Luz' },
-    { index: 2, x: 32, y: 84, roleFallback: 'Tom base' },
-    { index: 1, x: 36, y: 92, roleFallback: 'Sombra' },
-    { index: 0, x: 28, y: 88, roleFallback: 'Sombra profunda' },
+    { index: 4, x: 62, y: 74, roleFallback: 'Brilho especular' },
+    { index: 3, x: 64, y: 83, roleFallback: 'Luz' },
+    { index: 2, x: 32, y: 82, roleFallback: 'Tom base' },
+    { index: 1, x: 35, y: 92, roleFallback: 'Sombra' },
+    { index: 0, x: 59, y: 92, roleFallback: 'Sombra profunda' },
   ],
 };
 
@@ -66,8 +66,10 @@ export default function CelArtwork({
   const [raw, setRaw] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [pinnedSpot, setPinnedSpot] = useState<number | null>(null);
-  const [hoveredSpot, setHoveredSpot] = useState<number | null>(null);
+  const [pinnedSpot, setPinnedSpot] = useState<{
+    region: Region;
+    index: number;
+  } | null>(null);
 
   useEffect(() => {
     if (raw) return;
@@ -108,7 +110,8 @@ export default function CelArtwork({
     return `data:image/svg+xml,${encodeURIComponent(source)}`;
   }, [raw, showOriginal, palettes]);
 
-  const activeSpotIndex = hoveredSpot ?? pinnedSpot;
+  const activeSpotIndex =
+    pinnedSpot && pinnedSpot.region === activeRegion ? pinnedSpot.index : null;
   const activeSpot =
     activeSpotIndex !== null
       ? artworkSpots.find((spot) => spot.index === activeSpotIndex)
@@ -128,26 +131,17 @@ export default function CelArtwork({
       <div className="cel-artwork-bar">
         <div className="cel-artwork-meta">
           <span className="cel-artwork-label">Ilustração 2D · Wikipe-tan</span>
-          <span className="studio-tag-pill is-neutral">
-            {cs.sampleStudyBadge}
-          </span>
+          <small className="cel-artwork-sub">{cs.sampleStudyBadge}</small>
         </div>
         <div className="cel-artwork-bar-actions">
-          {onOpenCourse && (
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              onClick={onOpenCourse}
-            >
-              <GraduationCap size={14} aria-hidden="true" />{' '}
-              {cs.relatedCourseBtn}
-            </button>
-          )}
           <button
             type="button"
             className="tool-secondary tool-compact cel-artwork-toggle"
             disabled={!imageUrl}
-            onClick={() => setShowOriginal((value) => !value)}
+            onClick={() => {
+              setShowOriginal((value) => !value);
+              setPinnedSpot(null);
+            }}
           >
             {showOriginal ? 'Aplicar paleta' : 'Ver cores originais'}
           </button>
@@ -156,54 +150,63 @@ export default function CelArtwork({
       <div
         className="cel-stage"
         style={!imageUrl && !failed ? { aspectRatio: 400 / 342 } : undefined}
-        onMouseLeave={() => setHoveredSpot(null)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && pinnedSpot) {
+            event.stopPropagation();
+            setPinnedSpot(null);
+          }
+        }}
       >
         {imageUrl ? (
           <>
-            <img
-              className="cel-artwork-image"
-              width={400}
-              height={342}
-              src={imageUrl}
-              alt={`Wikipe-tan ${showOriginal ? 'com as cores originais' : 'com as cores escolhidas para o cabelo'}`}
-            />
-            {!showOriginal && activePalette && activePalette.length > 0 && (
-              <div
-                className="cel-hotspot-layer"
-                role="group"
-                aria-label={cs.hotspotGroupLabel}
-              >
-                {artworkSpots.map((spot) => {
-                  const tone = activePalette[spot.index];
-                  const hex = tone?.hex ?? '#d46b26';
-                  const role = tone?.role ?? spot.roleFallback;
-                  const isOpen = activeSpotIndex === spot.index;
-                  return (
-                    <button
-                      key={spot.index}
-                      type="button"
-                      className={`cel-hotspot ${isOpen ? 'is-active' : ''}`}
-                      style={{
-                        left: `${spot.x}%`,
-                        top: `${spot.y}%`,
-                        ['--spot-color' as string]: hex,
-                      }}
-                      aria-label={`${zoneName} · ${role} (${hex})`}
-                      aria-expanded={isOpen}
-                      onMouseEnter={() => setHoveredSpot(spot.index)}
-                      onFocus={() => setHoveredSpot(spot.index)}
-                      onClick={() =>
-                        setPinnedSpot((current) =>
-                          current === spot.index ? null : spot.index,
-                        )
-                      }
-                    >
-                      <span className="cel-hotspot-dot" aria-hidden="true" />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <div className="cel-stage-canvas">
+              <img
+                className="cel-artwork-image"
+                width={400}
+                height={342}
+                src={imageUrl}
+                alt={`Wikipe-tan ${showOriginal ? 'com as cores originais' : 'com as cores escolhidas para o cabelo'}`}
+              />
+              {!showOriginal && activePalette && activePalette.length > 0 && (
+                <div
+                  className="cel-hotspot-layer"
+                  role="group"
+                  aria-label={cs.hotspotGroupLabel}
+                >
+                  {artworkSpots.map((spot) => {
+                    const tone = activePalette[spot.index];
+                    const hex = tone?.hex ?? '#d46b26';
+                    const role = tone?.role ?? spot.roleFallback;
+                    const isOpen = activeSpotIndex === spot.index;
+                    return (
+                      <button
+                        key={spot.index}
+                        type="button"
+                        className={`cel-hotspot ${isOpen ? 'is-active' : ''}`}
+                        style={{
+                          left: `${spot.x}%`,
+                          top: `${spot.y}%`,
+                          ['--spot-color' as string]: hex,
+                        }}
+                        aria-label={`${zoneName} · ${role} (${hex})`}
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setPinnedSpot((current) =>
+                            current &&
+                            current.region === activeRegion &&
+                            current.index === spot.index
+                              ? null
+                              : { region: activeRegion, index: spot.index },
+                          )
+                        }
+                      >
+                        <span className="cel-hotspot-dot" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             {activeSpot && !showOriginal && (
               <div
                 className="cel-artwork-tooltip"
@@ -226,10 +229,7 @@ export default function CelArtwork({
                     type="button"
                     className="cel-tooltip-close"
                     aria-label={t.common.close}
-                    onClick={() => {
-                      setHoveredSpot(null);
-                      setPinnedSpot(null);
-                    }}
+                    onClick={() => setPinnedSpot(null)}
                   >
                     <X size={13} aria-hidden="true" />
                   </button>

@@ -1,19 +1,10 @@
 .cel-workbench {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
-  gap: var(--space-section);
-}
-.cel-tone-mix-btn {
-  width: 100%;
-  margin-top: 6px;
-}
-.cel-workbench {
   grid-template-columns: minmax(0, 1.38fr) minmax(19.5rem, 1fr);
   grid-template-areas:
     'preview editor'
     'tones editor';
-  align-items: start;
   grid-template-rows: auto 1fr;
   gap: var(--space-section);
 }
@@ -59,23 +50,26 @@
   grid-area: preview;
   background: var(--surface);
 }
-.cel-light-card {
+.cel-light-controls {
   display: grid;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  padding-top: 12px;
+  border-top: 1px solid var(--rim);
 }
-.cel-light-card h3 {
+.cel-light-controls h3 {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
-.cel-active-badge {
+.cel-active-hex {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font: 600 0.78rem/1 var(--font-code);
+  color: var(--muted);
+}
+.cel-active-hex code {
+  color: var(--text);
 }
 .cel-badge-dot {
   width: 10px;
@@ -114,30 +108,24 @@
 .cel-tones p {
   margin: 0;
 }
-.cel-application-guide {
+.cel-guide-compact {
   display: grid;
-  gap: 8px;
-  margin: 6px 0 0;
-  padding: 12px 0 0;
+  gap: 6px;
+  padding-top: 12px;
   border-top: 1px solid var(--rim);
-  list-style: none;
+  font-size: 0.8rem;
 }
-.cel-application-guide li {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.84rem;
-}
-.cel-application-guide strong {
-  color: var(--text);
-  font-size: 0.84rem;
-}
-.cel-application-guide span {
+.cel-guide-compact strong {
   color: var(--muted);
-  line-height: 1.45;
+  font-size: 0.78rem;
+}
+.cel-guide-compact ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--muted);
+  line-height: 1.4;
 }
 .cel-stage {
   position: relative;
@@ -148,6 +136,17 @@
     inset 0 0 0 1px var(--rim),
     0 12px 28px rgba(0, 0, 0, 0.28);
   background: var(--print-paper);
+}
+.cel-stage-canvas {
+  position: relative;
+  width: 100%;
+  max-width: calc(620px * 400 / 342);
+  aspect-ratio: 400 / 342;
+  margin-inline: auto;
+}
+.cel-artwork-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 .cel-artwork-bar-actions {
   display: flex;
@@ -353,6 +352,25 @@
 .cel-palette {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+.cel-palette > li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+}
+.cel-palette .swatch-action {
+  height: 100%;
+  min-width: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.cel-palette .swatch-action small {
+  white-space: nowrap;
+}
+.cel-tone-mix-btn {
+  width: 100%;
+  margin-top: 0;
+}
 @media (max-width: 830px) {
   .cel-workbench {
     grid-template-columns: minmax(0, 1fr);
@@ -396,6 +414,14 @@
     height: 44px;
   }
   .cel-palette .swatch-action small {
+    display: none;
+  }
+  .cel-palette .cel-tone-mix-btn {
+    padding: 4px 2px;
+    font-size: 0.68rem;
+    gap: 3px;
+  }
+  .cel-palette .cel-tone-mix-btn svg {
     display: none;
   }
 }

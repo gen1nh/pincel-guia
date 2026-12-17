@@ -37,6 +37,7 @@ export function CatalogPicker({
   const owned = useOwnedPaints();
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(120);
   const { paints, status, retry } = useCatalog(open);
   const selectedDetails =
     [selected.brand, selected.code, selected.range]
@@ -45,13 +46,17 @@ export function CatalogPicker({
   const panelId = useId();
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const results = useMemo(() => {
+  const fullResults = useMemo(() => {
     if (!open) return [];
     const pool = ownedOnly
       ? paints.filter((paint) => owned.has(paintKey(paint)))
       : paints;
-    return query.trim() ? searchCatalog(pool, query) : pool.slice(0, 6);
+    return query.trim() ? searchCatalog(pool, query) : pool;
   }, [open, paints, query, owned, ownedOnly]);
+  const results = useMemo(
+    () => fullResults.slice(0, visibleCount),
+    [fullResults, visibleCount],
+  );
   const options = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -61,6 +66,7 @@ export function CatalogPicker({
   function close() {
     setOpen(false);
     setQuery('');
+    setVisibleCount(120);
     if (onDismiss) onDismiss();
     else trigger.current?.focus();
   }
@@ -91,7 +97,18 @@ export function CatalogPicker({
             event.preventDefault();
             const next = current + (event.key === 'ArrowDown' ? 1 : -1);
             if (next < 0) input.current?.focus();
-            else buttons[Math.min(next, buttons.length - 1)]?.focus();
+            else {
+              if (
+                event.key === 'ArrowDown' &&
+                next >= buttons.length - 6 &&
+                visibleCount < fullResults.length
+              ) {
+                setVisibleCount((count) =>
+                  Math.min(fullResults.length, count + 160),
+                );
+              }
+              buttons[Math.min(next, buttons.length - 1)]?.focus();
+            }
           }
         }
       }}
@@ -152,6 +169,18 @@ export function CatalogPicker({
             ref={options}
             className="catalog-results"
             aria-label={query.trim() ? cp.matchingResults : cp.suggestions}
+            onScroll={(event) => {
+              if (visibleCount >= fullResults.length) return;
+              const target = event.currentTarget;
+              if (
+                target.scrollTop + target.clientHeight >=
+                target.scrollHeight - 160
+              ) {
+                setVisibleCount((count) =>
+                  Math.min(fullResults.length, count + 200),
+                );
+              }
+            }}
           >
             {results.map((paint, index) => (
               <li key={index}>

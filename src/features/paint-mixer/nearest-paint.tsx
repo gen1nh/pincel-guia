@@ -24,11 +24,16 @@ export function NearestPaint({
 
   return (
     <section className="mix-nearest" aria-label={np.title}>
-      <h3>{np.title}</h3>
+      <div className="mix-nearest-head">
+        <h3>{np.title}</h3>
+        {closest && (
+          <p className="muted mix-approx-note">{np.approxNote}</p>
+        )}
+      </div>
       <CatalogStatus status={status} retry={retry} />
       {!status && !closest && <p role="status">{np.empty}</p>}
       {closest && (
-        <>
+        <div className="mix-nearest-body">
           <div className="mix-nearest-paint">
             <span
               className="catalog-swatch"
@@ -49,8 +54,7 @@ export function NearestPaint({
               {np.findEquivalents}
             </button>
           )}
-          <p className="muted">{np.approxNote}</p>
-        </>
+        </div>
       )}
     </section>
   );

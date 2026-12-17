@@ -501,7 +501,7 @@ export function ColorTools({
                 {matches.length > 0 && (
                   <button
                     type="button"
-                    className="tool-secondary color-more-btn"
+                    className="tool-secondary tool-compact color-more-btn"
                     onClick={() => setShowAll((current) => !current)}
                   >
                     {showAll
@@ -510,36 +510,6 @@ export function ColorTools({
                   </button>
                 )}
               </div>
-              {showAll && brands.length > 1 && (
-                <FilterBar
-                  as="div"
-                  variant="inline"
-                  role="group"
-                  ariaLabel={t.colorSearch.allCatalogs}
-                  pills={[
-                    {
-                      id: 'todos',
-                      label: t.colorSearch.allCatalogs,
-                      pressed: brand === '',
-                      onSelect: () => {
-                        setBrand('');
-                        setRange('');
-                        setShowAll(true);
-                      },
-                    },
-                    ...brands.map((item) => ({
-                      id: item,
-                      label: item,
-                      pressed: brand === item,
-                      onSelect: () => {
-                        setBrand(item);
-                        setRange('');
-                        setShowAll(true);
-                      },
-                    })),
-                  ]}
-                />
-              )}
               {!matches.length && (
                 <p>
                   {ownedOnly && !owned.size
@@ -654,7 +624,7 @@ export function ColorTools({
                                     size={12}
                                     aria-hidden="true"
                                   />
-                                  {t.brandCatalog.equivalentsBtn}
+                                  {t.brandCatalog.equivalentsShort}
                                 </button>
                               </div>
                             </li>
@@ -732,7 +702,7 @@ export function ColorTools({
                             }}
                           >
                             <ArrowLeftRight size={12} aria-hidden="true" />
-                            {t.brandCatalog.equivalentsBtn}
+                            {t.brandCatalog.equivalentsShort}
                           </button>
                         </div>
                       </li>

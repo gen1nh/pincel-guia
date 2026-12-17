@@ -1228,37 +1228,41 @@
 }
 
 .budget-mesh-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin: 2px 0;
+  padding: 10px 2px;
+  border-top: 1px solid var(--rim);
+  border-bottom: 1px solid var(--rim);
 }
 
 .budget-mesh-metrics div {
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .budget-mesh-metrics dt {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
 .budget-mesh-metrics dd {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
 }
 
 .budget-mesh-metrics dd strong {
   color: var(--text);
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   font-weight: 700;
 }
 
@@ -1297,7 +1301,6 @@
 }
 
 @media (max-width: 560px) {
-  .budget-mesh-metrics,
   .budget-mesh-controls {
     grid-template-columns: minmax(0, 1fr);
   }

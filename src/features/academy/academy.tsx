@@ -494,14 +494,14 @@ export function Academy({
       >
         {view === 'course' && (
           <div className="academy-course-topbar">
-            <span className="studio-tag-pill is-neutral" aria-hidden="true">
+            <span className="academy-course-step">
               {t.academyExtra.lessonLabel}{' '}
               {String(lessonIndex + 1).padStart(2, '0')} /{' '}
               {String(course.lessons.length).padStart(2, '0')}
             </span>
             {course.id === 'fundamentos' && (
               <a
-                className="academy-video-link"
+                className="tool-secondary tool-compact academy-kit-link"
                 href="/academia/cursos/materiais/primeira-pintura"
                 onClick={(event) => {
                   if (
@@ -515,7 +515,8 @@ export function Academy({
                   navigate('course', 'materiais', 1);
                 }}
               >
-                {t.academyExtra.seeEssentialKit}
+                {t.academyExtra.seeEssentialKit}{' '}
+                <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             )}
           </div>
@@ -822,12 +823,16 @@ export function Academy({
                   <button
                     type="button"
                     className={
-                      done.includes(id) ? 'tool-primary' : 'tool-secondary'
+                      done.includes(id)
+                        ? 'tool-primary tool-compact academy-next-btn'
+                        : 'tool-secondary tool-compact academy-next-btn'
                     }
                     onClick={() => chooseTip(course.id, lessonIndex + 1)}
                   >
-                    Próxima aula · {nextLesson.title}
-                    <ChevronRight size={17} aria-hidden="true" />
+                    <span className="academy-next-label">
+                      Próxima aula · {nextLesson.title}
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -1002,17 +1007,17 @@ export function Academy({
                   </div>
                 )}
                 {currentTool && (
-                  <div className="academy-lesson-block">
+                  <div className="academy-lesson-block academy-tool-row">
                     <strong className="academy-block-label">
                       {t.academyExtra.labPracticeTitle}
                     </strong>
                     <button
                       type="button"
-                      className="tool-secondary"
+                      className="tool-secondary tool-compact"
                       onClick={currentTool.action}
                     >
                       {currentTool.label}{' '}
-                      <ArrowUpRight size={16} aria-hidden="true" />
+                      <ArrowUpRight size={15} aria-hidden="true" />
                     </button>
                   </div>
                 )}

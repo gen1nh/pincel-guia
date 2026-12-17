@@ -353,9 +353,10 @@ export function CelShading({
 
         <section className="tool-surface cel-tones">
           <div className="studio-card-head">
-            <h2>{t.celShading.step2Title}</h2>
+            <h2>
+              {t.celShading.step2Title} · {activeLabel}
+            </h2>
             <div className="cel-preview-actions">
-              <span className="studio-tag-pill">{activeLabel}</span>
               <button
                 type="button"
                 className="tool-secondary tool-compact"
@@ -468,16 +469,13 @@ export function CelShading({
         <section className="tool-surface cel-editor" aria-label="Editar paleta e luz">
           <div className="studio-card-head">
             <h2>{t.celShading.step1Title}</h2>
-            <span
-              className="studio-tag-pill is-neutral cel-active-badge"
-              style={{ borderColor: displayBase }}
-            >
+            <span className="cel-active-hex">
               <i
                 className="cel-badge-dot"
                 style={{ background: displayBase }}
                 aria-hidden="true"
               />
-              {displayBase.toUpperCase()}
+              <code>{displayBase.toUpperCase()}</code>
             </span>
           </div>
 
@@ -536,7 +534,7 @@ export function CelShading({
             />
           </div>
 
-          <div className="cel-light-card">
+          <div className="cel-light-controls">
             <h3>{t.celShading.lightSettings}</h3>
             <label className="studio-range">
               <span>
@@ -584,29 +582,14 @@ export function CelShading({
             </p>
           )}
 
-          <details className="studio-disclosure cel-guide-disclosure">
-            <summary>{t.celShading.guideTitle}</summary>
-            <ol className="cel-application-guide">
-              <li>
-                <strong>1. Preencha a área com Base</strong>
-                <span>
-                  Aplique a cor principal limpa antes de recortar sombras ou brilhos.
-                </span>
-              </li>
-              <li>
-                <strong>2. Recorte Sombra e Sombra profunda</strong>
-                <span>
-                  Pinte dobras e áreas voltadas para baixo mantendo bordas bem definidas.
-                </span>
-              </li>
-              <li>
-                <strong>3. Finalize com Luz, Brilho e contorno</strong>
-                <span>
-                  Marque os planos voltados à luz e feche os volumes com linhas finas de contorno.
-                </span>
-              </li>
+          <div className="cel-guide-compact">
+            <strong>{t.celShading.guideTitle}</strong>
+            <ol>
+              <li>Base limpa na área principal.</li>
+              <li>Recorte Sombra e Sombra profunda nas dobras.</li>
+              <li>Luz, Brilho e contorno fino nos volumes.</li>
             </ol>
-          </details>
+          </div>
         </section>
       </div>
     </div>
