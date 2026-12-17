@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 /** @type {{cleanUrls?: boolean, redirects?: {source:string,destination:string,permanent?:boolean}[], rewrites?: {source:string,destination:string}[], headers?: {source:string,headers:{key:string,value:string}[]}[]}} */
@@ -84,6 +85,9 @@ async function existingFile(pathname) {
   return undefined;
 }
 
+/** @type {Map<string, Buffer>} */
+const gzipCache = new Map();
+
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', `http://${host}:${port}`);
@@ -131,6 +135,25 @@ const server = createServer(async (request, response) => {
       }
     }
     const body = await readFile(file);
+    // A Vercel comprime texto (gzip/br); sem isso o Lighthouse local mede
+    // transferência sem compressão e reprova performance que em produção
+    // passa. Comprime uma vez por arquivo e guarda em memória.
+    const compressible = /^(text\/|application\/(javascript|json|xml|webmanifest)|image\/svg)/.test(
+      headers['Content-Type'],
+    );
+    const acceptsGzip = /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+    if (compressible && acceptsGzip && body.length > 1024) {
+      let compressed = gzipCache.get(file);
+      if (!compressed) {
+        compressed = gzipSync(body, { level: 9 });
+        gzipCache.set(file, compressed);
+      }
+      headers['Content-Encoding'] = 'gzip';
+      headers['Vary'] = 'Accept-Encoding';
+      response.writeHead(200, headers);
+      response.end(request.method === 'HEAD' ? undefined : compressed);
+      return;
+    }
     response.writeHead(200, headers);
     response.end(request.method === 'HEAD' ? undefined : body);
   } catch (error) {
