@@ -733,7 +733,21 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
       }),
     );
   });
+  // Link compartilhado diferente do rascunho salvo pede confirmação e
+  // não sobrescreve nada antes da escolha (revisão 17/12).
   await page.goto(mixUrl);
+  await expect(
+    page.getByRole('dialog').getByText('Abrir mistura do link?'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Manter meu rascunho' }).click();
+  await expect(page.getByText(/Rascunho Local/).first()).toBeVisible();
+  const draftAfterDecline = await page.evaluate(() =>
+    localStorage.getItem('minipaint:mix-draft:v1'),
+  );
+  expect(draftAfterDecline).toContain('Rascunho Local');
+
+  await page.goto(mixUrl);
+  await page.getByRole('button', { name: 'Abrir mistura do link' }).click();
   await expect(page.locator('.mix-origin-banner')).toContainText(
     'Receita aberta por link compartilhado',
   );
@@ -760,8 +774,41 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
   await page.reload();
   await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.45');
 
-  await page.evaluate(() => localStorage.removeItem('minipaint:cel-draft:v1'));
+  // Tons salvos diferentes dos do link: confirmação antes de substituir.
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'minipaint:cel-draft:v1',
+      JSON.stringify({
+        region: 'clothes',
+        settings: {
+          clothes: {
+            paint: {
+              brand: 'Teste',
+              name: 'Tom Local',
+              code: '',
+              range: '',
+              hex: '#000000',
+            },
+            contrast: 0.3,
+            temperature: 0,
+          },
+        },
+      }),
+    );
+  });
   await page.goto(celUrl);
+  await expect(
+    page.getByRole('dialog').getByText('Abrir tons do link?'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Manter meus tons' }).click();
+  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.3');
+  const celDraftAfterDecline = await page.evaluate(() =>
+    localStorage.getItem('minipaint:cel-draft:v1'),
+  );
+  expect(celDraftAfterDecline).toContain('Tom Local');
+
+  await page.goto(celUrl);
+  await page.getByRole('button', { name: 'Abrir tons do link' }).click();
   await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.45');
 });
 

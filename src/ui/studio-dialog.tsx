@@ -53,6 +53,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = 'Cancelar',
   onCancel,
   onConfirm,
 }: {
@@ -60,6 +61,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -95,7 +97,7 @@ export function ConfirmDialog({
           className="tool-secondary"
           onClick={onCancel}
         >
-          Cancelar
+          {cancelLabel}
         </button>
         <button type="button" className="tool-primary" onClick={onConfirm}>
           {confirmLabel}

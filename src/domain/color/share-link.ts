@@ -215,3 +215,73 @@ export function decodeCelShareParam(param: string): CelShareState | undefined {
     return undefined;
   }
 }
+
+/**
+ * Whether a shared mix is already the local draft (ignoring the derived
+ * result hex). Opening someone else's link must ask before replacing a
+ * different saved draft instead of overwriting it silently (17/12).
+ */
+export function mixFormulasEqual(
+  a: RecipeFormula,
+  b: RecipeFormula,
+): boolean {
+  if (a.thinner !== b.thinner || a.paints.length !== b.paints.length) {
+    return false;
+  }
+  const paintKey = (paint: RecipePaint) =>
+    JSON.stringify([
+      paint.hex.toLowerCase(),
+      paint.drops,
+      paint.name,
+      paint.brand,
+      paint.tintingStrength ?? 1,
+    ]);
+  if (!a.paints.every((paint, index) => paintKey(paint) === paintKey(b.paints[index]!))) {
+    return false;
+  }
+  const prepKey = (formula: RecipeFormula) =>
+    JSON.stringify([
+      formula.preparation?.application ?? 'color',
+      formula.preparation?.diluent ?? null,
+    ]);
+  const primerKey = (formula: RecipeFormula) =>
+    JSON.stringify(
+      formula.primer
+        ? [formula.primer.hex.toLowerCase(), formula.primer.layers, formula.primer.tested]
+        : null,
+    );
+  return prepKey(a) === prepKey(b) && primerKey(a) === primerKey(b);
+}
+
+export type CelDraftSettingsLike = Partial<
+  Record<
+    string,
+    {
+      paint?: { hex: string };
+      contrast: number;
+      temperature: number;
+    }
+  >
+>;
+
+/** Whether shared cel tones already match the saved local draft. */
+export function celShareMatchesDraft(
+  share: Pick<CelShareState, 'regions'>,
+  draftSettings: CelDraftSettingsLike,
+): boolean {
+  const shareKeys = Object.keys(share.regions);
+  const draftKeys = Object.keys(draftSettings).filter(
+    (key) => draftSettings[key],
+  );
+  if (shareKeys.length !== draftKeys.length) return false;
+  return shareKeys.every((key) => {
+    const shared = share.regions[key]!;
+    const draft = draftSettings[key];
+    return (
+      draft !== undefined &&
+      draft.paint?.hex.toLowerCase() === shared.hex.toLowerCase() &&
+      draft.contrast === shared.contrast &&
+      draft.temperature === shared.temperature
+    );
+  });
+}

@@ -645,7 +645,8 @@ function StudioApp() {
                         key={mixVersion}
                         active={page === 'lab'}
                         onDirtyChange={onMixDirty}
-                        restoredDraft={useSharedInitial ? undefined : draft}
+                        restoredDraft={draft}
+                        sharedLink={useSharedInitial}
                         onDraftChange={setDraft}
                         onCorrect={(hex, drops, paints) => {
                           setColorRequest({

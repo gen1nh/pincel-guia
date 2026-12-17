@@ -19,7 +19,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { encodeMixShareParam } from '../../domain/color/share-link';
+import {
+  encodeMixShareParam,
+  mixFormulasEqual,
+} from '../../domain/color/share-link';
+import { ConfirmDialog } from '../../ui/studio-dialog';
 import { copyTextToClipboard } from '../../infrastructure/file-io';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -55,6 +59,7 @@ export function Mixer({
   initialOrigin,
   primerRequest = 0,
   active = true,
+  sharedLink = false,
   onDirtyChange,
   restoredDraft,
   onDraftChange,
@@ -68,6 +73,8 @@ export function Mixer({
   initialOrigin?: MixOriginNote;
   primerRequest?: number;
   active?: boolean;
+  /** initialPaints came from a ?m= share link, not an in-app handoff. */
+  sharedLink?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   restoredDraft?: MixDraft;
   onDraftChange?: (draft?: MixDraft) => void;
@@ -76,7 +83,12 @@ export function Mixer({
 } = {}) {
   const { t } = useStudioPreferences();
   const [originBanner, setOriginBanner] = useState<MixOriginNote | undefined>(
-    () => restoredDraft?.origin ?? initialOrigin,
+    // With a saved draft present, a shared link is pending confirmation:
+    // do not claim the draft on screen came from the link.
+    () =>
+      sharedLink && restoredDraft
+        ? restoredDraft.origin
+        : (restoredDraft?.origin ?? initialOrigin),
   );
   const [paints, setPaints] = useState<Paint[]>(
     () =>
@@ -101,6 +113,65 @@ export function Mixer({
     restoredDraft?.thinner ?? initialThinner,
   );
   const [primer, setPrimer] = useState(restoredDraft?.primer ?? initialPrimer);
+  // A shared link must not silently overwrite a different local draft:
+  // keep showing (and persisting) the draft until the user chooses.
+  const [pendingSharedLink, setPendingSharedLink] = useState(() => {
+    if (!sharedLink || !initialPaints || !restoredDraft) return false;
+    const sharedPreparation =
+      initialPreparation ??
+      ({ application: initialThinner ? 'brush' : 'color' } as Preparation);
+    return !mixFormulasEqual(
+      {
+        ...restoredDraft,
+        preparation:
+          restoredDraft.preparation ??
+          ({ application: restoredDraft.thinner ? 'brush' : 'color' } as Preparation),
+      },
+      {
+        paints: initialPaints,
+        thinner: initialThinner,
+        preparation: sharedPreparation,
+        primer: initialPrimer,
+        hex: '',
+      },
+    );
+  });
+  function stripSharedParam() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('m');
+      window.history.replaceState(window.history.state, '', url);
+    } catch {
+      // Keeping the param only means the question repeats on reload.
+    }
+  }
+  function acceptSharedLink() {
+    if (!initialPaints) return;
+    nextId.current = initialPaints.length + 1;
+    hasSeededDraft.current = true;
+    setPaints(
+      initialPaints.map((paint, index) => ({
+        ...recipePaint(paint),
+        id: index + 1,
+      })),
+    );
+    setThinner(initialThinner);
+    setPreparation(
+      initialPreparation ??
+        ({ application: initialThinner ? 'brush' : 'color' } as Preparation),
+    );
+    setPrimer(initialPrimer);
+    setOriginBanner(initialOrigin);
+    setScaleStartId(undefined);
+    setScaleEndId(undefined);
+    setSelectedStep(null);
+    setPendingSharedLink(false);
+    stripSharedParam();
+  }
+  function declineSharedLink() {
+    setPendingSharedLink(false);
+    stripSharedParam();
+  }
   const formula = useMemo(
     () => mixFormula(paints, preparation, thinner),
     [paints, preparation, thinner],
@@ -134,6 +205,9 @@ export function Mixer({
   const hasSeededDraft = useRef(Boolean(restoredDraft || initialPaints));
   const previousDraftKey = useRef<string>('');
   useLayoutEffect(() => {
+    // While the shared-link question is open, persist nothing: the local
+    // draft on disk must stay exactly as it was.
+    if (pendingSharedLink) return;
     const shouldPersist = Boolean(
       hasSeededDraft.current || baseline.current !== snapshot,
     );
@@ -173,6 +247,7 @@ export function Mixer({
     originBanner,
     onDraftChange,
     notify,
+    pendingSharedLink,
   ]);
   const [scaleStartId, setScaleStartId] = useState<number>();
   const [scaleEndId, setScaleEndId] = useState<number>();
@@ -277,6 +352,15 @@ export function Mixer({
   }
   return (
     <>
+      <ConfirmDialog
+        open={pendingSharedLink}
+        title={t.mixer.sharedLinkTitle}
+        description={t.mixer.sharedLinkDesc}
+        confirmLabel={t.mixer.sharedLinkConfirm}
+        cancelLabel={t.mixer.sharedLinkKeep}
+        onCancel={declineSharedLink}
+        onConfirm={acceptSharedLink}
+      />
       <div hidden={Boolean(sample)} className="tool-page mixer-content">
         <StudioHeading
           title={t.pages.mixer.title}
