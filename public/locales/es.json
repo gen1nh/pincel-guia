@@ -197,6 +197,10 @@
       "title": "Mis pinturas",
       "description": "Inventario de mesa para filtrar búsquedas, correcciones y etiquetas."
     },
+    "wishlist": {
+      "title": "Quiero comprar",
+      "description": "Tu lista de pinturas para comprar, copiar o llevar al Presupuesto."
+    },
     "yourThingsHeading": "Tu espacio",
     "cel": {
       "title": "Pintura 2D y 3D",
@@ -205,6 +209,10 @@
     "costs": {
       "title": "Calcular presupuesto",
       "description": "Estima resina, pinturas, mano de obra y exporta propuestas en PDF o imagen."
+    },
+    "backup": {
+      "title": "Copia de seguridad completa",
+      "description": "Exporta o restaura recetas, inventario, presupuesto y progreso en un JSON."
     }
   },
   "pages": {

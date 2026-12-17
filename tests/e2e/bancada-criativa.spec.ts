@@ -692,11 +692,23 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   ).not.toBeChecked();
 });
 
-test('etapa 5 discovery: hub Suas coisas, no redundant home strip, and footer Estúdio IA', async ({
+test('discovery: home tools strip, hub Suas coisas and footer Estúdio IA', async ({
   page,
 }) => {
   await page.goto('/');
-  await expect(page.locator('.home-tools-strip')).toHaveCount(0);
+  const toolsNav = page.getByRole('navigation', {
+    name: 'Atalhos rápidos das ferramentas',
+  });
+  await expect(toolsNav.getByRole('button', { name: /Estúdio IA/ })).toBeVisible();
+  await expect(
+    toolsNav.getByRole('button', { name: /Pintura 2D & 3D/ }),
+  ).toBeVisible();
+  await expect(toolsNav.getByRole('button', { name: /Meu ateliê/ })).toBeVisible();
+  await expect(
+    toolsNav.getByRole('button', { name: /Quero comprar/ }),
+  ).toBeVisible();
+  // The hero CTA already covers Misturar tintas; the strip must not repeat it.
+  await expect(toolsNav.getByRole('button', { name: /Misturar tintas/ })).toHaveCount(0);
 
   const footer = page
     .getByRole('contentinfo')
@@ -708,7 +720,35 @@ test('etapa 5 discovery: hub Suas coisas, no redundant home strip, and footer Es
   await page.goto('/laboratorio');
   await expect(page.getByRole('heading', { name: 'Suas coisas' })).toBeVisible();
   const things = page.locator('.lab-your-things');
-  await things.getByRole('button', { name: /Minhas tintas/ }).click();
+  await expect(things.getByRole('button', { name: /Meu ateliê/ })).toBeVisible();
+  await expect(
+    things.getByRole('button', { name: /Quero comprar/ }),
+  ).toBeVisible();
+  await expect(
+    things.getByRole('button', { name: /Backup completo/ }),
+  ).toBeVisible();
+  await things.getByRole('button', { name: /Quero comprar/ }).click();
+  await expect(page).toHaveURL(/lista=quero-comprar/);
+  await expect(
+    page.getByRole('button', { name: /Quero comprar \(\d+\)/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/laboratorio');
+  await page
+    .locator('.lab-your-things')
+    .getByRole('button', { name: /Backup completo/ })
+    .click();
+  await expect(page).toHaveURL(/\/meu-atelie\?secao=backup/);
+  await expect(
+    page.getByRole('heading', { name: 'Meu ateliê', level: 1 }),
+  ).toBeVisible();
+  await expect(page.locator('#backup-completo')).toHaveAttribute('open', '');
+
+  await page.goto('/laboratorio');
+  await page
+    .locator('.lab-your-things')
+    .getByRole('button', { name: /Minhas tintas/ })
+    .click();
   await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
 });
 

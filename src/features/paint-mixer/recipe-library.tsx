@@ -182,6 +182,29 @@ export function RecipeLibrary({
   });
 
   useEffect(() => {
+    function openBackupFromUrl() {
+      if (
+        new URLSearchParams(location.search).get('secao') !== 'backup'
+      )
+        return;
+      const details = document.getElementById(
+        'backup-completo',
+      ) as HTMLDetailsElement | null;
+      if (!details) return;
+      details.open = true;
+      details.scrollIntoView({ block: 'start' });
+      details.querySelector('summary')?.focus({ preventScroll: true });
+    }
+    openBackupFromUrl();
+    window.addEventListener('studio-navigate', openBackupFromUrl);
+    window.addEventListener('popstate', openBackupFromUrl);
+    return () => {
+      window.removeEventListener('studio-navigate', openBackupFromUrl);
+      window.removeEventListener('popstate', openBackupFromUrl);
+    };
+  }, []);
+
+  useEffect(() => {
     function sync(event: StorageEvent) {
       if (
         event.storageArea !== localStorage ||
@@ -713,7 +736,7 @@ export function RecipeLibrary({
           </div>
         </section>
       )}
-      <details className="studio-disclosure atelier-backup">
+      <details className="studio-disclosure atelier-backup" id="backup-completo">
         <summary>
           <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </summary>

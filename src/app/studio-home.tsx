@@ -256,6 +256,32 @@ export function StudioHome({
             </motion.button>
           </div>
         </form>
+
+        <nav className="home-tools-strip" aria-label={t.home.toolsStripAria}>
+          <span className="home-tools-label">{t.home.toolsStripLabel}</span>
+          <div className="home-tools-links">
+            {(
+              [
+                ['colors', t.shortcuts.colors.title],
+                ['ai', t.shortcuts.ai.title],
+                ['cel', t.shortcuts.cel.title],
+                ['atelier', t.shortcuts.atelier.title],
+                ['wishlist', t.shortcuts.wishlist.title],
+                ['costs', t.nav.costs],
+                ['laboratory', t.nav.laboratoryFull],
+              ] as const
+            ).map(([toolId, label]) => (
+              <button
+                key={toolId}
+                type="button"
+                className="tool-secondary tool-compact home-tool-pill"
+                onClick={() => onOpen(toolId)}
+              >
+                {label} <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </nav>
       </section>
 
       <StudioGallery />

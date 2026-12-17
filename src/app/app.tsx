@@ -58,7 +58,7 @@ type Page =
   | 'academy'
   | 'search'
   | 'not-found'
-  | Exclude<LabTool, 'inventory'>;
+  | Exclude<LabTool, 'inventory' | 'wishlist' | 'backup'>;
 const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
   academy: () => import('../features/academy/academy'),
   atelier: () => import('../features/paint-mixer/recipe-library'),
@@ -366,6 +366,18 @@ function StudioApp() {
       go('colors', undefined, 'encontrar-cores/minhas-tintas');
       return;
     }
+    if (tool === 'wishlist') {
+      go(
+        'colors',
+        undefined,
+        'encontrar-cores/minhas-tintas?lista=quero-comprar',
+      );
+      return;
+    }
+    if (tool === 'backup') {
+      go('atelier', undefined, 'meu-atelie?secao=backup');
+      return;
+    }
     go(tool);
   }
   function followPage(event: MouseEvent<HTMLAnchorElement>, next: Page) {
@@ -608,33 +620,7 @@ function StudioApp() {
                   </div>
                 }
               >
-                {(page === 'lab' || page === 'atelier') && (
-                  <div
-                    className="tool-modes paint-studio-tabs"
-                    role="group"
-                    aria-label={t.shortcuts.lab.title}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={page === 'lab'}
-                      onClick={() =>
-                        go('lab', undefined, 'misturar-tintas', false)
-                      }
-                    >
-                      {t.shortcuts.lab.title}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={page === 'atelier'}
-                      onClick={() =>
-                        go('atelier', undefined, 'meu-atelie', false)
-                      }
-                    >
-                      {t.shortcuts.atelier.title}
-                    </button>
-                  </div>
-                )}
-                {(visited.has('lab') || visited.has('atelier')) && (
+                {visited.has('lab') && (
                   <div className="page-panel" hidden={page !== 'lab'}>
                     <StudioErrorBoundary
                       key="lab"
@@ -661,6 +647,7 @@ function StudioApp() {
                             'encontrar-cores/corrigir-mistura',
                           );
                         }}
+                        onOpenAtelier={() => go('atelier')}
                         onFindSimilar={(hex, context) =>
                           find(hex, true, context, 'mix-nearest-paint')
                         }

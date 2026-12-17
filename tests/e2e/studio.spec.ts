@@ -132,10 +132,16 @@ test('the main navigation opens the lab and the lab groups tools and saved recip
       main.getByRole('button', { name: new RegExp('^' + tool) }),
     ).toBeVisible();
   }
-  await main.getByRole('button', { name: /^Misturar tintas/ }).click();
-  await main.getByRole('button', { name: 'Meu ateliê', exact: true }).click();
+  await main
+    .locator('.lab-your-things')
+    .getByRole('button', { name: /^Meu ateliê/ })
+    .click();
+  await expect(page).toHaveURL(/\/meu-atelie$/);
   await expect(
-    page.getByText('Nenhuma receita salva.', { exact: true }),
+    page.getByRole('heading', { name: 'Meu ateliê', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Nenhuma receita salva/),
   ).toBeVisible();
   await main.getByRole('button', { name: 'Voltar ao laboratório' }).click();
   await expect(

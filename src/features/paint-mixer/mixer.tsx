@@ -65,6 +65,7 @@ export function Mixer({
   onDraftChange,
   onCorrect,
   onFindSimilar,
+  onOpenAtelier,
 }: {
   initialPaints?: RecipePaint[];
   initialThinner?: number;
@@ -80,6 +81,7 @@ export function Mixer({
   onDraftChange?: (draft?: MixDraft) => void;
   onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
   onFindSimilar?: (hex: string, context: string) => void;
+  onOpenAtelier?: () => void;
 } = {}) {
   const { t } = useStudioPreferences();
   const [originBanner, setOriginBanner] = useState<MixOriginNote | undefined>(
@@ -703,6 +705,15 @@ export function Mixer({
                 >
                   <Link2 size={15} aria-hidden="true" /> {t.mixer.copyShareLink}
                 </button>
+                {onOpenAtelier && (
+                  <button
+                    type="button"
+                    className="tool-secondary tool-compact mix-action-btn"
+                    onClick={onOpenAtelier}
+                  >
+                    {t.shortcuts.atelier.title}
+                  </button>
+                )}
                 {onCorrect && (
                   <button
                     type="button"

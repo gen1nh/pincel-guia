@@ -1,4 +1,11 @@
-import { ArrowUpRight, Bookmark, Package, ReceiptText } from 'lucide-react';
+import {
+  Archive,
+  ArrowUpRight,
+  Bookmark,
+  Heart,
+  Package,
+  ReceiptText,
+} from 'lucide-react';
 import { MediaCard, MediaGrid } from '../ui/media-card';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
@@ -13,6 +20,8 @@ export type LabTool =
   | (typeof shortcuts)[number]['id']
   | 'atelier'
   | 'inventory'
+  | 'wishlist'
+  | 'backup'
   | 'costs'
   | 'laboratory'
   | 'academy';
@@ -37,10 +46,22 @@ export function StudioShortcuts({
       description: t.shortcuts.inventory.description,
     },
     {
+      id: 'wishlist' as const,
+      Icon: Heart,
+      title: t.shortcuts.wishlist.title,
+      description: t.shortcuts.wishlist.description,
+    },
+    {
       id: 'costs' as const,
       Icon: ReceiptText,
       title: t.shortcuts.costs.title,
       description: t.shortcuts.costs.description,
+    },
+    {
+      id: 'backup' as const,
+      Icon: Archive,
+      title: t.shortcuts.backup.title,
+      description: t.shortcuts.backup.description,
     },
   ];
   return (

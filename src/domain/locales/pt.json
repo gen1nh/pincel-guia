@@ -197,6 +197,10 @@
       "title": "Minhas tintas",
       "description": "Estoque pessoal da bancada para filtrar buscas, correções e ler rótulos."
     },
+    "wishlist": {
+      "title": "Quero comprar",
+      "description": "Sua lista de tintas para comprar, copiar ou levar ao Orçamento."
+    },
     "yourThingsHeading": "Suas coisas",
     "cel": {
       "title": "Pintura 2D & 3D",
@@ -205,6 +209,10 @@
     "costs": {
       "title": "Calcular orçamento",
       "description": "Estime resina, tintas, mão de obra e exporte proposta em PDF ou imagem."
+    },
+    "backup": {
+      "title": "Backup completo",
+      "description": "Exporte ou restaure receitas, estoque, orçamento e progresso em um JSON."
     }
   },
   "pages": {

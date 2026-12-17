@@ -197,6 +197,10 @@
       "title": "My paints",
       "description": "Bench paint inventory to filter searches, fixes, and label scans."
     },
+    "wishlist": {
+      "title": "Wishlist",
+      "description": "Your paint shopping list to copy or send to the Quote."
+    },
     "yourThingsHeading": "Your workspace",
     "cel": {
       "title": "2D & 3D Painting",
@@ -205,6 +209,10 @@
     "costs": {
       "title": "Project quote",
       "description": "Calculate resin, paints, labor, and export PDF or WhatsApp proposals."
+    },
+    "backup": {
+      "title": "Full backup",
+      "description": "Export or restore recipes, inventory, quote and progress in one JSON."
     }
   },
   "pages": {

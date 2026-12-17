@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calculator,
   Camera,
@@ -64,7 +64,28 @@ export function PaintInventory({
   const notify = useStudioNotice();
   const ids = useOwnedPaints();
   const wantedIds = useWishlistPaints();
-  const [listMode, setListMode] = useState<'owned' | 'wishlist'>('owned');
+  const [listMode, setListMode] = useState<'owned' | 'wishlist'>(() =>
+    new URLSearchParams(location.search).get('lista') === 'quero-comprar'
+      ? 'wishlist'
+      : 'owned',
+  );
+  useEffect(() => {
+    function syncListFromUrl() {
+      if (!location.pathname.endsWith('/minhas-tintas')) return;
+      setListMode(
+        new URLSearchParams(location.search).get('lista') ===
+          'quero-comprar'
+          ? 'wishlist'
+          : 'owned',
+      );
+    }
+    window.addEventListener('studio-navigate', syncListFromUrl);
+    window.addEventListener('popstate', syncListFromUrl);
+    return () => {
+      window.removeEventListener('studio-navigate', syncListFromUrl);
+      window.removeEventListener('popstate', syncListFromUrl);
+    };
+  }, []);
   const [query, setQuery] = useState('');
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
