@@ -193,11 +193,17 @@ export function Mixer({
   const detailTitle = useRef<HTMLHeadingElement>(null);
   const scaleTrigger = useRef<HTMLButtonElement | null>(null);
   const scaleListRef = useRef<HTMLOListElement>(null);
+  const [prevPrimerRequest, setPrevPrimerRequest] = useState(0);
+  if (primerRequest !== prevPrimerRequest) {
+    setPrevPrimerRequest(primerRequest);
+    if (primerRequest) {
+      setSelectedStep(null);
+      setPreview('primer');
+    }
+  }
   useLayoutEffect(() => {
     if (!primerRequest) return;
     scaleTrigger.current = null;
-    setSelectedStep(null);
-    setPreview('primer');
   }, [primerRequest]);
   const firstColor = pair?.[0].hex;
   const secondColor = pair?.[1].hex;

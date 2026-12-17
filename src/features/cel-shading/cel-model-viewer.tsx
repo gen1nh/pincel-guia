@@ -27,7 +27,12 @@ import {
 import { prefersReducedMotion } from '../../ui/studio-gsap';
 import type { Region, RegionPalettes, CelModelEntry } from './model-catalog';
 import { celModels } from './model-catalog';
+import { formatMessage } from '../../domain/i18n';
 import { MESH_LIMITS } from '../../domain/site-config';
+import {
+  runMeshWorker,
+  type MeshWorkerJob,
+} from '../../infrastructure/mesh-worker-client';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioLoader } from '../../ui/studio-loader';
 
@@ -53,6 +58,8 @@ function Viewport({
   stageBg,
   hoverHint,
   cameraHandleRef,
+  checking,
+  onCancelCheck,
 }: {
   model: CelModelEntry;
   customSource?: CustomCelModelSource;
@@ -60,6 +67,8 @@ function Viewport({
   stageBg: StageBackground;
   hoverHint?: string;
   cameraHandleRef: { current: CelModelCameraHandle | null };
+  checking?: boolean;
+  onCancelCheck?: () => void;
 }) {
   const { t } = useStudioPreferences();
   const host = useRef<HTMLDivElement>(null);
@@ -73,7 +82,6 @@ function Viewport({
   }, [readState]);
   useEffect(() => {
     if (!host.current) return;
-    setStatus('loading');
     try {
       return mountCelModel(
         host.current,
@@ -84,7 +92,8 @@ function Viewport({
         customSource,
       );
     } catch {
-      setStatus('error');
+      const timer = window.setTimeout(() => setStatus('error'), 0);
+      return () => window.clearTimeout(timer);
     }
   }, [model, customSource, attempt, cameraHandleRef]);
 
@@ -102,9 +111,21 @@ function Viewport({
         aria-label={t.celShading.viewportLabel}
         aria-describedby="cel-keyboard-orbit"
       />
-      {status === 'loading' && (
+      {(checking || status === 'loading') && (
         <div className="cel-viewport-overlay">
-          <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+          <StudioLoader
+            variant="stage"
+            label={checking ? t.celShading.checkingModel : t.celShading.loadingModel}
+          />
+          {checking && onCancelCheck && (
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              onClick={onCancelCheck}
+            >
+              {t.common.cancel}
+            </button>
+          )}
         </div>
       )}
       {status === 'error' && (
@@ -113,7 +134,10 @@ function Viewport({
           <button
             type="button"
             className="tool-secondary"
-            onClick={() => setAttempt((value) => value + 1)}
+            onClick={() => {
+              setStatus('loading');
+              setAttempt((value) => value + 1);
+            }}
           >
             {t.common.retry}
           </button>
@@ -172,9 +196,12 @@ export default function CelModelViewer({
   );
   const [customVersion, setCustomVersion] = useState(0);
   const [uploadError, setUploadError] = useState('');
+  const [checkingModel, setCheckingModel] = useState(false);
   const [stageBg, setStageBg] = useState<StageBackground>('dark');
   const [hoveredRegion, setHoveredRegion] = useState<Region | null>(null);
   const cameraHandle = useRef<CelModelCameraHandle | null>(null);
+  const activeJobRef = useRef<MeshWorkerJob | null>(null);
+  useEffect(() => () => activeJobRef.current?.cancel(), []);
   const model = celModels.find((item) => item.id === modelId) ?? celModels[0]!;
   const multiZone = !customSource && model.zones.length > 1;
   const activeBrushHex = activePalette[2] ?? '#ff6b4a';
@@ -189,7 +216,9 @@ export default function CelModelViewer({
         : `Clicar para selecionar: ${hoveredLabel}`
       : undefined;
 
-  useEffect(() => {
+  const [prevIncomingModel, setPrevIncomingModel] = useState(incomingCustomModel);
+  if (incomingCustomModel !== prevIncomingModel) {
+    setPrevIncomingModel(incomingCustomModel);
     if (incomingCustomModel) {
       setCustomSource(incomingCustomModel);
       setCustomVersion((v) => v + 1);
@@ -197,7 +226,7 @@ export default function CelModelViewer({
       setHasBrushPaint(false);
       setCanUndoBrush(false);
     }
-  }, [incomingCustomModel]);
+  }
 
   const handleHover = useCallback((region: Region | null) => {
     setHoveredRegion(region);
@@ -220,6 +249,8 @@ export default function CelModelViewer({
 
   async function loadLocalModel(file: File) {
     setUploadError('');
+    activeJobRef.current?.cancel();
+    activeJobRef.current = null;
     const lower = file.name.toLowerCase();
     const ext = lower.endsWith('.stl')
       ? 'stl'
@@ -232,20 +263,83 @@ export default function CelModelViewer({
       setUploadError(cs.invalidModelFile);
       return;
     }
-    if (file.size > MESH_LIMITS.maxViewerBytes) {
+    if (file.size === 0 || file.size > MESH_LIMITS.maxViewerBytes) {
       setUploadError(cs.modelTooLarge);
       return;
     }
+    const modelName = file.name.replace(/\.(stl|glb|vrm)$/i, '');
     const buffer = await file.arrayBuffer();
-    setHoveredRegion(null);
-    setHasBrushPaint(false);
-    setCanUndoBrush(false);
-    setCustomVersion((v) => v + 1);
-    setCustomSource({
-      name: file.name.replace(/\.(stl|glb|vrm)$/i, ''),
-      ext,
-      buffer,
-    });
+    const applySource = (source: CustomCelModelSource) => {
+      setHoveredRegion(null);
+      setHasBrushPaint(false);
+      setCanUndoBrush(false);
+      setCustomVersion((v) => v + 1);
+      setCustomSource(source);
+    };
+
+    const job = runMeshWorker(
+      ext === 'stl'
+        ? {
+            kind: 'stl-geometry',
+            buffer,
+            maxTriangles: MESH_LIMITS.maxViewerTriangles,
+          }
+        : {
+            kind: 'glb-geometry',
+            buffer,
+            maxTriangles: MESH_LIMITS.maxViewerTriangles,
+          },
+      MESH_LIMITS.parseTimeoutMs,
+    );
+    activeJobRef.current = job;
+    setCheckingModel(true);
+    try {
+      const result = await job.promise;
+      if (activeJobRef.current !== job) return;
+      activeJobRef.current = null;
+      if (result.kind === 'geometry') {
+        applySource({
+          name: modelName,
+          ext,
+          buffer,
+          workerStl: {
+            positions: result.positions,
+            normals: result.normals,
+            indices: result.indices,
+            indexIsUint32: result.indexIsUint32,
+            rawSize: result.rawSize,
+          },
+        });
+      } else if (result.kind === 'glb-scene') {
+        applySource({
+          name: modelName,
+          ext,
+          buffer,
+          workerGlb: result.meshes,
+        });
+      } else {
+        applySource({ name: modelName, ext, buffer });
+      }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : '';
+      if (message === 'cancelled') return;
+      if (message === 'worker-unavailable') {
+        applySource({ name: modelName, ext, buffer });
+      } else if (message === 'too-many-triangles') {
+        setUploadError(
+          formatMessage(cs.tooManyTriangles, {
+            limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+          }),
+        );
+      } else if (message === 'timeout') {
+        setUploadError(cs.modelParseTimeout);
+      } else {
+        setUploadError(cs.invalidModelFile);
+      }
+    } finally {
+      if (activeJobRef.current === job) activeJobRef.current = null;
+      setCheckingModel(false);
+    }
   }
 
   return (
@@ -308,6 +402,12 @@ export default function CelModelViewer({
         stageBg={stageBg}
         hoverHint={hoverHint}
         cameraHandleRef={cameraHandle}
+        checking={checkingModel}
+        onCancelCheck={() => {
+          activeJobRef.current?.cancel();
+          activeJobRef.current = null;
+          setCheckingModel(false);
+        }}
         readState={{
           palettes,
           activePalette,

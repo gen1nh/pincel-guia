@@ -176,12 +176,11 @@ export function StudioPreferencesProvider({
   const [dictionary, setDictionary] = useState<UiDictionary>(
     () => loadedDictionaries.get(readStoredPreferences().language) ?? defaultLocale,
   );
+  const activeDictionary = loadedDictionaries.get(prefs.language) ?? dictionary;
 
   useEffect(() => {
     let active = true;
-    const immediate = loadedDictionaries.get(prefs.language);
-    if (immediate) {
-      setDictionary(immediate);
+    if (loadedDictionaries.has(prefs.language)) {
       return () => {
         active = false;
       };
@@ -227,7 +226,7 @@ export function StudioPreferencesProvider({
   const value = useMemo<StudioPreferencesContextValue>(
     () => ({
       prefs,
-      t: dictionary,
+      t: activeDictionary,
       updatePrefs: (patch) =>
         setPrefs((current) => ({ ...current, ...patch })),
       resetPrefs: () =>
@@ -236,7 +235,7 @@ export function StudioPreferencesProvider({
           language: current.language,
         })),
     }),
-    [prefs, dictionary],
+    [prefs, activeDictionary],
   );
 
   return (

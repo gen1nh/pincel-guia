@@ -1,6 +1,12 @@
 import { MESH_LIMITS } from '../domain/site-config';
 import type { MeshWorkerRequest, MeshWorkerResponse } from './mesh-worker';
 
+export type MeshWorkerPayload = MeshWorkerRequest extends infer R
+  ? R extends MeshWorkerRequest
+    ? Omit<R, 'id'>
+    : never
+  : never;
+
 export type MeshWorkerSuccess = Extract<MeshWorkerResponse, { ok: true }>;
 
 export type MeshWorkerJob = {
@@ -20,7 +26,7 @@ let nextJobId = 0;
  * load — callers may fall back), or the worker's own error code.
  */
 export function runMeshWorker(
-  request: Omit<MeshWorkerRequest, 'id'>,
+  request: MeshWorkerPayload,
   timeoutMs: number = MESH_LIMITS.parseTimeoutMs,
 ): MeshWorkerJob {
   let cancel = () => {};

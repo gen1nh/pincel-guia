@@ -191,18 +191,21 @@ export function useAnimatedNumber(
   );
   const current = useRef<number>(target ?? 0);
   const formatRef = useRef(format);
-  formatRef.current = format;
+  useEffect(() => {
+    formatRef.current = format;
+  }, [format]);
 
   useEffect(() => {
     if (target === undefined || !Number.isFinite(target)) {
       current.current = 0;
-      setDisplay('—');
       return;
     }
     if (prefersReducedMotion()) {
       current.current = target;
-      setDisplay(formatRef.current(target));
-      return;
+      const timer = window.setTimeout(() => {
+        setDisplay(formatRef.current(target));
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     const from = current.current;
@@ -236,6 +239,7 @@ export function useAnimatedNumber(
     };
   }, [target]);
 
+  if (target === undefined || !Number.isFinite(target)) return '—';
   return display;
 }
 
@@ -248,51 +252,53 @@ export function useFlipGrid(
   const prevBoxes = useRef<Map<Element, DOMRect> | null>(null);
   const prevKey = useRef(filterKey);
 
-  if (prevKey.current !== filterKey) {
-    prevKey.current = filterKey;
-    const container = containerRef.current;
-    if (container && !prefersReducedMotion()) {
-      const items = container.querySelectorAll(itemSelector);
-      if (items.length > 0 && items.length <= 36) {
-        const boxes = new Map<Element, DOMRect>();
-        items.forEach((item) => boxes.set(item, item.getBoundingClientRect()));
-        prevBoxes.current = boxes;
-      }
-    }
-  }
-
   useLayoutEffect(() => {
-    const firstBoxes = prevBoxes.current;
-    prevBoxes.current = null;
-    if (!firstBoxes || prefersReducedMotion()) return;
+    const container = containerRef.current;
+    if (!container || prefersReducedMotion()) {
+      prevKey.current = filterKey;
+      prevBoxes.current = null;
+      return;
+    }
 
     const anims: Animation[] = [];
-    let index = 0;
-    firstBoxes.forEach((first, el) => {
-      if (!el.isConnected) return;
-      const last = el.getBoundingClientRect();
-      const dx = first.left - last.left;
-      const dy = first.top - last.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      const anim = safeAnimate(
-        el,
-        [
-          { transform: `translate(${dx}px, ${dy}px)` },
-          { transform: 'translate(0, 0)' },
-        ],
-        {
-          duration: 280,
-          delay: Math.min(index++, 12) * 15,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        },
-      );
-      if (anim) anims.push(anim);
-    });
+    if (prevKey.current !== filterKey && prevBoxes.current) {
+      let index = 0;
+      prevBoxes.current.forEach((first, el) => {
+        if (!el.isConnected) return;
+        const last = el.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        const anim = safeAnimate(
+          el,
+          [
+            { transform: `translate(${dx}px, ${dy}px)` },
+            { transform: 'translate(0, 0)' },
+          ],
+          {
+            duration: 280,
+            delay: Math.min(index++, 12) * 15,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+        );
+        if (anim) anims.push(anim);
+      });
+    }
+
+    prevKey.current = filterKey;
+    const items = container.querySelectorAll(itemSelector);
+    if (items.length > 0 && items.length <= 36) {
+      const boxes = new Map<Element, DOMRect>();
+      items.forEach((item) => boxes.set(item, item.getBoundingClientRect()));
+      prevBoxes.current = boxes;
+    } else {
+      prevBoxes.current = null;
+    }
 
     return () => {
       for (const anim of anims) anim.cancel();
     };
-  }, [filterKey]);
+  }, [containerRef, itemSelector, filterKey]);
 }
 
 /** Pulses a concentric ink ripple in the given paint color on a swatch container. */

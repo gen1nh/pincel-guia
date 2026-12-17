@@ -10,6 +10,7 @@ import {
 } from './model-catalog';
 import { celPalette } from '../../domain/color/cel-palette';
 import { downloadBlob } from '../../infrastructure/file-io';
+import type { WorkerMeshPart } from '../../domain/mesh/glb-parse';
 
 const MAX_BRUSH_VERTICES_PER_MESH = 2_000_000;
 const MAX_BRUSH_TOTAL_FLOATS = 2_400_000;
@@ -24,6 +25,14 @@ export type CustomCelModelSource = {
   name: string;
   ext: 'stl' | 'glb' | 'vrm';
   buffer: ArrayBuffer;
+  workerStl?: {
+    positions: ArrayBuffer;
+    normals: ArrayBuffer;
+    indices: ArrayBuffer | null;
+    indexIsUint32: boolean;
+    rawSize: [number, number, number];
+  };
+  workerGlb?: WorkerMeshPart[];
 };
 
 export type CelModelReadState = {
@@ -770,7 +779,47 @@ export function mountCelModel(
   });
 
   if (customSource) {
-    if (customSource.ext === 'stl') {
+    if (customSource.ext === 'stl' && customSource.workerStl) {
+      const { positions, normals, indices, indexIsUint32, rawSize } =
+        customSource.workerStl;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(new Float32Array(positions), 3),
+      );
+      geometry.setAttribute(
+        'normal',
+        new THREE.BufferAttribute(new Float32Array(normals), 3),
+      );
+      if (indices) {
+        const indexArray = indexIsUint32
+          ? new Uint32Array(indices)
+          : new Uint16Array(indices);
+        geometry.setIndex(new THREE.BufferAttribute(indexArray, 1));
+      }
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({ color: '#c4c2bd', roughness: 0.78 }),
+      );
+      mesh.userData.paintRegion = 'body';
+      const pivot = new THREE.Group();
+      pivot.add(mesh);
+      customPivot = pivot;
+      customPitchStep = rawSize[2] > rawSize[1] * 1.25 ? 1 : 0;
+      const angles = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
+      pivot.rotation.set(angles[customPitchStep] ?? 0, 0, 0);
+      pivot.updateMatrixWorld(true);
+      const orientedBox = new THREE.Box3().setFromObject(pivot);
+      const orientedCenter = orientedBox.getCenter(new THREE.Vector3());
+      pivot.position.set(
+        -orientedCenter.x,
+        -orientedBox.min.y,
+        -orientedCenter.z,
+      );
+      const group = new THREE.Group();
+      group.add(pivot);
+      attach(group);
+    } else if (customSource.ext === 'stl') {
       void import('three/examples/jsm/loaders/STLLoader.js')
         .then(async ({ STLLoader }) => {
           if (stopped) return;
@@ -820,6 +869,46 @@ export function mountCelModel(
         .catch(() => {
           if (!stopped) updateStatus('error');
         });
+    } else if (customSource.workerGlb) {
+      const modelScene = new THREE.Group();
+      for (const part of customSource.workerGlb) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+          'position',
+          new THREE.BufferAttribute(new Float32Array(part.positions), 3),
+        );
+        geometry.setAttribute(
+          'normal',
+          new THREE.BufferAttribute(new Float32Array(part.normals), 3),
+        );
+        if (part.indices) {
+          const indexArray = part.indexIsUint32
+            ? new Uint32Array(part.indices)
+            : new Uint16Array(part.indices);
+          geometry.setIndex(new THREE.BufferAttribute(indexArray, 1));
+        }
+        const [r, g, b] = part.color;
+        const material = new THREE.MeshStandardMaterial({
+          name: part.materialName,
+          color: new THREE.Color(r, g, b),
+          roughness: 0.78,
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.name = part.name;
+        mesh.userData.paintRegion = 'body';
+        modelScene.add(mesh);
+      }
+      const pivot = new THREE.Group();
+      pivot.add(modelScene);
+      customPivot = pivot;
+      customPitchStep = 0;
+      pivot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(pivot);
+      const center = box.getCenter(new THREE.Vector3());
+      pivot.position.set(-center.x, -box.min.y, -center.z);
+      const group = new THREE.Group();
+      group.add(pivot);
+      attach(group);
     } else {
       const gltfLoader = new GLTFLoader();
       gltfLoader.register((parser) => new VRMLoaderPlugin(parser));

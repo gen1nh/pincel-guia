@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Upload } from 'lucide-react';
 import Dexie, { type EntityTable } from 'dexie';
 import { blobToDataUrl } from '../../infrastructure/file-io';
@@ -20,7 +20,6 @@ db.version(2).stores({ context: 'id' });
 
 function PhotoField({ id, label }: { id: string; label: string }) {
   const [file, setFile] = useState<Blob>();
-  const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -37,15 +36,14 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       active = false;
     };
   }, [id]);
+  const displayUrl = useMemo(
+    () => (file ? URL.createObjectURL(file) : ''),
+    [file],
+  );
   useEffect(() => {
-    if (!file) {
-      setUrl('');
-      return;
-    }
-    const address = URL.createObjectURL(file);
-    setUrl(address);
-    return () => URL.revokeObjectURL(address);
-  }, [file]);
+    if (!displayUrl) return;
+    return () => URL.revokeObjectURL(displayUrl);
+  }, [displayUrl]);
 
   async function update(next?: File) {
     if (
@@ -72,7 +70,7 @@ function PhotoField({ id, label }: { id: string; label: string }) {
   const bp = t.benchPhotos;
   return (
     <div>
-      {url && <img src={url} alt={label} width={160} />}
+      {displayUrl && <img src={displayUrl} alt={label} width={160} />}
       <label className="tool-secondary studio-file-btn">
         <Upload size={14} aria-hidden="true" />
         <span>{label}</span>
