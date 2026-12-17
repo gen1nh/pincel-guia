@@ -74,10 +74,26 @@ describe('use-wishlist-paints', () => {
 
     localStorage.removeItem(materialCostDraftKey);
     const added = await addPaintsToBudgetDraft([samplePaint]);
-    expect(added).toBe(1);
+    expect(added).toEqual({ added: 1, estimated: 1 });
     const duplicate = await addPaintsToBudgetDraft([samplePaint]);
-    expect(duplicate).toBe(0);
+    expect(duplicate).toEqual({ added: 0, estimated: 0 });
     const draft = readMaterialCostDraft();
     expect(draft?.materials[0]?.name).toContain('Vallejo · Black (70.950)');
+    // Sem preço no catálogo, o valor de referência entra marcado como
+    // estimativa editável — nunca como preço silencioso — e a marca
+    // sobrevive à leitura do rascunho.
+    expect(draft?.materials[0]?.priceEstimate).toBe(true);
+  });
+
+  it('usa preço real quando o catálogo fornece, sem marca de estimativa', async () => {
+    localStorage.removeItem(materialCostDraftKey);
+    const result = await addPaintsToBudgetDraft([
+      { ...samplePaint, price: '31,50', packageSize: '18' },
+    ]);
+    expect(result).toEqual({ added: 1, estimated: 0 });
+    const entry = readMaterialCostDraft()?.materials[0];
+    expect(entry?.price).toBe('31,50');
+    expect(entry?.packageSize).toBe('18');
+    expect(entry?.priceEstimate).toBeUndefined();
   });
 });

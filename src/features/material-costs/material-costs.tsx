@@ -264,12 +264,25 @@ function MaterialEditor({
                   inputMode="decimal"
                   value={item[key]}
                   onChange={(event) =>
-                    setItem({ ...item, [key]: event.target.value })
+                    setItem({
+                      ...item,
+                      [key]: event.target.value,
+                      // Typing a real price/package replaces the
+                      // reference estimate the wishlist inserted.
+                      ...(key === 'price' || key === 'packageSize'
+                        ? { priceEstimate: undefined }
+                        : {}),
+                    })
                   }
                 />
               </label>
             ))}
           </div>
+          {item.priceEstimate && (
+            <p className="budget-status-hint" role="note">
+              {bf.priceEstimateHint}
+            </p>
+          )}
           <div className="studio-dialog-actions">
             {initial ? (
               <button
@@ -759,7 +772,14 @@ export function MaterialCosts({
   function commitMaterial(value: MaterialValues) {
     const initial = editor?.initial;
     if (initial) {
-      const keys = ['name', 'unit', 'packageSize', 'price', 'used'] as const;
+      const keys = [
+        'name',
+        'unit',
+        'packageSize',
+        'price',
+        'used',
+        'priceEstimate',
+      ] as const;
       const patch = Object.fromEntries(
         keys
           .filter((key) => value[key] !== initial[key])
@@ -980,6 +1000,15 @@ export function MaterialCosts({
                             }
                           >
                             {status.detail}
+                            {item.priceEstimate && (
+                              <span
+                                className="studio-tag-pill is-neutral"
+                                title={bf.priceEstimateHint}
+                              >
+                                {' '}
+                                {bf.priceEstimateBadge}
+                              </span>
+                            )}
                             {cost !== undefined && validPieces && (
                               <span>
                                 {' '}

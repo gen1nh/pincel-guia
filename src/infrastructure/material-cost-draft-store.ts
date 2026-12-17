@@ -11,6 +11,12 @@ export type MaterialEntry = {
   packageSize: string;
   used: string;
   includeInQuote?: true;
+  /**
+   * True when price/packageSize are a reference estimate the user never
+   * entered (wishlist paints have no catalog price). The budget UI must
+   * label it visibly; editing price or package size clears the flag.
+   */
+  priceEstimate?: true;
 };
 
 export const proposalDefaults = {
@@ -75,7 +81,8 @@ export function isSameArchivedProposal(
     x.price === y.price &&
     x.packageSize === y.packageSize &&
     x.used === y.used &&
-    (x.includeInQuote ?? false) === (y.includeInQuote ?? false);
+    (x.includeInQuote ?? false) === (y.includeInQuote ?? false) &&
+    (x.priceEstimate ?? false) === (y.priceEstimate ?? false);
   if (!materialsA.every((item, index) => sameMaterial(item, materialsB[index]!)))
     return false;
   return (Object.keys(proposalDefaults) as (keyof ProposalFields)[]).every(
@@ -113,7 +120,8 @@ function isEntry(value: unknown): value is MaterialEntry {
     typeof row.price === 'string' &&
     typeof row.packageSize === 'string' &&
     typeof row.used === 'string' &&
-    (row.includeInQuote === undefined || row.includeInQuote === true)
+    (row.includeInQuote === undefined || row.includeInQuote === true) &&
+    (row.priceEstimate === undefined || row.priceEstimate === true)
   );
 }
 
@@ -327,16 +335,33 @@ export async function mergeBudgetHistory(
 
 export const budgetSyncEventName = 'minipaint:budget-sync';
 
+/**
+ * Reference estimate for a wishlist paint with no known price. It is
+ * always flagged `priceEstimate` and announced to the user — never a
+ * silent invented price inside a quote total (revisão 17/12).
+ */
+export const wishlistPaintEstimate = { price: '22', packageSize: '17' };
+
+function isPositiveBudgetValue(value: string | undefined): value is string {
+  if (!value) return false;
+  const parsed = Number(value.replace(',', '.'));
+  return Number.isFinite(parsed) && parsed > 0;
+}
+
 export async function addPaintsToBudgetDraft(
   paints: ReadonlyArray<{
     brand: string;
     name: string;
     code?: string;
     range?: string;
+    /** Real catalog price/package when the catalog ever provides them. */
+    price?: string;
+    packageSize?: string;
   }>,
-): Promise<number> {
-  if (!paints.length) return 0;
+): Promise<{ added: number; estimated: number }> {
+  if (!paints.length) return { added: 0, estimated: 0 };
   let addedCount = 0;
+  let estimatedCount = 0;
   await updateMaterialCostDraft((draft) => {
     const existingNames = new Set(
       draft.materials.map((item) => item.name.trim().toLowerCase()),
@@ -355,14 +380,21 @@ export async function addPaintsToBudgetDraft(
       while (usedIds.has(nextId)) nextId++;
       usedIds.add(nextId);
       existingNames.add(label.toLowerCase());
+      const hasRealPrice =
+        isPositiveBudgetValue(paint.price) &&
+        isPositiveBudgetValue(paint.packageSize);
+      if (!hasRealPrice) estimatedCount += 1;
       additions.push({
         id: nextId,
         name: label,
         unit: 'mL',
-        price: '22',
-        packageSize: '17',
+        price: hasRealPrice ? paint.price : wishlistPaintEstimate.price,
+        packageSize: hasRealPrice
+          ? paint.packageSize
+          : wishlistPaintEstimate.packageSize,
         used: '1',
         includeInQuote: true,
+        ...(hasRealPrice ? {} : { priceEstimate: true as const }),
       });
     }
     addedCount = additions.length;
@@ -373,5 +405,5 @@ export async function addPaintsToBudgetDraft(
     };
   });
   window.dispatchEvent(new Event(budgetSyncEventName));
-  return addedCount;
+  return { added: addedCount, estimated: estimatedCount };
 }

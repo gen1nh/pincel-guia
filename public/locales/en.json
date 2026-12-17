@@ -769,6 +769,8 @@
     "editorSaveChanges": "Save changes",
     "editorInclude": "Include in this job",
     "statusDetail": "{used} of {package} {unit} × {price}/pkg.",
+    "priceEstimateBadge": "Estimated price — please check",
+    "priceEstimateHint": "Reference price (R$ 22 per 17 mL), not the store price. Edit the price or package size to use the real value.",
     "statusMissing": "Still needed: {items}",
     "statusPendingValues": "Pending values",
     "statusPending": "Pending",
@@ -1359,7 +1361,9 @@
     "copyError": "Could not copy list.",
     "downloadListBtn": "Download .TXT",
     "sendToBudgetBtn": "Send to Budget",
-    "sentToBudgetNotice": "{count} paint(s) from your list added to Budget supplies."
+    "sentToBudgetNotice": "{count} paint(s) from your list added to Budget supplies.",
+    "sentToBudgetEstimateNotice": "{count} paint(s) added to Budget with an estimated price of R$ 22 per 17 mL — check and edit it in Budget.",
+    "sendToBudgetError": "Could not send the list to Budget. Please try again."
   },
   "breadcrumbs": {
     "cel": "2D & 3D Painting"

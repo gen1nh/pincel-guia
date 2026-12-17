@@ -891,6 +891,9 @@ test('bloco 6 UX: home trust note, academy groups & completed resume, visible em
   await page.getByRole('button', { name: 'Levar ao Orçamento' }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
   await expect(page.getByRole('group', { name: /·/ }).first()).toBeVisible();
+  // Wishlist paint has no catalog price: the reference value must be
+  // labeled as an estimate in the budget, never a silent invented price.
+  await expect(page.getByText('Preço estimado — confira')).toBeVisible();
 });
 
 function buildTestGlb(vertexCount: number): Buffer {

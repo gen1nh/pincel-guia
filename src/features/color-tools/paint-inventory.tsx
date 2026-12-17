@@ -219,15 +219,19 @@ export function PaintInventory({
               className="tool-primary tool-compact"
               onClick={async () => {
                 try {
-                  const added = await addPaintsToBudgetDraft(wishlistItems);
+                  const { added, estimated } =
+                    await addPaintsToBudgetDraft(wishlistItems);
                   notify(
-                    formatMessage(t.wishlist.sentToBudgetNotice, {
-                      count: added,
-                    }),
+                    formatMessage(
+                      estimated > 0
+                        ? t.wishlist.sentToBudgetEstimateNotice
+                        : t.wishlist.sentToBudgetNotice,
+                      { count: added },
+                    ),
                   );
                   onOpenBudget();
                 } catch {
-                  notify(t.wishlist.copyError, true);
+                  notify(t.wishlist.sendToBudgetError, true);
                 }
               }}
             >

@@ -769,6 +769,8 @@
     "editorSaveChanges": "Guardar cambios",
     "editorInclude": "Incluir en este trabajo",
     "statusDetail": "{used} de {package} {unit} × {price}/env.",
+    "priceEstimateBadge": "Precio estimado — revísalo",
+    "priceEstimateHint": "Precio de referencia (R$ 22 por 17 mL), no es el precio de la tienda. Edita el precio o el envase para usar el valor real.",
     "statusMissing": "Falta informar: {items}",
     "statusPendingValues": "Valores pendientes",
     "statusPending": "Pendiente",
@@ -1359,7 +1361,9 @@
     "copyError": "No se pudo copiar la lista.",
     "downloadListBtn": "Descargar .TXT",
     "sendToBudgetBtn": "Llevar a Presupuesto",
-    "sentToBudgetNotice": "{count} pintura(s) de tu lista añadida(s) a Presupuesto."
+    "sentToBudgetNotice": "{count} pintura(s) de tu lista añadida(s) a Presupuesto.",
+    "sentToBudgetEstimateNotice": "{count} pintura(s) añadida(s) a Presupuesto con precio estimado de R$ 22 por 17 mL — revísalo y edítalo en Presupuesto.",
+    "sendToBudgetError": "No se pudo llevar la lista a Presupuesto. Inténtalo de nuevo."
   },
   "breadcrumbs": {
     "cel": "Pintura 2D y 3D"
