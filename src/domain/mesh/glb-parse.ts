@@ -74,6 +74,66 @@ const TYPE_COMPONENTS: Record<string, number> = {
   VEC4: 4,
 };
 
+/**
+ * Hard ceilings for untrusted GLB structure (revisão 17/12). The triangle
+ * ceiling alone does not bound allocation: a primitive with 3 indices can
+ * declare 100M POSITION vertices. Extracted vertices are therefore capped
+ * at 3 per allowed triangle (the non-indexed worst case), every accessor
+ * byte range is validated against the BIN chunk *before* allocating, node
+ * cycles are rejected, and total node visits are capped so a shared-child
+ * DAG cannot expand exponentially.
+ */
+export const MAX_GLB_NODE_VISITS = 100_000;
+export const MAX_GLB_NODE_DEPTH = 512;
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * Validates that `accessor` (count × elementBytes, honoring byteStride)
+ * fits inside its bufferView and the BIN chunk. Returns the absolute start
+ * offset and stride. Throws 'invalid-glb' before any allocation happens.
+ */
+function accessorRange(
+  bin: DataView,
+  views: GlbBufferView[],
+  accessor: GlbAccessor,
+  elementBytes: number,
+): { start: number; stride: number } {
+  const bv = views[accessor.bufferView ?? -1];
+  if (!bv || bv.buffer !== 0) throw new Error('requires-loader');
+  if (
+    !isNonNegativeInteger(accessor.count) ||
+    !isNonNegativeInteger(bv.byteLength) ||
+    (bv.byteOffset !== undefined && !isNonNegativeInteger(bv.byteOffset)) ||
+    (accessor.byteOffset !== undefined &&
+      !isNonNegativeInteger(accessor.byteOffset)) ||
+    (bv.byteStride !== undefined &&
+      (!isNonNegativeInteger(bv.byteStride) || bv.byteStride === 0))
+  ) {
+    throw new Error('invalid-glb');
+  }
+  const stride =
+    bv.byteStride && bv.byteStride >= elementBytes
+      ? bv.byteStride
+      : elementBytes;
+  const viewStart = bv.byteOffset ?? 0;
+  const start = viewStart + (accessor.byteOffset ?? 0);
+  const viewEnd = viewStart + bv.byteLength;
+  if (viewEnd > bin.byteLength || start > viewEnd) {
+    throw new Error('invalid-glb');
+  }
+  if (accessor.count > 0) {
+    const lastByte =
+      start + (accessor.count - 1) * stride + elementBytes;
+    if (!Number.isSafeInteger(lastByte) || lastByte > viewEnd) {
+      throw new Error('invalid-glb');
+    }
+  }
+  return { start, stride };
+}
+
 function multiplyMat4(a: Float64Array, b: Float64Array): Float64Array {
   const out = new Float64Array(16);
   for (let col = 0; col < 4; col += 1) {
@@ -172,14 +232,16 @@ function readFloatVec3(
   bin: DataView,
   views: GlbBufferView[],
   accessor: GlbAccessor,
+  maxCount: number,
 ): Float32Array {
   if (accessor.type !== 'VEC3' || accessor.componentType !== 5126) {
     throw new Error('requires-loader');
   }
-  const bv = views[accessor.bufferView ?? -1];
-  if (!bv || bv.buffer !== 0) throw new Error('requires-loader');
-  const stride = bv.byteStride && bv.byteStride >= 12 ? bv.byteStride : 12;
-  const start = (bv.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+  if (!isNonNegativeInteger(accessor.count)) {
+    throw new Error('invalid-glb');
+  }
+  if (accessor.count > maxCount) throw new Error('too-many-vertices');
+  const { start, stride } = accessorRange(bin, views, accessor, 12);
   const out = new Float32Array(accessor.count * 3);
   for (let i = 0; i < accessor.count; i += 1) {
     const base = start + i * stride;
@@ -198,28 +260,28 @@ function readIndices(
   if (accessor.type !== 'SCALAR' || (TYPE_COMPONENTS[accessor.type] ?? 0) !== 1) {
     throw new Error('requires-loader');
   }
-  const bv = views[accessor.bufferView ?? -1];
-  if (!bv || bv.buffer !== 0) throw new Error('requires-loader');
-  const start = (bv.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+  if (!isNonNegativeInteger(accessor.count)) {
+    throw new Error('invalid-glb');
+  }
   if (accessor.componentType === 5125) {
+    const { start, stride } = accessorRange(bin, views, accessor, 4);
     const out = new Uint32Array(accessor.count);
-    const stride = bv.byteStride && bv.byteStride >= 4 ? bv.byteStride : 4;
     for (let i = 0; i < accessor.count; i += 1) {
       out[i] = bin.getUint32(start + i * stride, true);
     }
     return { array: out, isUint32: true };
   }
   if (accessor.componentType === 5123) {
+    const { start, stride } = accessorRange(bin, views, accessor, 2);
     const out = new Uint16Array(accessor.count);
-    const stride = bv.byteStride && bv.byteStride >= 2 ? bv.byteStride : 2;
     for (let i = 0; i < accessor.count; i += 1) {
       out[i] = bin.getUint16(start + i * stride, true);
     }
     return { array: out, isUint32: false };
   }
   if (accessor.componentType === 5121) {
+    const { start, stride } = accessorRange(bin, views, accessor, 1);
     const out = new Uint16Array(accessor.count);
-    const stride = bv.byteStride && bv.byteStride >= 1 ? bv.byteStride : 1;
     for (let i = 0; i < accessor.count; i += 1) {
       out[i] = bin.getUint8(start + i * stride);
     }
@@ -303,9 +365,26 @@ export function extractGlbGeometry(
   const nodes = json.nodes ?? [];
 
   const extracted: WorkerMeshPart[] = [];
-  const visitNode = (nodeIdx: number, parentWorld: Float64Array) => {
+  // Total extracted vertices across every primitive/instance: 3 per
+  // allowed triangle is the non-indexed worst case, so a legitimate mesh
+  // inside the triangle ceiling always fits.
+  const maxVertices = Math.max(0, Math.floor(maxTriangles)) * 3;
+  let extractedVertices = 0;
+  let nodeVisits = 0;
+  const visitNode = (
+    nodeIdx: number,
+    parentWorld: Float64Array,
+    path: ReadonlySet<number>,
+    depth: number,
+  ) => {
+    if (path.has(nodeIdx) || depth > MAX_GLB_NODE_DEPTH) {
+      throw new Error('invalid-glb');
+    }
+    nodeVisits += 1;
+    if (nodeVisits > MAX_GLB_NODE_VISITS) throw new Error('invalid-glb');
     const node = nodes[nodeIdx];
     if (!node) return;
+    const nextPath = new Set(path).add(nodeIdx);
     const world = multiplyMat4(parentWorld, nodeLocalMatrix(node));
     const nMat = normalMatrix3(world);
 
@@ -318,7 +397,14 @@ export function extractGlbGeometry(
         }
         const posAcc = accessors[primitive.attributes?.POSITION ?? -1];
         if (!posAcc) continue;
-        const localPos = readFloatVec3(bin, bufferViews, posAcc);
+        const remainingVertices = maxVertices - extractedVertices;
+        const localPos = readFloatVec3(
+          bin,
+          bufferViews,
+          posAcc,
+          remainingVertices,
+        );
+        extractedVertices += posAcc.count;
         const positions = new Float32Array(localPos.length);
         for (let i = 0; i < localPos.length; i += 3) {
           const x = localPos[i]!;
@@ -336,6 +422,11 @@ export function extractGlbGeometry(
         const parsedIdx = idxAcc
           ? readIndices(bin, bufferViews, idxAcc)
           : undefined;
+        if (parsedIdx) {
+          for (const index of parsedIdx.array) {
+            if (index >= posAcc.count) throw new Error('invalid-glb');
+          }
+        }
 
         const normAcc =
           typeof primitive.attributes?.NORMAL === 'number'
@@ -343,7 +434,15 @@ export function extractGlbGeometry(
             : undefined;
         let normals: Float32Array;
         if (normAcc) {
-          const localNorm = readFloatVec3(bin, bufferViews, normAcc);
+          if (normAcc.count !== posAcc.count) {
+            throw new Error('invalid-glb');
+          }
+          const localNorm = readFloatVec3(
+            bin,
+            bufferViews,
+            normAcc,
+            posAcc.count,
+          );
           normals = new Float32Array(localNorm.length);
           for (let i = 0; i < localNorm.length; i += 3) {
             const nx = localNorm[i]!;
@@ -388,7 +487,8 @@ export function extractGlbGeometry(
     }
 
     for (const child of node.children ?? []) {
-      visitNode(child, world);
+      if (!isNonNegativeInteger(child)) throw new Error('invalid-glb');
+      visitNode(child, world, nextPath, depth + 1);
     }
   };
 
@@ -401,7 +501,8 @@ export function extractGlbGeometry(
   const roots = json.scenes?.[json.scene ?? 0]?.nodes ??
     (nodes.length ? [0] : []);
   for (const rootIdx of roots) {
-    visitNode(rootIdx, identity);
+    if (!isNonNegativeInteger(rootIdx)) throw new Error('invalid-glb');
+    visitNode(rootIdx, identity, new Set(), 0);
   }
   if (!extracted.length) throw new Error('requires-loader');
   return { meshes: extracted, triangleCount };

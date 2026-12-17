@@ -331,6 +331,14 @@ export default function CelModelViewer({
             limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
           }),
         );
+      } else if (message === 'too-many-vertices') {
+        setUploadError(
+          formatMessage(cs.tooManyVertices, {
+            limit: (MESH_LIMITS.maxViewerTriangles * 3).toLocaleString(
+              'pt-BR',
+            ),
+          }),
+        );
       } else if (message === 'timeout') {
         setUploadError(cs.modelParseTimeout);
       } else {

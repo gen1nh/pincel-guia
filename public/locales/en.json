@@ -610,6 +610,7 @@
     "modelTooLarge": "Please choose a 3D model up to 64 MB.",
     "checkingModel": "Checking the model…",
     "tooManyTriangles": "This model has too many triangles for the viewer (limit of {limit}). Simplify the mesh in your slicer or Blender and try again.",
+    "tooManyVertices": "This model has too many vertices for the viewer (limit of {limit}). Simplify the mesh in your slicer or Blender and try again.",
     "modelParseTimeout": "Reading the model took too long. Try a smaller or simplified file.",
     "estimateInBudget": "Estimate .STL in Budget",
     "zoomOutLabel": "Zoom out",

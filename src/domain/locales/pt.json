@@ -610,6 +610,7 @@
     "modelTooLarge": "Escolha um modelo 3D de até 64 MB.",
     "checkingModel": "Conferindo o modelo…",
     "tooManyTriangles": "Este modelo tem triângulos demais para o visualizador (limite de {limit}). Simplifique a malha no fatiador ou no Blender e tente de novo.",
+    "tooManyVertices": "Este modelo tem vértices demais para o visualizador (limite de {limit}). Simplifique a malha no fatiador ou no Blender e tente de novo.",
     "modelParseTimeout": "A leitura do modelo demorou demais. Tente um arquivo menor ou simplificado.",
     "estimateInBudget": "Orçar .STL no Orçamento",
     "zoomOutLabel": "Afastar modelo",

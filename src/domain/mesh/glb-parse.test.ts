@@ -114,4 +114,111 @@ describe('extractGlbGeometry', () => {
     );
     expect(() => extractGlbGeometry(glb, 100)).toThrow('requires-loader');
   });
+
+  it('rejeita POSITION gigante sem alocar pelo count declarado', () => {
+    // 3 índices (1 triângulo, dentro do teto) mas POSITION declara
+    // 1 milhão de vértices: sem teto de vértices o parser alocava
+    // pelo count antes de qualquer validação do chunk binário.
+    const verts = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const indices = new Uint16Array([0, 1, 2]);
+    const bin = new Uint8Array(verts.byteLength + indices.byteLength);
+    bin.set(new Uint8Array(verts.buffer), 0);
+    bin.set(new Uint8Array(indices.buffer), verts.byteLength);
+    const glb = buildMinimalGlb(
+      {
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0 }],
+        meshes: [
+          { primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] },
+        ],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: verts.byteLength },
+          {
+            buffer: 0,
+            byteOffset: verts.byteLength,
+            byteLength: indices.byteLength,
+          },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 1_000_000, type: 'VEC3' },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+        ],
+      },
+      bin,
+    );
+    expect(() => extractGlbGeometry(glb, 100)).toThrow('too-many-vertices');
+  });
+
+  it('rejeita accessor que aponta para fora do chunk binário', () => {
+    const verts = new Float32Array([0, 0, 0]);
+    const glb = buildMinimalGlb(
+      {
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0 }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: verts.byteLength },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' },
+        ],
+      },
+      new Uint8Array(verts.buffer),
+    );
+    expect(() => extractGlbGeometry(glb, 100)).toThrow('invalid-glb');
+  });
+
+  it('rejeita ciclo de nós em vez de recursão infinita', () => {
+    const verts = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const glb = buildMinimalGlb(
+      {
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ children: [1] }, { children: [0], mesh: 0 }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: verts.byteLength },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' },
+        ],
+      },
+      new Uint8Array(verts.buffer),
+    );
+    expect(() => extractGlbGeometry(glb, 100)).toThrow('invalid-glb');
+  });
+
+  it('rejeita índice fora do intervalo de vértices', () => {
+    const verts = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const indices = new Uint16Array([0, 1, 99]);
+    const bin = new Uint8Array(verts.byteLength + indices.byteLength);
+    bin.set(new Uint8Array(verts.buffer), 0);
+    bin.set(new Uint8Array(indices.buffer), verts.byteLength);
+    const glb = buildMinimalGlb(
+      {
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0 }],
+        meshes: [
+          { primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] },
+        ],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: verts.byteLength },
+          {
+            buffer: 0,
+            byteOffset: verts.byteLength,
+            byteLength: indices.byteLength,
+          },
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+        ],
+      },
+      bin,
+    );
+    expect(() => extractGlbGeometry(glb, 100)).toThrow('invalid-glb');
+  });
 });
