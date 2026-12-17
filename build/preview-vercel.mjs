@@ -139,7 +139,7 @@ const server = createServer(async (request, response) => {
     // transferência sem compressão e reprova performance que em produção
     // passa. Comprime uma vez por arquivo e guarda em memória.
     const compressible = /^(text\/|application\/(javascript|json|xml|webmanifest)|image\/svg)/.test(
-      headers['Content-Type'],
+      headers['Content-Type'] ?? '',
     );
     const acceptsGzip = /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
     if (compressible && acceptsGzip && body.length > 1024) {
