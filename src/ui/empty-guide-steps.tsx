@@ -1,4 +1,5 @@
 import type { UiDictionary } from '../domain/i18n';
+import './empty-guide-steps.css';
 
 type EmptyGuide = Pick<UiDictionary['guides']['mixer'], 'title' | 'steps'>;
 

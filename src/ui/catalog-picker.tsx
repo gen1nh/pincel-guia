@@ -6,6 +6,7 @@ import { paintKey, useOwnedPaints } from '../infrastructure/use-owned-paints';
 import { SearchField } from './search-field';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { CatalogStatus } from './catalog-status';
+import './catalog-picker.css';
 
 type PaintChoice = {
   name: string;

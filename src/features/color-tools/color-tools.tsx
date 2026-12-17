@@ -57,6 +57,7 @@ import {
   importWithChunkReload,
   lazyWithRetry,
 } from '../../ui/lazy-retry';
+import '../../ui/tool-panels.css';
 import './color-tools.css';
 
 const loadImageExtractor = () =>

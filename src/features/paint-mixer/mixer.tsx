@@ -32,6 +32,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { moduleGuides } from '../../domain/module-guides';
 import { animateInkRipple, useStaggerEntrance } from '../../ui/studio-motion';
 import { calculateRecipe } from '../../domain/color/recipe';
+import '../../ui/tool-panels.css';
 import './recipe.css';
 import { mixPigments } from '../../domain/color/spectral-mix';
 import { SaveRecipe } from './save-recipe';

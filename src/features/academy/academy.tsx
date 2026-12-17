@@ -57,6 +57,7 @@ import {
   workshopSections,
   type WorkshopSection,
 } from './academy-workshop';
+import '../../ui/tool-panels.css';
 import './academy.css';
 type AcademyView =
   | 'home'

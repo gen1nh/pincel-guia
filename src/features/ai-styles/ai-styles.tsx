@@ -36,6 +36,7 @@ import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
 } from './local-stylizer';
+import '../../ui/tool-panels.css';
 import './ai-styles.css';
 
 type ViewMode = 'compare' | 'result' | 'original';

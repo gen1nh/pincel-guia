@@ -66,6 +66,7 @@ import {
   buildAtelierBackupBlob,
   exceedsAtelierBackupLimit,
 } from '../../infrastructure/atelier-backup';
+import '../../ui/tool-panels.css';
 import './atelier.css';
 import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
 import {

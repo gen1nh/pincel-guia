@@ -44,6 +44,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { StudioLoader } from '../../ui/studio-loader';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import '../../ui/tool-panels.css';
 import './cel-shading.css';
 
 type RegionSettings = {

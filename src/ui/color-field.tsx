@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Pipette, X } from 'lucide-react';
+import './color-field.css';
 
 const presetSwatches = [
   { name: 'Preto', hex: '#1d1e22' },

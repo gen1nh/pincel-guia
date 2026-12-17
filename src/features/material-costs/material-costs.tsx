@@ -67,6 +67,7 @@ import {
 import { MaterialCatalog } from './material-catalog';
 import { MeshEstimator, type IncomingMeshHandoff } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
+import '../../ui/tool-panels.css';
 import './material-costs.css';
 
 const units = {
