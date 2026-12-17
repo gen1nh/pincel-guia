@@ -444,7 +444,7 @@ test('image search reports a bad upload and can recover', async ({ page }) => {
     .getByRole('button', { name: /Usar tinta/ })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Voltar à busca de cores' }).click();
+  await page.getByRole('button', { name: 'Voltar a Encontrar cores' }).click();
   await expect(matches).toBeFocused();
   await page.getByRole('button', { name: 'Extrair de imagem' }).click();
   await expect(
@@ -593,7 +593,7 @@ test('the scale opens a reference mixture and returns to the unchanged draft', a
     page.getByRole('heading', { name: 'Mistura #602f32' }),
   ).toBeFocused();
   await expect(page.getByText('4 gotas · 50%', { exact: true })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Voltar a Misturar tintas' }).click();
+  await page.getByRole('button', { name: 'Voltar à mistura' }).click();
   await expect(sample).toBeFocused();
   await expect(drops).toHaveValue('12');
   await expect(page.locator('output')).toContainText('#36282a');
@@ -936,12 +936,12 @@ test('academy keeps video, PDFs and progress together in each course lesson', as
     .click();
   await lesson.getByRole('button', { name: 'Próxima aula' }).click();
   await expect(
-    lesson.getByRole('heading', { name: 'Controle do pincel' }),
+    lesson.locator('.academy-player-heading', { hasText: 'Controle do pincel' }),
   ).toBeFocused();
   await expect(lesson.locator('iframe')).toHaveCount(0);
   await page.reload();
   await expect(
-    lesson.getByRole('heading', { name: 'Controle do pincel' }),
+    lesson.locator('.academy-player-heading', { hasText: 'Controle do pincel' }),
   ).toBeVisible();
   await expect(page.getByText('1 de 10 aulas vistas')).toBeVisible();
 });
@@ -981,7 +981,7 @@ test('academy filters sixty project videos and sorts by views or likes on mobile
   await page.getByRole('button', { name: /^Cursos/ }).click();
   await page.getByRole('button', { name: /^Materiais e kit inicial/ }).click();
   await expect(
-    page.getByRole('heading', { name: 'Materiais e kit inicial' }),
+    page.getByRole('heading', { name: 'Preparo, lixas e primer', level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Lista de materiais' }),
@@ -1139,7 +1139,7 @@ test('atelier searches by paint and saves application notes across reloads', asy
   await search.fill('vermelho');
   await expect(page.getByText('Ombreira sobre primer cinza.')).toBeVisible();
   await search.fill('sem correspondência');
-  await expect(page.getByText('Nenhuma receita encontrada.')).toBeVisible();
+  await expect(page.getByText('Nenhuma receita encontrada para essa busca. Limpe a busca para ver todas.')).toBeVisible();
   await search.fill('armadura ombreira');
   await expect(
     page.getByRole('button', { name: /^Armadura de teste ·/ }),
@@ -1178,7 +1178,7 @@ test('academy roadmap opens the expanded course', async ({ page }) => {
   ).toBeVisible();
   await roadmap.getByRole('button', { name: /^Cel shading anime 2D/ }).click();
   await expect(
-    page.getByRole('heading', { name: 'Cel shading anime 2D' }),
+    page.getByRole('heading', { name: 'Luz e sombra chapadas', level: 1 }),
   ).toBeFocused();
   await expect(page.getByText('Resumo da aula')).toBeVisible();
   await expect(page.getByText('Prática guiada')).toBeVisible();
