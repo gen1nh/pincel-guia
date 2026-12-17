@@ -274,7 +274,7 @@
     "onlyOwned": "Only my paints",
     "matchingResults": "Matching paints",
     "suggestions": "Paint suggestions",
-    "noResults": "No paints found."
+    "noResults": "No paints found. Try a shorter name, brand or code."
   },
   "mixer": {
     "step1Title": "1 · Pick paints",
@@ -417,8 +417,8 @@
     "onlyStock": "Only my stock",
     "ownLabel": "Own",
     "inStockLabel": "In stock",
-    "emptyOwned": "No saved paints match this filter yet.",
-    "emptySearch": "No paints matched that filter.",
+    "emptyOwned": "No saved paints match this filter yet. Turn off \"My paints only\" or mark bottles in My paints.",
+    "emptySearch": "No paints matched that filter. Clear the search or switch brand.",
     "showMorePrefix": "Show more paints",
     "remainingSuffix": "remaining",
     "finishLabel": "Finish",
@@ -440,7 +440,7 @@
     "equivalentsSubtitle": "Closest cross-manufacturer alternatives sorted by perceptual distance and finish match.",
     "equivalentsSameFinish": "Matching finish",
     "equivalentsDiffFinish": "Different finish",
-    "equivalentsEmpty": "No equivalents found in other catalogs."
+    "equivalentsEmpty": "No equivalents found in other catalogs. Use Search paint to see the closest colors."
   },
   "inventory": {
     "title": "My paints",
@@ -453,7 +453,7 @@
     "readingLabel": "Reading label…",
     "readingStatus": "Reading bottle label…",
     "emptyOwned": "Your paint stock is empty. Search above, scan a bottle label, or explore all brands by swatch.",
-    "emptySearch": "No paints matched your search.",
+    "emptySearch": "No paints matched your search. Clear the search or browse the Brand catalog.",
     "exploreBrandsBtn": "Browse brand catalog",
     "privacyBeforeUpload": "Label OCR runs 100% in your browser (no upload).",
     "samplePhotoError": "Could not load the sample photo."
@@ -867,8 +867,8 @@
     "recipeSingular": "recipe",
     "recipesPlural": "recipes",
     "newMix": "Mix paints",
-    "empty": "No saved recipes yet.",
-    "emptySearch": "No matching recipes found.",
+    "empty": "No saved recipes yet. Build a mix and save your first recipe here.",
+    "emptySearch": "No recipes matched that search. Clear the search to see them all.",
     "searchLabel": "Search recipes",
     "searchPlaceholder": "Recipe name, miniature, note, or paint",
     "savedSummaryAll": "{count} {unit} in studio",

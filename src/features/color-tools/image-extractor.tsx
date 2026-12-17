@@ -522,7 +522,13 @@ export function ImageExtractor({
                     <strong>
                       Sob o cursor · <code>{hover.hex}</code>
                     </strong>
-                    <small>
+                    <small
+                      title={
+                        hoverMatch
+                          ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand})`
+                          : undefined
+                      }
+                    >
                       {hoverMatch
                         ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand}) · Clique para travar`
                         : 'Clique para travar esta cor'}
@@ -676,8 +682,8 @@ export function ImageExtractor({
                         />
                       </div>
                       <div className="image-match-meta">
-                        <strong>{paint.name}</strong>
-                        <small>{formatPaintMeta(paint)}</small>
+                        <strong title={paint.name}>{paint.name}</strong>
+                        <small title={formatPaintMeta(paint)}>{formatPaintMeta(paint)}</small>
                         <small className="image-match-badge">
                           {closenessLabel(distance, true)} · {paint.hex}
                         </small>
@@ -805,8 +811,12 @@ export function ImageExtractor({
                     {best && <span style={{ background: best.paint.hex }} />}
                   </span>
                   <span className="image-card-info">
-                    <strong>{best ? best.paint.name : hex}</strong>
-                    <small>
+                    <strong title={best ? best.paint.name : hex}>{best ? best.paint.name : hex}</strong>
+                    <small
+                      title={
+                        best ? formatPaintMeta(best.paint) : 'Sem catálogo'
+                      }
+                    >
                       {best ? formatPaintMeta(best.paint) : 'Sem catálogo'}
                     </small>
                   </span>

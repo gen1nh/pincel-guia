@@ -28,6 +28,7 @@ import {
   toggleAcademyCourseLesson,
 } from '../../infrastructure/academy-progress-store';
 import { academyPublicPages } from '../../domain/academy/public-pages';
+import { benchGuides } from '../../domain/academy/workshop';
 import { applyPageMetadata } from '../../infrastructure/page-metadata';
 import {
   navigateStudio,
@@ -108,6 +109,11 @@ function readRoute() {
   const course =
     courses.find((item) => item.id === resolvedCourseId) ?? courses[0]!;
   return {
+    sectionId: courseId,
+    hasLesson: Boolean(
+      resolvedLessonSlug &&
+        course.lessons.some((item) => item.id === resolvedLessonSlug),
+    ),
     available:
       ['/academia', '/academia/projetos', '/academia/materiais'].includes(
         path,
@@ -178,7 +184,7 @@ export function Academy({
   onColors?: () => void;
   onRecipe: (paints: RecipePaint[]) => void;
 }) {
-  const [{ view, courseId, lessonIndex, available }, setRoute] =
+  const [{ view, courseId, lessonIndex, available, sectionId, hasLesson }, setRoute] =
     useState(readRoute);
   const sectionHeading = useRef<HTMLHeadingElement>(null);
   const firstModule = useRef<HTMLButtonElement>(null);
@@ -296,20 +302,35 @@ export function Academy({
               description: t.academy.coursesDesc,
             }
           : view === 'course'
-            ? {
-                title: course.title,
-                description: course.description,
-              }
+            ? hasLesson
+              ? {
+                  title: lesson.title,
+                  description: lesson.summary || course.description,
+                }
+              : {
+                  title: course.title,
+                  description: course.description,
+                }
             : view === 'library'
               ? {
                   title: t.academy.libraryTitle,
                   description: t.academy.libraryDesc,
                 }
               : view === 'tips'
-                ? {
-                    title: t.academy.tipsTitle,
-                    description: t.academy.tipsDesc,
-                  }
+                ? (() => {
+                    const guide = benchGuides.find(
+                      (item) => item.id === sectionId,
+                    );
+                    return guide
+                      ? {
+                          title: guide.title,
+                          description: t.academy.tipsDesc,
+                        }
+                      : {
+                          title: t.academy.tipsTitle,
+                          description: t.academy.tipsDesc,
+                        };
+                  })()
                 : view === 'bench'
                   ? {
                       title: t.academy.benchTitle,
@@ -829,7 +850,10 @@ export function Academy({
                     }
                     onClick={() => chooseTip(course.id, lessonIndex + 1)}
                   >
-                    <span className="academy-next-label">
+                    <span
+                      className="academy-next-label"
+                      title={`Próxima aula · ${nextLesson.title}`}
+                    >
                       Próxima aula · {nextLesson.title}
                     </span>
                     <ChevronRight size={16} aria-hidden="true" />

@@ -775,3 +775,83 @@ html[data-motion='reduce'] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Touch targets: every interactive control offers at least a 44px hit
+   area. Small visual controls (swatches, dots, icon buttons, checkboxes)
+   keep their look and grow the clickable area with a pseudo-element. */
+.studio button,
+.studio summary {
+  min-height: 44px;
+}
+.studio summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio nav a,
+.studio-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.studio input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file']
+  ) {
+  min-height: 44px;
+}
+.studio input[type='color'] {
+  height: 44px;
+}
+.studio input[type='range'] {
+  min-height: 44px;
+}
+.studio input[type='checkbox'] {
+  position: relative;
+  width: 20px;
+  height: 20px;
+}
+.studio input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.studio label:has(> input[type='checkbox']) {
+  min-height: 44px;
+  align-content: center;
+}
+.studio
+  :is(
+    .cel-hotspot,
+    .cel-tooltip-close,
+    .paint-square-action,
+    .quote-accent-dots button,
+    .color-popover-presets button,
+    .color-popover-btn,
+    .skill-color-dot,
+    .gallery-nav-btn
+  ) {
+  position: relative;
+}
+.studio
+  :is(
+    .cel-hotspot,
+    .cel-tooltip-close,
+    .paint-square-action,
+    .color-popover-presets button,
+    .color-popover-btn
+  )::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+}
+.studio :is(.quote-accent-dots button, .skill-color-dot)::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: inherit;
+}

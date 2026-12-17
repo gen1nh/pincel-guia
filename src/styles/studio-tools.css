@@ -838,7 +838,8 @@
 .catalog-identity {
   display: grid;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .catalog-identity small,
 .catalog-results small {
@@ -853,6 +854,7 @@
 .catalog-change {
   display: flex;
   align-items: center;
+  white-space: nowrap;
   gap: 4px;
   font-size: 0.75rem;
   font-weight: 700;

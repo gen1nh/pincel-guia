@@ -322,8 +322,16 @@ export function ColorTools({
   return (
     <div className="tool-page color-tool">
       <StudioHeading
-        title={t.pages.colorTools.title}
-        description={t.pages.colorTools.description}
+        title={
+          mode === 'search'
+            ? t.pages.colorTools.title
+            : t.colorModes[mode]
+        }
+        description={
+          mode === 'search'
+            ? t.pages.colorTools.description
+            : t.colorModeHints[mode]
+        }
         guide={
           mode === 'brands'
             ? moduleGuides.colorBrands
@@ -590,8 +598,12 @@ export function ColorTools({
                                   aria-hidden="true"
                                 />
                                 <span className="color-swatch-meta">
-                                  <strong>{paint.name}</strong>
-                                  <small>
+                                  <strong title={paint.name}>{paint.name}</strong>
+                                  <small
+                                    title={[paint.code, paint.range]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  >
                                     {[paint.code, paint.range]
                                       .filter(Boolean)
                                       .join(' · ')}
@@ -679,8 +691,8 @@ export function ColorTools({
                             aria-hidden="true"
                           />
                           <span className="color-swatch-meta">
-                            <strong>{paint.name}</strong>
-                            <small>{formatPaintMeta(paint)}</small>
+                            <strong title={paint.name}>{paint.name}</strong>
+                            <small title={formatPaintMeta(paint)}>{formatPaintMeta(paint)}</small>
                           </span>
                           <span className="sr-only"> · Usar tinta</span>
                           <ArrowUpRight

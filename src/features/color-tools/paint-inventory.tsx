@@ -324,6 +324,15 @@ export function PaintInventory({
                 : t.inventory.emptyOwned}
           </p>
           {!query && <EmptyGuideSteps guide={t.guides.colorInventory} />}
+          {query && (
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => setQuery('')}
+            >
+              {t.common.clearFilter}
+            </button>
+          )}
           {!query && onBrowseBrands && (
             <button
               type="button"

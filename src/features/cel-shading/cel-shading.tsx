@@ -271,7 +271,9 @@ export function CelShading({
         onConfirm={acceptSharedLink}
       />
       <StudioHeading
-        title={t.pages.celShading.title}
+        title={`${t.pages.celShading.title} — ${
+          threeDimensional ? t.celShading.mode3d : t.celShading.mode2d
+        }`}
         description={t.pages.celShading.description}
         guide={moduleGuides.celShading}
       />
@@ -571,8 +573,15 @@ export function CelShading({
                     aria-hidden="true"
                   />
                   <span>
-                    <strong>{item.label}</strong>
-                    <small>
+                    <strong title={item.label}>{item.label}</strong>
+                    <small
+                      title={
+                        settings[item.id]?.paint?.name ??
+                        (!threeDimensional
+                          ? 'Cor de exemplo'
+                          : 'Cor original')
+                      }
+                    >
                       {settings[item.id]?.paint?.name ??
                         (!threeDimensional ? 'Cor de exemplo' : 'Cor original')}
                     </small>

@@ -562,7 +562,16 @@ export function RecipeLibrary({
         />
       )}
       {!!saved.length && !visibleRecipes.length && (
-        <p role="status">{t.atelier.emptySearch}</p>
+        <div className="atelier-empty-search">
+          <p role="status">{t.atelier.emptySearch}</p>
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => setQuery('')}
+          >
+            {t.common.clearFilter}
+          </button>
+        </div>
       )}
       {!!saved.length && (
         <div className="atelier-summary-row">
@@ -623,7 +632,11 @@ export function RecipeLibrary({
                     </strong>
                     <div className="atelier-pigment-strip" aria-hidden="true">
                       {recipe.paints.slice(0, 5).map((paint, idx) => (
-                        <span key={idx} className="atelier-pigment-chip">
+                        <span
+                          key={idx}
+                          className="atelier-pigment-chip"
+                          title={`${paint.drops}× ${paint.name}`}
+                        >
                           <i style={{ background: paint.hex }} />
                           {paint.drops}× {paint.name}
                         </span>

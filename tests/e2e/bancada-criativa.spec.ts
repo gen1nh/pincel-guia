@@ -519,7 +519,7 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('heading', { name: 'Find colors' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brand catalog' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'How it works' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
   await expect(
@@ -750,6 +750,49 @@ test('discovery: home tools strip, hub Suas coisas and footer Estúdio IA', asyn
     .getByRole('button', { name: /Minhas tintas/ })
     .click();
   await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+});
+
+test('glossary search, specific H1s and 44px touch targets', async ({ page }) => {
+  await page.goto('/buscar?q=meu%20atelie');
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /^Meu ateliê/ }),
+  ).toBeVisible();
+  await page.goto('/buscar?q=quero%20comprar');
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /^Quero comprar/ }),
+  ).toBeVisible();
+  await page.goto('/buscar?q=backup%20completo');
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /^Backup completo/ }),
+  ).toBeVisible();
+  await page.goto('/buscar?q=zzzzqqqq');
+  await expect(
+    page.getByText(/Nenhum resultado para essa busca/),
+  ).toBeVisible();
+  await expect(page.getByText(/Nenhum resultado na Academia/)).toHaveCount(0);
+
+  await page.goto('/encontrar-cores/minhas-tintas');
+  await expect(
+    page.getByRole('heading', { name: 'Minhas tintas', level: 1 }),
+  ).toBeVisible();
+  await page.goto('/encontrar-cores/extrair-imagem');
+  await expect(
+    page.getByRole('heading', { name: 'Extrair de imagem', level: 1 }),
+  ).toBeVisible();
+  await page.goto('/academia/cursos/fundamentos/prep');
+  await expect(
+    page.getByRole('heading', { name: 'Preparação e primer', level: 1 }),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/misturar-tintas');
+  const help = page.getByRole('button', { name: /Como funciona/ }).first();
+  const helpBox = await help.boundingBox();
+  expect(helpBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await page.goto('/encontrar-cores/marcas');
+  const ownedLabel = page.locator('.paint-square-owned').first();
+  const labelBox = await ownedLabel.boundingBox();
+  expect(labelBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
 
 test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistence', async ({

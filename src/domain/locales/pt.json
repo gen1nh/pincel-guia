@@ -274,7 +274,7 @@
     "onlyOwned": "Somente minhas tintas",
     "matchingResults": "Tintas encontradas",
     "suggestions": "Sugestões de tinta",
-    "noResults": "Nenhuma tinta encontrada."
+    "noResults": "Nenhuma tinta encontrada. Tente nome, marca ou código mais curto."
   },
   "mixer": {
     "step1Title": "1 · Escolha as tintas",
@@ -417,8 +417,8 @@
     "onlyStock": "Somente meu estoque",
     "ownLabel": "Tenho",
     "inStockLabel": "No estoque",
-    "emptyOwned": "Nenhuma tinta marcada no estoque para este filtro.",
-    "emptySearch": "Nenhuma tinta encontrada com esse filtro.",
+    "emptyOwned": "Nenhuma tinta marcada no estoque para este filtro. Desmarque \"Somente minhas tintas\" ou marque frascos em Minhas tintas.",
+    "emptySearch": "Nenhuma tinta encontrada com esse filtro. Limpe a busca ou troque de marca.",
     "showMorePrefix": "Mostrar mais tintas",
     "remainingSuffix": "restantes",
     "finishLabel": "Acabamento",
@@ -440,7 +440,7 @@
     "equivalentsSubtitle": "Alternativas próximas em outros fabricantes com base na cor perceptual e acabamento.",
     "equivalentsSameFinish": "Mesmo acabamento",
     "equivalentsDiffFinish": "Acabamento diferente",
-    "equivalentsEmpty": "Nenhuma equivalente encontrada em outros catálogos."
+    "equivalentsEmpty": "Nenhuma equivalente encontrada em outros catálogos. Use Buscar tinta para ver as cores mais próximas."
   },
   "inventory": {
     "title": "Minhas tintas",
@@ -453,7 +453,7 @@
     "readingLabel": "Lendo o rótulo…",
     "readingStatus": "Lendo o rótulo da foto…",
     "emptyOwned": "Seu estoque pessoal ainda está vazio. Busque um frasco acima, fotografe o rótulo ou explore todas as marcas em quadradinhos.",
-    "emptySearch": "Nenhuma tinta encontrada para essa busca.",
+    "emptySearch": "Nenhuma tinta encontrada para essa busca. Limpe a busca ou explore o Catálogo por marca.",
     "exploreBrandsBtn": "Explorar catálogo por marca",
     "privacyBeforeUpload": "Leitura de rótulo feita 100% no navegador (sem upload).",
     "samplePhotoError": "Não foi possível carregar a foto de exemplo."
@@ -867,8 +867,8 @@
     "recipeSingular": "receita",
     "recipesPlural": "receitas",
     "newMix": "Misturar tintas",
-    "empty": "Nenhuma receita salva.",
-    "emptySearch": "Nenhuma receita encontrada.",
+    "empty": "Nenhuma receita salva ainda. Monte uma mistura e salve a primeira receita aqui.",
+    "emptySearch": "Nenhuma receita encontrada para essa busca. Limpe a busca para ver todas.",
     "searchLabel": "Buscar receitas",
     "searchPlaceholder": "Nome, peça, anotação ou tinta",
     "savedSummaryAll": "{count} {unit} no ateliê",

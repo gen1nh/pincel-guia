@@ -51,7 +51,7 @@ export function EquivalentsDialog({
               aria-hidden="true"
             />
             <div>
-              <strong>{paint.name}</strong>
+              <strong title={paint.name}>{paint.name}</strong>
               <small>
                 {formatPaintMeta(paint)} ·{' '}
                 {t.brandCatalog.finishes[classifyPaintFinish(paint)]}
@@ -73,8 +73,8 @@ export function EquivalentsDialog({
                       aria-hidden="true"
                     />
                     <div className="equivalents-row-info">
-                      <strong>{item.paint.name}</strong>
-                      <small>{formatPaintMeta(item.paint)}</small>
+                      <strong title={item.paint.name}>{item.paint.name}</strong>
+                      <small title={formatPaintMeta(item.paint)}>{formatPaintMeta(item.paint)}</small>
                       <div className="equivalents-row-tags">
                         <span className="studio-tag-pill is-neutral">
                           {closenessLabel(item.distance)}

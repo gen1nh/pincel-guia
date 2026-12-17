@@ -290,7 +290,7 @@ export function BrandCatalog({
             onClick={() => handleBrandSelect('')}
           >
             <div className="brand-summary-head">
-              <strong>{t.brandCatalog.allBrands}</strong>
+              <strong title={t.brandCatalog.allBrands}>{t.brandCatalog.allBrands}</strong>
               <span>{paints.length}</span>
             </div>
             <div className="brand-summary-dots" aria-hidden="true">
@@ -312,7 +312,7 @@ export function BrandCatalog({
               }
             >
               <div className="brand-summary-head">
-                <strong>{brand}</strong>
+                <strong title={brand}>{brand}</strong>
                 <span>{count}</span>
               </div>
               <div className="brand-summary-dots" aria-hidden="true">
