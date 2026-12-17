@@ -836,7 +836,6 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   }
 });
 
-<<<<<<< HEAD
 test('bloco 6 UX: home trust note, academy groups & completed resume, visible empty-state guides, and wishlist to budget flow', async ({
   page,
 }) => {
