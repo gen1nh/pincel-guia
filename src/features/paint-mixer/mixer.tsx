@@ -148,7 +148,7 @@ export function Mixer({
   function acceptSharedLink() {
     if (!initialPaints) return;
     nextId.current = initialPaints.length + 1;
-    hasSeededDraft.current = true;
+    // hasSeededDraft is already true: pending only happens with a draft.
     setPaints(
       initialPaints.map((paint, index) => ({
         ...recipePaint(paint),
