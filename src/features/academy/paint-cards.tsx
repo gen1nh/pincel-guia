@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useCatalog } from '../../infrastructure/use-catalog';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { formatMessage } from '../../domain/i18n';
@@ -111,7 +111,7 @@ export function PaintCards({
     [paints, pc],
   );
 
-  useGsapStagger(
+  useStaggerEntrance(
     cardsGridRef,
     '.academy-paint-card',
     resolvedCards.reduce((sum, item) => sum + item.resolvedTones.length, 0),

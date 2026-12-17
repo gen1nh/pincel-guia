@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { CatalogPaint } from '../domain/color/catalog';
 import { parseStringArray } from './local-string-list';
+import { requestStudioPersistence } from './storage-persist';
 
 const key = 'minipaint:owned-paints:v1';
 export const ownedPaintsStorageKey = key;
@@ -54,4 +55,5 @@ export function setOwnedPaint(paint: CatalogPaint, owned: boolean) {
   else ids.delete(paintKey(paint));
   localStorage.setItem(key, JSON.stringify([...ids]));
   window.dispatchEvent(new Event(eventName));
+  if (owned) void requestStudioPersistence();
 }

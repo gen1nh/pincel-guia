@@ -744,18 +744,29 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
   await expect(page.getByText(/Rascunho Local/)).toHaveCount(0);
 
   await page.goto('/cel-shading');
-  await expect(page.getByText('Estudo de exemplo (cabelo)')).toBeVisible();
+  await expect(page.getByText('Estudo 2D · cabelo, pele e roupa')).toBeVisible();
+  await page.getByRole('button', { name: /Pele/ }).click();
   await page.getByRole('slider', { name: 'Contraste' }).fill('0.35');
+  const svgWithSkin = await page
+    .locator('.cel-artwork-image')
+    .evaluate((el) => decodeURIComponent(el.getAttribute('src') ?? ''));
+  expect(svgWithSkin).toContain('--body-base:');
+  await page.getByRole('button', { name: /Roupa/ }).click();
+  await page.getByRole('slider', { name: 'Contraste' }).fill('0.45');
+  const svgWithClothes = await page
+    .locator('.cel-artwork-image')
+    .evaluate((el) => decodeURIComponent(el.getAttribute('src') ?? ''));
+  expect(svgWithClothes).toContain('--clothes-base:');
   await page.getByRole('button', { name: 'Copiar link dos tons' }).click();
   const celUrl = await page.evaluate(() => navigator.clipboard.readText());
   expect(celUrl).toContain('/cel-shading?c=');
 
   await page.reload();
-  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.35');
+  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.45');
 
   await page.evaluate(() => localStorage.removeItem('minipaint:cel-draft:v1'));
   await page.goto(celUrl);
-  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.35');
+  await expect(page.getByRole('slider', { name: 'Contraste' })).toHaveValue('0.45');
 });
 
 test('etapa 5 sample photos, privacy notices before upload, and backup v4 restores academy + prefs', async ({
@@ -825,6 +836,7 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   }
 });
 
+<<<<<<< HEAD
 test('bloco 6 UX: home trust note, academy groups & completed resume, visible empty-state guides, and wishlist to budget flow', async ({
   page,
 }) => {
@@ -884,4 +896,103 @@ test('bloco 6 UX: home trust note, academy groups & completed resume, visible em
   await page.getByRole('button', { name: 'Levar ao Orçamento' }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
   await expect(page.getByRole('group', { name: /·/ }).first()).toBeVisible();
+});
+
+function buildTestGlb(vertexCount: number): Buffer {
+  const bin = Buffer.from(
+    new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer,
+  );
+  const jsonText = JSON.stringify({
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: bin.byteLength }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: bin.byteLength }],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: vertexCount,
+        type: 'VEC3',
+      },
+    ],
+  });
+  const jsonPad = (4 - (Buffer.byteLength(jsonText) % 4)) % 4;
+  const jsonBuf = Buffer.concat([
+    Buffer.from(jsonText, 'utf8'),
+    Buffer.alloc(jsonPad, 0x20),
+  ]);
+  const totalLen = 12 + 8 + jsonBuf.byteLength + 8 + bin.byteLength;
+  const out = Buffer.alloc(totalLen);
+  out.writeUInt32LE(0x46546c67, 0);
+  out.writeUInt32LE(2, 4);
+  out.writeUInt32LE(totalLen, 8);
+  out.writeUInt32LE(jsonBuf.byteLength, 12);
+  out.writeUInt32LE(0x4e4f534a, 16);
+  jsonBuf.copy(out, 20);
+  const binHdr = 20 + jsonBuf.byteLength;
+  out.writeUInt32LE(bin.byteLength, binHdr);
+  out.writeUInt32LE(0x004e4942, binHdr + 4);
+  bin.copy(out, binHdr + 8);
+  return out;
+}
+
+test('cel 3D parses GLB off-thread in worker and blocks oversized triangle counts', async ({
+  page,
+}) => {
+  await page.goto('/cel-shading/3d/lantern');
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+
+  const fileInput = page.locator('label.studio-file-btn input[type="file"]');
+  await fileInput.setInputFiles({
+    name: 'oversized.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: buildTestGlb(9_000_000),
+  });
+  await expect(page.locator('.cel-model .studio-alert')).toContainText(
+    /triângulos demais/i,
+  );
+
+  await fileInput.setInputFiles({
+    name: 'triangulo-local.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: buildTestGlb(3),
+  });
+  await expect(page.locator('.cel-model-select-label select')).toContainText(
+    'triangulo-local',
+  );
+  await expect(page.locator('.cel-model .studio-alert')).toHaveCount(0);
+});
+
+test('bloco 4: rejects > 3:1 panorama for AI while keeping local preview and serving built preview cleanly', async ({
+  page,
+  request,
+}) => {
+  const ptRes = await request.get('/locales/pt.json');
+  expect(ptRes.headers()['content-type'] ?? '').not.toContain('application/json');
+
+  await page.goto('/estilos-ia');
+  const pano = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 80;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#336699';
+    ctx.fillRect(0, 0, 400, 80);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.getByLabel('Foto da miniatura ou peça').setInputFiles({
+    name: 'panoramica.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pano, 'base64'),
+  });
+  await expect(
+    page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'proporção 3:1' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Imaginar com IA' })).toBeDisabled();
 });

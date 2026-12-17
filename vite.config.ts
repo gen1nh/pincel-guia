@@ -40,43 +40,11 @@ function catalogAsset(): Plugin {
   };
 }
 
-function ptLocaleAsset(): Plugin {
-  const read = () =>
-    readFileSync(
-      new URL('./src/domain/locales/pt.json', import.meta.url),
-      'utf8',
-    );
-  return {
-    name: 'pt-locale-asset',
-    configureServer(server) {
-      let source: string | undefined;
-      server.watcher.on('change', (file) => {
-        if (file.replaceAll('\\', '/').endsWith('/src/domain/locales/pt.json')) {
-          source = undefined;
-        }
-      });
-      server.middlewares.use('/locales/pt.json', (_request, response) => {
-        source ??= read();
-        response.setHeader('Content-Type', 'application/json; charset=utf-8');
-        response.end(source);
-      });
-    },
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'locales/pt.json',
-        source: read(),
-      });
-    },
-  };
-}
-
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     catalogAsset(),
-    ptLocaleAsset(),
     publicHtml(),
   ],
   build: {

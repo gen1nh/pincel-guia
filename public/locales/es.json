@@ -52,6 +52,7 @@
     "scrollTop": "Ir arriba",
     "scrollBottom": "Ir abajo",
     "savedBrowserOnly": "Guardado solo en este navegador.",
+    "storageEvictWarning": "El navegador aún no garantizó almacenamiento permanente; exporta un respaldo JSON para evitar pérdidas.",
     "trySamplePhoto": "Probar con foto de ejemplo"
   },
   "examples": {
@@ -569,7 +570,8 @@
     "turnstileRequired": "Completa la confirmación anti-bot de arriba para generar con IA. Tu vista previa local ya está lista.",
     "turnstileExpired": "La confirmación anti-bot expiró. Confirma de nuevo para generar con IA.",
     "turnstileError": "No se pudo cargar la confirmación anti-bot. Revisa tu conexión e inténtalo de nuevo: la vista previa local sigue disponible.",
-    "turnstileRetry": "Reintentar la confirmación"
+    "turnstileRetry": "Reintentar la confirmación",
+    "aspectRatioExceeded": "La generación con IA admite fotos hasta una proporción 3:1 para no deformar la pieza. La vista previa local sigue funcionando, o recorta la foto antes de enviarla."
   },
   "celShading": {
     "step1Title": "Zona, pintura y luz",
@@ -623,8 +625,8 @@
     "hotspotGroupLabel": "Puntos de color en la ilustración",
     "cameraGroupLabel": "Cámara y encuadre",
     "stageGroupLabel": "Escenario y acabado",
-    "hairOnlyHint": "La ilustración 2D edita la paleta vectorial del cabello; cambia a Modelo 3D para pintar otras zonas y usar pincel libre.",
-    "sampleStudyBadge": "Estudio de ejemplo (cabello)",
+    "hairOnlyHint": "La ilustración 2D aplica la paleta vectorial por separado en Cabello, Piel y Ropa; cambia a Modelo 3D para usar pincel libre.",
+    "sampleStudyBadge": "Estudio 2D · cabello, piel y ropa",
     "copyShareLink": "Copiar enlace de tonos",
     "shareLinkCopied": "Enlace de tonos copiado.",
     "shareLinkError": "No se pudo copiar el enlace de tonos.",

@@ -23,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useFlipGrid } from '../../ui/studio-gsap';
+import { useFlipGrid } from '../../ui/studio-motion';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { courses } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';

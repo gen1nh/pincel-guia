@@ -11,7 +11,13 @@ import {
 import { inspectThreeMfPackage } from '../domain/mesh/threemf-archive';
 import { parseThreeMfModelMetrics } from '../domain/mesh/threemf-model';
 import { inspectGlbTriangles } from '../domain/mesh/glb-inspect';
+import {
+  extractGlbGeometry,
+  type WorkerMeshPart,
+} from '../domain/mesh/glb-parse';
 import { MESH_LIMITS } from '../domain/site-config';
+
+export type { WorkerMeshPart };
 
 /**
  * Dedicated mesh worker (Etapa 4): every heavy parse runs here, never on
@@ -30,7 +36,13 @@ export type MeshWorkerRequest =
       buffer: ArrayBuffer;
       maxTriangles: number;
     }
-  | { id: number; kind: 'glb-inspect'; buffer: ArrayBuffer };
+  | { id: number; kind: 'glb-inspect'; buffer: ArrayBuffer }
+  | {
+      id: number;
+      kind: 'glb-geometry';
+      buffer: ArrayBuffer;
+      maxTriangles: number;
+    };
 
 export type MeshWorkerResponse =
   | {
@@ -53,6 +65,14 @@ export type MeshWorkerResponse =
       triangleCount: number;
     }
   | { id: number; ok: true; kind: 'glb'; triangleCount: number }
+  | {
+      id: number;
+      ok: true;
+      kind: 'glb-scene';
+      meshes: WorkerMeshPart[];
+      triangleCount: number;
+    }
+  | { id: number; ok: true; kind: 'glb-fallback'; triangleCount: number }
   | { id: number; ok: false; error?: string };
 
 function post(response: MeshWorkerResponse, transfer: Transferable[] = []) {
@@ -243,6 +263,35 @@ self.addEventListener('message', (event: MessageEvent<MeshWorkerRequest>) => {
         case 'glb-inspect': {
           const { triangleCount } = inspectGlbTriangles(request.buffer);
           post({ id, ok: true, kind: 'glb', triangleCount });
+          break;
+        }
+        case 'glb-geometry': {
+          try {
+            const { meshes, triangleCount } = extractGlbGeometry(
+              request.buffer,
+              request.maxTriangles,
+            );
+            const transfer: Transferable[] = [];
+            for (const part of meshes) {
+              transfer.push(part.positions, part.normals);
+              if (part.indices) transfer.push(part.indices);
+            }
+            post(
+              { id, ok: true, kind: 'glb-scene', meshes, triangleCount },
+              transfer,
+            );
+          } catch (caught) {
+            if (caught instanceof Error && caught.message === 'requires-loader') {
+              const { triangleCount } = inspectGlbTriangles(request.buffer);
+              if (triangleCount > request.maxTriangles) {
+                post({ id, ok: false, error: 'too-many-triangles' });
+              } else {
+                post({ id, ok: true, kind: 'glb-fallback', triangleCount });
+              }
+            } else {
+              throw caught;
+            }
+          }
           break;
         }
       }
