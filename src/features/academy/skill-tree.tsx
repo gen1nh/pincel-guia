@@ -37,7 +37,7 @@ import {
   youtubeEmbedUrl,
   youtubeWatchUrl,
 } from '../../ui/media-card';
-import { animateCourseCelebration, useGsapStagger } from '../../ui/studio-gsap';
+import { animateCourseCelebration, useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioNotice } from '../../ui/studio-notice';
 
 export function SkillTree({
@@ -90,7 +90,7 @@ export function SkillTree({
   ).length;
   const progressPct = Math.round((completedCount / allSkillNodes.length) * 100);
 
-  useGsapStagger(treeRef, '.skill-node-row', branchFilter);
+  useStaggerEntrance(treeRef, '.skill-node-row', branchFilter);
 
   function saveSteps(next: string[]) {
     setDoneSteps(next);

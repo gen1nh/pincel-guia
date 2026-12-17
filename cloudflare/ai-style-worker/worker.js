@@ -33,6 +33,19 @@ const FLUX_MIN_EDGE = 256;
 const FLUX_MAX_EDGE = 640;
 const FLUX_PANO_MAX_EDGE = 768;
 const FLUX_MAX_PIXELS = 640 * 640;
+export const MAX_FLUX_ASPECT_RATIO = FLUX_PANO_MAX_EDGE / FLUX_MIN_EDGE;
+
+/** @param {unknown} rawWidth @param {unknown} rawHeight */
+export function exceedsFluxAspectRatio(rawWidth, rawHeight) {
+  const w = Number(rawWidth);
+  const h = Number(rawHeight);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+    return false;
+  }
+  const minEdge = Math.min(w, h);
+  const maxEdge = Math.max(w, h);
+  return maxEdge / minEdge > MAX_FLUX_ASPECT_RATIO + 0.05;
+}
 
 /**
  * Prompt text comes from the single shared source
@@ -535,6 +548,16 @@ export default {
       if (blob.size < 32 || blob.size > MAX_DECODED_IMAGE_BYTES) {
         return Response.json(
           { error: 'Imagem vazia ou maior que 1,5 MB decodificados.' },
+          { status: 400, headers },
+        );
+      }
+      if (exceedsFluxAspectRatio(body?.width, body?.height)) {
+        return Response.json(
+          {
+            error:
+              'A geração com IA aceita fotos até a proporção 3:1 para preservar o formato da peça. Recorte a foto ou use a prévia local gratuita.',
+            code: 'aspect_ratio_exceeded',
+          },
           { status: 400, headers },
         );
       }

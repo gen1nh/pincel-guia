@@ -52,6 +52,7 @@
     "scrollTop": "Ir para o topo",
     "scrollBottom": "Ir para o rodapé",
     "savedBrowserOnly": "Salvo só neste navegador.",
+    "storageEvictWarning": "O navegador ainda não garantiu armazenamento permanente; faça backup JSON para evitar perda se limpar o sistema.",
     "trySamplePhoto": "Testar com foto de exemplo"
   },
   "examples": {
@@ -568,7 +569,8 @@
     "turnstileRequired": "Complete a confirmação anti-bot acima para gerar com IA. A prévia local já está pronta.",
     "turnstileExpired": "A confirmação anti-bot expirou. Confirme novamente para gerar com IA.",
     "turnstileError": "Não foi possível carregar a confirmação anti-bot. Verifique a conexão e tente de novo — a prévia local continua disponível.",
-    "turnstileRetry": "Tentar confirmação de novo"
+    "turnstileRetry": "Tentar confirmação de novo",
+    "aspectRatioExceeded": "A geração com IA aceita fotos até a proporção 3:1 para não distorcer a peça. A prévia local continua funcionando — ou recorte a foto antes de enviar à IA."
   },
   "celShading": {
     "step1Title": "Região, tinta e luz",

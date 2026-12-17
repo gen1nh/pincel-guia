@@ -135,6 +135,12 @@ export function AiStyles({
     preset.label;
   const fullPrompt = buildStylePrompt(preset.id, note);
   const isCustomWorker = workerUrl.trim() !== defaultAiWorkerUrl;
+  const exceedsAiAspectRatio = Boolean(
+    source &&
+    Math.max(source.width, source.height) /
+      Math.min(source.width, source.height) >
+      3.05,
+  );
 
   async function applyLocalPreview(previewUrl: string, targetPresetId: string) {
     const id = ++localRunId.current;
@@ -225,6 +231,10 @@ export function AiStyles({
   async function handleGenerateAi() {
     if (!source) {
       setErrorMessage('Envie primeiro uma foto da miniatura ou peça 3D.');
+      return;
+    }
+    if (exceedsAiAspectRatio) {
+      setErrorMessage(t.aiStyles.aspectRatioExceeded);
       return;
     }
     if (turnstileSiteKey && !turnstileToken) {
@@ -665,6 +675,11 @@ export function AiStyles({
               </div>
             )}
 
+            {exceedsAiAspectRatio && (
+              <p className="ai-styles-note" role="alert">
+                {t.aiStyles.aspectRatioExceeded}
+              </p>
+            )}
             <div
               className={
                 busyAi ? 'ai-style-actions' : 'ai-style-actions is-single'
@@ -678,6 +693,7 @@ export function AiStyles({
                   busyPhoto ||
                   busyLocal ||
                   busyAi ||
+                  exceedsAiAspectRatio ||
                   Boolean(turnstileSiteKey && !turnstileToken)
                 }
                 aria-describedby="ai-upload-destination"

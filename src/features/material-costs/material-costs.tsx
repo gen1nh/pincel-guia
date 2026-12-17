@@ -44,7 +44,8 @@ import {
 } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { useStudioNotice } from '../../ui/studio-notice';
-import { prefersReducedMotion, useAnimatedNumber } from '../../ui/studio-gsap';
+import { prefersReducedMotion, useAnimatedNumber } from '../../ui/studio-motion';
+import { requestStudioPersistence } from '../../infrastructure/storage-persist';
 import {
   budgetExpenseKeys,
   computeBudgetQuote,
@@ -536,6 +537,7 @@ export function MaterialCosts({
       };
     });
     notify(bf.presetSavedNotice);
+    void requestStudioPersistence();
   }
 
   function restoreProposal(index: number) {
@@ -623,6 +625,7 @@ export function MaterialCosts({
       };
     });
     playStudioSound('complete');
+    void requestStudioPersistence();
     requestAnimationFrame(() => proposalHeading.current?.focus());
   }
 

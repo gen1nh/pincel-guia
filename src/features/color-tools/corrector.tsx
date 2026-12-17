@@ -25,7 +25,7 @@ import { FilterBar } from '../../ui/filter-bar';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { formatMessage } from '../../domain/i18n';
 import {
@@ -93,7 +93,7 @@ export function Corrector({
     if (results) setLastResults(results);
   }, [results]);
   const displayResults = results ?? (hasCalculated ? lastResults : undefined);
-  useGsapStagger(
+  useStaggerEntrance(
     resultsGridRef,
     '.correction-card',
     `${calculation?.current ?? ''}:${calculation?.target ?? ''}:${displayResults?.adjustments.length ?? 0}`,

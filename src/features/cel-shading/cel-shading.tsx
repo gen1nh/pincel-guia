@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '../../ui/lazy-retry';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import {
   navigateStudio,
   onStudioBack,
@@ -169,7 +169,7 @@ export function CelShading({
     paint?.hex ?? (threeDimensional ? active.original : '#d46b26');
   const palette = celPalette(displayBase, contrast, temperature);
   const tonesRef = useRef<HTMLUListElement>(null);
-  useGsapStagger(
+  useStaggerEntrance(
     tonesRef,
     'li',
     `${active.id}:${displayBase}:${contrast}:${temperature}`,

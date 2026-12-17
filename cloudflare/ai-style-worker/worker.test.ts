@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker, {
   buildPresetPrompt,
+  exceedsFluxAspectRatio,
   fitFluxDimensions,
   PRESETS,
   resolveRateLimits,
@@ -179,6 +180,36 @@ describe('Cloudflare AI Worker security and dimension rules', () => {
 
     const square = fitFluxDimensions(1024, 1024);
     expect(square).toEqual({ width: 640, height: 640 });
+
+    expect(exceedsFluxAspectRatio(1200, 400)).toBe(false);
+    expect(exceedsFluxAspectRatio(1600, 400)).toBe(true);
+    expect(exceedsFluxAspectRatio(400, 1600)).toBe(true);
+  });
+
+  it('rejects panoramas exceeding 3:1 before touching rate limiter or AI', async () => {
+    const aiRun = vi.fn().mockResolvedValue({ image: 'ok' });
+    const req = new Request('https://worker.example/', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://pincel-guia.vercel.app',
+        'CF-Connecting-IP': '198.51.100.9',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        styleId: 'cel-shading',
+        imageBase64: TINY_JPEG_B64,
+        width: 1600,
+        height: 400,
+      }),
+    });
+    const res = await worker.fetch(req, {
+      AI: { run: aiRun },
+      RATE_LIMITER: createRateLimiterStub(10),
+      ALLOWED_ORIGINS: 'https://pincel-guia.vercel.app',
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('aspect_ratio_exceeded');
+    expect(aiRun).not.toHaveBeenCalled();
   });
 
   const makeAiRequest = (headers = {}) =>

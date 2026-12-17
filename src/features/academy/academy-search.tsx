@@ -12,7 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import {
   academyCourseCover,
   academyLibrary,
@@ -245,7 +245,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const showResults = term.length >= 2 || hasFilters;
   const ranked =
     term.length >= 2 ? index.search(term).map(({ item }) => item) : entries;
-  useGsapStagger(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
+  useStaggerEntrance(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
   const results = showResults
     ? ranked.filter(
         (item) =>
