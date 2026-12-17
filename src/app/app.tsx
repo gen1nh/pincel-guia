@@ -696,8 +696,12 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {page === 'ai' && (
-                  <div className="page-panel">
+                {/* Visited AI/Cel stay mounted hidden: unmounting on route
+                    change discarded the photo, AI result, brush strokes
+                    and custom model (revisão 17/12). Other panels keep
+                    their existing lazy/hidden behavior. */}
+                {visited.has('ai') && (
+                  <div className="page-panel" hidden={page !== 'ai'}>
                     <StudioErrorBoundary
                       key="ai"
                       resetKey={page}
@@ -718,8 +722,8 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {page === 'cel' && (
-                  <div className="page-panel">
+                {visited.has('cel') && (
+                  <div className="page-panel" hidden={page !== 'cel'}>
                     <StudioErrorBoundary
                       key="cel"
                       resetKey={page}

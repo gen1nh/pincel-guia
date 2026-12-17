@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLabTool } from './navigation';
 
 test('saves owned paints and limits color matches after reload', async ({
   page,
@@ -1070,4 +1071,53 @@ test('figma ui polish: picker hides stepper & lists full catalog, cel 2D pins op
   await expect(
     page.getByRole('group', { name: 'Todos os catálogos' }),
   ).toHaveCount(0);
+});
+
+
+test('sair e voltar preserva Estúdio IA e modelo custom do Cel (revisão 17/12)', async ({
+  page,
+}) => {
+  await page.goto('/estilos-ia');
+  await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
+  await expect(
+    page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
+  ).toBeVisible();
+
+  await openLabTool(page, 'Pintura 2D & 3D');
+  await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'NMM Aço' }).click();
+  await expect(page.getByRole('button', { name: 'NMM Aço' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByLabel(/Subir \.STL/).setInputFiles({
+    name: 'custom-part.stl',
+    mimeType: 'application/sla',
+    buffer: createBinaryStlCube(20),
+  });
+  await expect(page.getByText('Carregando modelo…')).toBeHidden({
+    timeout: 20000,
+  });
+  await expect(page.getByRole('button', { name: /Girar Z\/Y/ })).toBeVisible();
+
+  // Sai para outra rota e volta pelo menu (sem reload): modelo custom,
+  // shader e foto/resultado da IA continuam onde estavam.
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Academia' })
+    .click();
+  await openLabTool(page, 'Pintura 2D & 3D');
+  await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Girar Z\/Y/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'NMM Aço' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await openLabTool(page, 'Estúdio IA');
+  await expect(
+    page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
+  ).toBeVisible();
 });

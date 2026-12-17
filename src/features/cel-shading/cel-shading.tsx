@@ -132,6 +132,9 @@ export function CelShading({
       : initialRoute.threeDimensional,
   );
   const [theaterMode, setTheaterMode] = useState(false);
+  // Once the 3D viewer mounts it stays mounted (hidden in 2D) so the
+  // custom model and free-brush strokes survive 2D/3D and route changes.
+  const [visited3d, setVisited3d] = useState(false);
   const [modelId, setModelId] = useState(() => {
     const sharedModel =
       !pendingSharedLink &&
@@ -214,6 +217,7 @@ export function CelShading({
     setPendingSharedLink(false);
     stripSharedParam();
   }
+  if (threeDimensional && !visited3d) setVisited3d(true);
   const model = celModels.find(({ id }) => id === modelId) ?? celModels[0]!;
   const options = threeDimensional ? model.zones : regions;
   const active = options.find(({ id }) => id === region) ?? options[0]!;
@@ -346,14 +350,15 @@ export function CelShading({
             </div>
           </div>
 
-          {threeDimensional ? (
-            <Suspense
-              fallback={
-                <div className="cel-stage-loading">
-                  <StudioLoader variant="stage" label={t.celShading.loadingModel} />
-                </div>
-              }
-            >
+          {(visited3d || threeDimensional) && (
+            <div hidden={!threeDimensional}>
+              <Suspense
+                fallback={
+                  <div className="cel-stage-loading">
+                    <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+                  </div>
+                }
+              >
               <CelModelViewer
                 palettes={palettes}
                 activePalette={palette.map(({ hex }) => hex)}
@@ -394,8 +399,10 @@ export function CelShading({
                   }
                 }}
               />
-            </Suspense>
-          ) : (
+              </Suspense>
+            </div>
+          )}
+          {!threeDimensional && (
             <CelArtwork
               palettes={palettes}
               activePalette={palette}
