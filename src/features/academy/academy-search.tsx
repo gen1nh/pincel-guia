@@ -23,6 +23,7 @@ import { benchGuides } from '../../domain/academy/workshop';
 import { searchIndexText, searchText } from '../../domain/search-text';
 import { formatMessage } from '../../domain/i18n';
 import { CoverImage, VideoCover } from '../../ui/media-card';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import './academy.css';
@@ -361,6 +362,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               </button>
             ))}
           </div>
+          <EmptyGuideSteps guide={t.guides.search} />
         </div>
       )}
       {showResults && (

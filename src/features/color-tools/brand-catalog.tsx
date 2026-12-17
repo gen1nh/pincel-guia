@@ -23,6 +23,7 @@ import {
 } from '../../infrastructure/use-wishlist-paints';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -275,6 +276,9 @@ export function BrandCatalog({
             : t.common.paintsPlural}
         </small>
       </div>
+      {!query && !selectedBrand && !selectedRange && !selectedFinish && (
+        <EmptyGuideSteps guide={t.guides.colorBrands} />
+      )}
 
       {brandSummaries.length > 0 && (
         <div

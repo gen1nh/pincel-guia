@@ -25,6 +25,7 @@ import {
 } from '../../domain/color/share-link';
 import { ConfirmDialog } from '../../ui/studio-dialog';
 import { copyTextToClipboard } from '../../infrastructure/file-io';
+import { DismissibleGuideSteps } from '../../ui/empty-guide-steps';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
@@ -369,6 +370,11 @@ export function Mixer({
           title={t.pages.mixer.title}
           description={t.pages.mixer.description}
           guide={moduleGuides.mixer}
+        />
+        <DismissibleGuideSteps
+          guide={t.guides.mixer}
+          storageKey="minipaint:guide-seen:mixer"
+          dismissLabel={t.guideUnderstand}
         />
         {originBanner && (
           <aside

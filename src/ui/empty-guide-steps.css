@@ -45,3 +45,7 @@
   font-weight: 700;
   color: var(--text);
 }
+
+.empty-guide-dismiss {
+  justify-self: start;
+}

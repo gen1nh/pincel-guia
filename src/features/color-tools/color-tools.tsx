@@ -28,6 +28,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import { DismissibleGuideSteps } from '../../ui/empty-guide-steps';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
 import type { ImageHandoffPayload } from './image-extractor';
 import { useCatalog } from '../../infrastructure/use-catalog';
@@ -390,7 +391,15 @@ export function ColorTools({
       <p className="color-mode-hint" role="status">
         {t.colorModeHints[mode]}
       </p>
-      <div hidden={mode !== 'search'}>
+      {/* Painel de busca desmonta fora do modo: o estado (cor alvo,
+          filtros, cálculo) mora neste componente pai, nada se perde. */}
+      {mode === 'search' && (
+      <div>
+        <DismissibleGuideSteps
+          guide={t.guides.colorSearch}
+          storageKey="minipaint:guide-seen:color-search"
+          dismissLabel={t.guideUnderstand}
+        />
         <section className="tool-surface color-search">
           <div className="color-search-top">
             <ColorField
@@ -889,6 +898,7 @@ export function ColorTools({
           </div>
         )}
       </div>
+      )}
       {mode === 'brands' && (
         <BrandCatalog
           paints={paints}

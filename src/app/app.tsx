@@ -34,6 +34,7 @@ import { ScrollControls } from '../ui/scroll-controls';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { lazyWithRetry } from '../ui/lazy-retry';
+import { EmptyGuideSteps } from '../ui/empty-guide-steps';
 import { StudioHeading } from '../ui/studio-heading';
 import { AccessibilityPanel } from '../ui/accessibility-panel';
 import { StudioAmbientBg } from '../ui/studio-ambient-bg';
@@ -859,6 +860,7 @@ function StudioApp() {
                         description={t.pages.laboratory.description}
                         guide={moduleGuides.laboratory}
                       />
+                      <EmptyGuideSteps guide={t.guides.laboratory} />
                       <StudioShortcuts onOpen={openLabTarget} />
                     </motion.div>
                   ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
