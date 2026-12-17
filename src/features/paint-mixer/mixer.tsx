@@ -26,7 +26,7 @@ import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
 import { moduleGuides } from '../../domain/module-guides';
-import { animateInkRipple, useGsapStagger } from '../../ui/studio-gsap';
+import { animateInkRipple, useStaggerEntrance } from '../../ui/studio-motion';
 import { calculateRecipe } from '../../domain/color/recipe';
 import './recipe.css';
 import { mixPigments } from '../../domain/color/spectral-mix';
@@ -193,17 +193,23 @@ export function Mixer({
   const detailTitle = useRef<HTMLHeadingElement>(null);
   const scaleTrigger = useRef<HTMLButtonElement | null>(null);
   const scaleListRef = useRef<HTMLOListElement>(null);
+  const [prevPrimerRequest, setPrevPrimerRequest] = useState(0);
+  if (primerRequest !== prevPrimerRequest) {
+    setPrevPrimerRequest(primerRequest);
+    if (primerRequest) {
+      setSelectedStep(null);
+      setPreview('primer');
+    }
+  }
   useLayoutEffect(() => {
     if (!primerRequest) return;
     scaleTrigger.current = null;
-    setSelectedStep(null);
-    setPreview('primer');
   }, [primerRequest]);
   const firstColor = pair?.[0].hex;
   const secondColor = pair?.[1].hex;
   const firstStrength = pair?.[0].tintingStrength;
   const secondStrength = pair?.[1].tintingStrength;
-  useGsapStagger(
+  useStaggerEntrance(
     scaleListRef,
     'li',
     `${firstColor ?? ''}:${secondColor ?? ''}`,

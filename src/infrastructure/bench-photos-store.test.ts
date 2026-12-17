@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isBenchBackupEntry } from './bench-photo-store';
+import { isBenchBackupEntry } from './bench-photos-store';
 
-describe('bench-photo-store', () => {
+describe('bench-photos-store', () => {
   it('validates bench backup entries strictly', () => {
     expect(isBenchBackupEntry({ id: 'rec-1' })).toBe(true);
     expect(

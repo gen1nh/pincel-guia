@@ -177,7 +177,9 @@ function StudioApp() {
   const { prefs, t } = useStudioPreferences();
   const [page, setPage] = useState(readPage);
   const pageRef = useRef(page);
-  pageRef.current = page;
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
   useEffect(() => {
     function syncMetadata() {
       const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
@@ -684,6 +686,7 @@ function StudioApp() {
                         onMix={(paints, origin) =>
                           openMix(paints, 0, undefined, undefined, origin)
                         }
+                        onOpenBudget={() => go('costs')}
                         onSendToAi={(img) => {
                           setAiIncomingImage({ id: Date.now(), ...img });
                           go('ai');

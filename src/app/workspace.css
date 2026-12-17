@@ -304,6 +304,12 @@
   min-height: 44px;
   padding-inline: 18px;
 }
+.home-trust-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  letter-spacing: 0.01em;
+}
 .studio-hero-figure {
   position: relative;
   margin: 0;

@@ -120,7 +120,10 @@ export function MeshEstimator({
   const [supportsPct, setSupportsPct] = useState(15);
   const [applied, setApplied] = useState(false);
   const detailsRef = useRef<HTMLDetailsElement>(null);
-  const lastStlRef = useRef<{ name: string; buffer: ArrayBuffer } | null>(null);
+  const [lastStl, setLastStl] = useState<{
+    name: string;
+    buffer: ArrayBuffer;
+  } | null>(null);
   const activeJobRef = useRef<MeshWorkerJob | null>(null);
   const runIdRef = useRef(0);
 
@@ -183,7 +186,7 @@ export function MeshEstimator({
     setLoading(true);
     document.body.dataset.cursorBusy = 'true';
     try {
-      lastStlRef.current = ext === 'stl' ? { name: rawName, buffer } : null;
+      setLastStl(ext === 'stl' ? { name: rawName, buffer } : null);
       const parsed = await parseMesh(ext, buffer);
       if (runIdRef.current !== activeRunId) return;
       setMeshUnit(parsed.detectedUnit ?? 'mm');
@@ -202,7 +205,7 @@ export function MeshEstimator({
       const msg = caught instanceof Error ? caught.message : '';
       if (msg === 'cancelled') return;
       setRawMetrics(undefined);
-      lastStlRef.current = null;
+      setLastStl(null);
       playStudioSound('error');
       if (msg === 'timeout') setError(me.parseTimeoutError);
       else if (msg === 'too-many-triangles') setError(me.tooManyTrianglesError);
@@ -301,7 +304,7 @@ export function MeshEstimator({
     setFileName('');
     setError('');
     setApplied(false);
-    lastStlRef.current = null;
+    setLastStl(null);
   }
 
   return (
@@ -552,19 +555,16 @@ export function MeshEstimator({
                   unit: estimate.unit,
                 })}
               </button>
-              {onOpenIn3d && lastStlRef.current && (
+              {onOpenIn3d && lastStl && (
                 <button
                   type="button"
                   className="tool-secondary"
                   onClick={() => {
-                    const current = lastStlRef.current;
-                    if (current) {
-                      onOpenIn3d({
-                        name: current.name,
-                        ext: 'stl',
-                        buffer: current.buffer.slice(0),
-                      });
-                    }
+                    onOpenIn3d({
+                      name: lastStl.name,
+                      ext: 'stl',
+                      buffer: lastStl.buffer.slice(0),
+                    });
                   }}
                 >
                   <Sparkles size={15} aria-hidden="true" /> {me.openIn3dButton}

@@ -25,7 +25,9 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const callbacksRef = useRef({ onToken, onExpire, onError });
-  callbacksRef.current = { onToken, onExpire, onError };
+  useEffect(() => {
+    callbacksRef.current = { onToken, onExpire, onError };
+  }, [onToken, onExpire, onError]);
   const firstResetSignal = useRef(resetSignal);
 
   useEffect(() => {

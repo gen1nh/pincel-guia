@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { blobToDataUrl } from './file-io';
 
-type BenchPhoto = { id: string; file: Blob };
+export type BenchPhoto = { id: string; file: Blob };
 export type BenchContext = {
   id: string;
   piece: string;
@@ -21,12 +21,9 @@ export async function readBenchPhoto(id: string): Promise<Blob | undefined> {
   return entry?.file;
 }
 
-export async function saveBenchPhoto(id: string, file: Blob): Promise<void> {
-  await db.photos.put({ id, file });
-}
-
-export async function deleteBenchPhoto(id: string): Promise<void> {
-  await db.photos.delete(id);
+export async function saveBenchPhoto(id: string, file?: File): Promise<void> {
+  if (file) await db.photos.put({ id, file });
+  else await db.photos.delete(id);
 }
 
 export async function readBenchContext(
@@ -39,7 +36,7 @@ export async function saveBenchContext(context: BenchContext): Promise<void> {
   await db.context.put(context);
 }
 
-export async function deleteBenchPhotos(recipeId: string): Promise<void> {
+export async function deleteBenchPhotos(recipeId: string) {
   await db.transaction('rw', db.photos, db.context, async () => {
     await db.photos.bulkDelete([`${recipeId}:before`, `${recipeId}:after`]);
     await db.context.delete(recipeId);
@@ -112,8 +109,7 @@ export type RestoredBenchBackup = {
 /**
  * Restores bench contexts/photos that do not exist yet and reports exactly
  * what was added, so a failed backup import can roll the Dexie writes back
- * instead of leaving partial photos behind. A failure inside the Dexie
- * transaction aborts it, so nothing is added in that case.
+ * instead of leaving partial photos behind.
  */
 export async function restoreBenchBackup(
   entries: BenchBackupEntry[],

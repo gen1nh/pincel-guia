@@ -43,8 +43,30 @@ export function parseCatalog(data: unknown): CatalogPaint[] {
 }
 const keywordCache = new WeakMap<
   CatalogPaint,
-  { text: string; normalized: string }
+  { text: string; normalized: string; name: string; code: string }
 >();
+
+function matchRank(
+  entry: { normalized: string; name: string; code: string },
+  fullQuery: string,
+  terms: string[],
+): number {
+  if (entry.code === fullQuery || entry.name === fullQuery) return 0;
+  if (entry.name.startsWith(fullQuery) || (entry.code && entry.code.startsWith(fullQuery))) {
+    return 1;
+  }
+  const words = entry.name.split(/\s+/);
+  if (terms.every((term) => words.some((word) => word === term) || entry.code === term)) {
+    return 2;
+  }
+  if (terms.every((term) => words.some((word) => word.startsWith(term)) || entry.code.startsWith(term))) {
+    return 3;
+  }
+  if (terms.every((term) => entry.name.includes(term) || entry.code.includes(term))) {
+    return 4;
+  }
+  return 5;
+}
 
 export function searchCatalog(
   paints: CatalogPaint[],
@@ -52,17 +74,29 @@ export function searchCatalog(
   limit = 30,
 ) {
   const terms = searchTerms(query);
-  const matches: CatalogPaint[] = [];
-  for (const paint of paints) {
+  if (!terms.length) return paints.slice(0, limit);
+  const fullQuery = searchText(query);
+  const ranked: Array<{ paint: CatalogPaint; score: number; index: number }> = [];
+  for (let index = 0; index < paints.length; index += 1) {
+    const paint = paints[index]!;
     const text = [paint.brand, paint.name, paint.code, paint.range].join(' ');
     let cached = keywordCache.get(paint);
     if (cached?.text !== text) {
-      cached = { text, normalized: searchText(text) };
+      cached = {
+        text,
+        normalized: searchText(text),
+        name: searchText(paint.name),
+        code: searchText(paint.code),
+      };
       keywordCache.set(paint, cached);
     }
     if (!terms.every((term) => cached.normalized.includes(term))) continue;
-    matches.push(paint);
-    if (matches.length >= limit) break;
+    ranked.push({
+      paint,
+      score: matchRank(cached, fullQuery, terms),
+      index,
+    });
   }
-  return matches;
+  ranked.sort((a, b) => a.score - b.score || a.index - b.index);
+  return ranked.slice(0, limit).map((item) => item.paint);
 }

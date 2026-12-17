@@ -324,3 +324,54 @@ export async function mergeBudgetHistory(
     }),
   );
 }
+
+export const budgetSyncEventName = 'minipaint:budget-sync';
+
+export async function addPaintsToBudgetDraft(
+  paints: ReadonlyArray<{
+    brand: string;
+    name: string;
+    code?: string;
+    range?: string;
+  }>,
+): Promise<number> {
+  if (!paints.length) return 0;
+  let addedCount = 0;
+  await updateMaterialCostDraft((draft) => {
+    const existingNames = new Set(
+      draft.materials.map((item) => item.name.trim().toLowerCase()),
+    );
+    const usedIds = new Set(
+      [...draft.materials, ...(draft.presets ?? [])].map(({ id }) => id),
+    );
+    let nextId = 1;
+    const additions: MaterialEntry[] = [];
+    for (const paint of paints) {
+      const suffix = paint.code || paint.range;
+      const label = suffix
+        ? `${paint.brand} · ${paint.name} (${suffix})`
+        : `${paint.brand} · ${paint.name}`;
+      if (existingNames.has(label.toLowerCase())) continue;
+      while (usedIds.has(nextId)) nextId++;
+      usedIds.add(nextId);
+      existingNames.add(label.toLowerCase());
+      additions.push({
+        id: nextId,
+        name: label,
+        unit: 'mL',
+        price: '22',
+        packageSize: '17',
+        used: '1',
+        includeInQuote: true,
+      });
+    }
+    addedCount = additions.length;
+    if (!addedCount) return draft;
+    return {
+      ...draft,
+      materials: [...draft.materials, ...additions],
+    };
+  });
+  window.dispatchEvent(new Event(budgetSyncEventName));
+  return addedCount;
+}

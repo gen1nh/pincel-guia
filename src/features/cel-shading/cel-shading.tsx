@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithRetry } from '../../ui/lazy-retry';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import {
   navigateStudio,
   onStudioBack,
@@ -166,11 +166,12 @@ export function CelShading({
   const activeLabel = active.label;
   const { paint, contrast, temperature } =
     settings[active.id] ?? defaultSettings;
+  const default2dHex = active.id === 'hair' ? '#d46b26' : active.original;
   const displayBase =
-    paint?.hex ?? (threeDimensional ? active.original : '#d46b26');
+    paint?.hex ?? (threeDimensional ? active.original : default2dHex);
   const palette = celPalette(displayBase, contrast, temperature);
   const tonesRef = useRef<HTMLUListElement>(null);
-  useGsapStagger(
+  useStaggerEntrance(
     tonesRef,
     'li',
     `${active.id}:${displayBase}:${contrast}:${temperature}`,
@@ -180,12 +181,11 @@ export function CelShading({
     const result: RegionPalettes = {};
     for (const { id, original } of threeDimensional ? model.zones : regions) {
       const entry = settings[id] ?? defaultSettings;
-      if (
-        (threeDimensional && settings[id]) ||
-        (!threeDimensional && (entry.paint || id === 'hair'))
-      ) {
+      if (settings[id] || (!threeDimensional && id === 'hair')) {
+        const fallbackHex =
+          threeDimensional || id !== 'hair' ? original : '#d46b26';
         result[id] = celPalette(
-          entry.paint?.hex ?? (threeDimensional ? original : '#d46b26'),
+          entry.paint?.hex ?? fallbackHex,
           entry.contrast,
           entry.temperature,
         ).map(({ hex }) => hex);
@@ -336,6 +336,7 @@ export function CelShading({
             <CelArtwork
               palettes={palettes}
               activePalette={palette}
+              activeRegion={active.id}
               regionLabel={activeLabel}
               onFindTone={(hex, context) =>
                 onFind(hex, context, 'cel-artwork-tooltip')
@@ -522,7 +523,10 @@ export function CelShading({
               key={active.id}
               selected={
                 paint ?? {
-                  name: !threeDimensional ? 'Laranja' : 'Cor original',
+                  name:
+                    !threeDimensional && active.id === 'hair'
+                      ? 'Laranja'
+                      : 'Cor original',
                   brand: !threeDimensional ? 'Cor de exemplo' : '',
                   hex: displayBase,
                 }

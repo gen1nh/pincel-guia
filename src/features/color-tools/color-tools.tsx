@@ -1,7 +1,7 @@
 import { StudioHeading } from '../../ui/studio-heading';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import {
   Suspense,
   useCallback,
@@ -19,6 +19,7 @@ import {
 import {
   ArrowLeftRight,
   ArrowUpRight,
+  Bookmark,
   Check,
   Grid2x2,
   ImagePlus,
@@ -47,6 +48,10 @@ import {
   setOwnedPaint,
   useOwnedPaints,
 } from '../../infrastructure/use-owned-paints';
+import {
+  setWishlistPaint,
+  useWishlistPaints,
+} from '../../infrastructure/use-wishlist-paints';
 import { ColorField } from '../../ui/color-field';
 import {
   importWithChunkReload,
@@ -99,6 +104,7 @@ export function ColorTools({
   incomingExtractorImage,
   onMix,
   onSendToAi,
+  onOpenBudget,
 }: {
   request?: {
     hex: string;
@@ -110,9 +116,11 @@ export function ColorTools({
   incomingExtractorImage?: ImageHandoffPayload;
   onMix: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
+  onOpenBudget?: () => void;
 }) {
   const { t } = useStudioPreferences();
   const { paints, status, brands, retry } = useCatalog();
+  const wishlist = useWishlistPaints();
   const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
   const equivDialog = useRef<HTMLDialogElement>(null);
   const [localCorrectorRequest, setLocalCorrectorRequest] = useState<{
@@ -199,13 +207,25 @@ export function ColorTools({
     setShowAll(true);
     setSearchRequested(true);
   }
-  useLayoutEffect(() => {
-    if (!request) return;
-    setMode(request.drops === undefined ? 'search' : 'correct', false);
-    if (request.drops !== undefined) return;
-    updateTarget(request.hex, request.automatic, request.context);
-    setShowAll(!request.automatic);
-  }, [request, updateTarget, setMode]);
+  const [prevRequest, setPrevRequest] = useState<typeof request>(undefined);
+  if (request !== prevRequest) {
+    setPrevRequest(request);
+    if (request) {
+      const nextMode: Mode = request.drops === undefined ? 'search' : 'correct';
+      if (mode !== nextMode) {
+        setTool({
+          mode: nextMode,
+          opened: opened.has(nextMode) ? opened : new Set([...opened, nextMode]),
+        });
+      }
+      if (request.drops === undefined) {
+        setTarget(request.hex);
+        setContext(request.context);
+        setSearchRequested(request.automatic);
+        setShowAll(!request.automatic);
+      }
+    }
+  }
   const ranges = useMemo(
     () =>
       [
@@ -286,7 +306,7 @@ export function ColorTools({
     loading: mixing,
     failed: mixFailed,
   } = usePaintCalculation(mixRequest);
-  useGsapStagger(
+  useStaggerEntrance(
     mixesListRef,
     ':scope > li',
     recipes.map((recipe) => recipe.hex).join(','),
@@ -557,6 +577,7 @@ export function ColorTools({
                         {items.map(({ paint }, index) => {
                           const k = paintKey(paint);
                           const isOwned = owned.has(k);
+                          const isWanted = wishlist.has(k);
                           return (
                             <li
                               key={paint.code || paint.name + index}
@@ -610,6 +631,19 @@ export function ColorTools({
                                 <button
                                   type="button"
                                   className="paint-square-action"
+                                  aria-pressed={isWanted}
+                                  onClick={() =>
+                                    setWishlistPaint(paint, !isWanted)
+                                  }
+                                >
+                                  <Bookmark size={12} aria-hidden="true" />
+                                  {isWanted
+                                    ? t.wishlist.inWishlistLabel
+                                    : t.wishlist.wantBtn}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="paint-square-action"
                                   aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
                                   onClick={() => {
                                     setEquivPaint(paint);
@@ -635,6 +669,7 @@ export function ColorTools({
                   {matches.slice(0, 1).map(({ paint }, index) => {
                     const k = paintKey(paint);
                     const isOwned = owned.has(k);
+                    const isWanted = wishlist.has(k);
                     return (
                       <li key={index} className="color-result-item">
                         <button
@@ -675,6 +710,17 @@ export function ColorTools({
                             {isOwned
                               ? t.brandCatalog.inStockLabel
                               : t.colorSearch.markOwned}
+                          </button>
+                          <button
+                            type="button"
+                            className="paint-square-action"
+                            aria-pressed={isWanted}
+                            onClick={() => setWishlistPaint(paint, !isWanted)}
+                          >
+                            <Bookmark size={12} aria-hidden="true" />
+                            {isWanted
+                              ? t.wishlist.inWishlistLabel
+                              : t.wishlist.wantBtn}
                           </button>
                           <button
                             type="button"
@@ -867,6 +913,7 @@ export function ColorTools({
             setMode('search');
           }}
           onBrowseBrands={() => setMode('brands')}
+          onOpenBudget={onOpenBudget}
         />
       )}
       {opened.has('image') && (

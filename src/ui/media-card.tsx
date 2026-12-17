@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps } from 'react';
-import { useBenchSpotlight, useGsapStagger } from './studio-gsap';
+import { useBenchSpotlight, useStaggerEntrance } from './studio-motion';
 
 export function youtubeThumbnail(id: string) {
   return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
@@ -22,7 +22,7 @@ export function MediaGrid({
 }: ComponentProps<'div'> & { columns?: 2 | 4; compact?: boolean }) {
   const gridRef = useRef<HTMLDivElement>(null);
   useBenchSpotlight(gridRef, '.media-card');
-  useGsapStagger(gridRef, '.media-card', columns, { y: 0 });
+  useStaggerEntrance(gridRef, '.media-card', columns, { y: 0 });
   return (
     <div
       ref={gridRef}

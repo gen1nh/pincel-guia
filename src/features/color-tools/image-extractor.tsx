@@ -1,5 +1,5 @@
 import { useStudioNotice } from '../../ui/studio-notice';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import { loadSamplePhotoFile } from '../../infrastructure/file-io';
 import { ColorField } from '../../ui/color-field';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dominantColors } from '../../domain/color/image-palette';
 import {
@@ -103,7 +104,7 @@ export function ImageExtractor({
   const [isolating, setIsolating] = useState(false);
   const [picked, setPicked] = useState('#808080');
   const paletteGridRef = useRef<HTMLDivElement>(null);
-  useGsapStagger(paletteGridRef, '.image-palette-card', palette.join(','));
+  useStaggerEntrance(paletteGridRef, '.image-palette-card', palette.join(','));
 
   const loupeX = hover?.x ?? point.x;
   const loupeY = hover?.y ?? point.y;
@@ -387,6 +388,7 @@ export function ImageExtractor({
                 {t.common.trySamplePhoto}
               </button>
             )}
+            {!ready && <EmptyGuideSteps guide={t.guides.colorImage} />}
             {ready && (
               <div className="image-crop-actions">
                 {cropping ? (

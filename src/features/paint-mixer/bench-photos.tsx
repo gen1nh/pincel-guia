@@ -1,21 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Upload } from 'lucide-react';
 import {
-  deleteBenchPhoto,
   readBenchContext,
   readBenchPhoto,
   saveBenchContext,
   saveBenchPhoto,
   type BenchContext,
-} from '../../infrastructure/bench-photo-store';
+} from '../../infrastructure/bench-photos-store';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 function PhotoField({ id, label }: { id: string; label: string }) {
   const [file, setFile] = useState<Blob>();
-  const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
   useEffect(() => {
     let active = true;
     void readBenchPhoto(id)
@@ -29,16 +26,14 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       active = false;
     };
   }, [id]);
-
+  const displayUrl = useMemo(
+    () => (file ? URL.createObjectURL(file) : ''),
+    [file],
+  );
   useEffect(() => {
-    if (!file) {
-      setUrl('');
-      return;
-    }
-    const address = URL.createObjectURL(file);
-    setUrl(address);
-    return () => URL.revokeObjectURL(address);
-  }, [file]);
+    if (!displayUrl) return;
+    return () => URL.revokeObjectURL(displayUrl);
+  }, [displayUrl]);
 
   async function update(next?: File) {
     if (
@@ -52,8 +47,7 @@ function PhotoField({ id, label }: { id: string; label: string }) {
     setBusy(true);
     setError('');
     try {
-      if (next) await saveBenchPhoto(id, next);
-      else await deleteBenchPhoto(id);
+      await saveBenchPhoto(id, next);
       setFile(next);
     } catch {
       setError('Não foi possível guardar a alteração neste navegador.');
@@ -61,12 +55,11 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       setBusy(false);
     }
   }
-
   const { t } = useStudioPreferences();
   const bp = t.benchPhotos;
   return (
     <div>
-      {url && <img src={url} alt={label} width={160} />}
+      {displayUrl && <img src={displayUrl} alt={label} width={160} />}
       <label className="tool-secondary studio-file-btn">
         <Upload size={14} aria-hidden="true" />
         <span>{label}</span>
@@ -108,7 +101,6 @@ export default function BenchPhotos({ recipeId }: { recipeId: string }) {
   });
   const [status, setStatus] = useState('');
   const [loaded, setLoaded] = useState(false);
-
   useEffect(() => {
     let active = true;
     void readBenchContext(recipeId)

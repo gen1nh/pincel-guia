@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -24,8 +24,9 @@ import { CatalogPicker } from '../../ui/catalog-picker';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogStatus } from '../../ui/catalog-status';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { StudioLoader } from '../../ui/studio-loader';
-import { useGsapStagger } from '../../ui/studio-gsap';
+import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { formatMessage } from '../../domain/i18n';
 import {
@@ -79,21 +80,41 @@ export function Corrector({
   const filterGroup = useRef<HTMLDivElement>(null);
   const resultsGridRef = useRef<HTMLUListElement>(null);
   const { paints, status, brands, retry } = useCatalog();
-  const [calculation, setCalculation] = useState<CorrectionRequest | null>(
-    null,
-  );
   const [hasCalculated, setHasCalculated] = useState(false);
+  const amount = Number(drops);
+  const maximum = Math.max(10000, request?.drops ?? 0);
+  const validAmount =
+    Number.isInteger(amount) && amount >= 1 && amount <= maximum;
+  const candidatePool = useMemo(
+    () =>
+      paints.filter(
+        (paint) =>
+          (!brand || paint.brand === brand) &&
+          (!ownedOnly || owned.has(paintKey(paint))),
+      ),
+    [paints, brand, ownedOnly, owned],
+  );
+  const calculation = useMemo<CorrectionRequest | null>(() => {
+    if (!hasCalculated || !candidatePool.length || !validAmount) return null;
+    return {
+      type: 'correction',
+      current,
+      target,
+      drops: amount,
+      paints: candidatePool,
+    };
+  }, [hasCalculated, candidatePool, validAmount, current, target, amount]);
   const {
     results,
     loading: calculating,
     failed: calculationFailed,
   } = usePaintCalculation(calculation);
   const [lastResults, setLastResults] = useState<typeof results>(undefined);
-  useEffect(() => {
-    if (results) setLastResults(results);
-  }, [results]);
+  if (results && results !== lastResults) {
+    setLastResults(results);
+  }
   const displayResults = results ?? (hasCalculated ? lastResults : undefined);
-  useGsapStagger(
+  useStaggerEntrance(
     resultsGridRef,
     '.correction-card',
     `${calculation?.current ?? ''}:${calculation?.target ?? ''}:${displayResults?.adjustments.length ?? 0}`,
@@ -109,22 +130,23 @@ export function Corrector({
     current?: { x: number; y: number };
     target?: { x: number; y: number };
   }>({});
-
-  useLayoutEffect(() => {
-    if (!request) return;
-    if (request.targetHex) {
-      setTarget(request.targetHex);
-      setTargetPaint(undefined);
+  const [prevRequest, setPrevRequest] = useState<typeof request>(undefined);
+  if (request !== prevRequest) {
+    setPrevRequest(request);
+    if (request) {
+      if (request.targetHex) {
+        setTarget(request.targetHex);
+        setTargetPaint(undefined);
+      }
+      if (request.drops !== undefined) {
+        setCurrent(request.hex);
+        setCurrentPaint(undefined);
+        setDrops(String(request.drops));
+      }
+      setHasCalculated(false);
+      setLastResults(undefined);
     }
-    if (request.drops !== undefined) {
-      setCurrent(request.hex);
-      setCurrentPaint(undefined);
-      setDrops(String(request.drops));
-    }
-    setHasCalculated(false);
-    setCalculation(null);
-    setLastResults(undefined);
-  }, [request]);
+  }
 
   const hoverMatch = useMemo(() => {
     if (!hoverHex || !paints.length) return undefined;
@@ -212,40 +234,10 @@ export function Corrector({
     setBrand('');
     setOwnedOnly(false);
     setHasCalculated(false);
-    setCalculation(null);
     setLastResults(undefined);
     setSampledSpots({});
     setHoverHex(null);
   }
-
-  const amount = Number(drops);
-  const maximum = Math.max(10000, request?.drops ?? 0);
-  const validAmount =
-    Number.isInteger(amount) && amount >= 1 && amount <= maximum;
-  const candidatePool = useMemo(
-    () =>
-      paints.filter(
-        (paint) =>
-          (!brand || paint.brand === brand) &&
-          (!ownedOnly || owned.has(paintKey(paint))),
-      ),
-    [paints, brand, ownedOnly, owned],
-  );
-
-  useEffect(() => {
-    if (!hasCalculated) return;
-    if (!candidatePool.length || !validAmount) {
-      setCalculation(null);
-      return;
-    }
-    setCalculation({
-      type: 'correction',
-      current,
-      target,
-      drops: amount,
-      paints: candidatePool,
-    });
-  }, [hasCalculated, current, target, amount, validAmount, candidatePool]);
 
   function buildMixerPaints(
     additions: readonly CorrectionAddition[],
@@ -552,13 +544,6 @@ export function Corrector({
             disabled={!candidatePool.length || !validAmount || calculating}
             onClick={() => {
               setHasCalculated(true);
-              setCalculation({
-                type: 'correction',
-                current,
-                target,
-                drops: amount,
-                paints: candidatePool,
-              });
             }}
           >
             <Pipette size={18} aria-hidden="true" /> {t.corrector.calcBtn}
@@ -576,6 +561,9 @@ export function Corrector({
           <p role="status" className="muted">
             {t.correctorExtra.ownedEmptyHint}
           </p>
+        )}
+        {!displayResults && !calculating && (
+          <EmptyGuideSteps guide={t.guides.colorCorrect} />
         )}
       </section>
 

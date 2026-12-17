@@ -37,7 +37,7 @@ import {
   youtubeEmbedUrl,
   youtubeWatchUrl,
 } from '../../ui/media-card';
-import { animateCourseCelebration, useGsapStagger } from '../../ui/studio-gsap';
+import { animateCourseCelebration, useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioNotice } from '../../ui/studio-notice';
 
 export function SkillTree({
@@ -68,7 +68,7 @@ export function SkillTree({
       setDoneSteps(readCompletedSkillSteps());
     });
   }, []);
-  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [playingVideoKey, setPlayingVideoKey] = useState<string | null>(null);
   const treeRef = useRef<HTMLDivElement>(null);
   const completeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -81,16 +81,12 @@ export function SkillTree({
     [selectedId],
   );
 
-  useEffect(() => {
-    setPlayingVideoId(null);
-  }, [selectedNode.id]);
-
   const completedCount = allSkillNodes.filter((n) =>
     completedSet.has(n.id),
   ).length;
   const progressPct = Math.round((completedCount / allSkillNodes.length) * 100);
 
-  useGsapStagger(treeRef, '.skill-node-row', branchFilter);
+  useStaggerEntrance(treeRef, '.skill-node-row', branchFilter);
 
   function saveSteps(next: string[]) {
     setDoneSteps(next);
@@ -163,7 +159,7 @@ export function SkillTree({
     setCompleted([]);
     setDoneSteps([]);
     setSelectedId('preparo');
-    setPlayingVideoId(null);
+    setPlayingVideoKey(null);
   }
 
   const branchColumns = skillBranchOrder.filter(
@@ -338,8 +334,8 @@ export function SkillTree({
 
         <motion.section
           key={selectedNode.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ y: 8 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           className="tool-surface skill-tree-inspector"
           aria-live="polite"
@@ -366,7 +362,7 @@ export function SkillTree({
 
           <div className="skill-video-box">
             <div className="academy-video skill-video-player">
-              {playingVideoId === selectedNode.video.id ? (
+              {playingVideoKey === `${selectedNode.id}:${selectedNode.video.id}` ? (
                 <iframe
                   title={selectedNode.video.title}
                   src={youtubeEmbedUrl(selectedNode.video.id)}
@@ -377,7 +373,9 @@ export function SkillTree({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setPlayingVideoId(selectedNode.video.id)}
+                  onClick={() =>
+                    setPlayingVideoKey(`${selectedNode.id}:${selectedNode.video.id}`)
+                  }
                 >
                   <VideoCover id={selectedNode.video.id} />
                   <span className="academy-play-icon">

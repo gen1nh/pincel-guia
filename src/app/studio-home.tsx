@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ColorField } from '../ui/color-field';
 import {
   prefersReducedMotion,
-  useGsapScrollReveal,
-} from '../ui/studio-gsap';
+  useScrollReveal,
+} from '../ui/studio-motion';
 import {
   motion,
   useReducedMotion,
@@ -69,7 +69,7 @@ export function StudioHome({
   });
   const photoOffset = useTransform(scrollYProgress, [0, 1], [0, 24]);
 
-  useGsapScrollReveal(homeRef, '.home-palette, .studio-gallery');
+  useScrollReveal(homeRef, '.home-palette, .studio-gallery');
 
   useLayoutEffect(() => {
     const path = strokePath.current;
@@ -169,6 +169,7 @@ export function StudioHome({
                 <ArrowUpRight size={16} aria-hidden="true" />
               </motion.button>
             </motion.div>
+            <p className="home-trust-note">{t.home.trustNote}</p>
           </div>
 
           <figure className="studio-hero-figure">

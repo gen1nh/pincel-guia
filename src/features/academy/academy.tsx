@@ -18,7 +18,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { readLocalStringArray } from '../../infrastructure/local-string-list';
-import { animateCourseCelebration } from '../../ui/studio-gsap';
+import { animateCourseCelebration } from '../../ui/studio-motion';
 import { useEffect, useRef, useState } from 'react';
 import {
   academyResumeStorageKey,
@@ -121,22 +121,28 @@ function readRoute() {
   };
 }
 
-const moduleDefs = [
+const moduleGroups = [
   {
-    view: 'roadmap',
-    image: '/artwork/academia/trilhas/cel.webp',
+    group: 'learn',
+    items: [
+      { view: 'roadmap', image: '/artwork/academia/trilhas/cel.webp' },
+      { view: 'courses', image: '/artwork/academia/cursos.webp' },
+    ],
   },
   {
-    view: 'courses',
-    image: '/artwork/academia/cursos.webp',
+    group: 'practice',
+    items: [
+      { view: 'projects', image: '/artwork/academia/projetos.webp' },
+      { view: 'practice', image: '/artwork/academia/trilhas/realismo.webp' },
+    ],
   },
   {
-    view: 'projects',
-    image: '/artwork/academia/projetos.webp',
-  },
-  {
-    view: 'tips',
-    image: '/artwork/academia/dicas.webp',
+    group: 'consult',
+    items: [
+      { view: 'tips', image: '/artwork/academia/dicas.webp' },
+      { view: 'bench', image: '/artwork/academia/etapas.webp' },
+      { view: 'library', image: '/artwork/academia/materiais.webp' },
+    ],
   },
 ] as const;
 
@@ -178,7 +184,7 @@ export function Academy({
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
   const [done, setDone] = useState(readProgress);
-  const [lastLesson, setLastLesson] = useState(readResume);
+  const [storedResume] = useState(readResume);
   const [labChoice, setLabChoice] = useState<Record<string, string>>({});
   const [kitChecks, setKitChecks] = useState(readChecklist);
   const notify = useStudioNotice();
@@ -186,6 +192,7 @@ export function Academy({
   const course = courses.find((c) => c.id === courseId) ?? courses[0]!;
   const lesson = course.lessons[lessonIndex] ?? course.lessons[0]!;
   const id = course.id + '/' + lesson.id;
+  const lastLesson = view === 'course' && available ? id : storedResume;
   const video = lesson.video;
   const viewed = course.lessons.filter((item) =>
     done.includes(course.id + '/' + item.id),
@@ -203,10 +210,11 @@ export function Academy({
       ? (lessons.slice(lastIndex).find(pending) ??
         lessons.slice(0, lastIndex).find(pending))
       : undefined;
+  const resumeCompletedCourse =
+    lastIndex >= 0 && !resumeLesson && resumeCourse ? resumeCourse : undefined;
   const resumeIndex = resumeLesson ? lessons.indexOf(resumeLesson) : 0;
   useEffect(() => {
     if (view !== 'course' || !available) return;
-    setLastLesson(id);
     try {
       localStorage.setItem(academyResumeStorageKey, id);
     } catch {
@@ -556,9 +564,16 @@ export function Academy({
           title={
             resumeLesson
               ? t.academyExtra.resumeCourse
-              : t.academyExtra.firstMini
+              : resumeCompletedCourse
+                ? formatMessage(t.academyExtra.completedResumeTitle, {
+                    title: resumeCompletedCourse.title,
+                  })
+                : t.academyExtra.firstMini
           }
-          description={resumeLesson?.title}
+          description={
+            resumeLesson?.title ??
+            (resumeCompletedCourse ? t.academyExtra.completedResumeDesc : undefined)
+          }
         >
           <button
             id="academy-first-lesson"
@@ -566,40 +581,57 @@ export function Academy({
             onClick={() =>
               navigate(
                 'course',
-                resumeLesson ? resumeCourse?.id : 'fundamentos',
-                resumeIndex ?? 0,
+                resumeLesson || resumeCompletedCourse
+                  ? resumeCourse?.id
+                  : 'fundamentos',
+                resumeLesson ? (resumeIndex ?? 0) : 0,
               )
             }
           >
             {resumeLesson
               ? t.academyExtra.continueWhereLeft
-              : t.academyExtra.startFundamentals}
+              : resumeCompletedCourse
+                ? t.academyExtra.reviewCourseBtn
+                : t.academyExtra.startFundamentals}
           </button>
         </SectionCallout>
       )}
       {view === 'home' && (
-        <MediaGrid
-          compact
+        <div
+          className="academy-hub-groups"
           aria-label={t.academyExtra.modulesRegion}
           role="region"
         >
-          {moduleDefs.map(({ view: destination, image }, index) => {
-            const copy = t.academyExtra.modules[destination];
-            return (
-              <MediaCard
-                key={destination}
-                id={'academy-module-' + destination}
-                ref={index === 0 ? firstModule : undefined}
-                data-module={destination}
-                onClick={() => navigate(destination)}
-                image={image}
-                priority={index === 0}
-                title={copy.title}
-                description={copy.description}
-              />
-            );
-          })}
-        </MediaGrid>
+          {moduleGroups.map(({ group, items }, groupIndex) => (
+            <section
+              key={group}
+              className="academy-hub-group"
+              aria-labelledby={`academy-group-${group}`}
+            >
+              <h2 id={`academy-group-${group}`} className="academy-group-heading">
+                {t.academyExtra.groups[group]}
+              </h2>
+              <MediaGrid compact>
+                {items.map(({ view: destination, image }, itemIndex) => {
+                  const copy = t.academyExtra.modules[destination];
+                  return (
+                    <MediaCard
+                      key={destination}
+                      id={'academy-module-' + destination}
+                      ref={groupIndex === 0 && itemIndex === 0 ? firstModule : undefined}
+                      data-module={destination}
+                      onClick={() => navigate(destination)}
+                      image={image}
+                      priority={groupIndex === 0 && itemIndex === 0}
+                      title={copy.title}
+                      description={copy.description}
+                    />
+                  );
+                })}
+              </MediaGrid>
+            </section>
+          ))}
+        </div>
       )}
       {view === 'roadmap' && (
         <SkillTree
@@ -680,9 +712,11 @@ export function Academy({
                         />
                       </span>
                       <span className="academy-course-cta" aria-hidden="true">
-                        {finished > 0
-                          ? t.academyExtra.continueTrack
-                          : t.academyExtra.startCourse}
+                        {finished === item.lessons.length
+                          ? t.academyExtra.completedCta
+                          : finished > 0
+                            ? t.academyExtra.continueTrack
+                            : t.academyExtra.startCourse}
                         <ChevronRight size={16} aria-hidden="true" />
                       </span>
                     </span>
