@@ -824,14 +824,12 @@ export function MaterialCosts({
       )}
       {storageError && (
         <p role="status">
-          O navegador não conseguiu salvar o rascunho. Os dados continuam nesta
-          aba.
+{bf.storageError}
         </p>
       )}
       {updatedInAnotherTab && !storageError && (
         <p role="status">
-          Rascunho editado em outra aba. Para cada campo, vale a última edição
-          salva.
+{bf.otherTabHint}
         </p>
       )}
       <div className="material-cost-workbench">
@@ -1039,16 +1037,16 @@ export function MaterialCosts({
                               type="button"
                               className="budget-edit-btn"
                               disabled={!item.name.trim()}
-                              aria-label={`Salvar ${name} como preset`}
+                              aria-label={formatMessage(bf.savePresetAria, { name })}
                               onClick={() => savePreset(item)}
                             >
-                              Salvar preset
+                              {bf.savePreset}
                             </button>
                             <button
                               type="button"
                               className="budget-edit-btn"
                               aria-haspopup="dialog"
-                              aria-label={`Editar ${name}`}
+                              aria-label={formatMessage(bf.editItemAria, { name })}
                               onClick={(event) => {
                                 editorTrigger.current = event.currentTarget;
                                 setEditor({ initial: item });
@@ -1296,7 +1294,7 @@ export function MaterialCosts({
                         <button
                           type="button"
                           className="tool-secondary"
-                          aria-label={`Remover ${fields.project || 'proposta sem nome'} do histórico`}
+                          aria-label={formatMessage(bf.removeArchivedAria, { name: fields.project || bf.unnamedProposal })}
                           onClick={() => removeArchivedProposal(index)}
                         >
                           <Trash2 size={14} aria-hidden="true" />
@@ -1381,28 +1379,24 @@ export function MaterialCosts({
             )}
             {savedQuote ? (
               <p className="budget-status-hint">
-                Proposta salva — sem custos neste lote. Edite os custos para
-                calcular um novo preço.
+{bf.savedQuoteHint}
               </p>
             ) : (
               !materials.length &&
               !validQuote && (
                 <p className="budget-status-hint">
-                  Adicione um insumo ou informe horas de trabalho em produção
-                  para calcular o preço.
+{bf.emptyQuoteHint}
                 </p>
               )
             )}
             {materials.length > 0 && !complete && (
               <p className="budget-status-hint is-pending">
-                Complete os itens pendentes em insumos para fechar o preço deste
-                trabalho.
+{bf.pendingItemsHint}
               </p>
             )}
             {excessiveMarginOrFee && (
               <p className="budget-status-hint is-pending" role="alert">
-                Taxas e margem somam 100% ou mais. Ajuste esses percentuais em
-                Produção para calcular o valor final.
+{bf.excessiveHint}
               </p>
             )}
             <div
@@ -1472,7 +1466,7 @@ export function MaterialCosts({
                       key={item.hex}
                       type="button"
                       title={item.label}
-                      aria-label={`Cor ${item.label}`}
+                      aria-label={formatMessage(bf.accentColorAria, { name: item.label })}
                       aria-pressed={
                         (proposal.quoteAccent || '#ff6b4a') === item.hex
                       }

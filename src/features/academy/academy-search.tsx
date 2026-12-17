@@ -20,7 +20,7 @@ import {
 } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';
 import { benchGuides } from '../../domain/academy/workshop';
-import { searchText } from '../../domain/search-text';
+import { searchIndexText, searchText } from '../../domain/search-text';
 import { formatMessage } from '../../domain/i18n';
 import { CoverImage, VideoCover } from '../../ui/media-card';
 import { FilterBar } from '../../ui/filter-bar';
@@ -137,17 +137,6 @@ const studioToolEntries = [
   },
 ];
 
-const suggestedQueries = [
-  'Misturar tintas',
-  'Orçamento',
-  'Primer',
-  'Aerógrafo',
-  'Estúdio IA',
-  'Pintura 2D & 3D',
-  'Meu ateliê',
-  'Quero comprar',
-];
-
 const techniques = [
   ['Preparo e primer', /primer|prepar|lixa|limpeza/],
   ['Pincel e camadas', /pincel|camada|layer|blend|diluic/],
@@ -172,8 +161,9 @@ function levelFor(url: string, keywords: string) {
 }
 
 const entries = [
-  ...studioToolEntries.map((tool) => ({
+  ...studioToolEntries.map((tool, toolIndex) => ({
     ...tool,
+    toolIndex,
     videoId: undefined,
   })),
   ...courses.flatMap((course) => [
@@ -222,7 +212,7 @@ const entries = [
     url: pdf.url,
   })),
 ].map((entry) => {
-  const keywords = searchText(
+  const keywords = searchIndexText(
     [entry.title, entry.kind, entry.context].join(' '),
   );
   return {
@@ -302,7 +292,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   }
 
   return (
-    <section className="academy-search-section" aria-label={t.pages.search.title}>
+    <section className="academy-search-section" aria-label={t.academy.searchSectionLabel}>
       <FilterBar
         as="div"
         variant="panel"
@@ -326,21 +316,21 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
             label: t.academy.typeLabel,
             value: kind,
             emptyLabel: t.academy.allTypes,
-            options: Object.keys(kinds),
+            options: Object.keys(kinds).map((value) => ({ value, label: t.academy.kinds[value as keyof typeof t.academy.kinds] })),
             onChange: (tipo) => update({ tipo }),
           },
           {
             label: t.academy.techniqueLabel,
             value: technique,
             emptyLabel: t.academy.allTechniques,
-            options: techniques.map(([name]) => name),
+            options: techniques.map(([name]) => ({ value: name, label: t.academy.techniques[name] })),
             onChange: (tecnica) => update({ tecnica }),
           },
           {
             label: t.academy.levelLabel,
             value: level,
             emptyLabel: t.academy.allLevels,
-            options: ['Iniciante', 'Intermediário', 'Avançado'],
+            options: ['Iniciante', 'Intermediário', 'Avançado'].map((value) => ({ value, label: t.academy.levels[value as keyof typeof t.academy.levels] })),
             onChange: (nivel) => update({ nivel }),
           },
         ]}
@@ -357,7 +347,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <div className="academy-search-suggestions">
           <p className="muted">{t.academy.searchEmptyHint}</p>
           <div className="academy-suggestion-chips">
-            {suggestedQueries.map((chip) => (
+            {t.academy.suggestedQueries.map((chip) => (
               <button
                 key={chip}
                 type="button"
@@ -377,11 +367,11 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <>
           <p role="status">
             {results.length
-              ? formatMessage(t.academy.searchResultsCount, {
+              ? formatMessage(t.academy.showingResults, {
                   shown: Math.min(limit, results.length),
                   total: results.length,
                 })
-              : t.academy.searchNoResults}
+              : t.academy.noResults}
           </p>
           <ul className="academy-search-results" ref={resultList}>
             {results.slice(0, limit).map((item, position) => {
@@ -427,9 +417,25 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                       )}
                     </span>
                     <span className="academy-search-copy">
-                      <strong>{item.title}</strong>
+                      <strong>
+                          {'toolIndex' in item
+                            ? (t.academy.searchTools[item.toolIndex]?.[0] ??
+                              item.title)
+                            : item.title}
+                        </strong>
                       <small>
-                        {[item.kind, item.level, item.context]
+                        {[
+                          t.academy.kinds[item.kind],
+                          item.level
+                            ? t.academy.levels[
+                                item.level as keyof typeof t.academy.levels
+                              ]
+                            : '',
+                          'toolIndex' in item
+                            ? (t.academy.searchTools[item.toolIndex]?.[1] ??
+                              item.context)
+                            : item.context,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
@@ -445,7 +451,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               className="tool-secondary"
               onClick={() => setLimit((current) => current + 16)}
             >
-              {t.academy.searchShowMore}
+              {t.academy.showMore}
             </button>
           )}
         </>

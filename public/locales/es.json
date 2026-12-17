@@ -377,7 +377,8 @@
     "photoAfter": "Foto después de pintar",
     "removePhoto": "Quitar foto",
     "fileError": "Usa una imagen JPG, PNG o WebP de hasta 8 MB.",
-    "storageError": "No se pudo guardar el cambio en el navegador."
+    "storageError": "No se pudo guardar el cambio en el navegador.",
+    "photoReadError": "No fue posible leer la foto en este navegador."
   },
   "colorSearch": {
     "targetLabel": "Color deseado",
@@ -819,7 +820,40 @@
     "contactOptionalHint": "Opcional · se muestra en el encabezado del PDF",
     "batchHint": "Un lote es el conjunto de piezas de este trabajo — ej.: 5 miniaturas iguales.",
     "minTotalHint": "El total debe ser de al menos R$ 0,01 tras redondear. Revisa los costos.",
-    "savedPreviewHint": "La vista previa muestra la propuesta guardada. Edita los costos para calcular un nuevo precio."
+    "savedPreviewHint": "La vista previa muestra la propuesta guardada. Edita los costos para calcular un nuevo precio.",
+    "storageError": "El navegador no pudo guardar el borrador. Tus datos siguen en esta pestaña.",
+    "otherTabHint": "Borrador editado en otra pestaña. En cada campo vale la última edición guardada.",
+    "removeArchivedAria": "Quitar {name} del historial",
+    "unnamedProposal": "propuesta sin nombre",
+    "savedQuoteHint": "Propuesta guardada — sin costos en este lote. Edita los costos para calcular un precio nuevo.",
+    "emptyQuoteHint": "Agrega un insumo o informa horas de trabajo en producción para calcular el precio.",
+    "pendingItemsHint": "Completa los ítems pendientes en insumos para cerrar el precio de este trabajo.",
+    "excessiveHint": "Las tasas y el margen suman 100% o más. Ajusta esos porcentajes en Producción para calcular el valor final.",
+    "savePresetAria": "Guardar {name} como preset",
+    "savePreset": "Guardar preset",
+    "editItemAria": "Editar {name}",
+    "accentColorAria": "Color {name}",
+    "catalogSearchLabel": "Buscar material en el catálogo",
+    "catalogSearchPlaceholder": "Nombre, marca o código",
+    "selectMaterialAria": "Seleccionar {name}",
+    "addAction": "Agregar",
+    "selectAction": "Seleccionar",
+    "sourceAction": "Fuente",
+    "sourceAria": "Fuente de {name}",
+    "packageToInform": "Envase por informar",
+    "noMaterialFound": "Ningún material encontrado. Puedes usar el registro manual.",
+    "manualFill": "Completar manualmente",
+    "foundMaterials": "Materiales encontrados",
+    "quickFilters": [
+      "Resina",
+      "Primer",
+      "Barniz",
+      "Diluyente",
+      "Alcohol",
+      "Pincel",
+      "Lija",
+      "Pegamento"
+    ]
   },
   "meshEstimator": {
     "summaryTitle": "Calcular volumen desde archivo .STL o .3MF",
@@ -892,7 +926,34 @@
     "exportRecipesOnly": "Solo recetas",
     "importBackup": "Importar respaldo JSON",
     "deleteTitle": "Eliminar receta",
-    "deleteConfirm": "¿Seguro que deseas eliminar \"{name}\" de tu taller?"
+    "deleteConfirm": "¿Seguro que deseas eliminar \"{name}\" de tu taller?",
+    "savedRecipesLabel": "Recetas guardadas",
+    "syncError": "No fue posible actualizar las recetas locales.",
+    "recipesUpdated": "Recetas actualizadas.",
+    "persistError": "No fue posible guardar en el navegador.",
+    "backupTooLarge": "La copia completa supera 128 MB. Usa la copia solo de recetas o reduce el tamaño de las fotos.",
+    "exportError": "No fue posible exportar el cuaderno. Todavía puedes exportar solo las recetas.",
+    "importTooLarge": "El archivo de copia supera el límite seguro de 128 MB en el navegador.",
+    "importNoSpace": "Espacio insuficiente en el navegador para importar esta copia sin pérdida de datos.",
+    "restoreNoSpace": "No hubo espacio suficiente en el navegador para restaurar fotos, stock o historial. Ningún cambio parcial se mantuvo.",
+    "restorePartial": "No hubo espacio suficiente en el navegador para restaurar la copia. Recetas, stock e historial se revirtieron, pero las fotos de mesa importadas pueden haber quedado en este navegador.",
+    "restoredWithCounts": "Copia del Atelier restaurada. Recetas agregadas: {added}. Duplicadas ignoradas: {duplicates}.",
+    "restored": "Copia del Atelier restaurada.",
+    "addedCounts": "Recetas agregadas: {added}. Duplicadas ignoradas: {duplicates}.",
+    "invalidBackup": "Copia inválida o no disponible.",
+    "storageUnavailable": "Recetas locales no disponibles. Puedes descargar los datos originales y recuperar los registros válidos.",
+    "noOriginalData": "Ningún dato original disponible.",
+    "readOriginalError": "No fue posible leer los datos originales.",
+    "downloadOriginal": "Descargar datos originales",
+    "recoverValid": "Recuperar recetas válidas",
+    "recoverTitle": "¿Recuperar recetas válidas?",
+    "recoverDesc": "Una copia de los datos originales se guardará en este navegador. La lista volverá a mostrar los registros que puedan leerse.",
+    "recoverConfirm": "Recuperar recetas",
+    "recoveredCount": "{count} receta(s) recuperada(s).",
+    "recoverError": "No fue posible recuperar las recetas en este navegador.",
+    "deleteRecipeTitle": "¿Excluir receta?",
+    "deleteRecipeConfirm": "Excluir receta",
+    "benchDeleteError": "No fue posible quitar las fotos de mesa."
   },
   "paintStages": {
     "title": "Una pieza en cuatro etapas",
@@ -920,7 +981,11 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en Mezclar pinturas antes de pintar.",
-    "roles": ["Sombra", "Base", "Luz"],
+    "roles": [
+      "Sombra",
+      "Base",
+      "Luz"
+    ],
     "openSr": "Abrir {role} de {card} en Mezclar pinturas",
     "cards": {
       "orc": {
@@ -975,7 +1040,83 @@
     "searchNoResults": "Sin resultados para esa búsqueda. Prueba otro término o limpia los filtros.",
     "searchResultsCount": "Mostrando {shown} de {total} resultados",
     "searchShowMore": "Mostrar más resultados",
-    "searchEmptyHint": "Escribe al menos dos letras para buscar herramientas, clases, proyectos y PDFs, o elige un atajo:"
+    "searchEmptyHint": "Escribe al menos dos letras para buscar herramientas, clases, proyectos y PDFs, o elige un atajo:",
+    "searchSectionLabel": "Búsqueda de la Academia",
+    "showingResults": "Mostrando {shown} de {total} resultados",
+    "noResults": "Ningún resultado en la Academia.",
+    "showMore": "Mostrar más resultados",
+    "kinds": {
+      "Ferramenta": "Herramienta",
+      "Curso": "Curso",
+      "Aula": "Clase",
+      "Dica": "Consejo",
+      "Projeto": "Proyecto",
+      "PDF": "PDF"
+    },
+    "levels": {
+      "Iniciante": "Principiante",
+      "Intermediário": "Intermedio",
+      "Avançado": "Avanzado"
+    },
+    "techniques": {
+      "Preparo e primer": "Preparación y primer",
+      "Pincel e camadas": "Pincel y capas",
+      "Aerógrafo": "Aerógrafo",
+      "Luz e sombra": "Luz y sombra",
+      "Metal e reflexo": "Metal y reflejo"
+    },
+    "suggestedQueries": [
+      "Mezclar pinturas",
+      "Presupuesto",
+      "Primer",
+      "Aerógrafo",
+      "Estudio IA",
+      "Pintura 2D & 3D",
+      "Mi taller",
+      "Quiero comprar"
+    ],
+    "searchTools": [
+      [
+        "Mezclar pinturas (simulador por gotas)",
+        "Spectral.js, dilución, aerógrafo, pincel, gotas, primer y guardar recetas en Mi atelier"
+      ],
+      [
+        "Buscar pintura por color (Acrilex, Vallejo, Citadel)",
+        "Catálogo de pinturas, tono cercano, HEX y recetas de 2 o 3 pinturas"
+      ],
+      [
+        "Extraer paleta y colores de una foto de referencia",
+        "Capturar colores de imagen, cuentagotas, recorte y lupa de precisión"
+      ],
+      [
+        "Corregir una mezcla lista por gotas",
+        "Ajustar la pintura en la paleta con conteo exacto de gotas"
+      ],
+      [
+        "Mis pinturas (stock) y lector de etiqueta (OCR)",
+        "Inventario personal y lectura de etiqueta por foto"
+      ],
+      [
+        "Catálogo completo de colores por marca",
+        "Todas las pinturas por fabricante"
+      ],
+      [
+        "Estudio IA (vista local y Cloudflare Workers AI)",
+        "Imaginar una miniatura en cel shading, grimdark, NMM, OSL y cenital"
+      ],
+      [
+        "Cel Shading y visor 2D / 3D",
+        "5 tonos de sombra a brillo en 2D o modelo 3D"
+      ],
+      [
+        "Presupuesto de pintura personalizada e impresión 3D",
+        "Precio, horas, margen, insumos y exportar PDF o imagen"
+      ],
+      [
+        "Roadmap interactivo de pintura",
+        "Árbol de evolución desde cero hasta cel shading, NMM y aerógrafo"
+      ]
+    ]
   },
   "academyExtra": {
     "modulesRegion": "Módulos de la Academia",

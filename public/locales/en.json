@@ -377,7 +377,8 @@
     "photoAfter": "After photo",
     "removePhoto": "Remove photo",
     "fileError": "Choose a JPG, PNG, or WebP photo up to 8 MB.",
-    "storageError": "Could not persist photo in this browser."
+    "storageError": "Could not persist photo in this browser.",
+    "photoReadError": "Could not read the photo in this browser."
   },
   "colorSearch": {
     "targetLabel": "Target color",
@@ -819,7 +820,40 @@
     "contactOptionalHint": "Optional · shown in the PDF header",
     "batchHint": "A batch is the set of pieces in this job — e.g. 5 identical miniatures.",
     "minTotalHint": "The total must be at least R$0.01 after rounding. Review the costs.",
-    "savedPreviewHint": "The preview shows the saved proposal. Edit the costs to calculate a new price."
+    "savedPreviewHint": "The preview shows the saved proposal. Edit the costs to calculate a new price.",
+    "storageError": "The browser could not save the draft. Your data stays in this tab.",
+    "otherTabHint": "Draft edited in another tab. For each field, the last saved edit wins.",
+    "removeArchivedAria": "Remove {name} from history",
+    "unnamedProposal": "unnamed proposal",
+    "savedQuoteHint": "Saved proposal — no costs in this batch. Edit the costs to calculate a new price.",
+    "emptyQuoteHint": "Add a supply or enter production work hours to calculate the price.",
+    "pendingItemsHint": "Complete the pending supply items to close the price of this job.",
+    "excessiveHint": "Fees and margin add up to 100% or more. Adjust those percentages under Production to calculate the final value.",
+    "savePresetAria": "Save {name} as preset",
+    "savePreset": "Save preset",
+    "editItemAria": "Edit {name}",
+    "accentColorAria": "Color {name}",
+    "catalogSearchLabel": "Search the material catalog",
+    "catalogSearchPlaceholder": "Name, brand, or code",
+    "selectMaterialAria": "Select {name}",
+    "addAction": "Add",
+    "selectAction": "Select",
+    "sourceAction": "Source",
+    "sourceAria": "Source for {name}",
+    "packageToInform": "Package size to fill in",
+    "noMaterialFound": "No material found. You can use manual entry.",
+    "manualFill": "Fill in manually",
+    "foundMaterials": "Materials found",
+    "quickFilters": [
+      "Resin",
+      "Primer",
+      "Varnish",
+      "Thinner",
+      "Alcohol",
+      "Brush",
+      "Sandpaper",
+      "Glue"
+    ]
   },
   "meshEstimator": {
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
@@ -892,7 +926,34 @@
     "exportRecipesOnly": "Recipes only",
     "importBackup": "Import JSON backup",
     "deleteTitle": "Delete recipe",
-    "deleteConfirm": "Remove \"{name}\" from your studio?"
+    "deleteConfirm": "Remove \"{name}\" from your studio?",
+    "savedRecipesLabel": "Saved recipes",
+    "syncError": "Could not refresh the local recipes.",
+    "recipesUpdated": "Recipes updated.",
+    "persistError": "Could not save in the browser.",
+    "backupTooLarge": "The full backup exceeds 128 MB. Use the recipes-only backup or reduce photo sizes.",
+    "exportError": "Could not export the notebook. You can still export recipes only.",
+    "importTooLarge": "The backup file exceeds the safe 128 MB browser limit.",
+    "importNoSpace": "Not enough browser space to import this backup without data loss.",
+    "restoreNoSpace": "Not enough browser space to restore photos, stock, or history. No partial change was kept.",
+    "restorePartial": "Not enough browser space to restore the backup. Recipes, stock, and history were reverted, but imported bench photos may have remained in this browser.",
+    "restoredWithCounts": "Studio backup restored. Recipes added: {added}. Duplicates ignored: {duplicates}.",
+    "restored": "Studio backup restored.",
+    "addedCounts": "Recipes added: {added}. Duplicates ignored: {duplicates}.",
+    "invalidBackup": "Invalid or unavailable backup.",
+    "storageUnavailable": "Local recipes unavailable. You can download the original data and recover the valid records.",
+    "noOriginalData": "No original data available.",
+    "readOriginalError": "Could not read the original data.",
+    "downloadOriginal": "Download original data",
+    "recoverValid": "Recover valid recipes",
+    "recoverTitle": "Recover valid recipes?",
+    "recoverDesc": "A copy of the original data will be kept in this browser. The list will show the records that can be read again.",
+    "recoverConfirm": "Recover recipes",
+    "recoveredCount": "{count} recipe(s) recovered.",
+    "recoverError": "Could not recover the recipes in this browser.",
+    "deleteRecipeTitle": "Delete recipe?",
+    "deleteRecipeConfirm": "Delete recipe",
+    "benchDeleteError": "Could not remove the bench photos."
   },
   "paintStages": {
     "title": "One piece in four stages",
@@ -920,7 +981,11 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in Mix paints before brushing on.",
-    "roles": ["Shadow", "Base", "Highlight"],
+    "roles": [
+      "Shadow",
+      "Base",
+      "Highlight"
+    ],
     "openSr": "Open {role} for {card} in Mix paints",
     "cards": {
       "orc": {
@@ -975,7 +1040,83 @@
     "searchNoResults": "No results for that search. Try another term or clear the filters.",
     "searchResultsCount": "Showing {shown} of {total} results",
     "searchShowMore": "Show more results",
-    "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:"
+    "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:",
+    "searchSectionLabel": "Academy search",
+    "showingResults": "Showing {shown} of {total} results",
+    "noResults": "No results in the Academy.",
+    "showMore": "Show more results",
+    "kinds": {
+      "Ferramenta": "Tool",
+      "Curso": "Course",
+      "Aula": "Lesson",
+      "Dica": "Tip",
+      "Projeto": "Project",
+      "PDF": "PDF"
+    },
+    "levels": {
+      "Iniciante": "Beginner",
+      "Intermediário": "Intermediate",
+      "Avançado": "Advanced"
+    },
+    "techniques": {
+      "Preparo e primer": "Prep and primer",
+      "Pincel e camadas": "Brush and layers",
+      "Aerógrafo": "Airbrush",
+      "Luz e sombra": "Light and shadow",
+      "Metal e reflexo": "Metal and reflections"
+    },
+    "suggestedQueries": [
+      "Mix paints",
+      "Quote",
+      "Primer",
+      "Airbrush",
+      "AI Studio",
+      "2D & 3D Painting",
+      "My studio",
+      "Wishlist"
+    ],
+    "searchTools": [
+      [
+        "Mix paints (drop simulator)",
+        "Spectral.js, dilution, airbrush, brush, drops, primer, and save recipes in My studio"
+      ],
+      [
+        "Find paint by color (Acrilex, Vallejo, Citadel)",
+        "Paint catalog, closest tone, HEX, and 2- or 3-paint recipes"
+      ],
+      [
+        "Extract palette and colors from a reference photo",
+        "Capture image colors, eyedropper, crop, and precision loupe"
+      ],
+      [
+        "Correct a ready mix by drops",
+        "Adjust palette paint with exact drop counts"
+      ],
+      [
+        "My paints (stock) and label reader (OCR)",
+        "Personal inventory and label reading from a photo"
+      ],
+      [
+        "Full color catalog by brand",
+        "Every paint by manufacturer"
+      ],
+      [
+        "AI Studio (local preview and Cloudflare Workers AI)",
+        "Imagine a miniature in cel shading, grimdark, NMM, OSL, and zenithal"
+      ],
+      [
+        "Cel Shading and 2D / 3D viewer",
+        "5 tones from shadow to highlight in 2D or a 3D model"
+      ],
+      [
+        "Custom painting and 3D printing budget",
+        "Price, hours, margin, supplies, and export PDF or image"
+      ],
+      [
+        "Interactive painting roadmap",
+        "Skill tree from zero to cel shading, NMM, and airbrush"
+      ]
+    ]
   },
   "academyExtra": {
     "modulesRegion": "Academy modules",
