@@ -141,11 +141,8 @@ export function PaintInventory({
       <div className="color-results-head">
         <div>
           <h2>{t.inventory.title}</h2>
-          <p className="muted">{t.inventory.subtitle}</p>
-          <p className="muted upload-privacy-note">
-            <small>
-              {t.inventory.privacyBeforeUpload} · {t.common.savedBrowserOnly}
-            </small>
+          <p className="muted">
+            {t.inventory.subtitle} {t.inventory.privacyBeforeUpload}
           </p>
         </div>
         {(ids.size > 0 || wantedIds.size > 0) && (

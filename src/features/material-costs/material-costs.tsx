@@ -1613,7 +1613,7 @@ export function MaterialCosts({
                 <Archive size={16} aria-hidden="true" /> {bf.saveProposal}
               </button>
               <small className="budget-status-hint">
-                {bf.archiveHelpHint} {t.common.savedBrowserOnly}
+                {bf.archiveHelpHint}
               </small>
             </div>
           </section>

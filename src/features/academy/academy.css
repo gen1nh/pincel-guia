@@ -67,7 +67,7 @@
   position: sticky;
   top: 78px;
   background: var(--surface);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .academy-playlist-head {
   display: flex;
@@ -279,7 +279,7 @@
   text-align: left;
   border-radius: var(--radius-panel);
   background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
   transition:
     background-color var(--motion-ui),
     box-shadow var(--motion-ui),
@@ -287,7 +287,7 @@
 }
 .academy-roadmap-course:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 1px 0 var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   transform: translateY(-2px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -382,12 +382,12 @@
   padding: 10px 12px;
 
   background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .academy-resources a:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 1px 0 var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .academy-resources small {
   display: block;
@@ -541,7 +541,7 @@
   overflow: hidden;
 
   background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
   transition:
     background-color var(--motion-ui),
     box-shadow var(--motion-ui),
@@ -550,7 +550,7 @@
 
 .academy-workshop-video:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 1px 0 var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
   transform: translateY(-2px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -650,12 +650,12 @@
   padding: 10px 12px;
 
   background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 .academy-search-results a:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 1px 0 var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .academy-search-results small {
   color: var(--muted);
@@ -1206,7 +1206,7 @@
   padding: 9px 12px;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 1px 0 var(--rim);
+  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--text);
   text-decoration: none;
   transition: background-color 140ms ease, box-shadow 140ms ease;
@@ -1214,7 +1214,7 @@
 
 .skill-pdf-card:hover {
   background: var(--surface-raised);
-  box-shadow: inset 0 1px 0 var(--rim-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .skill-pdf-card span {

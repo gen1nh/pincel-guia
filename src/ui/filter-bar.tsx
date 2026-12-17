@@ -177,7 +177,7 @@ export function FilterBar({
                 <button
                   key={pill.id}
                   type="button"
-                  className="tool-secondary studio-filter-pill"
+                  className="studio-filter-pill"
                   aria-pressed={pill.pressed}
                   onClick={pill.onSelect}
                 >

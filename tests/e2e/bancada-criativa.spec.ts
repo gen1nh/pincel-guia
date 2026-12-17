@@ -691,15 +691,11 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   ).not.toBeChecked();
 });
 
-test('etapa 5 discovery: hub Suas coisas, home strip, and footer Estúdio IA without duplicate Mix CTA', async ({
+test('etapa 5 discovery: hub Suas coisas, no redundant home strip, and footer Estúdio IA', async ({
   page,
 }) => {
   await page.goto('/');
-  const toolsNav = page.getByRole('navigation', {
-    name: 'Atalhos rápidos das ferramentas',
-  });
-  await expect(toolsNav.getByRole('button', { name: /Estúdio IA/ })).toBeVisible();
-  await expect(toolsNav.getByRole('button', { name: /Misturar tintas/ })).toHaveCount(0);
+  await expect(page.locator('.home-tools-strip')).toHaveCount(0);
 
   const footer = page
     .getByRole('contentinfo')
