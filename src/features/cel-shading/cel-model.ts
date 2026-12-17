@@ -11,6 +11,7 @@ import {
 import { celPalette } from '../../domain/color/cel-palette';
 import { downloadBlob } from '../../infrastructure/file-io';
 import type { WorkerMeshPart } from '../../domain/mesh/glb-parse';
+import { intersectPaintedMeshes } from './cel-pick';
 
 const MAX_BRUSH_VERTICES_PER_MESH = 2_000_000;
 const MAX_BRUSH_TOTAL_FLOATS = 2_400_000;
@@ -1045,14 +1046,15 @@ export function mountCelModel(
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     raycaster.setFromCamera(pointerNdc, camera);
-    const hits = raycaster.intersectObjects(paintedMeshes, false);
-    const hit = hits[0];
+    // BVH picking: O(log n) nodes per pointermove instead of scanning
+    // every triangle of every painted mesh.
+    const hit = intersectPaintedMeshes(paintedMeshes, raycaster.ray)[0];
     if (!hit) return false;
 
     const { brushColor, brushSize = 1, activePalette } = read();
     paintBrushTmpColor.set(brushColor ?? activePalette[2] ?? '#ff6b4a');
     const worldRadius = Math.max(0.01, modelExtent * 0.036 * brushSize);
-    const mesh = hit.object as THREE.Mesh;
+    const mesh = hit.mesh;
     mesh.updateWorldMatrix(true, false);
     mesh.getWorldScale(worldScale);
     const scaleFactor = Math.max(
@@ -1137,11 +1139,11 @@ export function mountCelModel(
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     raycaster.setFromCamera(pointerNdc, camera);
-    const hits = raycaster.intersectObjects(paintedMeshes, false);
+    const hits = intersectPaintedMeshes(paintedMeshes, raycaster.ray);
     for (const hit of hits) {
-      const mesh = hit.object as THREE.Mesh;
+      const mesh = hit.mesh;
       const item = paintedMap.get(mesh);
-      const faceIdx = hit.face?.materialIndex ?? 0;
+      const faceIdx = hit.materialIndex;
       const candidate =
         (mesh.userData.paintRegion as string | undefined) ??
         item?.bands[faceIdx]?.regionKey ??
