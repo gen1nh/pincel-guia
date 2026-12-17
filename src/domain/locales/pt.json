@@ -118,6 +118,7 @@
     "heroLine1": "Pinte suas",
     "heroLine2": "miniaturas.",
     "heroLead": "Simule misturas espectrais, compare tintas comerciais e planeje luz e sombra antes do primeiro traço.",
+    "trustNote": "100% gratuito · Sem cadastro · Salvo só neste navegador",
     "ctaStartMix": "Misturar tintas",
     "ctaResumeMix": "Retomar mistura",
     "ctaFirstMini": "Pintar minha primeira miniatura",
@@ -941,10 +942,15 @@
   },
   "academyExtra": {
     "modulesRegion": "Módulos da Academia",
+    "groups": {
+      "learn": "Aprender",
+      "practice": "Praticar",
+      "consult": "Consultar"
+    },
     "modules": {
       "roadmap": {
         "title": "Roadmap interativo",
-        "description": "Árvore genealógica do zero até Cel Shading, NMM, Grimdark e Aerógrafo."
+        "description": "Etapas em ordem do zero até Cel Shading, NMM, Grimdark e Aerógrafo."
       },
       "courses": {
         "title": "Cursos",
@@ -952,18 +958,30 @@
       },
       "projects": {
         "title": "Projetos por estilo",
-        "description": "Demonstrações e treinos de anime, realismo e fantasia."
+        "description": "Demonstrações completas de anime, realismo e fantasia com busca por idioma."
+      },
+      "practice": {
+        "title": "Treinos de pintura",
+        "description": "Sessões curtas e objetivas para praticar luz, pincel e transições."
       },
       "tips": {
-        "title": "Dicas práticas e bancada",
-        "description": "Consulte técnicas rápidas, fichas e etapas de pintura e manuais em PDF."
+        "title": "Dicas práticas",
+        "description": "Consulte técnicas rápidas de pincel, diluição, controle e aerógrafo."
       },
       "bench": {
         "title": "Fichas e etapas de pintura",
         "description": "Acompanhe uma peça do primer ao brilho e monte receitas de sombra, base e luz."
+      },
+      "library": {
+        "title": "Biblioteca de PDFs",
+        "description": "Manuais e guias gratuitos na fonte original para consulta rápida."
       }
     },
     "resumeCourse": "Retome seu curso",
+    "completedResumeTitle": "Curso concluído: {title}",
+    "completedResumeDesc": "Você concluiu todas as aulas deste curso. Reveja o conteúdo ou escolha outro módulo.",
+    "reviewCourseBtn": "Rever curso",
+    "completedCta": "Concluído · Rever",
     "firstMini": "Primeira miniatura",
     "continueWhereLeft": "Continuar de onde parei",
     "startFundamentals": "Começar Fundamentos",
@@ -981,9 +999,9 @@
     "videosSuffix": "vídeos",
     "lessonSeenSingle": "aula vista",
     "lessonSeenPlural": "aulas vistas",
-    "continueTrack": "Continuar trilha",
+    "continueTrack": "Continuar curso",
     "startCourse": "Iniciar curso",
-    "completedTrackToast": "Trilha \"{title}\" concluída!",
+    "completedTrackToast": "Curso \"{title}\" concluído!",
     "watchVideo": "Assistir ao vídeo",
     "watchYoutube": "Assistir no YouTube",
     "courseContentTitle": "Conteúdo do curso",
@@ -1019,11 +1037,11 @@
     "workshopTopicLabel": "Tema"
   },
   "skillTree": {
-    "filterLabel": "Filtrar trilha de aprendizado",
-    "progressHeading": "Sua evolução na pintura",
+    "filterLabel": "Filtrar etapa do Roadmap interativo",
+    "progressHeading": "Sua evolução no Roadmap",
     "progressLabel": "{done} de {total} etapas concluídas",
     "resetProgress": "Zerar progresso",
-    "branchAll": "Árvore completa",
+    "branchAll": "Todas as etapas",
     "branchNames": {
       "trunk": "Base universal",
       "cel": "Cel Shading / Anime",
@@ -1325,6 +1343,19 @@
         "Conclua a etapa para avançar sua barra de evolução e abrir a aula ou ferramenta."
       ]
     }
+  },
+  "wishlist": {
+    "wantBtn": "Quero",
+    "inWishlistLabel": "Na lista",
+    "tabOwned": "Tenho na bancada",
+    "tabWishlist": "Quero comprar",
+    "emptyWishlist": "Nenhuma tinta na lista Quero comprar. Marque tintas no Catálogo ou na Busca.",
+    "copyListBtn": "Copiar lista",
+    "copiedNotice": "Lista de tintas copiada.",
+    "copyError": "Não foi possível copiar a lista.",
+    "downloadListBtn": "Baixar .TXT",
+    "sendToBudgetBtn": "Levar ao Orçamento",
+    "sentToBudgetNotice": "{count} tinta(s) da lista adicionada(s) ao Orçamento."
   },
   "breadcrumbs": {
     "cel": "Pintura 2D & 3D"

@@ -338,8 +338,8 @@ export function SkillTree({
 
         <motion.section
           key={selectedNode.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ y: 8 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           className="tool-surface skill-tree-inspector"
           aria-live="polite"

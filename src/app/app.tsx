@@ -684,6 +684,7 @@ function StudioApp() {
                         onMix={(paints, origin) =>
                           openMix(paints, 0, undefined, undefined, origin)
                         }
+                        onOpenBudget={() => go('costs')}
                         onSendToAi={(img) => {
                           setAiIncomingImage({ id: Date.now(), ...img });
                           go('ai');

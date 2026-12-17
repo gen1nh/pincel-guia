@@ -824,3 +824,64 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
     await fresh.close();
   }
 });
+
+test('bloco 6 UX: home trust note, academy groups & completed resume, visible empty-state guides, and wishlist to budget flow', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(
+    page.getByText('100% gratuito · Sem cadastro · Salvo só neste navegador'),
+  ).toBeVisible();
+
+  await page.goto('/academia');
+  await expect(
+    page.getByRole('heading', { name: 'Aprender', level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Praticar', level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Consultar', level: 2 }),
+  ).toBeVisible();
+  await expect(page.locator('#academy-module-tips')).toHaveCount(1);
+  await expect(page.locator('#academy-module-bench')).toHaveCount(1);
+  await expect(page.locator('#academy-module-library')).toHaveCount(1);
+
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'minipaint:academy:v1',
+      JSON.stringify([
+        'materiais/preparo',
+        'materiais/primeira-pintura',
+        'materiais/acabamento',
+        'materiais/aerografo',
+      ]),
+    );
+    localStorage.setItem(
+      'minipaint:academy-resume:v1',
+      'materiais/aerografo',
+    );
+  });
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: /Curso concluído:/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Rever curso' }),
+  ).toBeVisible();
+
+  await page.goto('/meu-atelie');
+  await expect(
+    page.locator('.atelier-empty .empty-guide-list li'),
+  ).toHaveCount(3);
+
+  await page.goto('/encontrar-cores/marcas');
+  await page.getByRole('button', { name: /^Quero:/ }).first().click();
+  await page
+    .getByRole('button', { name: 'Minhas tintas', exact: true })
+    .click();
+  await page.getByRole('button', { name: /Quero comprar \(1\)/ }).click();
+  await page.getByRole('button', { name: 'Levar ao Orçamento' }).click();
+  await expect(page).toHaveURL(/\/orcamento$/);
+  await expect(page.getByRole('group', { name: /·/ }).first()).toBeVisible();
+});

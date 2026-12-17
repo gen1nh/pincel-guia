@@ -118,6 +118,7 @@
     "heroLine1": "Pinta tus",
     "heroLine2": "miniaturas.",
     "heroLead": "Simula mezclas espectrales, compara pinturas comerciales y planifica luz y sombra antes del primer trazo.",
+    "trustNote": "100% gratis · Sin registro · Guardado solo en este navegador",
     "ctaStartMix": "Mezclar pinturas",
     "ctaResumeMix": "Retomar mezcla",
     "ctaFirstMini": "Pintar mi primera miniatura",
@@ -941,10 +942,15 @@
   },
   "academyExtra": {
     "modulesRegion": "Módulos de la Academia",
+    "groups": {
+      "learn": "Aprender",
+      "practice": "Practicar",
+      "consult": "Consultar"
+    },
     "modules": {
       "roadmap": {
         "title": "Roadmap interactivo",
-        "description": "Árbol genealógico desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo."
+        "description": "Etapas en orden desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo."
       },
       "courses": {
         "title": "Cursos",
@@ -952,18 +958,30 @@
       },
       "projects": {
         "title": "Proyectos por estilo",
-        "description": "Demostraciones guiadas de anime, realismo y fantasía."
+        "description": "Demostraciones guiadas de anime, realismo y fantasía con filtro de idioma."
+      },
+      "practice": {
+        "title": "Prácticas de pintura",
+        "description": "Sesiones cortas para practicar luz, pincel y degradados."
       },
       "tips": {
-        "title": "Consejos y taller",
-        "description": "Técnicas rápidas, fichas y etapas de pintura y manuales PDF acreditados."
+        "title": "Consejos prácticos",
+        "description": "Técnicas rápidas de pincel, dilución, control y aerógrafo."
       },
       "bench": {
         "title": "Fichas y etapas",
         "description": "Recorre imprimación a brillos y abre fórmulas directo en el mezclador."
+      },
+      "library": {
+        "title": "Biblioteca de PDFs",
+        "description": "Manuales y guías gratuitas acreditadas a sus autores originales."
       }
     },
     "resumeCourse": "Retoma tu curso",
+    "completedResumeTitle": "Curso completado: {title}",
+    "completedResumeDesc": "Completaste todas las clases de este curso. Repasa el contenido o elige otra ruta.",
+    "reviewCourseBtn": "Repasar curso",
+    "completedCta": "Completado · Repasar",
     "firstMini": "Primera miniatura",
     "continueWhereLeft": "Continuar donde lo dejé",
     "startFundamentals": "Empezar Fundamentos",
@@ -981,9 +999,9 @@
     "videosSuffix": "vídeos",
     "lessonSeenSingle": "clase vista",
     "lessonSeenPlural": "clases vistas",
-    "continueTrack": "Continuar ruta",
+    "continueTrack": "Continuar curso",
     "startCourse": "Iniciar curso",
-    "completedTrackToast": "¡Ruta \"{title}\" completada!",
+    "completedTrackToast": "¡Curso \"{title}\" completado!",
     "watchVideo": "Ver vídeo",
     "watchYoutube": "Ver en YouTube",
     "courseContentTitle": "Contenido del curso",
@@ -1019,11 +1037,11 @@
     "workshopTopicLabel": "Tema"
   },
   "skillTree": {
-    "filterLabel": "Filtrar ruta de aprendizaje",
-    "progressHeading": "Tu árbol de progreso",
+    "filterLabel": "Filtrar etapas del Roadmap interactivo",
+    "progressHeading": "Tu progreso en el Roadmap",
     "progressLabel": "{done} de {total} etapas completadas",
     "resetProgress": "Reiniciar progreso",
-    "branchAll": "Árbol completo",
+    "branchAll": "Todas las etapas",
     "branchNames": {
       "trunk": "Tronco común",
       "cel": "Cel Shading / Anime",
@@ -1325,6 +1343,19 @@
         "Completa cada etapa para avanzar tu progreso y abrir la lección o herramienta."
       ]
     }
+  },
+  "wishlist": {
+    "wantBtn": "Quiero",
+    "inWishlistLabel": "En lista",
+    "tabOwned": "Tengo en mesa",
+    "tabWishlist": "Quiero comprar",
+    "emptyWishlist": "Aún no hay pinturas en Quiero comprar. Márcalas en Buscar o en el Catálogo por marca.",
+    "copyListBtn": "Copiar lista",
+    "copiedNotice": "Lista de pinturas copiada.",
+    "copyError": "No se pudo copiar la lista.",
+    "downloadListBtn": "Descargar .TXT",
+    "sendToBudgetBtn": "Llevar a Presupuesto",
+    "sentToBudgetNotice": "{count} pintura(s) de tu lista añadida(s) a Presupuesto."
   },
   "breadcrumbs": {
     "cel": "Pintura 2D y 3D"
