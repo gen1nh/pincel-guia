@@ -36,6 +36,7 @@ import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
 } from './local-stylizer';
+import '../../ui/tool-panels.css';
 import './ai-styles.css';
 
 type ViewMode = 'compare' | 'result' | 'original';
@@ -393,7 +394,7 @@ export function AiStyles({
                     alt=""
                   />
                   <div className="ai-styles-photo-text">
-                    <strong>{source.fileName}</strong>
+                    <strong title={source.fileName}>{source.fileName}</strong>
                     <small>
                       {source.width} × {source.height} px
                     </small>

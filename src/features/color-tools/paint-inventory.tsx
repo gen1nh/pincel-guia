@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calculator,
   Camera,
@@ -64,7 +64,28 @@ export function PaintInventory({
   const notify = useStudioNotice();
   const ids = useOwnedPaints();
   const wantedIds = useWishlistPaints();
-  const [listMode, setListMode] = useState<'owned' | 'wishlist'>('owned');
+  const [listMode, setListMode] = useState<'owned' | 'wishlist'>(() =>
+    new URLSearchParams(location.search).get('lista') === 'quero-comprar'
+      ? 'wishlist'
+      : 'owned',
+  );
+  useEffect(() => {
+    function syncListFromUrl() {
+      if (!location.pathname.endsWith('/minhas-tintas')) return;
+      setListMode(
+        new URLSearchParams(location.search).get('lista') ===
+          'quero-comprar'
+          ? 'wishlist'
+          : 'owned',
+      );
+    }
+    window.addEventListener('studio-navigate', syncListFromUrl);
+    window.addEventListener('popstate', syncListFromUrl);
+    return () => {
+      window.removeEventListener('studio-navigate', syncListFromUrl);
+      window.removeEventListener('popstate', syncListFromUrl);
+    };
+  }, []);
   const [query, setQuery] = useState('');
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
@@ -140,7 +161,6 @@ export function PaintInventory({
     <section className="tool-surface inventory-section">
       <div className="color-results-head">
         <div>
-          <h2>{t.inventory.title}</h2>
           <p className="muted">
             {t.inventory.subtitle} {t.inventory.privacyBeforeUpload}
           </p>
@@ -219,15 +239,19 @@ export function PaintInventory({
               className="tool-primary tool-compact"
               onClick={async () => {
                 try {
-                  const added = await addPaintsToBudgetDraft(wishlistItems);
+                  const { added, estimated } =
+                    await addPaintsToBudgetDraft(wishlistItems);
                   notify(
-                    formatMessage(t.wishlist.sentToBudgetNotice, {
-                      count: added,
-                    }),
+                    formatMessage(
+                      estimated > 0
+                        ? t.wishlist.sentToBudgetEstimateNotice
+                        : t.wishlist.sentToBudgetNotice,
+                      { count: added },
+                    ),
                   );
                   onOpenBudget();
                 } catch {
-                  notify(t.wishlist.copyError, true);
+                  notify(t.wishlist.sendToBudgetError, true);
                 }
               }}
             >
@@ -299,6 +323,15 @@ export function PaintInventory({
                 : t.inventory.emptyOwned}
           </p>
           {!query && <EmptyGuideSteps guide={t.guides.colorInventory} />}
+          {query && (
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => setQuery('')}
+            >
+              {t.common.clearFilter}
+            </button>
+          )}
           {!query && onBrowseBrands && (
             <button
               type="button"

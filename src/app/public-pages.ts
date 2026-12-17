@@ -1,6 +1,6 @@
 export const publicPages = {
   '/': {
-    title: 'Pincel Guia — Pintura de miniaturas e laboratório de cores',
+    title: 'Pincel Guia — Pintura de miniaturas, Academia e Laboratório',
     heading: 'Pincel Guia',
     description:
       'Aprenda a pintar miniaturas com cursos gratuitos e guias de materiais. Misture tintas, encontre cores e teste luz e sombra para cel shading.',
@@ -9,7 +9,7 @@ export const publicPages = {
     title: 'Academia de pintura de miniaturas | Pincel Guia',
     heading: 'Academia de pintura de miniaturas',
     description:
-      'Encontre cursos gratuitos de pintura de miniaturas, projetos de anime e realismo, vídeos de bancada e guias em PDF.',
+      'Encontre cursos gratuitos de pintura de miniaturas, projetos de anime e realismo, vídeos práticos e guias em PDF.',
   },
   '/academia/materiais': {
     title: 'Materiais para pintar miniaturas: guia por etapa | Pincel Guia',
@@ -24,38 +24,38 @@ export const publicPages = {
       'Encontre vídeos gratuitos de pintura de figuras de anime, miniaturas realistas e fantasia e wargame.',
   },
   '/buscar': {
-    title: 'Buscar aulas e projetos | Pincel Guia',
+    title: 'Buscar no Pincel Guia | Pincel Guia',
     heading: 'Buscar no Pincel Guia',
     description:
-      'Encontre aulas, guias em PDF e projetos de pintura de miniaturas.',
+      'Encontre ferramentas do Laboratório, aulas, técnicas, projetos e guias em PDF.',
   },
   '/orcamento': {
-    title: 'Orçamento de miniaturas | Pincel Guia',
-    heading: 'Orçamento de miniaturas',
+    title: 'Orçamento | Pincel Guia',
+    heading: 'Orçamento',
     description:
       'Calcule seus gastos e prepare uma proposta em PDF para o cliente.',
   },
   '/custos-de-materiais': {
-    title: 'Calculadora de custos de materiais | Pincel Guia',
-    heading: 'Custos de materiais por peça',
+    title: 'Orçamento | Pincel Guia',
+    heading: 'Orçamento',
     description:
       'Calcule o custo de resina, tinta e outros insumos por peça e por lote.',
   },
   '/laboratorio': {
-    title: 'Laboratório de cores para miniaturas | Pincel Guia',
-    heading: 'Laboratório de cores para miniaturas',
+    title: 'Laboratório | Pincel Guia',
+    heading: 'Laboratório',
     description:
-      'Explore ferramentas para misturar tintas, encontrar cores e criar paletas de luz e sombra para miniaturas.',
+      'Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo.',
   },
   '/misturar-tintas': {
-    title: 'Simulador de mistura de tintas para miniaturas | Pincel Guia',
-    heading: 'Misturar tintas para miniaturas',
+    title: 'Misturar tintas | Pincel Guia',
+    heading: 'Misturar tintas',
     description:
       'Estime a cor de uma mistura, ajuste proporções em gotas e compare a aparência da tinta sobre diferentes primers.',
   },
   '/encontrar-cores': {
-    title: 'Encontrar tintas e cores para miniaturas | Pincel Guia',
-    heading: 'Encontrar cores para miniaturas',
+    title: 'Encontrar cores | Pincel Guia',
+    heading: 'Encontrar cores',
     description:
       'Compare uma cor com tintas do catálogo e extraia uma paleta de cores de uma imagem de referência.',
   },
@@ -90,7 +90,7 @@ export const publicPages = {
       'Calcule quais tintas e quantas gotas adicionar para aproximar uma mistura da cor desejada.',
   },
   '/estilos-ia': {
-    title: 'Estúdio IA para miniaturas | Pincel Guia',
+    title: 'Estúdio IA | Pincel Guia',
     heading: 'Estúdio IA',
     description:
       'Envie uma foto da miniatura e visualize variações de cel shading, NMM, OSL e grimdark.',
@@ -102,8 +102,8 @@ export const publicPages = {
       'Gere paletas de luz e sombra em ilustração 2D e teste cel shading, NMM ou modelos .STL direto em 3D.',
   },
   '/cel-shading/3d': {
-    title: 'Estúdio 3D de pintura e luz | Pincel Guia',
-    heading: 'Estúdio 3D de pintura',
+    title: 'Pintura 2D & 3D — modelo 3D | Pincel Guia',
+    heading: 'Pintura 2D & 3D',
     description:
       'Gire o modelo 3D ou suba seu .STL, ajuste a luz e pinte com cel shading e NMM.',
   },

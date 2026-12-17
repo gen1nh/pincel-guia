@@ -6,6 +6,7 @@ import type {
 import { RotateCcw } from 'lucide-react';
 import { SearchField } from './search-field';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
+import './filter-bar.css';
 
 export type FilterPillOption = {
   id: string;

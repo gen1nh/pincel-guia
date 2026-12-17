@@ -1,0 +1,225 @@
+/* ColorField (ui/color-field.tsx); a Home usa, então entra no inicial
+   só porque a Home importa o componente. */
+.color-field {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.color-field-sample {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: clamp(8rem, 22vw, 19rem);
+  justify-items: end;
+  align-items: end;
+  padding: 12px;
+  border-radius: var(--radius-panel);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  cursor: pointer;
+}
+.studio button.color-field-sample:hover,
+.studio button.color-field-sample[aria-expanded='true'] {
+  background: var(--swatch);
+  filter: brightness(1.04);
+}
+.color-field-sample:focus-visible {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: 3px;
+}
+.color-field-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.color-field-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 0.875rem;
+}
+.color-field-hex-input {
+  width: 9.5ch;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  text-transform: lowercase;
+}
+.color-field-hex-input:focus-visible {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.color-field-popover {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  gap: 10px;
+  width: min(276px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: var(--radius-panel);
+  background: var(--surface, #141417);
+  box-shadow:
+    inset 0 1px 0 var(--rim-strong),
+    0 18px 46px rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--rim-strong);
+}
+.color-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.color-popover-preview {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  flex: none;
+}
+.color-popover-head code {
+  font-family: var(--font-code);
+  font-size: 0.84rem;
+  color: var(--text);
+}
+.color-popover-actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.color-popover-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.color-popover-btn:hover {
+  background: var(--surface-hover);
+}
+.color-popover-pad {
+  position: relative;
+  width: 100%;
+  height: 148px;
+  border-radius: var(--radius-control);
+  background-image:
+    linear-gradient(to top, #000000, transparent),
+    linear-gradient(to right, #ffffff, transparent);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  cursor: crosshair;
+  touch-action: none;
+  overflow: hidden;
+}
+.color-popover-reticle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 0 0 1.5px rgba(11, 11, 12, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.color-popover-hue-wrap {
+  display: block;
+}
+.studio input[type='range'].color-popover-hue {
+  width: 100%;
+  min-height: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.studio input[type='range'].color-popover-hue::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.studio input[type='range'].color-popover-hue::-moz-range-track {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.studio input[type='range'].color-popover-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0b0b0c;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+.studio input[type='range'].color-popover-hue::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0b0b0c;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+.color-popover-presets {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+.color-popover-presets button {
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-popover-presets button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.tool-settings .color-field-sample {
+  min-height: 54px;
+  height: 54px;
+  padding: 6px;
+}
+.tool-settings .color-field-caption {
+  flex-wrap: wrap;
+}

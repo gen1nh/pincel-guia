@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { loadTurnstile } from '../../infrastructure/turnstile';
+import {
+  loadTurnstile,
+  turnstileLanguageFor,
+} from '../../infrastructure/turnstile';
 import type { StudioLanguage } from '../../domain/i18n';
 
 /**
@@ -39,7 +42,7 @@ export function TurnstileWidget({
           sitekey: siteKey,
           action: 'ai-generate',
           theme: 'dark',
-          language: language === 'pt' ? 'pt-BR' : language,
+          language: turnstileLanguageFor(language),
           size: 'flexible',
           callback: (token) => callbacksRef.current.onToken(token),
           'expired-callback': () => callbacksRef.current.onExpire(),

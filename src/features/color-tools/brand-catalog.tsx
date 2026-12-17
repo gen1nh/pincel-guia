@@ -23,6 +23,7 @@ import {
 } from '../../infrastructure/use-wishlist-paints';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -79,7 +80,7 @@ export function PaintSwatchGrid({
               <label className="paint-square-owned">
                 <input
                   type="checkbox"
-                  aria-label={`${paint.name} · ${meta} · Tenho na bancada`}
+                  aria-label={`${paint.name} · ${meta} · Tenho`}
                   checked={isOwned}
                   onChange={(event) => {
                     try {
@@ -142,8 +143,8 @@ export function PaintSwatchGrid({
                   <button
                     type="button"
                     className="paint-square-action"
-                    title={`Abrir ${paint.name} no misturador`}
-                    aria-label={`Abrir ${paint.name} no misturador`}
+                    title={`Abrir ${paint.name} em Misturar tintas`}
+                    aria-label={`Abrir ${paint.name} em Misturar tintas`}
                     onClick={() => onMix([{ ...paint, drops: 1 }])}
                   >
                     <ArrowUpRight size={14} aria-hidden="true" />
@@ -266,7 +267,6 @@ export function BrandCatalog({
     <section className="tool-surface brand-catalog-section">
       <div className="color-results-head">
         <div>
-          <h2>{t.brandCatalog.title}</h2>
           <p className="muted">{t.brandCatalog.subtitle}</p>
         </div>
         <small className="color-results-count">
@@ -276,6 +276,9 @@ export function BrandCatalog({
             : t.common.paintsPlural}
         </small>
       </div>
+      {!query && !selectedBrand && !selectedRange && !selectedFinish && (
+        <EmptyGuideSteps guide={t.guides.colorBrands} />
+      )}
 
       {brandSummaries.length > 0 && (
         <div
@@ -290,7 +293,7 @@ export function BrandCatalog({
             onClick={() => handleBrandSelect('')}
           >
             <div className="brand-summary-head">
-              <strong>{t.brandCatalog.allBrands}</strong>
+              <strong title={t.brandCatalog.allBrands}>{t.brandCatalog.allBrands}</strong>
               <span>{paints.length}</span>
             </div>
             <div className="brand-summary-dots" aria-hidden="true">
@@ -312,7 +315,7 @@ export function BrandCatalog({
               }
             >
               <div className="brand-summary-head">
-                <strong>{brand}</strong>
+                <strong title={brand}>{brand}</strong>
                 <span>{count}</span>
               </div>
               <div className="brand-summary-dots" aria-hidden="true">

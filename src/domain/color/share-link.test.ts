@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  celShareMatchesDraft,
   decodeCelShareParam,
   decodeMixShareParam,
   encodeCelShareParam,
   encodeMixShareParam,
+  mixFormulasEqual,
 } from './share-link';
 import type { RecipeFormula } from './saved-recipe';
 
@@ -82,5 +84,48 @@ describe('share-link codec', () => {
       },
     });
     expect(decodeCelShareParam('bad')).toBeUndefined();
+  });
+
+  it('compara mistura do link com rascunho para pedir confirmação', () => {
+    const draft: RecipeFormula = {
+      paints: [{ name: 'Local', brand: 'Teste', hex: '#000000', drops: 9 }],
+      thinner: 0,
+      hex: '#000000',
+    };
+    expect(mixFormulasEqual(draft, { ...draft, hex: '#111111' })).toBe(true);
+    expect(
+      mixFormulasEqual(draft, {
+        ...draft,
+        paints: [{ ...draft.paints[0]!, drops: 1 }],
+      }),
+    ).toBe(false);
+    expect(mixFormulasEqual(draft, { ...draft, thinner: 2 })).toBe(false);
+  });
+
+  it('compara tons do link com rascunho cel salvo', () => {
+    const share = {
+      regions: {
+        hair: { hex: '#3b82f6', contrast: 0.9, temperature: 0.35 },
+      },
+    };
+    expect(
+      celShareMatchesDraft(share, {
+        hair: {
+          paint: { hex: '#3B82F6' },
+          contrast: 0.9,
+          temperature: 0.35,
+        },
+      }),
+    ).toBe(true);
+    expect(
+      celShareMatchesDraft(share, {
+        hair: {
+          paint: { hex: '#000000' },
+          contrast: 0.9,
+          temperature: 0.35,
+        },
+      }),
+    ).toBe(false);
+    expect(celShareMatchesDraft(share, {})).toBe(false);
   });
 });

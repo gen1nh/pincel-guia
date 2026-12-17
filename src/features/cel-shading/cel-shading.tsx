@@ -19,10 +19,12 @@ import {
 import type { CustomCelModelSource } from './cel-model';
 import { celPalette } from '../../domain/color/cel-palette';
 import {
+  celShareMatchesDraft,
   decodeCelShareParam,
   encodeCelShareParam,
   type CelShareRegion,
 } from '../../domain/color/share-link';
+import { ConfirmDialog } from '../../ui/studio-dialog';
 import {
   readCelDraft,
   writeCelDraft,
@@ -42,6 +44,7 @@ import { StudioHeading } from '../../ui/studio-heading';
 import { StudioLoader } from '../../ui/studio-loader';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import '../../ui/tool-panels.css';
 import './cel-shading.css';
 
 type RegionSettings = {
@@ -109,16 +112,35 @@ export function CelShading({
   const notify = useStudioNotice();
   const initialRoute = readCelRoute();
   const [initialShare] = useState(readSharedCelState);
-  const [initialDraft] = useState(() =>
-    initialShare ? undefined : readCelDraft(),
-  );
+  const [initialDraft] = useState(readCelDraft);
+  // A shared link must not silently overwrite different saved tones:
+  // keep showing (and persisting) the local draft until the user chooses.
+  const [pendingSharedLink, setPendingSharedLink] = useState(() => {
+    if (!initialShare || !initialDraft) return false;
+    if (Object.keys(initialDraft.settings).length === 0) return false;
+    if (!celShareMatchesDraft(initialShare, initialDraft.settings)) {
+      return true;
+    }
+    return Boolean(
+      (initialShare.modelId &&
+        initialShare.modelId !== initialDraft.modelId) ||
+        (initialShare.region && initialShare.region !== initialDraft.region),
+    );
+  });
   const [threeDimensional, setThreeDimensional] = useState(() =>
-    initialShare?.mode ? initialShare.mode === '3d' : initialRoute.threeDimensional,
+    !pendingSharedLink && initialShare?.mode
+      ? initialShare.mode === '3d'
+      : initialRoute.threeDimensional,
   );
   const [theaterMode, setTheaterMode] = useState(false);
+  // Once the 3D viewer mounts it stays mounted (hidden in 2D) so the
+  // custom model and free-brush strokes survive 2D/3D and route changes.
+  const [visited3d, setVisited3d] = useState(false);
   const [modelId, setModelId] = useState(() => {
     const sharedModel =
-      initialShare?.modelId && celModels.some((m) => m.id === initialShare.modelId)
+      !pendingSharedLink &&
+      initialShare?.modelId &&
+      celModels.some((m) => m.id === initialShare.modelId)
         ? initialShare.modelId
         : undefined;
     const draftModel =
@@ -143,23 +165,60 @@ export function CelShading({
     };
   }, []);
   const [region, setRegion] = useState<Region>(
-    () => (initialShare?.region as Region) ?? (initialDraft?.region as Region) ?? 'hair',
+    () =>
+      (!pendingSharedLink ? (initialShare?.region as Region) : undefined) ??
+      (initialDraft?.region as Region) ??
+      'hair',
   );
   const [paintOnClick, setPaintOnClick] = useState(false);
   const [settings, setSettings] = useState<
     Partial<Record<Region, RegionSettings>>
   >(() =>
-    initialShare
+    initialShare && !pendingSharedLink
       ? settingsFromShare(initialShare.regions)
       : (initialDraft?.settings as Partial<Record<Region, RegionSettings>>) ?? {},
   );
   useEffect(() => {
+    // While the shared-link question is open, persist nothing: the local
+    // draft on disk must stay exactly as it was.
+    if (pendingSharedLink) return;
     if (Object.keys(settings).length > 0) {
       writeCelDraft({ region, modelId, settings });
     } else if (!initialShare) {
       writeCelDraft(undefined);
     }
-  }, [region, modelId, settings, initialShare]);
+  }, [region, modelId, settings, initialShare, pendingSharedLink]);
+
+  function stripSharedParam() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('c');
+      window.history.replaceState(window.history.state, '', url);
+    } catch {
+      // Keeping the param only means the question repeats on reload.
+    }
+  }
+  function acceptSharedLink() {
+    if (!initialShare) return;
+    setSettings(settingsFromShare(initialShare.regions));
+    if (initialShare.region) setRegion(initialShare.region as Region);
+    if (
+      initialShare.modelId &&
+      celModels.some((m) => m.id === initialShare.modelId)
+    ) {
+      setModelId(initialShare.modelId);
+    }
+    if (initialShare.mode) {
+      setThreeDimensional(initialShare.mode === '3d');
+    }
+    setPendingSharedLink(false);
+    stripSharedParam();
+  }
+  function declineSharedLink() {
+    setPendingSharedLink(false);
+    stripSharedParam();
+  }
+  if (threeDimensional && !visited3d) setVisited3d(true);
   const model = celModels.find(({ id }) => id === modelId) ?? celModels[0]!;
   const options = threeDimensional ? model.zones : regions;
   const active = options.find(({ id }) => id === region) ?? options[0]!;
@@ -203,8 +262,19 @@ export function CelShading({
 
   return (
     <div className="tool-page">
+      <ConfirmDialog
+        open={pendingSharedLink}
+        title={t.celShading.sharedLinkTitle}
+        description={t.celShading.sharedLinkDesc}
+        confirmLabel={t.celShading.sharedLinkConfirm}
+        cancelLabel={t.celShading.sharedLinkKeep}
+        onCancel={declineSharedLink}
+        onConfirm={acceptSharedLink}
+      />
       <StudioHeading
-        title={t.pages.celShading.title}
+        title={`${t.pages.celShading.title} — ${
+          threeDimensional ? t.celShading.mode3d : t.celShading.mode2d
+        }`}
         description={t.pages.celShading.description}
         guide={moduleGuides.celShading}
       />
@@ -283,14 +353,15 @@ export function CelShading({
             </div>
           </div>
 
-          {threeDimensional ? (
-            <Suspense
-              fallback={
-                <div className="cel-stage-loading">
-                  <StudioLoader variant="stage" label={t.celShading.loadingModel} />
-                </div>
-              }
-            >
+          {(visited3d || threeDimensional) && (
+            <div hidden={!threeDimensional}>
+              <Suspense
+                fallback={
+                  <div className="cel-stage-loading">
+                    <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+                  </div>
+                }
+              >
               <CelModelViewer
                 palettes={palettes}
                 activePalette={palette.map(({ hex }) => hex)}
@@ -331,8 +402,10 @@ export function CelShading({
                   }
                 }}
               />
-            </Suspense>
-          ) : (
+              </Suspense>
+            </div>
+          )}
+          {!threeDimensional && (
             <CelArtwork
               palettes={palettes}
               activePalette={palette}
@@ -462,7 +535,7 @@ export function CelShading({
             ))}
           </ul>
           <p className="muted">
-            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente no Misturador.
+            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente em Misturar tintas.
           </p>
         </section>
 
@@ -501,8 +574,15 @@ export function CelShading({
                     aria-hidden="true"
                   />
                   <span>
-                    <strong>{item.label}</strong>
-                    <small>
+                    <strong title={item.label}>{item.label}</strong>
+                    <small
+                      title={
+                        settings[item.id]?.paint?.name ??
+                        (!threeDimensional
+                          ? 'Cor de exemplo'
+                          : 'Cor original')
+                      }
+                    >
                       {settings[item.id]?.paint?.name ??
                         (!threeDimensional ? 'Cor de exemplo' : 'Cor original')}
                     </small>

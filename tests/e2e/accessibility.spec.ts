@@ -4,6 +4,10 @@ import type axe from 'axe-core';
 
 const script = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
+// The production preview serves the real CSP, which blocks inline script
+// injection; axe needs it, so this spec bypasses CSP in the test context.
+test.use({ bypassCSP: true });
+
 test('primary screens pass automated accessibility checks', async ({
   page,
 }) => {

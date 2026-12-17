@@ -80,7 +80,7 @@ export function buildTriangleBvh(
   if (triangleCount === 0) return bvh;
 
   // Triangle centroids, computed once for median splits.
-  const centroids = new Float64Array(triangleCount * 3);
+  const centroids = new Float32Array(triangleCount * 3);
   for (let face = 0; face < triangleCount; face += 1) {
     for (let axis = 0; axis < 3; axis += 1) {
       centroids[face * 3 + axis] =
@@ -91,7 +91,54 @@ export function buildTriangleBvh(
     }
   }
 
-  const build = (faces: number[]): BvhNode => {
+  // In-place median partition (quickselect) over one shared face array:
+  // the previous sort-and-slice build was O(n log^2 n) with an allocation
+  // per node, which cost seconds at catalog-model sizes before the first
+  // hover could use the tree at all.
+  const faces = new Int32Array(triangleCount);
+  for (let face = 0; face < triangleCount; face += 1) faces[face] = face;
+
+  const centroidAt = (slot: number, axis: number) =>
+    centroids[faces[slot]! * 3 + axis]!;
+
+  function nthElement(start: number, end: number, nth: number, axis: number) {
+    let lo = start;
+    let hi = end - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      // Median-of-three pivot value.
+      const a = centroidAt(lo, axis);
+      const b = centroidAt(mid, axis);
+      const c = centroidAt(hi, axis);
+      const pivot =
+        a < b ? (b < c ? b : a < c ? c : a) : a < c ? a : b < c ? c : b;
+      let lt = lo;
+      let gt = hi;
+      let i = lo;
+      while (i <= gt) {
+        const value = centroidAt(i, axis);
+        if (value < pivot) {
+          const tmp = faces[lt]!;
+          faces[lt] = faces[i]!;
+          faces[i] = tmp;
+          lt += 1;
+          i += 1;
+        } else if (value > pivot) {
+          const tmp = faces[gt]!;
+          faces[gt] = faces[i]!;
+          faces[i] = tmp;
+          gt -= 1;
+        } else {
+          i += 1;
+        }
+      }
+      if (nth < lt) hi = lt - 1;
+      else if (nth > gt) lo = gt + 1;
+      else return;
+    }
+  }
+
+  const build = (start: number, end: number): BvhNode => {
     const node: BvhNode = {
       minX: Infinity,
       minY: Infinity,
@@ -102,7 +149,8 @@ export function buildTriangleBvh(
     };
     const cMin = [Infinity, Infinity, Infinity];
     const cMax = [-Infinity, -Infinity, -Infinity];
-    for (const face of faces) {
+    for (let slot = start; slot < end; slot += 1) {
+      const face = faces[slot]!;
       for (let corner = 0; corner < 3; corner += 1) {
         const x = vertex(positions, bvh.indices, face, corner, 0);
         const y = vertex(positions, bvh.indices, face, corner, 1);
@@ -120,8 +168,8 @@ export function buildTriangleBvh(
         if (c > cMax[axis]!) cMax[axis] = c;
       }
     }
-    if (faces.length <= LEAF_SIZE) {
-      node.faces = faces;
+    if (end - start <= LEAF_SIZE) {
+      node.faces = Array.from(faces.subarray(start, end));
       return node;
     }
     let axis = 0;
@@ -134,19 +182,17 @@ export function buildTriangleBvh(
       }
     }
     if (!(extent > 0)) {
-      node.faces = faces;
+      node.faces = Array.from(faces.subarray(start, end));
       return node;
     }
-    const sorted = [...faces].sort(
-      (a, b) => centroids[a * 3 + axis]! - centroids[b * 3 + axis]!,
-    );
-    const mid = Math.floor(sorted.length / 2);
-    node.left = build(sorted.slice(0, mid));
-    node.right = build(sorted.slice(mid));
+    const mid = start + Math.floor((end - start) / 2);
+    nthElement(start, end, mid, axis);
+    node.left = build(start, mid);
+    node.right = build(mid, end);
     return node;
   };
 
-  bvh.root = build(Array.from({ length: triangleCount }, (_, face) => face));
+  bvh.root = build(0, triangleCount);
   return bvh;
 }
 
@@ -154,7 +200,7 @@ function rayBoxDistance(
   node: BvhNode,
   ray: BvhRay,
   maxDistance: number,
-): boolean {
+): number | null {
   let tMin = 0;
   let tMax = maxDistance;
   const mins = [node.minX, node.minY, node.minZ];
@@ -163,7 +209,7 @@ function rayBoxDistance(
     const origin = ray.origin[axis]!;
     const direction = ray.direction[axis]!;
     if (Math.abs(direction) < 1e-15) {
-      if (origin < mins[axis]! || origin > maxs[axis]!) return false;
+      if (origin < mins[axis]! || origin > maxs[axis]!) return null;
       continue;
     }
     const inv = 1 / direction;
@@ -172,9 +218,9 @@ function rayBoxDistance(
     if (t0 > t1) [t0, t1] = [t1, t0];
     if (t0 > tMin) tMin = t0;
     if (t1 < tMax) tMax = t1;
-    if (tMax < tMin) return false;
+    if (tMax < tMin) return null;
   }
-  return true;
+  return tMin;
 }
 
 function materialIndexFor(bvh: TriangleBvh, faceIndex: number): number {
@@ -199,7 +245,7 @@ export function intersectTriangleBvh(
   let bestFace = -1;
 
   const visit = (node: BvhNode) => {
-    if (!rayBoxDistance(node, ray, bestDistance)) return;
+    if (rayBoxDistance(node, ray, bestDistance) === null) return;
     if (node.faces) {
       for (const face of node.faces) {
         const ax = vertex(positions, indices, face, 0, 0);
@@ -235,8 +281,24 @@ export function intersectTriangleBvh(
       }
       return;
     }
-    if (node.left) visit(node.left);
-    if (node.right) visit(node.right);
+    // Nearer child first so bestDistance tightens early and prunes the
+    // far subtree instead of scanning both.
+    const leftDistance = node.left
+      ? rayBoxDistance(node.left, ray, bestDistance)
+      : null;
+    const rightDistance = node.right
+      ? rayBoxDistance(node.right, ray, bestDistance)
+      : null;
+    if (
+      leftDistance !== null &&
+      (rightDistance === null || leftDistance <= rightDistance)
+    ) {
+      visit(node.left!);
+      if (node.right) visit(node.right);
+    } else {
+      if (node.right) visit(node.right);
+      if (node.left) visit(node.left);
+    }
   };
 
   visit(bvh.root);

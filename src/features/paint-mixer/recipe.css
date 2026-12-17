@@ -289,7 +289,8 @@
   min-width: 0;
   margin: 8px 0;
   padding: 0 0 6px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .ingredient-paint {
   position: relative;
@@ -660,7 +661,7 @@
 .mix-workbench :is(button, input, summary) {
   scroll-margin-top: 4rem;
 }
-@container (width >= 330px) {
+@container (width >= 430px) {
   .mix-ingredients
     .ingredient:not(:has(.catalog-selected[aria-expanded='true'])) {
     grid-template-columns: minmax(0, 1fr) auto;

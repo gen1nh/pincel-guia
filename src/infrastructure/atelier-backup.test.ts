@@ -11,8 +11,10 @@ import {
 } from './academy-progress-store';
 import {
   atelierBackupMaxBytes,
+  buildAtelierBackupBlob,
   exceedsAtelierBackupLimit,
 } from './atelier-backup';
+import type { BenchBackupEntry } from './bench-photos-store';
 import {
   isStudioPreferencesBackup,
   preferencesStorageKey,
@@ -111,5 +113,67 @@ describe('atelier backup v4 academy & preferences payload', () => {
     ]);
     expect(localStorage.getItem(academyResumeStorageKey)).toBe('fundamentos/prep');
     expect(readPreferencesBackup()).toEqual(prefs);
+  });
+});
+
+describe('atelier backup grande (>32 MB, sintético)', () => {
+  const photo = (mb: number) =>
+    `data:image/jpeg;base64,${'A'.repeat(mb * 1024 * 1024)}`;
+
+  async function* benchEntries(count: number, mbEach: number) {
+    for (let i = 0; i < count; i += 1) {
+      yield {
+        id: `rec-${i}`,
+        before: photo(mbEach),
+      } satisfies BenchBackupEntry;
+    }
+  }
+
+  it('exporta payload >32 MB em partes e relê íntegro', async () => {
+    const blob = await buildAtelierBackupBlob(
+      {
+        recipes: [{ id: 'rec-0' }],
+        ownedPaints: [],
+        wishlistPaints: [],
+        budget: { presets: [], archive: [] },
+        academy: undefined,
+        preferences: undefined,
+      },
+      benchEntries(5, 9),
+    );
+    expect(blob.size).toBeGreaterThan(32 * 1024 * 1024);
+    expect(blob.size).toBeLessThan(atelierBackupMaxBytes);
+    const parsed = JSON.parse(await blob.text()) as {
+      version: number;
+      bench: BenchBackupEntry[];
+    };
+    expect(parsed.version).toBe(4);
+    expect(parsed.bench).toHaveLength(5);
+    expect(parsed.bench[4]?.before?.length).toBeGreaterThan(9 * 1024 * 1024);
+  });
+
+  it('aborta cedo ao passar do teto, sem consumir o restante', async () => {
+    let yielded = 0;
+    async function* counting() {
+      for (let i = 0; i < 10; i += 1) {
+        yielded += 1;
+        yield { id: `rec-${i}`, before: photo(9) } satisfies BenchBackupEntry;
+      }
+    }
+    await expect(
+      buildAtelierBackupBlob(
+        {
+          recipes: [],
+          ownedPaints: [],
+          wishlistPaints: [],
+          budget: { presets: [], archive: [] },
+          academy: undefined,
+          preferences: undefined,
+        },
+        counting(),
+        20 * 1024 * 1024,
+      ),
+    ).rejects.toThrow('backup-too-large');
+    expect(yielded).toBeLessThan(10);
   });
 });

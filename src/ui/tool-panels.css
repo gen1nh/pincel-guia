@@ -1,0 +1,201 @@
+/* Painéis de ferramenta (resultados, upload, swatches): só rotas lazy
+   importam; antes ia no CSS global de toda rota. */
+.tool-results {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.tool-results h2 {
+  margin-bottom: 8px;
+}
+.color-more-btn {
+  width: fit-content;
+  flex-shrink: 0;
+}
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.swatch-grid > li {
+  min-width: 0;
+}
+.swatch-action {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 6px;
+  align-items: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.swatch-block {
+  display: block;
+  width: 100%;
+  height: clamp(72px, 10vw, 150px);
+}
+.swatch-action strong {
+  margin-top: 4px;
+}
+.swatch-action small,
+.swatch-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.swatch-link {
+  font-size: 0.875rem;
+}
+.formula-list > li {
+  display: grid;
+  grid-template-columns: clamp(52px, 9vw, 110px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.formula-list .swatch-block {
+  height: 66px;
+}
+.formula-list li li {
+  color: var(--muted);
+}
+@container (max-width: 460px) {
+  .cel-tones .cel-palette {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.upload-privacy-note {
+  margin: 0;
+  line-height: 1.4;
+}
+.studio-range > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-range input {
+  min-height: 32px;
+}
+.image-upload svg {
+  color: var(--accent);
+}
+.image-upload {
+  position: relative;
+  display: grid;
+  width: 100%;
+  place-items: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 16px;
+  border-radius: var(--radius-panel);
+  border: 1.5px dashed var(--rim-strong);
+  background: color-mix(in srgb, var(--surface-raised) 55%, var(--bg));
+  cursor: pointer;
+  transition:
+    background-color var(--motion-ui),
+    border-color var(--motion-ui);
+}
+.image-upload:hover {
+  border-color: var(--accent-brand);
+  background: color-mix(in srgb, var(--accent-brand) 6%, var(--bg));
+}
+.image-upload.is-loaded {
+  display: inline-flex;
+  justify-self: start;
+  width: auto;
+  min-height: var(--control-height);
+  padding: 8px 14px;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--selection);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  text-align: left;
+}
+.image-upload.is-loaded:hover {
+  background: var(--surface-hover);
+}
+.image-upload.is-loaded strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.image-upload-badge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent-brand) 16%, transparent);
+  color: var(--accent-brand);
+}
+.image-upload.is-loaded .image-upload-badge {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--text);
+}
+.image-upload input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.image-upload:has(:focus-visible) {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .tool-modes button {
+    padding-inline: 8px;
+  }
+  .formula-list > li {
+    grid-template-columns: 54px minmax(0, 1fr);
+  }
+  .formula-list button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+.studio-stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rim);
+}
+.studio-stat-grid > div {
+  min-width: 0;
+}
+.studio-stat-grid dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.studio-stat-grid dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.studio-stat-grid strong {
+  color: var(--text);
+  font-size: 1.08rem;
+}
+@media (max-width: 600px) {
+  .tool-modes:not(.cel-regions) {
+    gap: 4px;
+  }
+  .tool-modes:not(.cel-regions) button {
+    flex: 1 1 auto;
+  }
+}

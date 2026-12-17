@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { blobToDataUrl } from './file-io';
+import { blobToDataUrl, dataUrlToBlob } from './file-io';
 
 export type BenchPhoto = { id: string; file: Blob };
 export type BenchContext = {
@@ -50,33 +50,40 @@ export type BenchBackupEntry = {
   after?: string;
 };
 
+/**
+ * Yields bench backup entries one recipe at a time, converting a single
+ * photo to data URL at a time. Export used to bulk-read every photo and
+ * convert them all with Promise.all before stringifying the backup.
+ */
+export async function* streamBenchBackup(
+  ids: string[],
+): AsyncGenerator<BenchBackupEntry> {
+  for (const id of ids) {
+    const [context, before, after] = await Promise.all([
+      db.context.get(id),
+      db.photos.get(`${id}:before`),
+      db.photos.get(`${id}:after`),
+    ]);
+    if (!context && !before && !after) continue;
+    yield {
+      id,
+      context: context
+        ? {
+            piece: context.piece,
+            primer: context.primer,
+            light: context.light,
+          }
+        : undefined,
+      before: before ? await blobToDataUrl(before.file) : undefined,
+      after: after ? await blobToDataUrl(after.file) : undefined,
+    };
+  }
+}
+
 export async function readBenchBackup(ids: string[]) {
-  const [contexts, photos] = await Promise.all([
-    db.context.bulkGet(ids),
-    db.photos.bulkGet(ids.flatMap((id) => [`${id}:before`, `${id}:after`])),
-  ]);
-  const entries = await Promise.all(
-    ids.map(async (id, index): Promise<BenchBackupEntry> => {
-      const context = contexts[index];
-      const before = photos[index * 2];
-      const after = photos[index * 2 + 1];
-      return {
-        id,
-        context: context
-          ? {
-              piece: context.piece,
-              primer: context.primer,
-              light: context.light,
-            }
-          : undefined,
-        before: before ? await blobToDataUrl(before.file) : undefined,
-        after: after ? await blobToDataUrl(after.file) : undefined,
-      };
-    }),
-  );
-  return entries.filter(
-    ({ context, before, after }) => context || before || after,
-  );
+  const entries: BenchBackupEntry[] = [];
+  for await (const entry of streamBenchBackup(ids)) entries.push(entry);
+  return entries;
 }
 
 export function isBenchBackupEntry(value: unknown): value is BenchBackupEntry {
@@ -106,33 +113,37 @@ export type RestoredBenchBackup = {
   contextIds: string[];
 };
 
+export type BenchRestoreOps = {
+  hasContext: (id: string) => Promise<boolean>;
+  addContext: (context: BenchContext) => Promise<void>;
+  hasPhoto: (id: string) => Promise<boolean>;
+  addPhoto: (id: string, file: Blob) => Promise<void>;
+  removeRestored: (restored: RestoredBenchBackup) => Promise<void>;
+};
+
 /**
- * Restores bench contexts/photos that do not exist yet and reports exactly
- * what was added, so a failed backup import can roll the Dexie writes back
- * instead of leaving partial photos behind.
+ * Restores bench contexts/photos that do not exist yet, one entry at a
+ * time: convert that entry's photos, write them, release, next. The
+ * previous version converted every data URL to Blob with Promise.all
+ * before writing anything, so a near-128 MB backup held all photos as
+ * strings and blobs simultaneously. On failure it rolls back exactly
+ * what it added; if the rollback itself fails, the restored ids ride
+ * along on the error (`restoredBench`) so the caller can retry.
  */
-export async function restoreBenchBackup(
+export async function restoreBenchBackupEntries(
   entries: BenchBackupEntry[],
   ids: Map<string, string>,
+  ops: BenchRestoreOps,
 ): Promise<RestoredBenchBackup> {
-  const imported = await Promise.all(
-    entries.map(async (entry) => ({
-      ...entry,
-      destination: ids.get(entry.id),
-      before: entry.before
-        ? await fetch(entry.before).then((result) => result.blob())
-        : undefined,
-      after: entry.after
-        ? await fetch(entry.after).then((result) => result.blob())
-        : undefined,
-    })),
-  );
   const restored: RestoredBenchBackup = { photoIds: [], contextIds: [] };
-  await db.transaction('rw', db.photos, db.context, async () => {
-    for (const { destination, before, after, context } of imported) {
+  try {
+    for (const entry of entries) {
+      const destination = ids.get(entry.id);
       if (!destination) continue;
-      if (context && !(await db.context.get(destination))) {
-        await db.context.add({ ...context, id: destination });
+      const before = entry.before ? dataUrlToBlob(entry.before) : undefined;
+      const after = entry.after ? dataUrlToBlob(entry.after) : undefined;
+      if (entry.context && !(await ops.hasContext(destination))) {
+        await ops.addContext({ ...entry.context, id: destination });
         restored.contextIds.push(destination);
       }
       for (const [suffix, file] of [
@@ -140,14 +151,41 @@ export async function restoreBenchBackup(
         ['after', after],
       ] as const) {
         const id = `${destination}:${suffix}`;
-        if (file && !(await db.photos.get(id))) {
-          await db.photos.add({ id, file });
+        if (file && !(await ops.hasPhoto(id))) {
+          await ops.addPhoto(id, file);
           restored.photoIds.push(id);
         }
       }
     }
-  });
+  } catch (error) {
+    try {
+      await ops.removeRestored(restored);
+    } catch {
+      if (error && typeof error === 'object') {
+        (error as { restoredBench?: RestoredBenchBackup }).restoredBench =
+          restored;
+      }
+    }
+    throw error;
+  }
   return restored;
+}
+
+export async function restoreBenchBackup(
+  entries: BenchBackupEntry[],
+  ids: Map<string, string>,
+): Promise<RestoredBenchBackup> {
+  return restoreBenchBackupEntries(entries, ids, {
+    hasContext: async (id) => Boolean(await db.context.get(id)),
+    addContext: async (context) => {
+      await db.context.add(context);
+    },
+    hasPhoto: async (id) => Boolean(await db.photos.get(id)),
+    addPhoto: async (id, file) => {
+      await db.photos.add({ id, file });
+    },
+    removeRestored: removeRestoredBenchBackup,
+  });
 }
 
 /** Undoes a restoreBenchBackup call, deleting only what it added. */

@@ -34,6 +34,7 @@ import { ScrollControls } from '../ui/scroll-controls';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { lazyWithRetry } from '../ui/lazy-retry';
+import { EmptyGuideSteps } from '../ui/empty-guide-steps';
 import { StudioHeading } from '../ui/studio-heading';
 import { AccessibilityPanel } from '../ui/accessibility-panel';
 import { StudioAmbientBg } from '../ui/studio-ambient-bg';
@@ -58,7 +59,7 @@ type Page =
   | 'academy'
   | 'search'
   | 'not-found'
-  | Exclude<LabTool, 'inventory'>;
+  | Exclude<LabTool, 'inventory' | 'wishlist' | 'backup'>;
 const loaders: Partial<Record<Page, () => Promise<unknown>>> = {
   academy: () => import('../features/academy/academy'),
   atelier: () => import('../features/paint-mixer/recipe-library'),
@@ -341,11 +342,11 @@ function StudioApp() {
       laboratory: 'Voltar ao laboratório',
       costs: 'Voltar ao orçamento',
       academy: 'Voltar à aula',
-      lab: 'Voltar à mistura',
-      ai: 'Voltar aos estilos',
+      lab: 'Voltar a Misturar tintas',
+      ai: 'Voltar ao Estúdio IA',
       cel: 'Voltar à pintura 2D & 3D',
-      colors: 'Voltar à busca de cores',
-      atelier: 'Voltar ao ateliê',
+      colors: 'Voltar a Encontrar cores',
+      atelier: 'Voltar ao Meu ateliê',
     };
     const originLabel = contextual ? returnLabels[page] : undefined;
     const state =
@@ -364,6 +365,18 @@ function StudioApp() {
   function openLabTarget(tool: LabTool) {
     if (tool === 'inventory') {
       go('colors', undefined, 'encontrar-cores/minhas-tintas');
+      return;
+    }
+    if (tool === 'wishlist') {
+      go(
+        'colors',
+        undefined,
+        'encontrar-cores/minhas-tintas?lista=quero-comprar',
+      );
+      return;
+    }
+    if (tool === 'backup') {
+      go('atelier', undefined, 'meu-atelie?secao=backup');
       return;
     }
     go(tool);
@@ -454,10 +467,7 @@ function StudioApp() {
         <>
           <StudioIcon name="palette" size={18} />
           <span>
-            {t.nav.laboratoryLead}
-            <span className="nav-label-extended">
-              {t.nav.laboratoryExtended}
-            </span>
+{t.nav.laboratoryFull}
           </span>
         </>
       ),
@@ -608,33 +618,7 @@ function StudioApp() {
                   </div>
                 }
               >
-                {(page === 'lab' || page === 'atelier') && (
-                  <div
-                    className="tool-modes paint-studio-tabs"
-                    role="group"
-                    aria-label={t.shortcuts.lab.title}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={page === 'lab'}
-                      onClick={() =>
-                        go('lab', undefined, 'misturar-tintas', false)
-                      }
-                    >
-                      {t.shortcuts.lab.title}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={page === 'atelier'}
-                      onClick={() =>
-                        go('atelier', undefined, 'meu-atelie', false)
-                      }
-                    >
-                      {t.shortcuts.atelier.title}
-                    </button>
-                  </div>
-                )}
-                {(visited.has('lab') || visited.has('atelier')) && (
+                {visited.has('lab') && (
                   <div className="page-panel" hidden={page !== 'lab'}>
                     <StudioErrorBoundary
                       key="lab"
@@ -645,7 +629,8 @@ function StudioApp() {
                         key={mixVersion}
                         active={page === 'lab'}
                         onDirtyChange={onMixDirty}
-                        restoredDraft={useSharedInitial ? undefined : draft}
+                        restoredDraft={draft}
+                        sharedLink={useSharedInitial}
                         onDraftChange={setDraft}
                         onCorrect={(hex, drops, paints) => {
                           setColorRequest({
@@ -660,6 +645,7 @@ function StudioApp() {
                             'encontrar-cores/corrigir-mistura',
                           );
                         }}
+                        onOpenAtelier={() => go('atelier')}
                         onFindSimilar={(hex, context) =>
                           find(hex, true, context, 'mix-nearest-paint')
                         }
@@ -695,8 +681,12 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {page === 'ai' && (
-                  <div className="page-panel">
+                {/* Visited AI/Cel stay mounted hidden: unmounting on route
+                    change discarded the photo, AI result, brush strokes
+                    and custom model (revisão 17/12). Other panels keep
+                    their existing lazy/hidden behavior. */}
+                {visited.has('ai') && (
+                  <div className="page-panel" hidden={page !== 'ai'}>
                     <StudioErrorBoundary
                       key="ai"
                       resetKey={page}
@@ -717,8 +707,8 @@ function StudioApp() {
                     </StudioErrorBoundary>
                   </div>
                 )}
-                {page === 'cel' && (
-                  <div className="page-panel">
+                {visited.has('cel') && (
+                  <div className="page-panel" hidden={page !== 'cel'}>
                     <StudioErrorBoundary
                       key="cel"
                       resetKey={page}
@@ -870,6 +860,7 @@ function StudioApp() {
                         description={t.pages.laboratory.description}
                         guide={moduleGuides.laboratory}
                       />
+                      <EmptyGuideSteps guide={t.guides.laboratory} />
                       <StudioShortcuts onOpen={openLabTarget} />
                     </motion.div>
                   ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(

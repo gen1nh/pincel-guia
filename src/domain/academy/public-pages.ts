@@ -7,10 +7,10 @@ function academyPage(heading: string, description: string) {
 }
 
 const academyPages = {
-  '/academia/bancada': academyPage('Fichas e etapas de pintura', 'Compare as etapas da pintura e abra as receitas no misturador.'),
+  '/academia/bancada': academyPage('Fichas e etapas de pintura', 'Compare as etapas da pintura e abra as receitas em Misturar tintas.'),
   '/academia/trilha': academyPage(
-    'Roadmap de especialização',
-    'Árvore interativa do zero às técnicas avançadas de pintura de miniaturas.',
+    'Roadmap interativo',
+    'Roadmap interativo do zero às técnicas avançadas de pintura de miniaturas.',
   ),
   '/academia/cursos': academyPage(
     'Cursos de pintura de miniaturas',
@@ -18,7 +18,7 @@ const academyPages = {
   ),
   '/academia/dicas': academyPage(
     'Dicas práticas',
-    'Consulte técnicas de bancada e referências.',
+    'Consulte técnicas práticas e referências.',
   ),
   '/academia/biblioteca': academyPage(
     'Biblioteca de PDFs',
@@ -54,7 +54,7 @@ export const academyPublicPages: Record<
   ...Object.fromEntries(
     benchGuides.map((guide) => [
       '/academia/dicas/' + guide.id,
-      academyPage(guide.title, 'Dicas de bancada para pintura de miniaturas.'),
+      academyPage(guide.title, 'Dicas práticas para pintura de miniaturas.'),
     ]),
   ),
   '/academia/dicas/todos': academyPages['/academia/dicas'],

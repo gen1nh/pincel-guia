@@ -62,7 +62,11 @@ import {
   updateRecipes,
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
-import { exceedsAtelierBackupLimit } from '../../infrastructure/atelier-backup';
+import {
+  buildAtelierBackupBlob,
+  exceedsAtelierBackupLimit,
+} from '../../infrastructure/atelier-backup';
+import '../../ui/tool-panels.css';
 import './atelier.css';
 import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
 import {
@@ -179,6 +183,29 @@ export function RecipeLibrary({
   });
 
   useEffect(() => {
+    function openBackupFromUrl() {
+      if (
+        new URLSearchParams(location.search).get('secao') !== 'backup'
+      )
+        return;
+      const details = document.getElementById(
+        'backup-completo',
+      ) as HTMLDetailsElement | null;
+      if (!details) return;
+      details.open = true;
+      details.scrollIntoView({ block: 'start' });
+      details.querySelector('summary')?.focus({ preventScroll: true });
+    }
+    openBackupFromUrl();
+    window.addEventListener('studio-navigate', openBackupFromUrl);
+    window.addEventListener('popstate', openBackupFromUrl);
+    return () => {
+      window.removeEventListener('studio-navigate', openBackupFromUrl);
+      window.removeEventListener('popstate', openBackupFromUrl);
+    };
+  }, []);
+
+  useEffect(() => {
     function sync(event: StorageEvent) {
       if (
         event.storageArea !== localStorage ||
@@ -194,17 +221,17 @@ export function RecipeLibrary({
         );
       } catch {
         setStorageError(true);
-        notify('Não foi possível atualizar as receitas locais.', true);
+        notify(t.atelier.syncError, true);
       }
     }
 
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, [notify]);
+  }, [notify, t.atelier.syncError]);
 
   async function persist(
     update: (current: SavedRecipe[]) => SavedRecipe[],
-    message: () => string = () => 'Receitas atualizadas.',
+    message: () => string = () => t.atelier.recipesUpdated,
   ) {
     try {
       const next = await updateRecipes(update);
@@ -216,38 +243,36 @@ export function RecipeLibrary({
       notify(message());
       return true;
     } catch {
-      notify('Não foi possível gravar no navegador.', true);
+      notify(t.atelier.persistError, true);
       return false;
     }
   }
 
   async function exportBackup() {
     try {
-      const { readBenchBackup } = await importWithChunkReload(
+      const { streamBenchBackup } = await importWithChunkReload(
         () => import('../../infrastructure/bench-photos-store'),
       );
-      const bench = await readBenchBackup(saved.map(({ id }) => id));
-      const contents = JSON.stringify({
-        version: 4,
-        recipes: saved,
-        bench,
-        ownedPaints: readOwnedPaintIds(),
-        wishlistPaints: readWishlistPaintIds(),
-        budget: readBudgetHistory(),
-        academy: readAcademyBackup(),
-        preferences: readPreferencesBackup(),
-      });
-      if (exceedsAtelierBackupLimit(new Blob([contents]).size)) {
-        notify(
-          'O backup completo excede 128 MB. Use o backup só de receitas ou reduza o tamanho das fotos.',
-          true,
-        );
-        return;
-      }
-      downloadBackup(contents, 'pincel-guia-atelie.json');
-    } catch {
+      // Bench photos stream one entry at a time into Blob parts; the
+      // 128 MB ceiling aborts before converting the remaining photos
+      // instead of after building one giant string.
+      const blob = await buildAtelierBackupBlob(
+        {
+          recipes: saved,
+          ownedPaints: readOwnedPaintIds(),
+          wishlistPaints: readWishlistPaintIds(),
+          budget: readBudgetHistory(),
+          academy: readAcademyBackup(),
+          preferences: readPreferencesBackup(),
+        },
+        streamBenchBackup(saved.map(({ id }) => id)),
+      );
+      downloadBlob(blob, 'pincel-guia-atelie.json');
+    } catch (error) {
       notify(
-        'Não foi possível exportar o caderno. Você ainda pode exportar só as receitas.',
+        error instanceof Error && error.message === 'backup-too-large'
+          ? t.atelier.backupTooLarge
+          : t.atelier.exportError,
         true,
       );
     }
@@ -286,23 +311,21 @@ export function RecipeLibrary({
 
     try {
       if (exceedsAtelierBackupLimit(file.size)) {
-        notify(
-          'O arquivo de backup excede o limite seguro de 128 MB no navegador.',
-          true,
-        );
+notify(t.atelier.importTooLarge, true);
         return;
       }
       if (navigator.storage?.estimate) {
         const { quota, usage } = await navigator.storage.estimate();
+        // Photos land decoded (~3/4 of their base64 size in the file);
+        // demanding 1.25x the file size refused legitimate restores in
+        // the same browser that generated the backup. Rollback covers
+        // a genuine quota failure mid-import.
         if (
           typeof quota === 'number' &&
           typeof usage === 'number' &&
-          quota - usage < file.size * 1.25
+          quota - usage < file.size * 0.85
         ) {
-          notify(
-            'Espaço insuficiente no navegador para importar este backup sem perda de dados.',
-            true,
-          );
+notify(t.atelier.importNoSpace, true);
           return;
         }
       }
@@ -335,7 +358,7 @@ export function RecipeLibrary({
         (!Array.isArray(data.ownedPaints) ||
           !data.ownedPaints.every((id: unknown) => typeof id === 'string'))
       ) {
-        throw new Error('Backup de estoque inválido.');
+        throw new Error('invalid-stock-backup');
       }
       if (
         data.version >= 4 &&
@@ -343,7 +366,7 @@ export function RecipeLibrary({
           (data.preferences !== undefined &&
             !isStudioPreferencesBackup(data.preferences)))
       ) {
-        throw new Error('Backup da Academia ou preferências inválido.');
+        throw new Error('invalid-academy-backup');
       }
 
       const prevRecipesRaw = readRawRecipes();
@@ -398,7 +421,14 @@ export function RecipeLibrary({
           if (data.academy) restoreAcademyBackup(data.academy);
           if (data.preferences) restorePreferencesBackup(data.preferences);
         }
-      } catch {
+      } catch (restoreError) {
+        // restoreBenchBackup rolls itself back; only a failed rollback
+        // carries the ids that still need removing.
+        if (!restoredBench && restoreError && typeof restoreError === 'object') {
+          restoredBench = (
+            restoreError as { restoredBench?: RestoredBenchBackup }
+          ).restoredBench;
+        }
         restoreSnapshot(
           prevRecipesRaw,
           prevBudgetRaw,
@@ -417,8 +447,8 @@ export function RecipeLibrary({
         }
         notify(
           benchRolledBack
-            ? 'Não houve espaço suficiente no navegador para restaurar fotos, estoque ou histórico. Nenhuma alteração parcial foi mantida.'
-            : 'Não houve espaço suficiente no navegador para restaurar o backup. Receitas, estoque e histórico foram revertidos, mas fotos de bancada importadas podem ter permanecido neste navegador.',
+            ? t.atelier.restoreNoSpace
+            : t.atelier.restorePartial,
           true,
         );
         return;
@@ -433,20 +463,22 @@ export function RecipeLibrary({
         void requestStudioPersistence();
         notify(
           incoming.length > 0
-            ? `Backup do Ateliê restaurado. Receitas adicionadas: ${added}. Duplicadas ignoradas: ${incoming.length - added}.`
-            : 'Backup do Ateliê restaurado.',
+            ? formatMessage(t.atelier.restoredWithCounts, {
+                added,
+                duplicates: incoming.length - added,
+              })
+            : t.atelier.restored,
         );
       } else {
         notify(
-          'Receitas adicionadas: ' +
-            added +
-            '. Duplicadas ignoradas: ' +
-            (incoming.length - added) +
-            '.',
+          formatMessage(t.atelier.addedCounts, {
+            added,
+            duplicates: incoming.length - added,
+          }),
         );
       }
     } catch {
-      notify('Backup inválido ou indisponível.', true);
+      notify(t.atelier.invalidBackup, true);
     }
   }
 
@@ -481,8 +513,7 @@ export function RecipeLibrary({
       {storageError && (
         <section className="tool-surface">
           <p role="alert">
-            Receitas locais indisponíveis. Você pode baixar os dados originais e
-            recuperar os registros válidos.
+{t.atelier.storageUnavailable}
           </p>
           <button
             type="button"
@@ -491,14 +522,14 @@ export function RecipeLibrary({
               try {
                 const raw = readRawRecipes();
                 if (raw === null)
-                  notify('Nenhum dado original disponível.', true);
+                  notify(t.atelier.noOriginalData, true);
                 else downloadBackup(raw, 'minipaint-dados-originais.json');
               } catch {
-                notify('Não foi possível ler os dados originais.', true);
+                notify(t.atelier.readOriginalError, true);
               }
             }}
           >
-            Baixar dados originais
+            {t.atelier.downloadOriginal}
           </button>
           <button
             type="button"
@@ -506,7 +537,7 @@ export function RecipeLibrary({
             disabled={recovering}
             onClick={() => setConfirmRecovery(true)}
           >
-            Recuperar receitas válidas
+            {t.atelier.recoverValid}
           </button>
         </section>
       )}
@@ -527,7 +558,16 @@ export function RecipeLibrary({
         />
       )}
       {!!saved.length && !visibleRecipes.length && (
-        <p role="status">{t.atelier.emptySearch}</p>
+        <div className="atelier-empty-search">
+          <p role="status">{t.atelier.emptySearch}</p>
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => setQuery('')}
+          >
+            {t.common.clearFilter}
+          </button>
+        </div>
       )}
       {!!saved.length && (
         <div className="atelier-summary-row">
@@ -556,7 +596,7 @@ export function RecipeLibrary({
         <ul
           ref={listRef}
           className="atelier-cards-grid saved-swatches"
-          aria-label="Receitas salvas"
+          aria-label={t.atelier.savedRecipesLabel}
         >
           {visibleRecipes.map((recipe) => {
             const totalDrops = recipe.paints.reduce(
@@ -588,7 +628,11 @@ export function RecipeLibrary({
                     </strong>
                     <div className="atelier-pigment-strip" aria-hidden="true">
                       {recipe.paints.slice(0, 5).map((paint, idx) => (
-                        <span key={idx} className="atelier-pigment-chip">
+                        <span
+                          key={idx}
+                          className="atelier-pigment-chip"
+                          title={`${paint.drops}× ${paint.name}`}
+                        >
                           <i style={{ background: paint.hex }} />
                           {paint.drops}× {paint.name}
                         </span>
@@ -701,7 +745,7 @@ export function RecipeLibrary({
           </div>
         </section>
       )}
-      <details className="studio-disclosure atelier-backup">
+      <details className="studio-disclosure atelier-backup" id="backup-completo">
         <summary>
           <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </summary>
@@ -802,9 +846,9 @@ export function RecipeLibrary({
       </StudioDialog>
       <ConfirmDialog
         open={confirmRecovery}
-        title="Recuperar receitas válidas?"
-        description="Uma cópia dos dados originais será guardada neste navegador. A lista voltará a mostrar os registros que puderem ser lidos."
-        confirmLabel="Recuperar receitas"
+        title={t.atelier.recoverTitle}
+        description={t.atelier.recoverDesc}
+        confirmLabel={t.atelier.recoverConfirm}
         onCancel={() => setConfirmRecovery(false)}
         onConfirm={async () => {
           setConfirmRecovery(false);
@@ -814,12 +858,9 @@ export function RecipeLibrary({
             setSaved(recipes);
             setCompare([]);
             setStorageError(false);
-            notify(String(recipes.length) + ' receita(s) recuperada(s).');
+            notify(formatMessage(t.atelier.recoveredCount, { count: recipes.length }));
           } catch {
-            notify(
-              'Não foi possível recuperar as receitas neste navegador.',
-              true,
-            );
+notify(t.atelier.recoverError, true);
           } finally {
             setRecovering(false);
           }
@@ -827,9 +868,9 @@ export function RecipeLibrary({
       />
       <ConfirmDialog
         open={!!pendingDelete}
-        title="Excluir receita?"
+        title={t.atelier.deleteRecipeTitle}
         description={pendingDelete?.name ?? ''}
-        confirmLabel="Excluir receita"
+        confirmLabel={t.atelier.deleteRecipeConfirm}
         onCancel={() => setPendingDelete(undefined)}
         onConfirm={() => {
           const id = pendingDelete?.id;
@@ -844,7 +885,7 @@ export function RecipeLibrary({
                 await deleteBenchPhotos(id);
               })
               .catch(() =>
-                notify('Não foi possível remover as fotos de bancada.', true),
+                notify(t.atelier.benchDeleteError, true),
               );
           }
         }}

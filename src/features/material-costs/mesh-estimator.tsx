@@ -367,7 +367,7 @@ export function MeshEstimator({
                   <Box size={16} />
                 </span>
                 <div>
-                  <strong>{fileName}</strong>
+                  <strong title={fileName}>{fileName}</strong>
                   <small>
                     {metrics.triangleCount.toLocaleString('pt-BR')}{' '}
                     {me.trianglesSuffix}

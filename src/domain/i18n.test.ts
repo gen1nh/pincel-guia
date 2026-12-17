@@ -60,3 +60,101 @@ describe('i18n dictionary parity', () => {
     expect(formatShortDate(date, 'en')).toBe('12/05/2026');
   });
 });
+
+/**
+ * Glossary: one displayed name per concept in every dictionary.
+ * Canonical pt: Misturar tintas · Encontrar cores · Estúdio IA ·
+ * Pintura 2D & 3D · Laboratório · Meu ateliê · Minhas tintas ·
+ * Quero comprar · Orçamento · Backup completo · Roadmap interativo ·
+ * Fichas e etapas de pintura · Buscar no Pincel Guia.
+ */
+describe('glossary (one name per concept)', () => {
+  const banned =
+    /misturador|mezclador|estilos com ia|est[úu]dio 3d|laborat[óo]rio de cor|calcular or[çc]amento|calcular presupuesto|[áa]rvore geneal[óo]gica|[áa]rbol geneal[óo]gico|genealogical|color lab|project quote/i;
+  const dictionaries = {
+    pt: defaultLocale,
+    en: JSON.parse(readFileSync('public/locales/en.json', 'utf8')),
+    es: JSON.parse(readFileSync('public/locales/es.json', 'utf8')),
+  } as Record<string, typeof defaultLocale>;
+
+  it('no dictionary uses a retired name', () => {
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      for (const [key, text] of flatten(
+        dictionary as unknown as Record<string, unknown>,
+      )) {
+        expect(text, `${language}:${key}`).not.toMatch(banned);
+      }
+    }
+  });
+
+  it('hub, menu and page titles share the canonical names', () => {
+    const canonical = {
+      pt: {
+        lab: 'Misturar tintas',
+        colors: 'Encontrar cores',
+        ai: 'Estúdio IA',
+        cel: 'Pintura 2D & 3D',
+        atelier: 'Meu ateliê',
+        inventory: 'Minhas tintas',
+        wishlist: 'Quero comprar',
+        costs: 'Orçamento',
+        backup: 'Backup completo',
+        laboratory: 'Laboratório',
+        roadmap: 'Roadmap interativo',
+      },
+      en: {
+        lab: 'Mix paints',
+        colors: 'Find colors',
+        ai: 'AI Studio',
+        cel: '2D & 3D Painting',
+        atelier: 'My studio',
+        inventory: 'My paints',
+        wishlist: 'Wishlist',
+        costs: 'Quote',
+        backup: 'Full backup',
+        laboratory: 'Laboratory',
+        roadmap: 'Interactive Roadmap',
+      },
+      es: {
+        lab: 'Mezclar pinturas',
+        colors: 'Encontrar colores',
+        ai: 'Estudio IA',
+        cel: 'Pintura 2D & 3D',
+        atelier: 'Mi taller',
+        inventory: 'Mis pinturas',
+        wishlist: 'Quiero comprar',
+        costs: 'Presupuesto',
+        backup: 'Copia de seguridad completa',
+        laboratory: 'Laboratorio',
+        roadmap: 'Roadmap interactivo',
+      },
+    } as const;
+    for (const [language, names] of Object.entries(canonical)) {
+      const t = dictionaries[language]!;
+      expect(t.shortcuts.lab.title, language).toBe(names.lab);
+      expect(t.pages.mixer.title, language).toBe(names.lab);
+      expect(t.shortcuts.colors.title, language).toBe(names.colors);
+      expect(t.pages.colorTools.title, language).toBe(names.colors);
+      expect(t.shortcuts.ai.title, language).toBe(names.ai);
+      expect(t.pages.aiStyles.title, language).toBe(names.ai);
+      expect(t.shortcuts.cel.title, language).toBe(names.cel);
+      expect(t.pages.celShading.title, language).toBe(names.cel);
+      expect(t.shortcuts.atelier.title, language).toBe(names.atelier);
+      expect(t.pages.atelier.title, language).toBe(names.atelier);
+      expect(t.shortcuts.inventory.title, language).toBe(names.inventory);
+      expect(t.shortcuts.wishlist.title, language).toBe(names.wishlist);
+      expect(t.wishlist.tabWishlist, language).toBe(names.wishlist);
+      expect(t.shortcuts.costs.title, language).toBe(names.costs);
+      expect(t.pages.budget.title, language).toBe(names.costs);
+      expect(t.nav.costs, language).toBe(names.costs);
+      expect(t.shortcuts.backup.title, language).toBe(names.backup);
+      expect(t.nav.laboratoryFull, language).toBe(names.laboratory);
+      expect(t.pages.laboratory.title, language).toBe(names.laboratory);
+      expect(t.academy.roadmapTitle, language).toBe(names.roadmap);
+      expect(t.academyExtra.modules.roadmap.title, language).toBe(
+        names.roadmap,
+      );
+      expect(t.academy.searchNoResults, language).not.toMatch(/academia/i);
+    }
+  });
+});

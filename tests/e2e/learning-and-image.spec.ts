@@ -11,7 +11,7 @@ test('Academy search finds lessons and PDFs and preserves the term on reload', a
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: 'Buscar', exact: true })
     .click();
-  const input = page.getByRole('searchbox', { name: 'Buscar na Academia' });
+  const input = page.getByRole('searchbox', { name: 'Buscar no Pincel Guia' });
   await input.fill('primer');
   await expect(
     page.getByRole('link', { name: /Preparação e primer/ }),
@@ -25,22 +25,22 @@ test('Academy search finds lessons and PDFs and preserves the term on reload', a
   ).toHaveAttribute('target', '_blank');
   await page.reload();
   await expect(input).toHaveValue('Condor');
-  await page.getByRole('button', { name: 'Limpar busca da Academia' }).click();
+  await page.getByRole('button', { name: 'Limpar busca' }).click();
   await expect(input).toHaveValue('');
   await expect(input).toBeFocused();
   expect(new URL(page.url()).searchParams.has('buscar')).toBe(false);
   await input.fill('primer');
   await page.getByRole('link', { name: /Preparação e primer/ }).click();
   await expect(
-    page.getByRole('heading', { name: 'Preparação e primer' }),
+    page.locator('.academy-player-heading', { hasText: 'Preparação e primer' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Próxima aula' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Controle do pincel' }),
+    page.locator('.academy-player-heading', { hasText: 'Controle do pincel' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Voltar à aula' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Preparação e primer' }),
+    page.locator('.academy-player-heading', { hasText: 'Preparação e primer' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Voltar à busca' }).click();
   await expect(input).toHaveValue('primer');
@@ -168,7 +168,7 @@ test('restores the mixer draft and carries its color and quantity to correction'
   await expect(
     page.getByRole('spinbutton', { name: 'Gotas de tinta existentes' }),
   ).toHaveValue('14');
-  await page.getByRole('button', { name: 'Voltar à mistura' }).click();
+  await page.getByRole('button', { name: 'Voltar a Misturar tintas' }).click();
   await expect(correction).toBeFocused();
   await expect(firstPaint).toHaveValue('9');
 });
@@ -181,7 +181,7 @@ test('the first miniature shortcut opens a lesson and Academy resumes progressio
     .getByRole('button', { name: 'Pintar minha primeira miniatura' })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Preparação e primer' }),
+    page.locator('.academy-player-heading', { hasText: 'Preparação e primer' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Marcar como visto' }).click();
   await expect(
@@ -190,6 +190,6 @@ test('the first miniature shortcut opens a lesson and Academy resumes progressio
   await page.goto('/academia');
   await page.getByRole('button', { name: 'Continuar de onde parei' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Controle do pincel' }),
+    page.locator('.academy-player-heading', { hasText: 'Controle do pincel' }),
   ).toBeVisible();
 });

@@ -664,7 +664,7 @@ export function Corrector({
                           })
                         }
                       >
-                        Abrir no Misturador{' '}
+                        Abrir em Misturar tintas{' '}
                         <ArrowUpRight size={15} aria-hidden="true" />
                       </button>
                     )}
@@ -736,7 +736,7 @@ export function Corrector({
                             )
                           }
                         >
-                          Abrir no Misturador{' '}
+                          Abrir em Misturar tintas{' '}
                           <ArrowUpRight size={15} aria-hidden="true" />
                         </button>
                       )}
@@ -797,7 +797,7 @@ export function Corrector({
                               )
                             }
                           >
-                            Abrir no Misturador{' '}
+                            Abrir em Misturar tintas{' '}
                             <ArrowUpRight size={15} aria-hidden="true" />
                           </button>
                         )}

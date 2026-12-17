@@ -28,6 +28,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import { DismissibleGuideSteps } from '../../ui/empty-guide-steps';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
 import type { ImageHandoffPayload } from './image-extractor';
 import { useCatalog } from '../../infrastructure/use-catalog';
@@ -57,6 +58,7 @@ import {
   importWithChunkReload,
   lazyWithRetry,
 } from '../../ui/lazy-retry';
+import '../../ui/tool-panels.css';
 import './color-tools.css';
 
 const loadImageExtractor = () =>
@@ -322,8 +324,16 @@ export function ColorTools({
   return (
     <div className="tool-page color-tool">
       <StudioHeading
-        title={t.pages.colorTools.title}
-        description={t.pages.colorTools.description}
+        title={
+          mode === 'search'
+            ? t.pages.colorTools.title
+            : t.colorModes[mode]
+        }
+        description={
+          mode === 'search'
+            ? t.pages.colorTools.description
+            : t.colorModeHints[mode]
+        }
         guide={
           mode === 'brands'
             ? moduleGuides.colorBrands
@@ -337,31 +347,59 @@ export function ColorTools({
         }
       />
       <div
-        className="tool-modes"
+        className="color-mode-groups"
         role="group"
-        aria-label="Ferramentas de busca"
+        aria-label={t.colorModesLabel}
         onKeyDown={(event) => handleArrowFocus(event)}
       >
-        {modes.map(({ id, Icon }) => (
-          <button
-            key={id}
-            aria-pressed={mode === id}
-            onPointerEnter={() => {
-              if (id === 'image') void loadImageExtractor();
-              if (id === 'correct') void loadCorrector();
-            }}
-            onFocus={() => {
-              if (id === 'image') void loadImageExtractor();
-              if (id === 'correct') void loadCorrector();
-            }}
-            onClick={() => setMode(id)}
-          >
-            <Icon size={18} aria-hidden="true" />
-            {t.colorModes[id]}
-          </button>
+        {(
+          [
+            ['find', ['search', 'brands']],
+            ['yours', ['inventory']],
+            ['from', ['image', 'correct']],
+          ] as const
+        ).map(([group, ids]) => (
+          <div className="color-mode-group" key={group}>
+            <span className="color-mode-group-label">
+              {t.colorModeGroups[group]}
+            </span>
+            <div className="tool-modes">
+              {modes
+                .filter(({ id }) => (ids as readonly string[]).includes(id))
+                .map(({ id, Icon }) => (
+                  <button
+                    key={id}
+                    aria-pressed={mode === id}
+                    onPointerEnter={() => {
+                      if (id === 'image') void loadImageExtractor();
+                      if (id === 'correct') void loadCorrector();
+                    }}
+                    onFocus={() => {
+                      if (id === 'image') void loadImageExtractor();
+                      if (id === 'correct') void loadCorrector();
+                    }}
+                    onClick={() => setMode(id)}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {t.colorModes[id]}
+                  </button>
+                ))}
+            </div>
+          </div>
         ))}
       </div>
-      <div hidden={mode !== 'search'}>
+      <p className="color-mode-hint" role="status">
+        {t.colorModeHints[mode]}
+      </p>
+      {/* Painel de busca desmonta fora do modo: o estado (cor alvo,
+          filtros, cálculo) mora neste componente pai, nada se perde. */}
+      {mode === 'search' && (
+      <div>
+        <DismissibleGuideSteps
+          guide={t.guides.colorSearch}
+          storageKey="minipaint:guide-seen:color-search"
+          dismissLabel={t.guideUnderstand}
+        />
         <section className="tool-surface color-search">
           <div className="color-search-top">
             <ColorField
@@ -570,8 +608,12 @@ export function ColorTools({
                                   aria-hidden="true"
                                 />
                                 <span className="color-swatch-meta">
-                                  <strong>{paint.name}</strong>
-                                  <small>
+                                  <strong title={paint.name}>{paint.name}</strong>
+                                  <small
+                                    title={[paint.code, paint.range]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  >
                                     {[paint.code, paint.range]
                                       .filter(Boolean)
                                       .join(' · ')}
@@ -659,8 +701,8 @@ export function ColorTools({
                             aria-hidden="true"
                           />
                           <span className="color-swatch-meta">
-                            <strong>{paint.name}</strong>
-                            <small>{formatPaintMeta(paint)}</small>
+                            <strong title={paint.name}>{paint.name}</strong>
+                            <small title={formatPaintMeta(paint)}>{formatPaintMeta(paint)}</small>
                           </span>
                           <span className="sr-only"> · Usar tinta</span>
                           <ArrowUpRight
@@ -856,6 +898,7 @@ export function ColorTools({
           </div>
         )}
       </div>
+      )}
       {mode === 'brands' && (
         <BrandCatalog
           paints={paints}

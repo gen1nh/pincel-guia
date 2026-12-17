@@ -205,7 +205,7 @@ export const skillBranchNodes: Record<
       colors: ['#2f1b30', '#963b42', '#ff875e', '#fff0de'],
       checkpoints: [
         'Gerar a escala de 5 tons em Pintura 2D & 3D para cada zona da peça',
-        'Conferir a leitura de valores em P&B (modo P&B no estúdio 3D)',
+        'Conferir a leitura de valores em P&B (modo P&B no Pintura 2D & 3D)',
         'Salvar a tríade principal no Meu ateliê para repetir com precisão',
       ],
       checkpointIds: ['generate-five-tone-scale', 'verify-bw-values-3d', 'save-triad-atelier'],
@@ -252,7 +252,7 @@ export const skillBranchNodes: Record<
       checkpoints: [
         'Fotografar a peça com luz forte de topo após o primer escuro',
         'Aplicar pré-iluminação cinza a 45° e branco puro somente de cima',
-        'Marcar no Estúdio 3D ou Estúdio IA onde nascem os brilhos principais',
+        'Marcar no Pintura 2D & 3D ou Estúdio IA onde nascem os brilhos principais',
       ],
       checkpointIds: ['top-light-reference-photo', 'zenithal-45-and-90', 'mark-primary-glints'],
     },
@@ -273,7 +273,7 @@ export const skillBranchNodes: Record<
       pdf: pdfLexicon,
       colors: ['#2b4059', '#5a82ad', '#b7d0ea'],
       checkpoints: [
-        'Preparar uma escala intermediária entre sombra e luz no Misturador',
+        'Preparar uma escala intermediária entre sombra e luz em Misturar tintas',
         'Diluir em glaze quase translúcido (~1:3) e secar bem no papel',
         'Unir degraus de camada pintando na direção do brilho final',
       ],
@@ -296,7 +296,7 @@ export const skillBranchNodes: Record<
       colors: ['#2b313a', '#7c8b9e', '#eef3f8', '#6b4214', '#f9e39b'],
       checkpoints: [
         'Usar contraste máximo entre sombra quase preta e brilho branco puro',
-        'Testar acabamento NMM Aço e NMM Ouro no Estúdio 3D interativo',
+        'Testar acabamento NMM Aço e NMM Ouro no Pintura 2D & 3D',
         'Posicionar reflexo secundário (bounce light) na face oposta da lâmina',
       ],
       checkpointIds: ['max-black-to-white-contrast', 'test-nmm-steel-gold-3d', 'place-secondary-bounce'],
@@ -389,7 +389,7 @@ export const skillBranchNodes: Record<
       colors: ['#1e3f3a', '#3fb89a', '#cdebe2'],
       checkpoints: [
         'Regular compressor entre 15 e 22 PSI e usar filtro de umidade',
-        'Diluir a tinta com thinner no modo Aerógrafo do Misturador',
+        'Diluir a tinta com thinner no modo Aerógrafo de Misturar tintas',
         'Praticar o ritmo em 4 tempos (ar → tinta → fecha tinta → fecha ar)',
       ],
       checkpointIds: ['regulate-compressor-psi', 'airbrush-thinner-ratio', 'four-beat-trigger-control'],

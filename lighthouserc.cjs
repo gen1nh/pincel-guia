@@ -2,8 +2,8 @@ module.exports = {
   ci: {
     collect: {
       startServerCommand:
-        'npm run preview -- --host 127.0.0.1 --port 4185 --strictPort',
-      startServerReadyPattern: 'Local:',
+        'PORT=4185 HOST=127.0.0.1 node build/preview-vercel.mjs',
+      startServerReadyPattern: 'preview-vercel',
       url: [
         'http://127.0.0.1:4185/',
         'http://127.0.0.1:4185/academia',

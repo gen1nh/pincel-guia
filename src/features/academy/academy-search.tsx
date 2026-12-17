@@ -20,8 +20,10 @@ import {
 } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';
 import { benchGuides } from '../../domain/academy/workshop';
-import { searchText } from '../../domain/search-text';
+import { searchIndexText, searchText } from '../../domain/search-text';
+import { formatMessage } from '../../domain/i18n';
 import { CoverImage, VideoCover } from '../../ui/media-card';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import './academy.css';
@@ -37,86 +39,103 @@ const kinds = {
 
 const studioToolEntries = [
   {
-    title: 'Misturar tintas (simulador por gotas)',
+    title: 'Misturar tintas',
     kind: 'Ferramenta' as const,
     context:
       'Spectral.js, diluição, aerógrafo, airbrush, pincel, gotas, primer preto cinza branco, salvar receita em Meu ateliê e escala de mistura',
     url: '/misturar-tintas',
   },
   {
-    title: 'Buscar tinta por cor (Acrilex, Vallejo, Citadel)',
+    title: 'Encontrar cores',
     kind: 'Ferramenta' as const,
     context:
-      'Catálogo de tintas, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
+      'Buscar tinta por cor, catálogo Acrilex Vallejo Citadel, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
     url: '/encontrar-cores',
   },
   {
-    title: 'Extrair paleta e cores de foto de referência',
+    title: 'Extrair de imagem',
     kind: 'Ferramenta' as const,
     context:
       'Capturar cores de imagem, miniatura, conta-gotas, recorte e lupinha de precisão',
     url: '/encontrar-cores/extrair-imagem',
   },
   {
-    title: 'Corrigir mistura pronta por gotas',
+    title: 'Corrigir mistura',
     kind: 'Ferramenta' as const,
     context:
       'Ajustar tinta errada na paleta, consertar mistura clara escura quente fria com contagem exata de gotas',
     url: '/encontrar-cores/corrigir-mistura',
   },
   {
-    title: 'Minhas tintas (estoque) e Leitor de rótulo (OCR)',
+    title: 'Minhas tintas',
     kind: 'Ferramenta' as const,
     context:
-      'Inventário de estoque pessoal, escanear frasco ou rótulo Acrilex Vallejo Citadel por foto',
+      'Estoque pessoal, leitor de rótulo OCR, escanear frasco Acrilex Vallejo Citadel por foto',
     url: '/encontrar-cores/minhas-tintas',
   },
   {
-    title: 'Catálogo completo de cores por marca',
+    title: 'Catálogo por marca',
     kind: 'Ferramenta' as const,
     context:
       'Quadradinhos de todas as tintas por fabricante Acrilex Vallejo Citadel Tamiya AK Scale75 Army Painter',
     url: '/encontrar-cores/marcas',
   },
   {
-    title: 'Estúdio IA (prévia local e Cloudflare Workers AI)',
+    title: 'Estúdio IA',
     kind: 'Ferramenta' as const,
     context:
-      'Estilos com IA: imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
+      'Prévia local e geração com IA: imaginar miniatura ou impressão 3D em anime cel shading, grimdark, NMM, OSL, zenital slapchop e toy art',
     url: '/estilos-ia',
   },
   {
-    title: 'Cel Shading e visualizador 2D / 3D',
+    title: 'Pintura 2D & 3D',
     kind: 'Ferramenta' as const,
     context:
-      'Testar 5 tons de sombra a brilho por região no boneco 2D ou modelo 3D interativo',
+      'Cel shading, testar 5 tons de sombra a brilho por região na ilustração 2D ou modelo 3D interativo',
     url: '/cel-shading',
   },
   {
-    title: 'Orçamento de Pintura Personalizada e Impressão 3D',
+    title: 'Orçamento',
     kind: 'Ferramenta' as const,
     context:
-      'Calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
+      'Pintura personalizada e impressão 3D: calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
     url: '/orcamento',
   },
   {
-    title: 'Roadmap interativo de pintura (Árvore de evolução)',
+    title: 'Laboratório',
+    kind: 'Ferramenta' as const,
+    context:
+      'Todas as ferramentas: Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo',
+    url: '/laboratorio',
+  },
+  {
+    title: 'Meu ateliê',
+    kind: 'Ferramenta' as const,
+    context:
+      'Receitas salvas, comparar misturas, fotos e notas da peça e Backup completo',
+    url: '/meu-atelie',
+  },
+  {
+    title: 'Quero comprar',
+    kind: 'Ferramenta' as const,
+    context:
+      'Lista de compras de tintas, wishlist, copiar lista, baixar lista e levar ao Orçamento',
+    url: '/encontrar-cores/minhas-tintas?lista=quero-comprar',
+  },
+  {
+    title: 'Backup completo',
+    kind: 'Ferramenta' as const,
+    context:
+      'Exportar e importar JSON com receitas, estoque, Quero comprar, Orçamento, progresso da Academia e preferências',
+    url: '/meu-atelie?secao=backup',
+  },
+  {
+    title: 'Roadmap interativo',
     kind: 'Curso' as const,
     context:
-      'Árvore genealógica do zero para se especializar em cel shading, realismo NMM, grimdark e aerógrafo passo a passo',
+      'Do zero para se especializar em cel shading, realismo NMM, grimdark e aerógrafo passo a passo',
     url: '/academia/trilha',
   },
-];
-
-const suggestedQueries = [
-  'Misturar tintas',
-  'Orçamento 3D',
-  'Primer',
-  'Aerógrafo',
-  'Estúdio IA',
-  'Cel Shading',
-  'NMM',
-  'Pele de orc',
 ];
 
 const techniques = [
@@ -143,8 +162,9 @@ function levelFor(url: string, keywords: string) {
 }
 
 const entries = [
-  ...studioToolEntries.map((tool) => ({
+  ...studioToolEntries.map((tool, toolIndex) => ({
     ...tool,
+    toolIndex,
     videoId: undefined,
   })),
   ...courses.flatMap((course) => [
@@ -193,7 +213,7 @@ const entries = [
     url: pdf.url,
   })),
 ].map((entry) => {
-  const keywords = searchText(
+  const keywords = searchIndexText(
     [entry.title, entry.kind, entry.context].join(' '),
   );
   return {
@@ -273,7 +293,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   }
 
   return (
-    <section className="academy-search-section" aria-label="Busca da Academia">
+    <section className="academy-search-section" aria-label={t.academy.searchSectionLabel}>
       <FilterBar
         as="div"
         variant="panel"
@@ -297,21 +317,21 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
             label: t.academy.typeLabel,
             value: kind,
             emptyLabel: t.academy.allTypes,
-            options: Object.keys(kinds),
+            options: Object.keys(kinds).map((value) => ({ value, label: t.academy.kinds[value as keyof typeof t.academy.kinds] })),
             onChange: (tipo) => update({ tipo }),
           },
           {
             label: t.academy.techniqueLabel,
             value: technique,
             emptyLabel: t.academy.allTechniques,
-            options: techniques.map(([name]) => name),
+            options: techniques.map(([name]) => ({ value: name, label: t.academy.techniques[name] })),
             onChange: (tecnica) => update({ tecnica }),
           },
           {
             label: t.academy.levelLabel,
             value: level,
             emptyLabel: t.academy.allLevels,
-            options: ['Iniciante', 'Intermediário', 'Avançado'],
+            options: ['Iniciante', 'Intermediário', 'Avançado'].map((value) => ({ value, label: t.academy.levels[value as keyof typeof t.academy.levels] })),
             onChange: (nivel) => update({ nivel }),
           },
         ]}
@@ -328,7 +348,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <div className="academy-search-suggestions">
           <p className="muted">{t.academy.searchEmptyHint}</p>
           <div className="academy-suggestion-chips">
-            {suggestedQueries.map((chip) => (
+            {t.academy.suggestedQueries.map((chip) => (
               <button
                 key={chip}
                 type="button"
@@ -342,14 +362,18 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               </button>
             ))}
           </div>
+          <EmptyGuideSteps guide={t.guides.search} />
         </div>
       )}
       {showResults && (
         <>
           <p role="status">
             {results.length
-              ? `Mostrando ${Math.min(limit, results.length)} de ${results.length} resultados`
-              : 'Nenhum resultado na Academia.'}
+              ? formatMessage(t.academy.showingResults, {
+                  shown: Math.min(limit, results.length),
+                  total: results.length,
+                })
+              : t.academy.noResults}
           </p>
           <ul className="academy-search-results" ref={resultList}>
             {results.slice(0, limit).map((item, position) => {
@@ -395,9 +419,25 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                       )}
                     </span>
                     <span className="academy-search-copy">
-                      <strong>{item.title}</strong>
+                      <strong>
+                          {'toolIndex' in item
+                            ? (t.academy.searchTools[item.toolIndex]?.[0] ??
+                              item.title)
+                            : item.title}
+                        </strong>
                       <small>
-                        {[item.kind, item.level, item.context]
+                        {[
+                          t.academy.kinds[item.kind],
+                          item.level
+                            ? t.academy.levels[
+                                item.level as keyof typeof t.academy.levels
+                              ]
+                            : '',
+                          'toolIndex' in item
+                            ? (t.academy.searchTools[item.toolIndex]?.[1] ??
+                              item.context)
+                            : item.context,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
@@ -413,7 +453,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               className="tool-secondary"
               onClick={() => setLimit((current) => current + 16)}
             >
-              Mostrar mais resultados
+              {t.academy.showMore}
             </button>
           )}
         </>

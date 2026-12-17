@@ -6,6 +6,7 @@ import { paintKey, useOwnedPaints } from '../infrastructure/use-owned-paints';
 import { SearchField } from './search-field';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { CatalogStatus } from './catalog-status';
+import './catalog-picker.css';
 
 type PaintChoice = {
   name: string;
@@ -127,8 +128,10 @@ export function CatalogPicker({
           aria-hidden="true"
         />
         <span className="catalog-identity">
-          <strong>{selected.name}</strong>
-          {selectedDetails && <small>{selectedDetails}</small>}
+          <strong title={selected.name}>{selected.name}</strong>
+          {selectedDetails && (
+            <small title={selectedDetails}>{selectedDetails}</small>
+          )}
         </span>
         <span className="catalog-change">
           {resolvedAction} <ChevronDown size={16} aria-hidden="true" />

@@ -293,13 +293,12 @@ export async function exportQuoteImage({
   ctx.font = '700 16px "Instrument Sans", system-ui, sans-serif';
   ctx.fillText(view.copy.colService.toUpperCase(), padX + 26, y + 32);
   ctx.textAlign = 'right';
-  ctx.fillText(view.copy.colPieces.toUpperCase(), width - padX - 360, y + 32);
+  ctx.fillText(view.copy.colPieces.toUpperCase(), width - padX - 205, y + 32);
   ctx.fillText(
     (view.copy.unitHeader ?? 'UNIT.').toUpperCase(),
-    width - padX - 205,
+    width - padX - 24,
     y + 32,
   );
-  ctx.fillText(view.copy.colTotal.toUpperCase(), width - padX - 24, y + 32);
 
   y += 52;
   ctx.fillStyle = '#ffffff';
@@ -328,12 +327,10 @@ export async function exportQuoteImage({
   ctx.font = '500 22px "JetBrains Mono", monospace';
   ctx.fillText(
     `${pieces} ${view.copy.perUnitShort ?? 'un.'}`,
-    width - padX - 360,
+    width - padX - 205,
     y + 44,
   );
-  ctx.fillText(view.unitFormatted, width - padX - 205, y + 44);
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.fillText(view.totalFormatted, width - padX - 24, y + 44);
+  ctx.fillText(view.unitFormatted, width - padX - 24, y + 44);
 
   y += rowH + 34;
   const boxW = 480;

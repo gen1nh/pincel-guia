@@ -30,7 +30,6 @@ export type QuoteExportCopy = {
   validity: string;
   colService: string;
   colPieces: string;
-  colTotal: string;
   termsTitle: string;
   issuedAtPrefix: string;
   customOrderPrefix?: string;
@@ -59,7 +58,6 @@ export const defaultQuoteExportCopy: QuoteExportCopy = {
   validity: 'Validade',
   colService: 'Projeto ou serviço',
   colPieces: 'Peças',
-  colTotal: 'Total',
   termsTitle: 'Condições e prazo',
   issuedAtPrefix: 'Emitido em',
   customOrderPrefix: 'Item sob encomenda',

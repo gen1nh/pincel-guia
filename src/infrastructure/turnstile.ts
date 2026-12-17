@@ -44,6 +44,17 @@ export function resolveTurnstileSiteKey(
   return clean ? clean : null;
 }
 
+/**
+ * Cloudflare only accepts lowercase region codes ('pt-br'); passing
+ * 'pt-BR' logs "Language pt-BR is not supported" in the console and
+ * falls back. Keep the mapping here so the widget never warns.
+ */
+export function turnstileLanguageFor(
+  language: 'pt' | 'en' | 'es',
+): string {
+  return language === 'pt' ? 'pt-br' : language;
+}
+
 export const turnstileSiteKey = resolveTurnstileSiteKey(
   import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined,
 );

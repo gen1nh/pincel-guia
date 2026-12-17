@@ -1,19 +1,22 @@
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+// Preset completo do React Compiler travado: todas as regras em error
+// (inclusive as que o preset deixa em warn), para regressão não entrar
+// silenciosa. Passava com 0 mensagens quando foi ligado (17/12/2026).
+const reactHooksRules = Object.fromEntries(
+  Object.keys(reactHooks.configs['recommended-latest'].rules).map((rule) => [
+    rule,
+    'error',
+  ]),
+);
+
 export default [
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
   ...tseslint.configs.recommended,
-  // Official React hooks + React Compiler rules (eslint-plugin-react-hooks v7, MIT).
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
-    rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-hooks/set-state-in-effect': 'error',
-      'react-hooks/refs': 'error',
-      'react-hooks/immutability': 'error',
-    },
+    rules: reactHooksRules,
   },
 ];

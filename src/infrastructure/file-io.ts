@@ -78,3 +78,27 @@ export async function downscaleImageFile(
     bitmap.close();
   }
 }
+
+/**
+ * Decodes a base64 data URL into a Blob in ~1 MB slices, without the
+ * extra full-size copies `fetch(dataUrl).blob()` makes. Used by backup
+ * import, where a single photo data URL can be ~11 MB.
+ */
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) throw new Error('invalid-data-url');
+  const header = dataUrl.slice(0, comma);
+  const type = /^data:([^;]+);base64$/.exec(header)?.[1] ?? '';
+  const base64 = dataUrl.slice(comma + 1);
+  const parts: Uint8Array[] = [];
+  const chunkChars = 1024 * 1024; // multiple of 4: no split quartets
+  for (let start = 0; start < base64.length; start += chunkChars) {
+    const binary = atob(base64.slice(start, start + chunkChars));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    parts.push(bytes);
+  }
+  return new Blob(parts as BlobPart[], { type });
+}

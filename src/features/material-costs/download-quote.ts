@@ -469,15 +469,6 @@ export async function downloadQuote({
     drawRight(
       targetPage,
       sanitize(view.copy.colPieces.toUpperCase(), bold),
-      rightEdge - 172,
-      topYPos - 17,
-      8,
-      bold,
-      thTextColor,
-    );
-    drawRight(
-      targetPage,
-      sanitize((view.copy.unitHeader ?? 'UNIT.').toUpperCase(), bold),
       rightEdge - 92,
       topYPos - 17,
       8,
@@ -486,7 +477,7 @@ export async function downloadQuote({
     );
     drawRight(
       targetPage,
-      sanitize(view.copy.colTotal.toUpperCase(), bold),
+      sanitize((view.copy.unitHeader ?? 'UNIT.').toUpperCase(), bold),
       rightEdge - 14,
       topYPos - 17,
       8,
@@ -560,14 +551,13 @@ export async function downloadQuote({
       drawRight(
         page,
         sanitize(`${pieces} ${view.copy.perUnitShort ?? 'un.'}`, regular),
-        rightEdge - 172,
+        rightEdge - 92,
         y - 22,
         10,
         regular,
         C_INK,
       );
-      drawRight(page, unitText, rightEdge - 92, y - 22, 10, regular, C_INK);
-      drawRight(page, totalText, rightEdge - 14, y - 22, 11, bold, C_INK);
+      drawRight(page, unitText, rightEdge - 14, y - 22, 10, regular, C_INK);
       drewPrices = true;
     }
 

@@ -10,6 +10,8 @@ import {
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 function PhotoField({ id, label }: { id: string; label: string }) {
+  const { t } = useStudioPreferences();
+  const bp = t.benchPhotos;
   const [file, setFile] = useState<Blob>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,12 +22,12 @@ function PhotoField({ id, label }: { id: string; label: string }) {
         if (active) setFile(entry);
       })
       .catch(() => {
-        if (active) setError('Não foi possível ler a foto neste navegador.');
+        if (active) setError(bp.photoReadError);
       });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, bp.photoReadError]);
   const displayUrl = useMemo(
     () => (file ? URL.createObjectURL(file) : ''),
     [file],
@@ -41,7 +43,7 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       (!['image/jpeg', 'image/png', 'image/webp'].includes(next.type) ||
         next.size > 8 * 1024 * 1024)
     ) {
-      setError('Use uma foto JPG, PNG ou WebP de até 8 MB.');
+      setError(bp.fileError);
       return;
     }
     setBusy(true);
@@ -50,13 +52,11 @@ function PhotoField({ id, label }: { id: string; label: string }) {
       await saveBenchPhoto(id, next);
       setFile(next);
     } catch {
-      setError('Não foi possível guardar a alteração neste navegador.');
+      setError(bp.storageError);
     } finally {
       setBusy(false);
     }
   }
-  const { t } = useStudioPreferences();
-  const bp = t.benchPhotos;
   return (
     <div>
       {displayUrl && <img src={displayUrl} alt={label} width={160} />}

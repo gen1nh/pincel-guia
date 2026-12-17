@@ -28,6 +28,7 @@ import {
   toggleAcademyCourseLesson,
 } from '../../infrastructure/academy-progress-store';
 import { academyPublicPages } from '../../domain/academy/public-pages';
+import { benchGuides } from '../../domain/academy/workshop';
 import { applyPageMetadata } from '../../infrastructure/page-metadata';
 import {
   navigateStudio,
@@ -56,6 +57,7 @@ import {
   workshopSections,
   type WorkshopSection,
 } from './academy-workshop';
+import '../../ui/tool-panels.css';
 import './academy.css';
 type AcademyView =
   | 'home'
@@ -108,6 +110,11 @@ function readRoute() {
   const course =
     courses.find((item) => item.id === resolvedCourseId) ?? courses[0]!;
   return {
+    sectionId: courseId,
+    hasLesson: Boolean(
+      resolvedLessonSlug &&
+        course.lessons.some((item) => item.id === resolvedLessonSlug),
+    ),
     available:
       ['/academia', '/academia/projetos', '/academia/materiais'].includes(
         path,
@@ -178,9 +185,9 @@ export function Academy({
   onColors?: () => void;
   onRecipe: (paints: RecipePaint[]) => void;
 }) {
-  const [{ view, courseId, lessonIndex, available }, setRoute] =
+  const [{ view, courseId, lessonIndex, available, sectionId, hasLesson }, setRoute] =
     useState(readRoute);
-  const sectionHeading = useRef<HTMLHeadingElement>(null);
+  const sectionHeading = useRef<HTMLParagraphElement>(null);
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
   const [done, setDone] = useState(readProgress);
@@ -296,20 +303,35 @@ export function Academy({
               description: t.academy.coursesDesc,
             }
           : view === 'course'
-            ? {
-                title: course.title,
-                description: course.description,
-              }
+            ? hasLesson
+              ? {
+                  title: lesson.title,
+                  description: lesson.summary || course.description,
+                }
+              : {
+                  title: course.title,
+                  description: course.description,
+                }
             : view === 'library'
               ? {
                   title: t.academy.libraryTitle,
                   description: t.academy.libraryDesc,
                 }
               : view === 'tips'
-                ? {
-                    title: t.academy.tipsTitle,
-                    description: t.academy.tipsDesc,
-                  }
+                ? (() => {
+                    const guide = benchGuides.find(
+                      (item) => item.id === sectionId,
+                    );
+                    return guide
+                      ? {
+                          title: guide.title,
+                          description: t.academy.tipsDesc,
+                        }
+                      : {
+                          title: t.academy.tipsTitle,
+                          description: t.academy.tipsDesc,
+                        };
+                  })()
                 : view === 'bench'
                   ? {
                       title: t.academy.benchTitle,
@@ -772,9 +794,13 @@ export function Academy({
             )}
             <div className="academy-player-header">
               <div className="academy-player-title">
-                <h2 ref={tipHeading} tabIndex={-1}>
+                <p
+                  ref={tipHeading}
+                  tabIndex={-1}
+                  className="academy-player-heading"
+                >
                   {lesson.title}
-                </h2>
+                </p>
                 {video && (
                   <div className="academy-player-meta">
                     <p className="academy-video-credit">
@@ -829,7 +855,10 @@ export function Academy({
                     }
                     onClick={() => chooseTip(course.id, lessonIndex + 1)}
                   >
-                    <span className="academy-next-label">
+                    <span
+                      className="academy-next-label"
+                      title={`Próxima aula · ${nextLesson.title}`}
+                    >
                       Próxima aula · {nextLesson.title}
                     </span>
                     <ChevronRight size={16} aria-hidden="true" />
@@ -844,7 +873,7 @@ export function Academy({
               </div>
               <div className="academy-lesson-block">
                 <strong className="academy-block-label">
-                  Prática na bancada
+                  Prática guiada
                 </strong>
                 <p>{lesson.drill}</p>
                 <details className="studio-disclosure">

@@ -7,18 +7,9 @@ import { CatalogStatus } from '../../ui/catalog-status';
 import { FilterBar } from '../../ui/filter-bar';
 import { SearchField } from '../../ui/search-field';
 import { supplies, type MaterialChoice } from './material-supplies';
+import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
-const quickFilterTerms = [
-  'Resina',
-  'Primer',
-  'Verniz',
-  'Diluente',
-  'Álcool',
-  'Pincel',
-  'Lixa',
-  'Cola',
-];
 
 export function MaterialCatalog({
   onAdd,
@@ -45,11 +36,11 @@ export function MaterialCatalog({
   return (
     <div className="budget-catalog">
       <label>
-        <span className="sr-only">Buscar material no catálogo</span>
+        <span className="sr-only">{t.budgetFull.catalogSearchLabel}</span>
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="Nome, marca ou código"
+          placeholder={t.budgetFull.catalogSearchPlaceholder}
           data-catalog-focus
           autoComplete="off"
         />
@@ -59,7 +50,7 @@ export function MaterialCatalog({
         variant="inline"
         role="group"
         ariaLabel={t.budget.popularTitle}
-        pills={quickFilterTerms.map((term) => ({
+        pills={t.budgetFull.quickFilters.map((term) => ({
           id: term,
           label: term,
           pressed: query.trim().toLowerCase() === term.toLowerCase(),
@@ -81,7 +72,7 @@ export function MaterialCatalog({
                 <button
                   type="button"
                   onClick={() => add(material)}
-                  aria-label={`Selecionar ${material.name}, ${material.packageSize} ${material.unit}`}
+                  aria-label={formatMessage(t.budgetFull.selectMaterialAria, { name: `${material.name}, ${material.packageSize} ${material.unit}` })}
                 >
                   <Plus size={16} aria-hidden="true" />
                   <span>
@@ -89,7 +80,7 @@ export function MaterialCatalog({
                     <small>
                       {material.packageSize} {material.unit}
                     </small>
-                    <small className="budget-result-action">Adicionar</small>
+                    <small className="budget-result-action">{t.budgetFull.addAction}</small>
                   </span>
                 </button>
               </li>
@@ -107,14 +98,14 @@ export function MaterialCatalog({
       {(materials.length > 0 || paintResults.length > 0) && (
         <ul
           className="catalog-results budget-results"
-          aria-label="Materiais encontrados"
+          aria-label={t.budgetFull.foundMaterials}
         >
           {materials.map((material) => (
             <li key={material.name + material.packageSize}>
               <button
                 type="button"
                 onClick={() => add(material)}
-                aria-label={`Selecionar ${material.name}, ${material.packageSize} ${material.unit}`}
+                aria-label={formatMessage(t.budgetFull.selectMaterialAria, { name: `${material.name}, ${material.packageSize} ${material.unit}` })}
               >
                 <Plus size={16} aria-hidden="true" />
                 <span>
@@ -122,16 +113,16 @@ export function MaterialCatalog({
                   <small>
                     {material.packageSize} {material.unit}
                   </small>
-                  <small className="budget-result-action">Selecionar</small>
+                  <small className="budget-result-action">{t.budgetFull.selectAction}</small>
                 </span>
               </button>
               <a
                 href={material.source}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Fonte de ${material.name}, ${material.packageSize} ${material.unit}`}
+                aria-label={formatMessage(t.budgetFull.sourceAria, { name: `${material.name}, ${material.packageSize} ${material.unit}` })}
               >
-                Fonte
+                {t.budgetFull.sourceAction}
               </a>
             </li>
           ))}
@@ -139,7 +130,7 @@ export function MaterialCatalog({
             <li key={index}>
               <button
                 type="button"
-                aria-label={`Selecionar ${paint.name}, ${paint.brand}, ${paint.range}`}
+                aria-label={formatMessage(t.budgetFull.selectMaterialAria, { name: `${paint.name}, ${paint.brand}, ${paint.range}` })}
                 onClick={() =>
                   add({
                     name: [paint.brand, paint.range, paint.name, paint.code]
@@ -162,8 +153,8 @@ export function MaterialCatalog({
                       .filter(Boolean)
                       .join(' · ')}
                   </small>
-                  <small>Embalagem a informar</small>
-                  <small className="budget-result-action">Selecionar</small>
+                  <small>{t.budgetFull.packageToInform}</small>
+                  <small className="budget-result-action">{t.budgetFull.selectAction}</small>
                 </span>
               </button>
             </li>
@@ -175,7 +166,7 @@ export function MaterialCatalog({
         !materials.length &&
         !paintResults.length && (
           <p role="status">
-            Nenhum material encontrado. Você pode usar o cadastro manual.
+            {t.budgetFull.noMaterialFound}
           </p>
         )}
       <button
@@ -185,7 +176,7 @@ export function MaterialCatalog({
           add({ name: query.trim(), unit: 'un.', packageSize: '' })
         }
       >
-        <Plus size={16} aria-hidden="true" /> Preencher manualmente
+        <Plus size={16} aria-hidden="true" /> {t.budgetFull.manualFill}
       </button>
     </div>
   );
