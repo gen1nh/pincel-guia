@@ -255,6 +255,19 @@
     "image": "Extraer de imagen",
     "correct": "Corregir mezcla"
   },
+  "colorModesLabel": "Modos de Encontrar colores",
+  "colorModeGroups": {
+    "find": "Encontrar una pintura",
+    "yours": "Tus pinturas",
+    "from": "Desde una foto o una mezcla"
+  },
+  "colorModeHints": {
+    "search": "Tienes un color en mente: mira las pinturas y mezclas más cercanas.",
+    "brands": "Quieres explorar: todos los colores de cada fabricante en cuadraditos.",
+    "inventory": "Ya tienes frascos: marca tu inventario y tu lista Quiero comprar.",
+    "image": "Tienes una foto: extrae sus colores y encuentra pinturas cercanas.",
+    "correct": "Ya mezclaste: calcula las gotas para llegar al color deseado."
+  },
   "catalogPicker": {
     "searchLabel": "Buscar pintura comercial",
     "searchPlaceholder": "Marca, nombre o código",
@@ -704,7 +717,8 @@
     "feesMarginSuffix": "tasas/margen",
     "savedPriceLabel": "Precio guardado",
     "finalPriceLabel": "Precio final del trabajo",
-    "perPieceLabel": "Valor por pieza",
+    "finalPerPieceLabel": "Precio final por pieza",
+    "materialsPerPieceLabel": "Costo de materiales por pieza",
     "compositionTitle": "Desglose de precio",
     "compMaterials": "Materiales",
     "compLabor": "Mano de obra + extras",
@@ -734,7 +748,6 @@
     "onRequest": "A consultar",
     "colService": "Proyecto o servicio",
     "colPieces": "Piezas",
-    "colTotal": "Total",
     "termsTitle": "Condiciones y plazo",
     "saveProposal": "Guardar propuesta",
     "downloadPdf": "Exportar PDF",

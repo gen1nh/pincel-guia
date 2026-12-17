@@ -37,6 +37,7 @@ import {
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
+import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import {
   currencyFormatterFor,
   formatMessage,
@@ -529,7 +530,6 @@ export function MaterialCosts({
     validity: bf.validity,
     colService: bf.colService,
     colPieces: bf.colPieces,
-    colTotal: bf.colTotal,
     termsTitle: bf.termsTitle,
     issuedAtPrefix: bf.issuedAtPrefix,
     customOrderPrefix: bf.customOrderPrefix,
@@ -816,6 +816,11 @@ export function MaterialCosts({
           {t.budget.previewShortcut}
         </button>
       </StudioHeading>
+      {!materials.length && !validQuote && !savedQuote && (
+        <section className="tool-surface budget-first-guide">
+          <EmptyGuideSteps guide={t.guides.budget} />
+        </section>
+      )}
       {storageError && (
         <p role="status">
           O navegador não conseguiu salvar o rascunho. Os dados continuam nesta
@@ -1331,7 +1336,7 @@ export function MaterialCosts({
                 ? savedQuote.pieces > 1
                 : validPieces && pieces > 1) && (
                 <div>
-                  <dt>{bf.perPieceLabel}</dt>
+                  <dt>{bf.finalPerPieceLabel}</dt>
                   <dd>{displayedUnit}</dd>
                 </div>
               )}
@@ -1409,7 +1414,7 @@ export function MaterialCosts({
                   <dd>{ready ? currency.format(total) : '—'}</dd>
                 </div>
                 <div>
-                  <dt>{bf.perPieceLabel}</dt>
+                  <dt>{bf.materialsPerPieceLabel}</dt>
                   <dd>{ready ? currency.format(total / pieces) : '—'}</dd>
                 </div>
               </dl>
@@ -1534,7 +1539,6 @@ export function MaterialCosts({
                   <tr>
                     <th>{bf.colService}</th>
                     <th>{bf.colPieces}</th>
-                    <th>{bf.colTotal}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1553,11 +1557,6 @@ export function MaterialCosts({
                       )}
                     </td>
                     <td>{proposalPieces ?? '—'}</td>
-                    <td>
-                      {proposalTotal === undefined
-                        ? '—'
-                        : currency.format(proposalTotal)}
-                    </td>
                   </tr>
                 </tbody>
               </table>

@@ -255,6 +255,19 @@
     "image": "Extrair de imagem",
     "correct": "Corrigir mistura"
   },
+  "colorModesLabel": "Modos de Encontrar cores",
+  "colorModeGroups": {
+    "find": "Achar uma tinta",
+    "yours": "Suas tintas",
+    "from": "A partir de foto ou mistura"
+  },
+  "colorModeHints": {
+    "search": "Você tem uma cor em mente: veja as tintas e misturas mais próximas.",
+    "brands": "Você quer navegar: todas as cores de cada fabricante em quadradinhos.",
+    "inventory": "Você já tem frascos: marque seu estoque e sua lista Quero comprar.",
+    "image": "Você tem uma foto: extraia as cores dela e ache tintas próximas.",
+    "correct": "Você já misturou: calcule as gotas para chegar na cor desejada."
+  },
   "catalogPicker": {
     "searchLabel": "Buscar tinta comercial",
     "searchPlaceholder": "Marca, nome ou código",
@@ -704,7 +717,8 @@
     "feesMarginSuffix": "taxas/margem",
     "savedPriceLabel": "Preço da proposta salva",
     "finalPriceLabel": "Preço final deste trabalho",
-    "perPieceLabel": "Valor por peça",
+    "finalPerPieceLabel": "Preço final por peça",
+    "materialsPerPieceLabel": "Custo de materiais por peça",
     "compositionTitle": "Composição do valor",
     "compMaterials": "Materiais",
     "compLabor": "Mão de obra + extras",
@@ -734,7 +748,6 @@
     "onRequest": "Sob consulta",
     "colService": "Projeto ou serviço",
     "colPieces": "Peças",
-    "colTotal": "Total",
     "termsTitle": "Condições e prazo",
     "saveProposal": "Salvar no histórico e começar novo trabalho",
     "downloadPdf": "Baixar PDF",

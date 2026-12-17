@@ -337,30 +337,50 @@ export function ColorTools({
         }
       />
       <div
-        className="tool-modes"
+        className="color-mode-groups"
         role="group"
-        aria-label="Ferramentas de busca"
+        aria-label={t.colorModesLabel}
         onKeyDown={(event) => handleArrowFocus(event)}
       >
-        {modes.map(({ id, Icon }) => (
-          <button
-            key={id}
-            aria-pressed={mode === id}
-            onPointerEnter={() => {
-              if (id === 'image') void loadImageExtractor();
-              if (id === 'correct') void loadCorrector();
-            }}
-            onFocus={() => {
-              if (id === 'image') void loadImageExtractor();
-              if (id === 'correct') void loadCorrector();
-            }}
-            onClick={() => setMode(id)}
-          >
-            <Icon size={18} aria-hidden="true" />
-            {t.colorModes[id]}
-          </button>
+        {(
+          [
+            ['find', ['search', 'brands']],
+            ['yours', ['inventory']],
+            ['from', ['image', 'correct']],
+          ] as const
+        ).map(([group, ids]) => (
+          <div className="color-mode-group" key={group}>
+            <span className="color-mode-group-label">
+              {t.colorModeGroups[group]}
+            </span>
+            <div className="tool-modes">
+              {modes
+                .filter(({ id }) => (ids as readonly string[]).includes(id))
+                .map(({ id, Icon }) => (
+                  <button
+                    key={id}
+                    aria-pressed={mode === id}
+                    onPointerEnter={() => {
+                      if (id === 'image') void loadImageExtractor();
+                      if (id === 'correct') void loadCorrector();
+                    }}
+                    onFocus={() => {
+                      if (id === 'image') void loadImageExtractor();
+                      if (id === 'correct') void loadCorrector();
+                    }}
+                    onClick={() => setMode(id)}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {t.colorModes[id]}
+                  </button>
+                ))}
+            </div>
+          </div>
         ))}
       </div>
+      <p className="color-mode-hint" role="status">
+        {t.colorModeHints[mode]}
+      </p>
       <div hidden={mode !== 'search'}>
         <section className="tool-surface color-search">
           <div className="color-search-top">

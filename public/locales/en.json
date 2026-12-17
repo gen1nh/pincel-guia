@@ -249,11 +249,24 @@
     }
   },
   "colorModes": {
-    "search": "Match paint",
+    "search": "Search paint",
     "brands": "Brand catalog",
     "inventory": "My paints",
-    "image": "Sample from image",
-    "correct": "Fix mix"
+    "image": "Extract from image",
+    "correct": "Fix a mix"
+  },
+  "colorModesLabel": "Find colors modes",
+  "colorModeGroups": {
+    "find": "Find a paint",
+    "yours": "Your paints",
+    "from": "From a photo or a mix"
+  },
+  "colorModeHints": {
+    "search": "You have a color in mind: see the closest paints and mixes.",
+    "brands": "You want to browse: every shade from each manufacturer as tiles.",
+    "inventory": "You already own bottles: mark your inventory and Wishlist.",
+    "image": "You have a photo: extract its colors and find close paints.",
+    "correct": "You already mixed: calculate the drops to reach the target color."
   },
   "catalogPicker": {
     "searchLabel": "Search commercial paint",
@@ -704,7 +717,8 @@
     "feesMarginSuffix": "fees/margin",
     "savedPriceLabel": "Saved proposal price",
     "finalPriceLabel": "Final job total",
-    "perPieceLabel": "Price per miniature",
+    "finalPerPieceLabel": "Final price per piece",
+    "materialsPerPieceLabel": "Materials cost per piece",
     "compositionTitle": "Price breakdown",
     "compMaterials": "Materials",
     "compLabor": "Labor + extras",
@@ -734,7 +748,6 @@
     "onRequest": "On request",
     "colService": "Project or service",
     "colPieces": "Units",
-    "colTotal": "Total",
     "termsTitle": "Terms & turnaround",
     "saveProposal": "Save quote",
     "downloadPdf": "Export PDF",
