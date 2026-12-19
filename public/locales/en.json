@@ -253,6 +253,7 @@
     "brands": "Brand catalog",
     "inventory": "My paints",
     "image": "Extract from image",
+    "reference": "Reference",
     "correct": "Fix a mix"
   },
   "colorModesLabel": "Find colors modes",
@@ -425,6 +426,7 @@
     "emptyOwned": "No saved paints match this filter yet. Turn off \"My paints only\" or mark bottles in My paints.",
     "emptySearch": "No paints matched that filter. Clear the search or switch brand.",
     "showMorePrefix": "Show more paints",
+    "loadMoreBtn": "Show more ({shown} of {total})",
     "remainingSuffix": "remaining",
     "finishLabel": "Finish",
     "allFinishes": "All finishes",
@@ -462,9 +464,9 @@
     "exploreBrandsBtn": "Browse brand catalog",
     "privacyBeforeUpload": "Label OCR runs 100% in your browser (no upload).",
     "samplePhotoError": "Could not load the sample photo.",
-    "nextStepExtract": "Extract from image",
-    "nextStepSearch": "Find a color",
-    "readyWithStock": "With {count} saved bottles, extract colors from a reference or search the catalog:"
+    "nextStepExtract": "Next: Photo or Color",
+    "nextStepSearch": "Pick color / HEX",
+    "readyWithStock": "With {count} paints ready, upload a reference photo or choose a shade to match:"
   },
   "imageExtractor": {
     "pickImage": "Choose reference image",

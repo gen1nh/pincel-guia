@@ -18,9 +18,8 @@ test('saves owned paints and limits color matches after reload', async ({
   await expect(
     page.getByRole('checkbox', { name: /Amarelo Ouro/ }),
   ).toBeChecked();
-  await page.getByRole('button', { name: 'Buscar tinta', exact: true }).click();
+  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
   await page.getByRole('checkbox', { name: 'Somente minhas tintas' }).check();
-  await page.getByRole('button', { name: 'Buscar tintas próximas' }).click();
   await expect(
     page.locator('.color-catalog-results .swatch-action'),
   ).toHaveCount(1);
@@ -413,7 +412,7 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
   const workers: string[] = [];
   page.on('worker', (worker) => workers.push(worker.url()));
   await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Buscar tintas próximas' }).click();
+  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
   await expect(
     page.getByRole('heading', { name: 'Tintas próximas' }),
   ).toBeVisible();
@@ -1154,7 +1153,7 @@ test('figma ui polish: picker hides stepper & lists full catalog, cel 2D pins op
   await expect(page.locator('.cel-artwork-tooltip')).toHaveCount(0);
 
   await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Buscar tintas próximas' }).click();
+  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
   await expect(
     page.getByRole('group', { name: 'Todos os catálogos' }),
   ).toHaveCount(0);
@@ -1214,17 +1213,18 @@ test('color tools user-centered flow: Minhas tintas first -> Extrair de imagem w
 }) => {
   await page.goto('/encontrar-cores');
   const modeButtons = page.locator('.color-mode-tabs button');
-  await expect(modeButtons).toHaveCount(5);
+  await expect(modeButtons).toHaveCount(3);
   await expect(modeButtons.first()).toContainText('Minhas tintas');
+  await expect(modeButtons.first()).toHaveAttribute('aria-pressed', 'true');
 
-  await modeButtons.nth(2).click();
+  await page.getByRole('button', { name: 'Avançar: Foto ou Cor' }).click();
   await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
   await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
   await expect(
     page.getByRole('button', { name: 'Listar minhas tintas' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Listar minhas tintas' }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+  await expect(page).toHaveURL(/\/encontrar-cores$/);
 
   await page.getByRole('searchbox', { name: /Buscar no catálogo/ }).fill('Red');
   const checkboxes = page.getByRole('checkbox', { name: /· Tenho/ });
@@ -1232,7 +1232,7 @@ test('color tools user-centered flow: Minhas tintas first -> Extrair de imagem w
   await checkboxes.nth(1).check();
 
   await expect(page.locator('.inventory-bench-rail')).toBeVisible();
-  await page.getByRole('button', { name: 'Extrair cor de imagem' }).click();
+  await page.getByRole('button', { name: 'Avançar: Foto ou Cor' }).click();
   await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
 
   await page.getByRole('button', { name: /#dbd3c8/ }).click();

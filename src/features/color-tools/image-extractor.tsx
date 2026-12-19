@@ -61,8 +61,11 @@ export function ImageExtractor({
   paints = [],
   owned,
   incomingImage,
+  stageOnly = false,
   onOpenInventory,
   onPick,
+  onLivePick,
+  onReadyChange,
   onMix,
   onCorrectHex,
   onSendToAi,
@@ -70,8 +73,14 @@ export function ImageExtractor({
   paints?: readonly CatalogPaint[];
   owned?: ReadonlySet<string>;
   incomingImage?: ImageHandoffPayload;
+  stageOnly?: boolean;
   onOpenInventory?: () => void;
   onPick: (hex: string) => void;
+  onLivePick?: (hex: string) => void;
+  onReadyChange?: (
+    ready: boolean,
+    getSnapshot: () => { dataUrl: string; fileName: string } | null,
+  ) => void;
   onMix?: (paints: RecipePaint[]) => void;
   onCorrectHex?: (hex: string) => void;
   onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
@@ -154,11 +163,34 @@ export function ImageExtractor({
 
   const extractedMatches = useMemo(() => {
     if (!paints.length) return [];
-    return palette.map((hex) => ({
-      hex,
-      match: matchPaints(hex, paints, 1)[0],
-    }));
-  }, [palette, paints]);
+    return palette.map((hex) => {
+      const ownedMatch = ownedPaints.length
+        ? matchPaints(hex, ownedPaints, 1)[0]
+        : undefined;
+      return {
+        hex,
+        match: matchPaints(hex, paints, 1)[0],
+        ownedMatch:
+          ownedMatch && ownedMatch.distance <= 8 ? ownedMatch : undefined,
+      };
+    });
+  }, [palette, paints, ownedPaints]);
+
+  useEffect(() => {
+    onReadyChange?.(ready, () => {
+      const c = canvas.current;
+      if (!c || !ready) return null;
+      return {
+        dataUrl: c.toDataURL('image/png'),
+        fileName: 'referencia-cores.png',
+      };
+    });
+  }, [ready, onReadyChange]);
+
+  function selectPickedHex(hex: string) {
+    setPicked(hex);
+    onLivePick?.(hex);
+  }
 
   const ownedMatches = useMemo(() => {
     if (!ready || !ownedPaints.length) return [];
@@ -249,7 +281,7 @@ export function ImageExtractor({
         setCropping(false);
         setRegion(undefined);
         setPalette(colors);
-        setPicked(colors[0] ?? '#808080');
+        selectPickedHex(colors[0] ?? '#808080');
         setReady(true);
       } finally {
         bitmap.close();
@@ -290,7 +322,7 @@ export function ImageExtractor({
       context.getImageData(x, y, width, height).data,
     );
     setPalette(colors);
-    setPicked(colors[0] ?? '#808080');
+    selectPickedHex(colors[0] ?? '#808080');
     setPoint((current) => ({ ...current, sampled: false }));
     setHover(null);
     setTransparent(false);
@@ -313,7 +345,7 @@ export function ImageExtractor({
     });
     const res = readCanvasHex(ctx, c, column, row, false);
     setTransparent(res.transparent);
-    if (res.hex) setPicked(res.hex);
+    if (res.hex) selectPickedHex(res.hex);
   }
 
   function previewPointer(
@@ -369,8 +401,24 @@ export function ImageExtractor({
   }
 
   return (
-    <div className={ready ? 'image-workbench-split' : 'tool-surface image-empty-workbench'}>
-      <section className={ready ? 'tool-surface image-stage' : 'image-empty-stage'}>
+    <div
+      className={
+        stageOnly
+          ? 'image-stage-embedded'
+          : ready
+            ? 'image-workbench-split'
+            : 'tool-surface image-empty-workbench'
+      }
+    >
+      <section
+        className={
+          stageOnly
+            ? 'image-stage'
+            : ready
+              ? 'tool-surface image-stage'
+              : 'image-empty-stage'
+        }
+      >
         <div className="image-stage-bar">
           <label
             className={
@@ -663,20 +711,22 @@ export function ImageExtractor({
               aria-label="Cores da imagem"
             >
               {palette.map((hex, index) => {
-                const best = extractedMatches[index]?.match;
+                const entry = extractedMatches[index];
+                const best = entry?.ownedMatch ?? entry?.match;
+                const isOwnedClose = Boolean(entry?.ownedMatch);
                 const active = picked.toLowerCase() === hex.toLowerCase();
                 return (
                   <button
                     type="button"
                     key={hex}
-                    className="image-palette-card"
+                    className={`image-palette-card${isOwnedClose ? ' is-owned-hit' : ''}`}
                     aria-label={
                       best
                         ? `${hex} · ${best.paint.name}, ${best.paint.brand}`
                         : hex
                     }
                     aria-pressed={active}
-                    onClick={() => setPicked(hex)}
+                    onClick={() => selectPickedHex(hex)}
                   >
                     <span className="image-card-chips" aria-hidden="true">
                       <span style={{ background: hex }} />
@@ -691,7 +741,11 @@ export function ImageExtractor({
                           best ? formatPaintMeta(best.paint) : 'Sem catálogo'
                         }
                       >
-                        {best ? formatPaintMeta(best.paint) : 'Sem catálogo'}
+                        {isOwnedClose
+                          ? `${t.imageExtractor.inStockBadge} · ${best!.paint.brand}`
+                          : best
+                            ? formatPaintMeta(best.paint)
+                            : 'Sem catálogo'}
                       </small>
                     </span>
                     <code className="image-card-hex">{hex}</code>
@@ -703,7 +757,7 @@ export function ImageExtractor({
         )}
       </section>
 
-      {ready && (
+      {ready && !stageOnly && (
         <aside className="tool-surface tool-settings image-sidebar">
           {!palette.length && (
             <p role="status">Nenhuma cor visível na seleção.</p>

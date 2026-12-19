@@ -253,6 +253,7 @@
     "brands": "Catálogo por marca",
     "inventory": "Mis pinturas",
     "image": "Extraer de imagen",
+    "reference": "Referencia",
     "correct": "Corregir mezcla"
   },
   "colorModesLabel": "Modos de Encontrar colores",
@@ -425,6 +426,7 @@
     "emptyOwned": "Aún no hay pinturas guardadas para este filtro. Desmarca \"Solo mis pinturas\" o marca frascos en Mis pinturas.",
     "emptySearch": "No se encontraron pinturas con ese filtro. Limpia la búsqueda o cambia de marca.",
     "showMorePrefix": "Mostrar más pinturas",
+    "loadMoreBtn": "Mostrar más ({shown} de {total})",
     "remainingSuffix": "restantes",
     "finishLabel": "Acabado",
     "allFinishes": "Todos los acabados",
@@ -462,9 +464,9 @@
     "exploreBrandsBtn": "Explorar catálogo por marca",
     "privacyBeforeUpload": "La lectura de etiquetas se hace 100 % en el navegador (sin subida).",
     "samplePhotoError": "No se pudo cargar la foto de ejemplo.",
-    "nextStepExtract": "Extraer de imagen",
-    "nextStepSearch": "Buscar un color",
-    "readyWithStock": "Con {count} pinturas guardadas, extrae colores de una foto o busca en el catálogo:"
+    "nextStepExtract": "Siguiente: Foto o Color",
+    "nextStepSearch": "Elegir color / HEX",
+    "readyWithStock": "Con {count} pinturas en tu mesa, sube una foto o elige un color para comparar:"
   },
   "imageExtractor": {
     "pickImage": "Elegir imagen de referencia",

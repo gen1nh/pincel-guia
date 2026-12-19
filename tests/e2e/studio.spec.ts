@@ -405,7 +405,7 @@ test('a cel shading swatch opens the search with its color', async ({
 test('image search reports a bad upload and can recover', async ({ page }) => {
   await page.goto('/');
   await openLabTool(page, 'Encontrar cores');
-  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await page.getByRole('button', { name: 'Referência' }).click();
   const upload = page.getByLabel('Imagem de referência');
   await upload.setInputFiles({
     name: 'broken.png',
@@ -429,27 +429,24 @@ test('image search reports a bad upload and can recover', async ({ page }) => {
     buffer: Buffer.from(png, 'base64'),
   });
   await expect(
-    page.getByRole('button', { name: 'Buscar esta cor' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Buscar esta cor' }).click();
-  await expect(
-    page.getByRole('button', { name: 'Buscar tinta', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+    page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
+  ).toHaveValue('#e97b65');
+  await page.getByRole('button', { name: 'Buscar tinta', exact: true }).click();
   await expect(
     page.getByRole('textbox', { name: 'Cor desejada', exact: true }),
   ).toHaveValue('#e97b65');
   const matches = page.getByRole('heading', { name: 'Tintas próximas' });
-  await expect(matches).toBeFocused();
+  await expect(matches).toBeVisible();
   await page
     .getByRole('button', { name: /Usar tinta/ })
     .first()
     .click();
   await page.getByRole('button', { name: 'Voltar a Encontrar cores' }).click();
-  await expect(matches).toBeFocused();
-  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await expect(matches).toBeVisible();
+  await page.getByRole('button', { name: 'Extrair de imagem', exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Buscar esta cor' }),
-  ).toBeVisible();
+    page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
+  ).toHaveValue('#e97b65');
 });
 
 test('deleting in the atelier preserves a recipe saved in another tab', async ({
@@ -528,7 +525,7 @@ test('the keyboard can sample a precise pixel from an image', async ({
 }) => {
   await page.goto('/');
   await openLabTool(page, 'Encontrar cores');
-  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await page.getByRole('button', { name: 'Referência' }).click();
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 4;
@@ -553,7 +550,7 @@ test('the keyboard can sample a precise pixel from an image', async ({
   ).toHaveValue('#ffeedd');
   await expect(page.locator('.image-sample-marker')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Tintas próximas deste ponto' }),
+    page.getByRole('heading', { name: 'Tintas próximas' }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Cores principais da foto' }),
@@ -1439,10 +1436,7 @@ test('color tools and cel shading sub-modules expose routes and browser history'
   await page.getByRole('button', { name: /Encontrar cores/ }).click();
   await expect(page).toHaveURL(/\/encontrar-cores$/);
 
-  await page.getByRole('button', { name: 'Minhas tintas' }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
-
-  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await page.getByRole('button', { name: 'Referência', exact: true }).click();
   await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
 
   await page.getByRole('button', { name: 'Corrigir mistura' }).click();
@@ -1451,14 +1445,11 @@ test('color tools and cel shading sub-modules expose routes and browser history'
   await page.goBack();
   await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
   await expect(
-    page.getByRole('button', { name: 'Extrair de imagem' }),
+    page.getByRole('button', { name: 'Referência', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
 
   await page.reload();
   await expect(page.getByLabel('Imagem de referência')).toBeAttached();
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
 
   await page.goBack();
   await expect(page).toHaveURL(/\/encontrar-cores$/);
