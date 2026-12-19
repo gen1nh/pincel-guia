@@ -406,7 +406,11 @@
     "markOwned": "Tenho",
     "allOwnedBadge": "100% no seu estoque",
     "catalogSingular": "marca",
-    "catalogsPlural": "marcas"
+    "catalogsPlural": "marcas",
+    "benchBadgeEmpty": "Sem tintas marcadas",
+    "benchBadgeCount": "{count} tintas na bancada",
+    "readyPrompt": "Escolha a cor ao lado e busque tintas próximas no seu estoque ou nos catálogos.",
+    "goToInventory": "Ir para Minhas tintas"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
@@ -457,7 +461,10 @@
     "emptySearch": "Nenhuma tinta encontrada para essa busca. Limpe a busca ou explore o Catálogo por marca.",
     "exploreBrandsBtn": "Explorar catálogo por marca",
     "privacyBeforeUpload": "Leitura de rótulo feita 100% no navegador (sem upload).",
-    "samplePhotoError": "Não foi possível carregar a foto de exemplo."
+    "samplePhotoError": "Não foi possível carregar a foto de exemplo.",
+    "nextStepExtract": "Extrair cor de imagem",
+    "nextStepSearch": "Buscar uma cor",
+    "readyWithStock": "Com {count} tintas marcadas, extraia cores de uma referência ou busque no catálogo:"
   },
   "imageExtractor": {
     "pickImage": "Escolher imagem de referência",
@@ -479,8 +486,18 @@
     "isolateBtn": "Isolar miniatura (IA)",
     "isolatingBtn": "Isolando fundo…",
     "isolateError": "Não foi possível isolar o fundo localmente. Confira sua conexão na primeira execução ou recorte manualmente.",
-    "sendToAiBtn": "Estudar no Estúdio IA",
-    "correctThisColor": "Corrigir mistura com esta cor"
+    "sendToAiBtn": "Estúdio IA",
+    "correctThisColor": "Corrigir mistura",
+    "ownedSectionTitle": "Com as suas tintas",
+    "ownedEmptyHint": "Marque as tintas que você já tem para ver frascos prontos e a receita exata com seu estoque.",
+    "listOwnedBtn": "Listar minhas tintas",
+    "ownedMixTitle": "Receita exata com suas tintas",
+    "ownedMixCalculating": "Calculando receita com suas tintas…",
+    "ownedMixNeedTwo": "Adicione mais uma tinta em Minhas tintas para gerar receitas com o seu estoque.",
+    "ownedMixNone": "Nenhuma mistura de até 3 tintas do seu estoque chegou perto deste tom.",
+    "openMixBtn": "Abrir em Misturar tintas",
+    "catalogFallbackTitle": "No catálogo geral",
+    "inStockBadge": "Você já tem"
   },
   "corrector": {
     "heading": "Qual cor você tem e qual quer chegar?",
@@ -493,7 +510,7 @@
     "targetLabel": "Cor desejada",
     "catalogPlaceholder": "Ou escolher tinta do catálogo",
     "catalogAction": "Trocar",
-    "dropsOwnedLabel": "Gotas que você já tem dessa cor",
+    "dropsOwnedLabel": "Gotas na mistura",
     "calcBtn": "Calcular correção",
     "calculating": "Calculando correção…",
     "openInMixer": "Abrir em Misturar tintas"

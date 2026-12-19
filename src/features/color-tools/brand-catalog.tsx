@@ -23,7 +23,6 @@ import {
 } from '../../infrastructure/use-wishlist-paints';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { EquivalentsDialog } from '../../ui/equivalents-dialog';
-import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -264,190 +263,191 @@ export function BrandCatalog({
   }
 
   return (
-    <section className="tool-surface brand-catalog-section">
-      <div className="color-results-head">
-        <div>
-          <p className="muted">{t.brandCatalog.subtitle}</p>
-        </div>
-        <small className="color-results-count">
-          {filtered.length}{' '}
-          {filtered.length === 1
-            ? t.common.paintSingular
-            : t.common.paintsPlural}
-        </small>
-      </div>
-      {!query && !selectedBrand && !selectedRange && !selectedFinish && (
-        <EmptyGuideSteps guide={t.guides.colorBrands} />
-      )}
-
+    <div className="brand-workbench">
       {brandSummaries.length > 0 && (
-        <div
-          className="brand-overview-strip"
-          role="group"
-          aria-label={t.brandCatalog.allBrands}
-        >
-          <button
-            type="button"
-            className="brand-summary-card"
-            aria-pressed={selectedBrand === ''}
-            onClick={() => handleBrandSelect('')}
-          >
-            <div className="brand-summary-head">
-              <strong title={t.brandCatalog.allBrands}>{t.brandCatalog.allBrands}</strong>
-              <span>{paints.length}</span>
-            </div>
-            <div className="brand-summary-dots" aria-hidden="true">
-              {['#ff6b4a', '#d4933b', '#1f6f58', '#7295da', '#953033'].map(
-                (hex) => (
-                  <span key={hex} style={{ background: hex }} />
-                ),
-              )}
-            </div>
-          </button>
-          {brandSummaries.map(({ brand, count, previewHexes }) => (
+        <aside className="tool-surface brand-rail" aria-label={t.brandCatalog.allBrands}>
+          <div className="studio-card-head">
+            <h2>{t.colorSearch.brandLabel}</h2>
+            <span className="studio-tag-pill is-neutral">{brandSummaries.length}</span>
+          </div>
+          <div className="brand-rail-list" role="group" aria-label={t.brandCatalog.allBrands}>
             <button
-              key={brand}
               type="button"
               className="brand-summary-card"
-              aria-pressed={selectedBrand === brand}
-              onClick={() =>
-                handleBrandSelect(selectedBrand === brand ? '' : brand)
-              }
+              aria-pressed={selectedBrand === ''}
+              onClick={() => handleBrandSelect('')}
             >
               <div className="brand-summary-head">
-                <strong title={brand}>{brand}</strong>
-                <span>{count}</span>
+                <strong>{t.brandCatalog.allBrands}</strong>
+                <span>{paints.length}</span>
               </div>
               <div className="brand-summary-dots" aria-hidden="true">
-                {previewHexes.map((hex, index) => (
-                  <span key={`${brand}-${index}`} style={{ background: hex }} />
-                ))}
+                {['#ff6b4a', '#d4933b', '#1f6f58', '#7295da', '#953033'].map(
+                  (hex) => (
+                    <span key={hex} style={{ background: hex }} />
+                  ),
+                )}
               </div>
             </button>
-          ))}
-        </div>
-      )}
-
-      <FilterBar
-        as="div"
-        variant="inline"
-        ariaLabel={t.brandCatalog.title}
-        search={{
-          ariaLabel: t.brandCatalog.filterPlaceholder,
-          placeholder: t.brandCatalog.filterPlaceholder,
-          value: query,
-          onChange: (value) => {
-            setQuery(value);
-            setLimit(48);
-          },
-          onClear: () => setQuery(''),
-        }}
-        selects={[
-          ...(ranges.length > 1
-            ? [
-                {
-                  label: t.brandCatalog.lineLabel,
-                  value: selectedRange,
-                  emptyLabel: t.brandCatalog.allLines,
-                  options: ranges,
-                  onChange: (value: string) => {
-                    setSelectedRange(value);
-                    setLimit(48);
-                  },
-                },
-              ]
-            : []),
-          {
-            label: t.brandCatalog.finishLabel,
-            value: selectedFinish,
-            emptyLabel: t.brandCatalog.allFinishes,
-            options: paintFinishOrder.map((finish) => ({
-              value: finish,
-              label: t.brandCatalog.finishes[finish],
-            })),
-            onChange: (value: string) => {
-              setSelectedFinish(value as '' | PaintFinish);
-              setLimit(48);
-            },
-          },
-        ]}
-        toggles={[
-          {
-            label: `${t.brandCatalog.onlyStock} (${owned.size})`,
-            checked: onlyOwned,
-            onChange: (checked) => {
-              setOnlyOwned(checked);
-              setLimit(48);
-            },
-          },
-        ]}
-        onReset={
-          query || selectedBrand || selectedRange || selectedFinish || onlyOwned
-            ? () => {
-                setQuery('');
-                setSelectedBrand('');
-                setSelectedRange('');
-                setSelectedFinish('');
-                setOnlyOwned(false);
-                setLimit(48);
-              }
-            : undefined
-        }
-      />
-
-      <CatalogStatus status={status} retry={retry} />
-      {storageError && <p className="studio-alert" role="alert">{storageError}</p>}
-
-      {!status && filtered.length === 0 ? (
-        <p className="muted">
-          {onlyOwned
-            ? t.brandCatalog.emptyOwned
-            : t.brandCatalog.emptySearch}
-        </p>
-      ) : (
-        <>
-          <PaintSwatchGrid
-            items={visible}
-            owned={owned}
-            wanted={wanted}
-            onToggleOwned={(paint, checked) => {
-              setStorageError('');
-              setOwnedPaint(paint, checked);
-            }}
-            onToggleWanted={(paint, nextWanted) => {
-              setStorageError('');
-              setWishlistPaint(paint, nextWanted);
-            }}
-            onMix={onMix}
-            onFindSimilar={onFindSimilar}
-            onEquivalents={(paint) => {
-              setEquivPaint(paint);
-              equivDialog.current?.showModal();
-            }}
-            onError={setStorageError}
-          />
-          <EquivalentsDialog
-            dialogRef={equivDialog}
-            paint={equivPaint}
-            paints={paints}
-            onClose={() => setEquivPaint(undefined)}
-            onMix={(mixPaints) => onMix(mixPaints)}
-          />
-          {limit < filtered.length && (
-            <div className="brand-catalog-more">
+            {brandSummaries.map(({ brand, count, previewHexes }) => (
               <button
+                key={brand}
                 type="button"
-                className="tool-secondary"
-                onClick={() => setLimit((current) => current + 60)}
+                className="brand-summary-card"
+                aria-pressed={selectedBrand === brand}
+                onClick={() =>
+                  handleBrandSelect(selectedBrand === brand ? '' : brand)
+                }
               >
-                <Sparkles size={15} aria-hidden="true" />
-                {t.brandCatalog.showMorePrefix} ({filtered.length - limit}{' '}
-                {t.brandCatalog.remainingSuffix})
+                <div className="brand-summary-head">
+                  <strong>{brand}</strong>
+                  <span>{count}</span>
+                </div>
+                <div className="brand-summary-dots" aria-hidden="true">
+                  {previewHexes.map((hex, index) => (
+                    <span key={`${brand}-${index}`} style={{ background: hex }} />
+                  ))}
+                </div>
               </button>
-            </div>
-          )}
-        </>
+            ))}
+          </div>
+        </aside>
       )}
-    </section>
+
+      <section className="tool-surface brand-catalog-section">
+        <div className="color-results-head">
+          <h2>{selectedBrand || t.brandCatalog.allBrands}</h2>
+          <small className="color-results-count">
+            {filtered.length}{' '}
+            {filtered.length === 1
+              ? t.common.paintSingular
+              : t.common.paintsPlural}
+          </small>
+        </div>
+
+        <FilterBar
+          as="div"
+          variant="inline"
+          ariaLabel={t.brandCatalog.title}
+          search={{
+            ariaLabel: t.brandCatalog.filterPlaceholder,
+            placeholder: t.brandCatalog.filterPlaceholder,
+            value: query,
+            onChange: (value) => {
+              setQuery(value);
+              setLimit(48);
+            },
+            onClear: () => setQuery(''),
+          }}
+          selects={[
+            ...(ranges.length > 1
+              ? [
+                  {
+                    label: t.brandCatalog.lineLabel,
+                    value: selectedRange,
+                    emptyLabel: t.brandCatalog.allLines,
+                    options: ranges,
+                    onChange: (value: string) => {
+                      setSelectedRange(value);
+                      setLimit(48);
+                    },
+                  },
+                ]
+              : []),
+            {
+              label: t.brandCatalog.finishLabel,
+              value: selectedFinish,
+              emptyLabel: t.brandCatalog.allFinishes,
+              options: paintFinishOrder.map((finish) => ({
+                value: finish,
+                label: t.brandCatalog.finishes[finish],
+              })),
+              onChange: (value: string) => {
+                setSelectedFinish(value as '' | PaintFinish);
+                setLimit(48);
+              },
+            },
+          ]}
+          toggles={[
+            {
+              label: `${t.brandCatalog.onlyStock} (${owned.size})`,
+              checked: onlyOwned,
+              onChange: (checked) => {
+                setOnlyOwned(checked);
+                setLimit(48);
+              },
+            },
+          ]}
+          onReset={
+            query || selectedBrand || selectedRange || selectedFinish || onlyOwned
+              ? () => {
+                  setQuery('');
+                  setSelectedBrand('');
+                  setSelectedRange('');
+                  setSelectedFinish('');
+                  setOnlyOwned(false);
+                  setLimit(48);
+                }
+              : undefined
+          }
+        />
+
+        <CatalogStatus status={status} retry={retry} />
+        {storageError && <p className="studio-alert" role="alert">{storageError}</p>}
+
+        {!status && filtered.length === 0 ? (
+          <div className="inventory-empty-box">
+            <p className="muted">
+              {onlyOwned
+                ? t.brandCatalog.emptyOwned
+                : t.brandCatalog.emptySearch}
+            </p>
+          </div>
+        ) : (
+          <>
+            <PaintSwatchGrid
+              items={visible}
+              owned={owned}
+              wanted={wanted}
+              onToggleOwned={(paint, checked) => {
+                setStorageError('');
+                setOwnedPaint(paint, checked);
+              }}
+              onToggleWanted={(paint, nextWanted) => {
+                setStorageError('');
+                setWishlistPaint(paint, nextWanted);
+              }}
+              onMix={onMix}
+              onFindSimilar={onFindSimilar}
+              onEquivalents={(paint) => {
+                setEquivPaint(paint);
+                equivDialog.current?.showModal();
+              }}
+              onError={setStorageError}
+            />
+            {filtered.length > visible.length && (
+              <div className="brand-catalog-more">
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => setLimit((current) => current + 48)}
+                >
+                  <Sparkles size={15} aria-hidden="true" />{' '}
+                  {t.brandCatalog.showMorePrefix} ({filtered.length - visible.length}{' '}
+                  {t.brandCatalog.remainingSuffix})
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        <EquivalentsDialog
+          dialogRef={equivDialog}
+          paint={equivPaint}
+          paints={paints}
+          onClose={() => setEquivPaint(undefined)}
+          onMix={onMix}
+        />
+      </section>
+    </div>
   );
 }
