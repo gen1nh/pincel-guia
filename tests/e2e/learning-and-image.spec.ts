@@ -73,7 +73,7 @@ test('image extraction uses the selected area and can restore the whole image', 
   page,
 }) => {
   await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Extrair de imagem' }).click();
+  await page.getByRole('button', { name: 'Referência' }).click();
   const image = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 120;

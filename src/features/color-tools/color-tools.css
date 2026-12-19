@@ -8,6 +8,20 @@
 .color-mode-tabs {
   max-width: 100%;
 }
+.color-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  font: 700 0.72rem/1 var(--font-code);
+  flex: none;
+}
+.color-mode-tabs button[aria-pressed='true'] .color-step-num {
+  background: var(--accent-brand);
+  color: #0b0b0c;
+}
 .color-mode-count {
   padding: 1px 7px;
   border-radius: var(--radius-pill);
@@ -35,6 +49,121 @@
 .color-bench-badge:hover {
   background: var(--surface-hover);
   box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+
+.inventory-filter-block {
+  min-width: 0;
+}
+.inventory-brand-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.inventory-brand-pills > .studio-filter-pill {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.inventory-section-block {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rim);
+}
+.inventory-section-block h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Step 2 Referência (Foto ou Cor) */
+.reference-workbench {
+  grid-template-columns: minmax(340px, 1.05fr) minmax(0, 1fr);
+}
+.reference-input-panel {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  gap: var(--space-group);
+  padding: var(--space-panel);
+  min-width: 0;
+}
+.reference-input-switch {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.reference-color-controls {
+  display: grid;
+  gap: var(--space-group);
+}
+.reference-results-col {
+  display: grid;
+  gap: var(--space-group);
+  min-width: 0;
+}
+.reference-target-summary {
+  display: grid;
+  gap: 12px;
+}
+.reference-target-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reference-target-summary-head strong,
+.reference-target-summary-head code {
+  display: block;
+}
+.reference-target-summary-head code {
+  font-family: var(--font-code);
+  color: var(--accent-brand);
+  font-size: 0.85rem;
+}
+.reference-target-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reference-target-shortcuts > button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+.reference-owned-card {
+  display: grid;
+  gap: 12px;
+}
+.reference-owned-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.reference-owned-empty p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.reference-catalog-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.reference-catalog-toggles > button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+
+.image-stage-embedded {
+  display: grid;
+  gap: 14px;
+}
+.image-stage-embedded > .image-stage {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* Search 2-column studio */
@@ -95,7 +224,8 @@
   font-size: 0.85rem;
   justify-content: center;
 }
-.color-search-actions > .tool-primary + .tool-secondary:last-child {
+.color-search-actions > .tool-primary + .tool-secondary:last-child,
+.color-search-actions > .tool-secondary:only-child {
   grid-column: 1 / -1;
 }
 .color-filters-open {
@@ -1012,10 +1142,12 @@
 /* Responsive rules */
 @media (max-width: 980px) {
   .color-search-workbench,
+  .reference-workbench,
   .correction-workbench-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .color-search {
+  .color-search,
+  .reference-input-panel {
     position: static;
   }
 }

@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Calculator,
   Camera,
   Copy,
   Download,
-  Grid2x2,
-  ImagePlus,
-  Search,
+  Palette,
   Sparkles,
 } from 'lucide-react';
 import {
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
+import {
+  classifyPaintFinish,
+  paintFinishOrder,
+  type PaintFinish,
+} from '../../domain/color/finish';
 import { IMAGE_LIMITS } from '../../domain/site-config';
 import {
   copyTextToClipboard,
@@ -46,21 +50,25 @@ function normalizeOcrInput(file: File): Promise<Blob | File> {
 
 export function PaintInventory({
   paints,
+  brands,
   status,
   retry,
   onMix,
   onFindSimilar,
-  onBrowseBrands,
+  onEquivalents,
   onExtractImage,
+  onOpenColorPicker,
   onOpenBudget,
 }: {
   paints: CatalogPaint[];
+  brands: readonly string[];
   status?: string;
   retry?: () => void;
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
-  onBrowseBrands?: () => void;
+  onEquivalents?: (paint: CatalogPaint) => void;
   onExtractImage?: () => void;
+  onOpenColorPicker?: () => void;
   onOpenBudget?: () => void;
 }) {
   const { t } = useStudioPreferences();
@@ -89,15 +97,101 @@ export function PaintInventory({
       window.removeEventListener('popstate', syncListFromUrl);
     };
   }, []);
+  const filterRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
+  const [selectedBrand, setSelectedBrand] = useState('');
+  const [selectedRange, setSelectedRange] = useState('');
+  const [selectedFinish, setSelectedFinish] = useState<'' | PaintFinish>('');
+  const [onlyOwned, setOnlyOwned] = useState(false);
+  const [limit, setLimit] = useState(48);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState('');
-  const wishlistItems = paints.filter((paint) => wantedIds.has(paintKey(paint)));
-  const ownedItems = paints.filter((paint) => ids.has(paintKey(paint)));
+
+  const brandSummaries = useMemo(() => {
+    const map = new Map<string, CatalogPaint[]>();
+    for (const paint of paints) {
+      const list = map.get(paint.brand) ?? [];
+      list.push(paint);
+      map.set(paint.brand, list);
+    }
+    return brands.map((brand) => ({
+      brand,
+      count: (map.get(brand) ?? []).length,
+    }));
+  }, [paints, brands]);
+
+  const ranges = useMemo(
+    () =>
+      [
+        ...new Set(
+          paints
+            .filter((paint) => !selectedBrand || paint.brand === selectedBrand)
+            .map((paint) => paint.range)
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [paints, selectedBrand],
+  );
+
+  const wishlistItems = useMemo(
+    () => paints.filter((paint) => wantedIds.has(paintKey(paint))),
+    [paints, wantedIds],
+  );
+  const ownedItems = useMemo(
+    () => paints.filter((paint) => ids.has(paintKey(paint))),
+    [paints, ids],
+  );
   const activeShelf = listMode === 'wishlist' ? wishlistItems : ownedItems;
-  const results = query.trim()
-    ? searchCatalog(paints, query)
-    : activeShelf;
+
+  const filteredCatalog = useMemo(() => {
+    const source = listMode === 'wishlist' ? wishlistItems : paints;
+    const searched = query.trim()
+      ? searchCatalog(source, query, Number.POSITIVE_INFINITY)
+      : source;
+    const seenKeys = new Set<string>();
+    const next: CatalogPaint[] = [];
+    for (const paint of searched) {
+      if (
+        (selectedBrand && paint.brand !== selectedBrand) ||
+        (selectedRange && paint.range !== selectedRange) ||
+        (selectedFinish && classifyPaintFinish(paint) !== selectedFinish) ||
+        (listMode === 'owned' && onlyOwned && !ids.has(paintKey(paint)))
+      ) {
+        continue;
+      }
+      const key = paintKey(paint);
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      next.push(paint);
+    }
+    return next;
+  }, [
+    listMode,
+    wishlistItems,
+    paints,
+    query,
+    selectedBrand,
+    selectedRange,
+    selectedFinish,
+    onlyOwned,
+    ids,
+  ]);
+
+  const hasFilters = Boolean(
+    query.trim() || selectedBrand || selectedRange || selectedFinish || onlyOwned,
+  );
+  const showOwnedShelfTop =
+    listMode === 'owned' && ownedItems.length > 0 && !hasFilters;
+  const catalogGridItems = showOwnedShelfTop
+    ? filteredCatalog.filter((paint) => !ids.has(paintKey(paint)))
+    : filteredCatalog;
+  const visibleCatalog = catalogGridItems.slice(0, limit);
+
+  function handleBrandSelect(next: string) {
+    setSelectedBrand(next);
+    setSelectedRange('');
+    setLimit(48);
+  }
 
   async function readLabel(file: File) {
     setReading(true);
@@ -174,6 +268,7 @@ export function PaintInventory({
               onClick={() => {
                 setListMode('owned');
                 setQuery('');
+                setLimit(48);
               }}
             >
               {t.wishlist.tabOwned} ({ids.size})
@@ -184,109 +279,283 @@ export function PaintInventory({
               onClick={() => {
                 setListMode('wishlist');
                 setQuery('');
+                setLimit(48);
               }}
             >
               {t.wishlist.tabWishlist} ({wantedIds.size})
             </button>
           </div>
+          {listMode === 'owned' && (
+            <div className="inventory-scan-actions">
+              <label className="image-upload is-loaded tool-compact inventory-upload">
+                <span className="image-upload-badge" aria-hidden="true">
+                  <Camera size={15} />
+                </span>
+                <strong>
+                  {reading ? t.inventory.readingLabel : t.inventory.readLabel}
+                </strong>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file) void readLabel(file);
+                    event.currentTarget.value = '';
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                disabled={reading}
+                onClick={() => {
+                  void loadSamplePhotoFile(
+                    '/artwork/laboratorio/mistura.webp',
+                    'frascos-exemplo.webp',
+                  )
+                    .then(readLabel)
+                    .catch(() => setMessage(t.inventory.samplePhotoError));
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />{' '}
+                {t.common.trySamplePhoto}
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="inventory-toolbar">
+        {listMode === 'owned' && !reading && !message && (
+          <small className="muted">{t.inventory.privacyBeforeUpload}</small>
+        )}
+
+        <div ref={filterRef} className="inventory-filter-block">
           <FilterBar
             as="div"
             variant="inline"
             ariaLabel={t.inventory.searchLabel}
+            resetLabel={t.common.clearFilters}
             search={{
               ariaLabel: t.inventory.searchLabel,
               placeholder: t.inventory.searchPlaceholder,
               value: query,
-              onChange: setQuery,
-              onClear: () => setQuery(''),
+              onChange: (value) => {
+                setQuery(value);
+                setLimit(48);
+              },
+              onClear: () => {
+                setQuery('');
+                setLimit(48);
+              },
             }}
+            selects={[
+              {
+                label: t.colorSearch.brandLabel,
+                value: selectedBrand,
+                emptyLabel: t.brandCatalog.allBrands,
+                options: brands,
+                onChange: handleBrandSelect,
+              },
+              ...(ranges.length > 1
+                ? [
+                    {
+                      label: t.brandCatalog.lineLabel,
+                      value: selectedRange,
+                      emptyLabel: t.brandCatalog.allLines,
+                      options: ranges,
+                      onChange: (value: string) => {
+                        setSelectedRange(value);
+                        setLimit(48);
+                      },
+                    },
+                  ]
+                : []),
+              {
+                label: t.brandCatalog.finishLabel,
+                value: selectedFinish,
+                emptyLabel: t.brandCatalog.allFinishes,
+                options: paintFinishOrder.map((finish) => ({
+                  value: finish,
+                  label: t.brandCatalog.finishes[finish],
+                })),
+                onChange: (value: string) => {
+                  setSelectedFinish(value as '' | PaintFinish);
+                  setLimit(48);
+                },
+              },
+            ]}
+            toggles={
+              listMode === 'owned'
+                ? [
+                    {
+                      label: `${t.brandCatalog.onlyStock} (${ids.size})`,
+                      checked: onlyOwned,
+                      onChange: (checked) => {
+                        setOnlyOwned(checked);
+                        setLimit(48);
+                      },
+                    },
+                  ]
+                : []
+            }
+            onReset={
+              hasFilters
+                ? () => {
+                    setQuery('');
+                    setSelectedBrand('');
+                    setSelectedRange('');
+                    setSelectedFinish('');
+                    setOnlyOwned(false);
+                    setLimit(48);
+                    filterRef.current
+                      ?.querySelector<HTMLSelectElement>('select')
+                      ?.focus();
+                  }
+                : undefined
+            }
           />
-          <div className="inventory-scan-actions">
-            <label className="image-upload is-loaded tool-compact inventory-upload">
-              <span className="image-upload-badge" aria-hidden="true">
-                <Camera size={15} />
-              </span>
-              <strong>
-                {reading ? t.inventory.readingLabel : t.inventory.readLabel}
-              </strong>
-              <input
-                type="file"
-                accept="image/*"
-                disabled={reading}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  if (file) void readLabel(file);
-                  event.currentTarget.value = '';
-                }}
-              />
-            </label>
+        </div>
+
+        {brandSummaries.length > 0 && listMode === 'owned' && (
+          <div
+            className="inventory-brand-pills"
+            role="group"
+            aria-label={t.brandCatalog.allBrands}
+          >
             <button
               type="button"
-              className="tool-secondary tool-compact"
-              disabled={reading}
-              onClick={() => {
-                void loadSamplePhotoFile(
-                  '/artwork/laboratorio/mistura.webp',
-                  'frascos-exemplo.webp',
-                )
-                  .then(readLabel)
-                  .catch(() => setMessage(t.inventory.samplePhotoError));
-              }}
+              className="studio-filter-pill"
+              aria-pressed={selectedBrand === ''}
+              onClick={() => handleBrandSelect('')}
             >
-              <Sparkles size={14} aria-hidden="true" />{' '}
-              {t.common.trySamplePhoto}
+              {t.brandCatalog.allBrands} ({paints.length})
             </button>
+            {brandSummaries.map(({ brand, count }) => (
+              <button
+                key={brand}
+                type="button"
+                className="studio-filter-pill"
+                aria-pressed={selectedBrand === brand}
+                onClick={() =>
+                  handleBrandSelect(selectedBrand === brand ? '' : brand)
+                }
+              >
+                {brand} ({count})
+              </button>
+            ))}
           </div>
-        </div>
+        )}
 
         {reading && <StudioLoader label={t.inventory.readingStatus} />}
         {!reading && message && <p role="status">{message}</p>}
         <CatalogStatus status={status} retry={retry} />
 
-        {!status && !results.length && (
+        {showOwnedShelfTop && (
+          <div className="inventory-section-block">
+            <div className="color-results-head">
+              <h3>{t.wishlist.tabOwned}</h3>
+              <small className="color-results-count">
+                {ownedItems.length}{' '}
+                {ownedItems.length === 1
+                  ? t.common.paintSingular
+                  : t.common.paintsPlural}
+              </small>
+            </div>
+            <PaintSwatchGrid
+              items={ownedItems}
+              owned={ids}
+              wanted={wantedIds}
+              onToggleOwned={(paint, checked) => {
+                setOwnedPaint(paint, checked);
+                setMessage('');
+              }}
+              onToggleWanted={(paint, wanted) => {
+                setWishlistPaint(paint, wanted);
+                setMessage('');
+              }}
+              onEquivalents={onEquivalents}
+              onMix={onMix}
+              onFindSimilar={onFindSimilar}
+              onError={setMessage}
+            />
+          </div>
+        )}
+
+        {!status && !filteredCatalog.length && (
           <div className="inventory-empty-box">
             <p className="muted">
-              {query
+              {hasFilters
                 ? t.inventory.emptySearch
                 : listMode === 'wishlist'
                   ? t.wishlist.emptyWishlist
                   : t.inventory.emptyOwned}
             </p>
-            {!query && (
-              <small className="muted">{t.inventory.privacyBeforeUpload}</small>
-            )}
-            {query && (
+            {hasFilters && (
               <button
                 type="button"
                 className="tool-secondary tool-compact"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('');
+                  setSelectedBrand('');
+                  setSelectedRange('');
+                  setSelectedFinish('');
+                  setOnlyOwned(false);
+                }}
               >
-                {t.common.clearFilter}
+                {t.common.clearFilters}
               </button>
             )}
           </div>
         )}
 
-        {results.length > 0 && (
-          <PaintSwatchGrid
-            items={results}
-            owned={ids}
-            wanted={wantedIds}
-            onToggleOwned={(paint, checked) => {
-              setOwnedPaint(paint, checked);
-              setMessage('');
-            }}
-            onToggleWanted={(paint, wanted) => {
-              setWishlistPaint(paint, wanted);
-              setMessage('');
-            }}
-            onMix={onMix}
-            onFindSimilar={onFindSimilar}
-            onError={setMessage}
-          />
+        {catalogGridItems.length > 0 && (
+          <div className="inventory-section-block">
+            <div className="color-results-head">
+              <h3>
+                {selectedBrand ||
+                  (listMode === 'wishlist'
+                    ? t.wishlist.tabWishlist
+                    : t.brandCatalog.allBrands)}
+              </h3>
+              <small className="color-results-count">
+                {catalogGridItems.length}{' '}
+                {catalogGridItems.length === 1
+                  ? t.common.paintSingular
+                  : t.common.paintsPlural}
+              </small>
+            </div>
+            <PaintSwatchGrid
+              items={visibleCatalog}
+              owned={ids}
+              wanted={wantedIds}
+              onToggleOwned={(paint, checked) => {
+                setOwnedPaint(paint, checked);
+                setMessage('');
+              }}
+              onToggleWanted={(paint, wanted) => {
+                setWishlistPaint(paint, wanted);
+                setMessage('');
+              }}
+              onEquivalents={onEquivalents}
+              onMix={onMix}
+              onFindSimilar={onFindSimilar}
+              onError={setMessage}
+            />
+            {catalogGridItems.length > visibleCatalog.length && (
+              <div className="brand-catalog-more">
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => setLimit((current) => current + 48)}
+                >
+                  {formatMessage(t.brandCatalog.loadMoreBtn, {
+                    shown: visibleCatalog.length,
+                    total: catalogGridItems.length,
+                  })}
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </section>
 
@@ -325,35 +594,21 @@ export function PaintInventory({
             {onExtractImage && (
               <button
                 type="button"
-                className={
-                  ids.size > 0 ? 'tool-primary' : 'tool-secondary'
-                }
+                className="tool-primary"
                 onClick={onExtractImage}
               >
-                <ImagePlus size={16} aria-hidden="true" />{' '}
-                {t.inventory.nextStepExtract}
+                {t.inventory.nextStepExtract}{' '}
+                <ArrowRight size={16} aria-hidden="true" />
               </button>
             )}
-            {onFindSimilar && ownedItems[0] && (
+            {onOpenColorPicker && (
               <button
                 type="button"
                 className="tool-secondary"
-                onClick={() =>
-                  onFindSimilar(ownedItems[0]!.hex, ownedItems[0]!.name)
-                }
+                onClick={onOpenColorPicker}
               >
-                <Search size={15} aria-hidden="true" />{' '}
+                <Palette size={15} aria-hidden="true" />{' '}
                 {t.inventory.nextStepSearch}
-              </button>
-            )}
-            {onBrowseBrands && (
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={onBrowseBrands}
-              >
-                <Grid2x2 size={15} aria-hidden="true" />{' '}
-                {t.inventory.exploreBrandsBtn}
               </button>
             )}
           </div>
@@ -420,14 +675,14 @@ export function PaintInventory({
                 </button>
               </div>
             )}
-            {onBrowseBrands && (
+            {onExtractImage && (
               <button
                 type="button"
                 className="tool-secondary"
-                onClick={onBrowseBrands}
+                onClick={onExtractImage}
               >
-                <Grid2x2 size={15} aria-hidden="true" />{' '}
-                {t.inventory.exploreBrandsBtn}
+                {t.inventory.nextStepExtract}{' '}
+                <ArrowRight size={15} aria-hidden="true" />
               </button>
             )}
           </div>

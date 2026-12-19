@@ -253,6 +253,7 @@
     "brands": "Catálogo por marca",
     "inventory": "Minhas tintas",
     "image": "Extrair de imagem",
+    "reference": "Referência",
     "correct": "Corrigir mistura"
   },
   "colorModesLabel": "Modos de Encontrar cores",
@@ -425,6 +426,7 @@
     "emptyOwned": "Nenhuma tinta marcada no estoque para este filtro. Desmarque \"Somente minhas tintas\" ou marque frascos em Minhas tintas.",
     "emptySearch": "Nenhuma tinta encontrada com esse filtro. Limpe a busca ou troque de marca.",
     "showMorePrefix": "Mostrar mais tintas",
+    "loadMoreBtn": "Mostrar mais ({shown} de {total})",
     "remainingSuffix": "restantes",
     "finishLabel": "Acabamento",
     "allFinishes": "Todos os acabamentos",
@@ -462,9 +464,9 @@
     "exploreBrandsBtn": "Explorar catálogo por marca",
     "privacyBeforeUpload": "Leitura de rótulo feita 100% no navegador (sem upload).",
     "samplePhotoError": "Não foi possível carregar a foto de exemplo.",
-    "nextStepExtract": "Extrair cor de imagem",
-    "nextStepSearch": "Buscar uma cor",
-    "readyWithStock": "Com {count} tintas marcadas, extraia cores de uma referência ou busque no catálogo:"
+    "nextStepExtract": "Avançar: Foto ou Cor",
+    "nextStepSearch": "Escolher cor / HEX",
+    "readyWithStock": "Com {count} tintas na bancada, carregue uma foto ou escolha uma cor para cruzar:"
   },
   "imageExtractor": {
     "pickImage": "Escolher imagem de referência",
