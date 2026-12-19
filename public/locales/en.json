@@ -406,7 +406,11 @@
     "markOwned": "In stock",
     "allOwnedBadge": "100% in your inventory",
     "catalogSingular": "brand",
-    "catalogsPlural": "brands"
+    "catalogsPlural": "brands",
+    "benchBadgeEmpty": "No saved paints",
+    "benchBadgeCount": "{count} paints on bench",
+    "readyPrompt": "Pick a color on the left to match against your bench stock or all catalogs.",
+    "goToInventory": "Go to My paints"
   },
   "brandCatalog": {
     "title": "Brand catalog",
@@ -457,7 +461,10 @@
     "emptySearch": "No paints matched your search. Clear the search or browse the Brand catalog.",
     "exploreBrandsBtn": "Browse brand catalog",
     "privacyBeforeUpload": "Label OCR runs 100% in your browser (no upload).",
-    "samplePhotoError": "Could not load the sample photo."
+    "samplePhotoError": "Could not load the sample photo.",
+    "nextStepExtract": "Extract from image",
+    "nextStepSearch": "Find a color",
+    "readyWithStock": "With {count} saved bottles, extract colors from a reference or search the catalog:"
   },
   "imageExtractor": {
     "pickImage": "Choose reference image",
@@ -479,8 +486,18 @@
     "isolateBtn": "Isolate mini (local AI)",
     "isolatingBtn": "Isolating background…",
     "isolateError": "Could not isolate the background locally. Check connectivity on first download or crop manually.",
-    "sendToAiBtn": "Study in AI Studio",
-    "correctThisColor": "Correct mix to this color"
+    "sendToAiBtn": "AI Studio",
+    "correctThisColor": "Correct mix",
+    "ownedSectionTitle": "With your paints",
+    "ownedEmptyHint": "List the bottles you own to see direct matches and exact mix recipes from your stock.",
+    "listOwnedBtn": "List my paints",
+    "ownedMixTitle": "Exact mix with your paints",
+    "ownedMixCalculating": "Calculating mix from your stock…",
+    "ownedMixNeedTwo": "Add at least one more bottle in My paints to generate stock recipes.",
+    "ownedMixNone": "No 2-to-3 paint mix from your current stock came close to this shade.",
+    "openMixBtn": "Open in Mix paints",
+    "catalogFallbackTitle": "From full catalog",
+    "inStockBadge": "In stock"
   },
   "corrector": {
     "heading": "What color do you have and want to reach?",
@@ -493,7 +510,7 @@
     "targetLabel": "Desired color",
     "catalogPlaceholder": "Or choose a catalog paint",
     "catalogAction": "Change",
-    "dropsOwnedLabel": "Drops already on palette",
+    "dropsOwnedLabel": "Drops in mix",
     "calcBtn": "Calculate fix",
     "calculating": "Calculating fix…",
     "openInMixer": "Open in Mix paints"

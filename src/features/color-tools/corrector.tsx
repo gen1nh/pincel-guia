@@ -24,7 +24,6 @@ import { CatalogPicker } from '../../ui/catalog-picker';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogStatus } from '../../ui/catalog-status';
-import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { StudioLoader } from '../../ui/studio-loader';
 import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -262,26 +261,27 @@ export function Corrector({
     bestAdjustment && bestAdjustment.added >= Math.max(12, amount * 4),
   );
   const stillDistant = Boolean(bestAdjustment && bestAdjustment.distance > 12);
+  const hasResultsPanel = Boolean(
+    displayResults ||
+    calculating ||
+    calculationFailed ||
+    (ownedOnly && candidatePool.length === 0 && paints.length > 0),
+  );
 
   return (
-    <>
+    <div
+      className={
+        hasResultsPanel
+          ? 'correction-workbench-split'
+          : 'correction-workbench-single'
+      }
+    >
       <section className="tool-surface color-correction">
         <div className="correction-head">
-          <div>
-            <h2>{t.corrector.heading}</h2>
-            <p className="muted">{t.corrector.subtitle}</p>
-          </div>
+          <h2>{t.corrector.heading}</h2>
           <div className="correction-head-actions">
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={resetCorrection}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-              {t.common.reset}
-            </button>
-            <label className="tool-secondary studio-file-btn correction-photo-btn">
-              <ImagePlus size={16} aria-hidden="true" />
+            <label className="tool-secondary tool-compact studio-file-btn correction-photo-btn">
+              <ImagePlus size={15} aria-hidden="true" />
               <span>
                 {photoReady
                   ? t.corrector.changePhoto
@@ -302,12 +302,20 @@ export function Corrector({
             {photoReady && (
               <button
                 type="button"
-                className="tool-secondary"
+                className="tool-secondary tool-compact"
                 onClick={() => setPhotoOpen((open) => !open)}
               >
                 {photoOpen ? 'Ocultar foto' : 'Mostrar foto'}
               </button>
             )}
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              onClick={resetCorrection}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              {t.common.reset}
+            </button>
           </div>
         </div>
 
@@ -444,19 +452,6 @@ export function Corrector({
                 setCurrentPaint(paint);
               }}
             />
-            <label className="correction-drops-inline">
-              <span>{t.corrector.dropsOwnedLabel}</span>
-              <input
-                type="number"
-                aria-label="Gotas de tinta existentes"
-                min="1"
-                max={maximum}
-                value={drops}
-                onChange={(event) => {
-                  setDrops(event.target.value);
-                }}
-              />
-            </label>
           </div>
 
           <button
@@ -500,6 +495,19 @@ export function Corrector({
         </div>
 
         <div className="tool-settings correction-bottom-bar">
+          <label className="correction-drops-inline">
+            <span>{t.corrector.dropsOwnedLabel}</span>
+            <input
+              type="number"
+              aria-label="Gotas de tinta existentes"
+              min="1"
+              max={maximum}
+              value={drops}
+              onChange={(event) => {
+                setDrops(event.target.value);
+              }}
+            />
+          </label>
           <div
             ref={filterGroup}
             className="correction-filters"
@@ -551,189 +559,123 @@ export function Corrector({
         </div>
 
         <CatalogStatus status={status} retry={retry} />
-        {calculating && <StudioLoader label={t.corrector.calculating} />}
+      </section>
+
+      {hasResultsPanel && (
+        <div className="correction-results-col">
+        {calculating && (
+          <section className="tool-surface">
+            <StudioLoader label={t.corrector.calculating} />
+          </section>
+        )}
         {calculationFailed && (
           <p className="studio-alert" role="alert">
             {t.correctorExtra.calcError}
           </p>
         )}
         {ownedOnly && candidatePool.length === 0 && paints.length > 0 && (
-          <p role="status" className="muted">
-            {t.correctorExtra.ownedEmptyHint}
-          </p>
-        )}
-        {!displayResults && !calculating && (
-          <EmptyGuideSteps guide={t.guides.colorCorrect} />
-        )}
-      </section>
-
-      {displayResults && (
-        <section className="tool-surface tool-results">
-          <h2>
-            {formatMessage(t.correctorExtra.forDropsHeader, {
-              amount,
-              unit: amount === 1 ? t.common.dropSingular : t.common.dropsPlural,
-              name: currentPaint?.name ?? current,
-            })}
-          </h2>
-          {displayResults.adjustments.length === 0 ? (
-            <p role="status">{t.correctorExtra.noMatchHint}</p>
-          ) : (
-            <p className="muted">
-              {formatMessage(t.correctorExtra.additionsPrompt, {
-                name: targetPaint?.name ?? target,
-              })}
+          <section className="tool-surface">
+            <p role="status" className="muted">
+              {t.correctorExtra.ownedEmptyHint}
             </p>
-          )}
+          </section>
+        )}
 
-          {displayResults.adjustments.length > 0 && (
-            <ul ref={resultsGridRef} className="correction-grid">
-              {displayResults.adjustments.map((entry, index) => {
-                const delta = colorDistance(target, entry.hex);
-                return (
-                  <li key={index} className="correction-card">
-                    <ul className="correction-additions-list">
-                      {entry.additions.map(({ paint, drops: addedDrops }, idx) => (
-                        <li key={idx} className="correction-card-paint">
-                          <span
-                            className="catalog-swatch"
-                            style={{ background: paint.hex }}
-                            aria-hidden="true"
-                          />
-                          <div className="correction-card-paint-text">
-                            <strong>{paint.name}</strong>
-                            <small className="correction-paint-meta">
-                              {formatPaintMeta(paint)}
-                            </small>
-                          </div>
-                          <strong className="correction-drop-badge">
-                            +{addedDrops}{' '}
-                            {addedDrops === 1
+        {displayResults && (
+          <section className="tool-surface tool-results">
+            <h2>
+              {formatMessage(t.correctorExtra.forDropsHeader, {
+                amount,
+                unit: amount === 1 ? t.common.dropSingular : t.common.dropsPlural,
+                name: currentPaint?.name ?? current,
+              })}
+            </h2>
+            {displayResults.adjustments.length === 0 ? (
+              <p role="status">{t.correctorExtra.noMatchHint}</p>
+            ) : (
+              <p className="muted">
+                {formatMessage(t.correctorExtra.additionsPrompt, {
+                  name: targetPaint?.name ?? target,
+                })}
+              </p>
+            )}
+
+            {displayResults.adjustments.length > 0 && (
+              <ul ref={resultsGridRef} className="correction-grid">
+                {displayResults.adjustments.map((entry, index) => {
+                  const delta = colorDistance(target, entry.hex);
+                  return (
+                    <li key={index} className="correction-card">
+                      <ul className="correction-additions-list">
+                        {entry.additions.map(({ paint, drops: addedDrops }, idx) => (
+                          <li key={idx} className="correction-card-paint">
+                            <span
+                              className="catalog-swatch"
+                              style={{ background: paint.hex }}
+                              aria-hidden="true"
+                            />
+                            <div className="correction-card-paint-text">
+                              <strong>{paint.name}</strong>
+                              <small className="correction-paint-meta">
+                                {formatPaintMeta(paint)}
+                              </small>
+                            </div>
+                            <strong className="correction-drop-badge">
+                              +{addedDrops}{' '}
+                              {addedDrops === 1
+                                ? t.common.dropSingular
+                                : t.common.dropsPlural}
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+                      <dl className="studio-stat-grid" aria-label="Resumo de gotas">
+                        <div>
+                          <dt>
+                            <Droplet size={15} aria-hidden="true" /> + Ajuste
+                          </dt>
+                          <dd>
+                            <strong>+{entry.added}</strong>{' '}
+                            {entry.added === 1
                               ? t.common.dropSingular
                               : t.common.dropsPlural}
-                          </strong>
-                        </li>
-                      ))}
-                    </ul>
-                    <dl className="studio-stat-grid" aria-label="Resumo de gotas">
-                      <div>
-                        <dt>
-                          <Droplet size={15} aria-hidden="true" /> + Ajuste
-                        </dt>
-                        <dd>
-                          <strong>+{entry.added}</strong>{' '}
-                          {entry.added === 1
-                            ? t.common.dropSingular
-                            : t.common.dropsPlural}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>
-                          <Pipette size={15} aria-hidden="true" /> Final ({amount} +{' '}
-                          {entry.added})
-                        </dt>
-                        <dd>
-                          <strong>{amount + entry.added}</strong>{' '}
-                          {t.common.dropsPlural} · {closenessLabel(delta)}
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="correction-comparison">
-                      {[
-                        ['Atual', current],
-                        ['Resultado', entry.hex],
-                        ['Meta', target],
-                      ].map(([label, color]) => (
-                        <span key={label}>
-                          <span style={{ background: color }} aria-hidden="true" />
-                          {label} <small>{color}</small>
-                        </span>
-                      ))}
-                    </div>
-                    {onMix && (
-                      <button
-                        type="button"
-                        className="tool-secondary correction-open-mix"
-                        onClick={() =>
-                          onMix(buildMixerPaints(entry.additions), {
-                            source: 'correction',
-                            currentHex: current,
-                            currentDrops: amount,
-                            targetHex: target,
-                            targetName: targetPaint?.name,
-                          })
-                        }
-                      >
-                        Abrir em Misturar tintas{' '}
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {(highVolumeCorrection ||
-            stillDistant ||
-            displayResults.adjustments.length === 0) &&
-            (displayResults.freshRecipes.length > 0 ||
-              displayResults.closestPaint) && (
-              <details
-                className="studio-disclosure"
-                open={displayResults.adjustments.length === 0}
-              >
-                        <summary>{t.correctorExtra.cleanRecipesHeading}</summary>
-                        <p className="muted">
-                          {t.correctorExtra.cleanRecipesSubtitle}
-                        </p>
-                <ul className="correction-grid">
-                  {displayResults.closestPaint &&
-                    displayResults.closestPaint.distance <= 9 && (
-                    <li className="correction-card">
-                      <ul className="correction-additions-list">
-                        <li className="correction-card-paint">
-                          <span
-                            className="catalog-swatch"
-                            style={{
-                              background: displayResults.closestPaint.paint.hex,
-                            }}
-                            aria-hidden="true"
-                          />
-                          <div className="correction-card-paint-text">
-                            <strong>
-                              {displayResults.closestPaint.paint.name}
-                            </strong>
-                            <small className="correction-paint-meta">
-                              {formatPaintMeta(displayResults.closestPaint.paint)}
-                            </small>
-                          </div>
-                          <strong className="correction-drop-badge">
-                            Tinta pronta
-                          </strong>
-                        </li>
-                      </ul>
-                      <div className="correction-card-meta-row">
-                        <small className="correction-total-hint">
-                          1 frasco sem mistura
-                        </small>
-                        <span className="studio-tag-pill">
-                          {closenessLabel(displayResults.closestPaint.distance)}
-                        </span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            <Pipette size={15} aria-hidden="true" /> Final ({amount} +{' '}
+                            {entry.added})
+                          </dt>
+                          <dd>
+                            <strong>{amount + entry.added}</strong>{' '}
+                            {t.common.dropsPlural} · {closenessLabel(delta)}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="correction-comparison">
+                        {[
+                          ['Atual', current],
+                          ['Resultado', entry.hex],
+                          ['Meta', target],
+                        ].map(([label, color]) => (
+                          <span key={label}>
+                            <span style={{ background: color }} aria-hidden="true" />
+                            {label} <small>{color}</small>
+                          </span>
+                        ))}
                       </div>
                       {onMix && (
                         <button
                           type="button"
                           className="tool-secondary correction-open-mix"
                           onClick={() =>
-                            onMix(
-                              [{ ...displayResults.closestPaint!.paint, drops: 1 }],
-                              {
-                                source: 'correction-fresh',
-                                targetHex: target,
-                                targetName: targetPaint?.name,
-                              },
-                            )
+                            onMix(buildMixerPaints(entry.additions), {
+                              source: 'correction',
+                              currentHex: current,
+                              currentDrops: amount,
+                              targetHex: target,
+                              targetName: targetPaint?.name,
+                            })
                           }
                         >
                           Abrir em Misturar tintas{' '}
@@ -741,79 +683,153 @@ export function Corrector({
                         </button>
                       )}
                     </li>
-                  )}
-                  {displayResults.freshRecipes.map((recipe, index) => {
-                    const total = recipe.ingredients.reduce(
-                      (sum, item) => sum + item.drops,
-                      0,
-                    );
-                    return (
-                      <li key={index} className="correction-card">
-                        <ul className="correction-additions-list">
-                          {recipe.ingredients.map(({ paint, drops: d }, idx) => (
-                            <li key={idx} className="correction-card-paint">
+                  );
+                })}
+              </ul>
+            )}
+
+            {(highVolumeCorrection ||
+              stillDistant ||
+              displayResults.adjustments.length === 0) &&
+              (displayResults.freshRecipes.length > 0 ||
+                displayResults.closestPaint) && (
+                <details
+                  className="studio-disclosure"
+                  open={displayResults.adjustments.length === 0}
+                >
+                  <summary>{t.correctorExtra.cleanRecipesHeading}</summary>
+                  <p className="muted">
+                    {t.correctorExtra.cleanRecipesSubtitle}
+                  </p>
+                  <ul className="correction-grid">
+                    {displayResults.closestPaint &&
+                      displayResults.closestPaint.distance <= 9 && (
+                        <li className="correction-card">
+                          <ul className="correction-additions-list">
+                            <li className="correction-card-paint">
                               <span
                                 className="catalog-swatch"
-                                style={{ background: paint.hex }}
+                                style={{
+                                  background: displayResults.closestPaint.paint.hex,
+                                }}
                                 aria-hidden="true"
                               />
                               <div className="correction-card-paint-text">
-                                <strong>{paint.name}</strong>
+                                <strong>
+                                  {displayResults.closestPaint.paint.name}
+                                </strong>
                                 <small className="correction-paint-meta">
-                                  {formatPaintMeta(paint)}
+                                  {formatPaintMeta(displayResults.closestPaint.paint)}
                                 </small>
                               </div>
                               <strong className="correction-drop-badge">
-                                {d} {d === 1 ? 'gota' : 'gotas'}
+                                Tinta pronta
                               </strong>
                             </li>
-                          ))}
-                        </ul>
-                        <div className="correction-card-meta-row">
-                          <small className="correction-total-hint">
-                            Receita limpa · {total} gotas
-                          </small>
-                          <span className="studio-tag-pill">
-                            {closenessLabel(recipe.distance)}
-                          </span>
-                        </div>
-                        {onMix && (
-                          <button
-                            type="button"
-                            className="tool-secondary correction-open-mix"
-                            onClick={() =>
-                              onMix(
-                                recipe.ingredients.map(
-                                  ({ paint, drops: d }) => ({
-                                    ...paint,
-                                    drops: d,
-                                  }),
-                                ),
-                                {
-                                  source: 'correction-fresh',
-                                  targetHex: target,
-                                  targetName: targetPaint?.name,
-                                },
-                              )
-                            }
-                          >
-                            Abrir em Misturar tintas{' '}
-                            <ArrowUpRight size={15} aria-hidden="true" />
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            )}
+                          </ul>
+                          <div className="correction-card-meta-row">
+                            <small className="correction-total-hint">
+                              1 frasco sem mistura
+                            </small>
+                            <span className="studio-tag-pill">
+                              {closenessLabel(displayResults.closestPaint.distance)}
+                            </span>
+                          </div>
+                          {onMix && (
+                            <button
+                              type="button"
+                              className="tool-secondary correction-open-mix"
+                              onClick={() =>
+                                onMix(
+                                  [{ ...displayResults.closestPaint!.paint, drops: 1 }],
+                                  {
+                                    source: 'correction-fresh',
+                                    targetHex: target,
+                                    targetName: targetPaint?.name,
+                                  },
+                                )
+                              }
+                            >
+                              Abrir em Misturar tintas{' '}
+                              <ArrowUpRight size={15} aria-hidden="true" />
+                            </button>
+                          )}
+                        </li>
+                      )}
+                    {displayResults.freshRecipes.map((recipe, index) => {
+                      const total = recipe.ingredients.reduce(
+                        (sum, item) => sum + item.drops,
+                        0,
+                      );
+                      return (
+                        <li key={index} className="correction-card">
+                          <ul className="correction-additions-list">
+                            {recipe.ingredients.map(({ paint, drops: d }, idx) => (
+                              <li key={idx} className="correction-card-paint">
+                                <span
+                                  className="catalog-swatch"
+                                  style={{ background: paint.hex }}
+                                  aria-hidden="true"
+                                />
+                                <div className="correction-card-paint-text">
+                                  <strong>{paint.name}</strong>
+                                  <small className="correction-paint-meta">
+                                    {formatPaintMeta(paint)}
+                                  </small>
+                                </div>
+                                <strong className="correction-drop-badge">
+                                  {d} {d === 1 ? 'gota' : 'gotas'}
+                                </strong>
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="correction-card-meta-row">
+                            <small className="correction-total-hint">
+                              Receita limpa · {total} gotas
+                            </small>
+                            <span className="studio-tag-pill">
+                              {closenessLabel(recipe.distance)}
+                            </span>
+                          </div>
+                          {onMix && (
+                            <button
+                              type="button"
+                              className="tool-secondary correction-open-mix"
+                              onClick={() =>
+                                onMix(
+                                  recipe.ingredients.map(
+                                    ({ paint, drops: d }) => ({
+                                      ...paint,
+                                      drops: d,
+                                    }),
+                                  ),
+                                  {
+                                    source: 'correction-fresh',
+                                    targetHex: target,
+                                    targetName: targetPaint?.name,
+                                  },
+                                )
+                              }
+                            >
+                              Abrir em Misturar tintas{' '}
+                              <ArrowUpRight size={15} aria-hidden="true" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
 
-          <p className="muted">
-            Estimativa visual pelas cores informadas. Teste em 1 gota antes de
-            corrigir todo o lote.
-          </p>
-        </section>
+            <p className="muted">
+              Estimativa visual pelas cores informadas. Teste em 1 gota antes de
+              corrigir todo o lote.
+            </p>
+          </section>
+        )}
+        </div>
       )}
-    </>
+    </div>
   );
 }

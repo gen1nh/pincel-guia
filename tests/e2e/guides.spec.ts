@@ -8,7 +8,10 @@ test('guias de 3 passos nas telas que faltavam', async ({ page }) => {
   await expect(page.locator('.empty-guide-list li')).toHaveCount(3);
 
   await page.goto('/encontrar-cores/marcas');
-  await expect(page.locator('.empty-guide-list li')).toHaveCount(3);
+  await expect(page.locator('.empty-guide-list')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Como funciona', exact: true }).click();
+  await expect(page.getByRole('dialog').locator('li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Entendi', exact: true }).click();
 });
 
 test('guia do Mixer dispensa e continua dispensado', async ({ page }) => {

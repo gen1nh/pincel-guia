@@ -1208,3 +1208,44 @@ test('sair e voltar preserva Estúdio IA e modelo custom do Cel (revisão 17/12)
     page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
   ).toBeVisible();
 });
+
+test('color tools user-centered flow: Minhas tintas first -> Extrair de imagem with exact owned-paint recipe', async ({
+  page,
+}) => {
+  await page.goto('/encontrar-cores');
+  const modeButtons = page.locator('.color-mode-tabs button');
+  await expect(modeButtons).toHaveCount(5);
+  await expect(modeButtons.first()).toContainText('Minhas tintas');
+
+  await modeButtons.nth(2).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Listar minhas tintas' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Listar minhas tintas' }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+
+  await page.getByRole('searchbox', { name: /Buscar no catálogo/ }).fill('Red');
+  const checkboxes = page.getByRole('checkbox', { name: /· Tenho/ });
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+
+  await expect(page.locator('.inventory-bench-rail')).toBeVisible();
+  await page.getByRole('button', { name: 'Extrair cor de imagem' }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+
+  await page.getByRole('button', { name: /#dbd3c8/ }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Com as suas tintas' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Receita exata com suas tintas' }),
+  ).toBeVisible();
+  await expect(page.locator('.image-owned-recipe-box')).not.toContainText(/\dg\b/);
+  await page
+    .locator('.image-owned-recipe')
+    .getByRole('button', { name: /Abrir em Misturar tintas/ })
+    .click();
+  await expect(page).toHaveURL(/\/misturar-tintas$/);
+});

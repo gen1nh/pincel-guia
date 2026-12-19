@@ -544,12 +544,10 @@ test('the keyboard can sample a precise pixel from an image', async ({
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   });
-  await page
-    .getByRole('slider', { name: 'Coluna da amostra' })
-    .press('ArrowLeft');
-  await page
-    .getByRole('slider', { name: 'Linha da amostra' })
-    .press('ArrowLeft');
+  const canvasEl = page.getByLabel('Imagem para selecionar uma cor');
+  await canvasEl.focus();
+  await canvasEl.press('ArrowLeft');
+  await canvasEl.press('ArrowUp');
   await expect(
     page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
   ).toHaveValue('#ffeedd');

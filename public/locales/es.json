@@ -406,7 +406,11 @@
     "markOwned": "La tengo",
     "allOwnedBadge": "100% en tu mesa",
     "catalogSingular": "marca",
-    "catalogsPlural": "marcas"
+    "catalogsPlural": "marcas",
+    "benchBadgeEmpty": "Sin pinturas guardadas",
+    "benchBadgeCount": "{count} pinturas en mesa",
+    "readyPrompt": "Elige un color a la izquierda para buscar en tu mesa o en todos los catálogos.",
+    "goToInventory": "Ir a Mis pinturas"
   },
   "brandCatalog": {
     "title": "Catálogo por marca",
@@ -457,7 +461,10 @@
     "emptySearch": "No se encontraron pinturas para esa búsqueda. Limpia la búsqueda o explora el Catálogo por marca.",
     "exploreBrandsBtn": "Explorar catálogo por marca",
     "privacyBeforeUpload": "La lectura de etiquetas se hace 100 % en el navegador (sin subida).",
-    "samplePhotoError": "No se pudo cargar la foto de ejemplo."
+    "samplePhotoError": "No se pudo cargar la foto de ejemplo.",
+    "nextStepExtract": "Extraer de imagen",
+    "nextStepSearch": "Buscar un color",
+    "readyWithStock": "Con {count} pinturas guardadas, extrae colores de una foto o busca en el catálogo:"
   },
   "imageExtractor": {
     "pickImage": "Elegir imagen de referencia",
@@ -479,8 +486,18 @@
     "isolateBtn": "Aislar miniatura (IA)",
     "isolatingBtn": "Aislando fondo…",
     "isolateError": "No se pudo aislar el fondo localmente. Verifica la conexión en la primera carga o recorta manualmente.",
-    "sendToAiBtn": "Estudiar en Estudio IA",
-    "correctThisColor": "Corregir mezcla hacia este color"
+    "sendToAiBtn": "Estudio IA",
+    "correctThisColor": "Corregir mezcla",
+    "ownedSectionTitle": "Con tus pinturas",
+    "ownedEmptyHint": "Marca las pinturas que ya tienes para ver equivalencias y la receta exacta con tu mesa.",
+    "listOwnedBtn": "Listar mis pinturas",
+    "ownedMixTitle": "Receta exacta con tus pinturas",
+    "ownedMixCalculating": "Calculando mezcla con tus pinturas…",
+    "ownedMixNeedTwo": "Agrega al menos otra pintura en Mis pinturas para generar mezclas.",
+    "ownedMixNone": "Ninguna mezcla de hasta 3 pinturas de tu inventario se acercó a este tono.",
+    "openMixBtn": "Abrir en Mezclar pinturas",
+    "catalogFallbackTitle": "Del catálogo general",
+    "inStockBadge": "En tu mesa"
   },
   "corrector": {
     "heading": "¿Qué color tienes y cuál quieres lograr?",
@@ -493,7 +510,7 @@
     "targetLabel": "Color deseado",
     "catalogPlaceholder": "O elegir del catálogo",
     "catalogAction": "Cambiar",
-    "dropsOwnedLabel": "Gotas existentes de este color",
+    "dropsOwnedLabel": "Gotas en la mezcla",
     "calcBtn": "Calcular corrección",
     "calculating": "Calculando corrección…",
     "openInMixer": "Abrir en Mezclar pinturas"
