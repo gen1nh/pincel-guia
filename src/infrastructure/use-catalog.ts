@@ -1,16 +1,37 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CatalogPaint } from '../domain/color/catalog';
-import { loadCatalog } from './catalog-loader';
+import { loadCatalog, resetCatalogCache } from './catalog-loader';
+import { migrateAllPaintSelections } from './use-owned-paints';
 
-type CatalogSnapshot = {
+export type CatalogSnapshot = {
   paints: CatalogPaint[];
   brands: string[];
+  /**
+   * Legacy human-readable status kept for existing CatalogStatus
+   * consumers. New UI should branch on loading/error instead so a
+   * catalog failure never looks like an empty stock.
+   */
   status: string;
   retry?: () => void;
+  loading: boolean;
+  error: string | null;
+  /** Catalog rows quarantined by the parser during load. */
+  rejectedCount: number;
+  ready: boolean;
 };
-const loading = { paints: [], brands: [], status: 'Carregando catálogo…' };
+
+const loadingSnapshot: CatalogSnapshot = {
+  paints: [],
+  brands: [],
+  status: 'Carregando catálogo…',
+  loading: true,
+  error: null,
+  rejectedCount: 0,
+  ready: false,
+};
+
 const listeners = new Set<() => void>();
-let snapshot: CatalogSnapshot = loading;
+let snapshot: CatalogSnapshot = loadingSnapshot;
 let started = false;
 
 function publish(next: CatalogSnapshot) {
@@ -21,20 +42,43 @@ function publish(next: CatalogSnapshot) {
 function request() {
   if (started) return;
   started = true;
-  publish(loading);
+  publish(loadingSnapshot);
   void loadCatalog().then(
-    (paints) => {
+    ({ paints, rejectedCount }) => {
+      // Catalog available: migrate legacy owned/wishlist keys to
+      // stable ids (lossless) before consumers resolve selections.
+      migrateAllPaintSelections(paints);
       publish({
         paints,
         brands: [...new Set(paints.map((paint) => paint.brand))].sort(),
         status: '',
+        loading: false,
+        error: null,
+        rejectedCount,
+        ready: true,
       });
     },
-    () => {
+    (error: unknown) => {
       started = false;
-      publish({ ...loading, status: 'Catálogo indisponível', retry: request });
+      publish({
+        paints: [],
+        brands: [],
+        status: 'Catálogo indisponível',
+        retry: retryCatalog,
+        loading: false,
+        error: error instanceof Error ? error.message : 'Catalog unavailable',
+        rejectedCount: 0,
+        ready: false,
+      });
     },
   );
+}
+
+/** Explicit retry: drop the failed/cached load and fetch again. */
+export function retryCatalog() {
+  resetCatalogCache();
+  started = false;
+  request();
 }
 
 function subscribe(listener: () => void) {
@@ -44,17 +88,17 @@ function subscribe(listener: () => void) {
   };
 }
 const getSnapshot = () => snapshot;
-const getInactiveSnapshot = () => loading;
+const getInactiveSnapshot = () => loadingSnapshot;
 const subscribeInactive = () => () => {};
 
-export function useCatalog(enabled = true) {
+export function useCatalog(enabled = true): CatalogSnapshot {
   const state = useSyncExternalStore(
     enabled ? subscribe : subscribeInactive,
     enabled ? getSnapshot : getInactiveSnapshot,
     getInactiveSnapshot,
   );
   useEffect(() => {
-    if (enabled && !getSnapshot().retry) request();
+    if (enabled && !getSnapshot().ready && !getSnapshot().error) request();
   }, [enabled]);
   return state;
 }

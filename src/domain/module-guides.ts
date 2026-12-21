@@ -35,13 +35,13 @@ export const moduleGuides = {
   colorSearch: {
     title: 'Como funciona Buscar tinta',
     purpose:
-      'Compara uma cor alvo contra todo o catálogo de tintas (ou só as suas) e calcula sugestões de misturas de 2 ou 3 tintas próximas.',
+      'Compara uma cor alvo contra todo o catálogo de tintas (ou só as suas) e sugere misturas de 2 a 4 tintas, com distância e confiança da aproximação para você testar.',
     whenToUse:
       'Quando você já tem uma cor em mente (ou código HEX) e quer saber qual frasco comprar ou quais tintas misturar para chegar nela.',
     steps: [
       'Escolha a cor no seletor, cole um HEX ou use os filtros de fabricante, linha e "Somente minhas tintas".',
       'Veja as tintas comerciais mais próximas agrupadas por marca no catálogo.',
-      'Clique em "Ver misturas" (e marque 3 tintas se precisar) para gerar receitas proporcionais e abrir direto em Misturar tintas.',
+      'Clique em "Ver misturas" (e marque até 4 tintas se precisar) para gerar receitas proporcionais de aproximação e abrir direto em Misturar tintas.',
     ],
   },
   colorBrands: {
@@ -84,13 +84,13 @@ export const moduleGuides = {
   colorCorrect: {
     title: 'Como funciona Corrigir mistura',
     purpose:
-      'Calcula exatamente quais tintas e quantas gotas você precisa pingar por cima de uma mistura pronta na paleta para puxá-la até a cor desejada.',
+      'Sugere quais tintas e quantas gotas pingar por cima de uma mistura pronta na paleta para aproximá-la da cor desejada. É uma estimativa digital: faça uma amostra, deixe secar e compare antes de aplicar na peça.',
     whenToUse:
       'Ex.: você já tem 5 gotas de verde (ou de pele/azul) na paleta e quer levá-las até outro tom sem descartar o que já pingou.',
     steps: [
       'Em 1 · Cor atual na paleta, defina a cor que você quer alterar (ou clique em Pegar cor de foto) e quantas gotas já tem dela.',
       'Em 2 · Cor desejada, escolha a cor final que você quer alcançar.',
-      'Clique em Calcular correção para ver a quantidade exata de cada tinta e, se quiser ajustar mais fino, clique em Abrir em Misturar tintas.',
+      'Clique em Calcular correção para ver a quantidade sugerida de cada tinta e a distância até o alvo; se quiser ajustar mais fino, clique em Abrir em Misturar tintas.',
     ],
     note: 'Mudanças entre cores muito opostas (como verde para rosa) exigem várias gotas extras para cobrir o pigmento anterior — quando isso acontecer, o app também mostra receitas limpas do zero caso prefira economizar tinta.',
   },

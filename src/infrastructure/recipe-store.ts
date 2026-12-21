@@ -1,5 +1,18 @@
 import { isSavedRecipe, type SavedRecipe } from '../domain/color/saved-recipe';
+import { isMixOrigin } from './mix-draft-store';
 import { withStorageLock } from './storage-lock';
+
+/**
+ * A saved recipe may carry its Find-colors/correction/share origin
+ * (target, path, distance, confidence, dry-test feedback). The domain
+ * validator owns the formula; this guard keeps a malformed origin out
+ * of storage while legacy recipes without origin stay valid. Paint
+ * identity fields (id, code, range) are stored as given.
+ */
+function hasValidOrigin(recipe: SavedRecipe): boolean {
+  const origin = (recipe as { origin?: unknown }).origin;
+  return origin === undefined || isMixOrigin(origin);
+}
 
 export const recipeStorageKey = 'minipaint:recipes:v1';
 
@@ -15,7 +28,10 @@ export async function updateRecipes(
 ): Promise<SavedRecipe[]> {
   function commit() {
     const next = update(readRecipes());
-    if (!next.every(isSavedRecipe)) throw new Error('Invalid recipe');
+    if (
+      !next.every((recipe) => isSavedRecipe(recipe) && hasValidOrigin(recipe))
+    )
+      throw new Error('Invalid recipe');
     localStorage.setItem(recipeStorageKey, JSON.stringify(next));
     return next;
   }

@@ -2,8 +2,14 @@ import { primers, type PrimerSetup } from '../../domain/color/primer';
 import { blendAppearance, layerCoverage } from '../../domain/color/appearance';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { useState } from 'react';
 
-const coverage = 0.65;
+/**
+ * Illustrative starting point only. Real coverage depends on the
+ * paint, dilution and hand, so the user adjusts it per simulation;
+ * it is deliberately not persisted as if it were measured data.
+ */
+const defaultCoverage = 0.65;
 
 export function PrimerPreview({
   hex,
@@ -20,6 +26,7 @@ export function PrimerPreview({
   const primerName =
     pp.names[primer.hex as keyof typeof pp.names] ?? primer.name;
   const { layers } = setup;
+  const [coverage, setCoverage] = useState(defaultCoverage);
   const result = blendAppearance(
     hex,
     primer.hex,
@@ -92,6 +99,20 @@ export function PrimerPreview({
           }
         />
       </label>
+      <label className="studio-range">
+        <span>
+          {t.mixer.primerCoverageLabel}{' '}
+          <strong>{Math.round(coverage * 100)}%</strong>
+        </span>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={Math.round(coverage * 100)}
+          onChange={(event) => setCoverage(Number(event.target.value) / 100)}
+        />
+      </label>
       <label className="inline-check">
         <input
           type="checkbox"
@@ -103,6 +124,7 @@ export function PrimerPreview({
         {pp.testedOnPiece}
       </label>
       <p className="muted">{pp.visualEstimateNote}</p>
+      <p className="muted">{t.mixer.primerCoverageNote}</p>
     </div>
   );
 }

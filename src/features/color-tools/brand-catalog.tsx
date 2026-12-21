@@ -21,10 +21,20 @@ import {
   setWishlistPaint,
   useWishlistPaints,
 } from '../../infrastructure/use-wishlist-paints';
+import { formatMessage } from '../../domain/i18n';
 import { CatalogStatus } from '../../ui/catalog-status';
-import { EquivalentsDialog } from '../../ui/equivalents-dialog';
+import {
+  applyStoreToggle,
+  EquivalentsDialog,
+  PaintDetailDialog,
+  paintFinishLabel,
+} from '../../ui/equivalents-dialog';
+import { paintIdentity, toRecipePaint } from './paint-calculation';
 import { FilterBar } from '../../ui/filter-bar';
-import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
+import type {
+  MixOriginNote,
+  RecipePaint,
+} from '../../domain/color/saved-recipe';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 export function PaintSwatchGrid({
@@ -36,6 +46,7 @@ export function PaintSwatchGrid({
   onMix,
   onFindSimilar,
   onEquivalents,
+  onSelectPaint,
   onError,
 }: {
   items: readonly CatalogPaint[];
@@ -46,6 +57,8 @@ export function PaintSwatchGrid({
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
   onEquivalents?: (paint: CatalogPaint) => void;
+  /** Touch/click on the swatch opens paint detail instead of the mixer. */
+  onSelectPaint?: (paint: CatalogPaint) => void;
   onError?: (message: string) => void;
 }) {
   const { t } = useStudioPreferences();
@@ -53,24 +66,48 @@ export function PaintSwatchGrid({
     <ul className="brand-swatch-grid">
       {items.map((paint) => {
         const key = paintKey(paint);
+        const identity = paintIdentity(paint);
         const isOwned = owned.has(key);
         const isWanted = wanted?.has(key) ?? false;
         const meta = formatPaintMeta(paint);
         const finish = classifyPaintFinish(paint);
         return (
-          <li key={key} className="paint-square-card">
-            <div
-              className="paint-square-swatch"
-              style={{ background: paint.hex }}
-              aria-hidden="true"
-            >
-              <span className="paint-square-hex">{paint.hex.toUpperCase()}</span>
-              {finish !== 'standard' && (
-                <span className="paint-finish-pill">
-                  {t.brandCatalog.finishes[finish]}
+          <li key={identity} className="paint-square-card">
+            {onSelectPaint ? (
+              <button
+                type="button"
+                className="paint-square-swatch paint-square-swatch-btn"
+                style={{ background: paint.hex }}
+                aria-label={formatMessage(t.colorSearch.paintDetailLabel, {
+                  name: paint.name,
+                })}
+                onClick={() => onSelectPaint(paint)}
+              >
+                <span className="paint-square-hex" aria-hidden="true">
+                  {paint.hex.toUpperCase()}
                 </span>
-              )}
-            </div>
+                {finish !== 'standard' && (
+                  <span className="paint-finish-pill" aria-hidden="true">
+                    {paintFinishLabel(t, paint)}
+                  </span>
+                )}
+              </button>
+            ) : (
+              <div
+                className="paint-square-swatch"
+                style={{ background: paint.hex }}
+                aria-hidden="true"
+              >
+                <span className="paint-square-hex">
+                  {paint.hex.toUpperCase()}
+                </span>
+                {finish !== 'standard' && (
+                  <span className="paint-finish-pill">
+                    {paintFinishLabel(t, paint)}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="paint-square-body">
               <strong title={paint.name}>{paint.name}</strong>
               <small title={meta}>{meta}</small>
@@ -79,15 +116,16 @@ export function PaintSwatchGrid({
               <label className="paint-square-owned">
                 <input
                   type="checkbox"
-                  aria-label={`${paint.name} · ${meta} · Tenho`}
+                  aria-label={formatMessage(t.brandCatalog.ownCheckboxLabel, {
+                    name: paint.name,
+                    meta,
+                  })}
                   checked={isOwned}
                   onChange={(event) => {
                     try {
                       onToggleOwned(paint, event.target.checked);
                     } catch {
-                      onError?.(
-                        'Não foi possível guardar as tintas neste navegador.',
-                      );
+                      onError?.(t.brandCatalog.storageErrorOwned);
                     }
                   }}
                 />
@@ -109,7 +147,7 @@ export function PaintSwatchGrid({
                       try {
                         onToggleWanted(paint, !isWanted);
                       } catch {
-                        onError?.('Não foi possível guardar a lista neste navegador.');
+                        onError?.(t.brandCatalog.storageErrorWishlist);
                       }
                     }}
                   >
@@ -131,8 +169,12 @@ export function PaintSwatchGrid({
                   <button
                     type="button"
                     className="paint-square-action"
-                    title={`Buscar cores próximas de ${paint.name}`}
-                    aria-label={`Buscar cores próximas de ${paint.name}`}
+                    title={formatMessage(t.brandCatalog.findSimilarLabel, {
+                      name: paint.name,
+                    })}
+                    aria-label={formatMessage(t.brandCatalog.findSimilarLabel, {
+                      name: paint.name,
+                    })}
                     onClick={() => onFindSimilar(paint.hex, paint.name)}
                   >
                     <Search size={14} aria-hidden="true" />
@@ -142,9 +184,13 @@ export function PaintSwatchGrid({
                   <button
                     type="button"
                     className="paint-square-action"
-                    title={`Abrir ${paint.name} em Misturar tintas`}
-                    aria-label={`Abrir ${paint.name} em Misturar tintas`}
-                    onClick={() => onMix([{ ...paint, drops: 1 }])}
+                    title={formatMessage(t.brandCatalog.openMixerLabel, {
+                      name: paint.name,
+                    })}
+                    aria-label={formatMessage(t.brandCatalog.openMixerLabel, {
+                      name: paint.name,
+                    })}
+                    onClick={() => onMix([toRecipePaint(paint, 1)])}
                   >
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </button>
@@ -186,6 +232,8 @@ export function BrandCatalog({
   const [storageError, setStorageError] = useState('');
   const [equivPaint, setEquivPaint] = useState<CatalogPaint>();
   const equivDialog = useRef<HTMLDialogElement>(null);
+  const [detailPaint, setDetailPaint] = useState<CatalogPaint>();
+  const detailDialog = useRef<HTMLDialogElement>(null);
 
   const brandSummaries = useMemo(() => {
     const map = new Map<string, CatalogPaint[]>();
@@ -265,12 +313,21 @@ export function BrandCatalog({
   return (
     <div className="brand-workbench">
       {brandSummaries.length > 0 && (
-        <aside className="tool-surface brand-rail" aria-label={t.brandCatalog.allBrands}>
+        <aside
+          className="tool-surface brand-rail"
+          aria-label={t.brandCatalog.allBrands}
+        >
           <div className="studio-card-head">
             <h2>{t.colorSearch.brandLabel}</h2>
-            <span className="studio-tag-pill is-neutral">{brandSummaries.length}</span>
+            <span className="studio-tag-pill is-neutral">
+              {brandSummaries.length}
+            </span>
           </div>
-          <div className="brand-rail-list" role="group" aria-label={t.brandCatalog.allBrands}>
+          <div
+            className="brand-rail-list"
+            role="group"
+            aria-label={t.brandCatalog.allBrands}
+          >
             <button
               type="button"
               className="brand-summary-card"
@@ -305,7 +362,10 @@ export function BrandCatalog({
                 </div>
                 <div className="brand-summary-dots" aria-hidden="true">
                   {previewHexes.map((hex, index) => (
-                    <span key={`${brand}-${index}`} style={{ background: hex }} />
+                    <span
+                      key={`${brand}-${index}`}
+                      style={{ background: hex }}
+                    />
                   ))}
                 </div>
               </button>
@@ -379,7 +439,11 @@ export function BrandCatalog({
             },
           ]}
           onReset={
-            query || selectedBrand || selectedRange || selectedFinish || onlyOwned
+            query ||
+            selectedBrand ||
+            selectedRange ||
+            selectedFinish ||
+            onlyOwned
               ? () => {
                   setQuery('');
                   setSelectedBrand('');
@@ -393,7 +457,11 @@ export function BrandCatalog({
         />
 
         <CatalogStatus status={status} retry={retry} />
-        {storageError && <p className="studio-alert" role="alert">{storageError}</p>}
+        {storageError && (
+          <p className="studio-alert" role="alert">
+            {storageError}
+          </p>
+        )}
 
         {!status && filtered.length === 0 ? (
           <div className="inventory-empty-box">
@@ -411,11 +479,27 @@ export function BrandCatalog({
               wanted={wanted}
               onToggleOwned={(paint, checked) => {
                 setStorageError('');
-                setOwnedPaint(paint, checked);
+                applyStoreToggle(
+                  setOwnedPaint,
+                  paint,
+                  checked,
+                  setStorageError,
+                  t.colorSearch.storeError,
+                );
               }}
               onToggleWanted={(paint, nextWanted) => {
                 setStorageError('');
-                setWishlistPaint(paint, nextWanted);
+                applyStoreToggle(
+                  setWishlistPaint,
+                  paint,
+                  nextWanted,
+                  setStorageError,
+                  t.colorSearch.storeError,
+                );
+              }}
+              onSelectPaint={(paint) => {
+                setDetailPaint(paint);
+                detailDialog.current?.showModal();
               }}
               onMix={onMix}
               onFindSimilar={onFindSimilar}
@@ -433,7 +517,8 @@ export function BrandCatalog({
                   onClick={() => setLimit((current) => current + 48)}
                 >
                   <Sparkles size={15} aria-hidden="true" />{' '}
-                  {t.brandCatalog.showMorePrefix} ({filtered.length - visible.length}{' '}
+                  {t.brandCatalog.showMorePrefix} (
+                  {filtered.length - visible.length}{' '}
                   {t.brandCatalog.remainingSuffix})
                 </button>
               </div>
@@ -446,6 +531,20 @@ export function BrandCatalog({
           paints={paints}
           onClose={() => setEquivPaint(undefined)}
           onMix={onMix}
+          onFindSimilar={onFindSimilar}
+          onError={setStorageError}
+        />
+        <PaintDetailDialog
+          dialogRef={detailDialog}
+          paint={detailPaint}
+          onClose={() => setDetailPaint(undefined)}
+          onMix={onMix}
+          onFindSimilar={onFindSimilar}
+          onEquivalents={(paint) => {
+            setEquivPaint(paint);
+            equivDialog.current?.showModal();
+          }}
+          onError={setStorageError}
         />
       </section>
     </div>

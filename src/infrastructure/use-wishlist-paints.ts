@@ -1,58 +1,157 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { formatPaintMeta, type CatalogPaint } from '../domain/color/catalog';
-import { parseStringArray } from './local-string-list';
-import { paintKey } from './use-owned-paints';
+import {
+  formatPaintMeta,
+  paintKey,
+  type CatalogPaint,
+} from '../domain/color/catalog';
+import {
+  dedupeStrings,
+  dispatchStoreChange,
+  migratePaintIds,
+  ownedPaintsChangeEvent,
+  ownedPaintsSessionKey,
+  ownedPaintsStorageKey,
+  parseStringArray,
+  readStringList,
+  stringListSnapshot,
+  subscribeToStore,
+  wishlistPaintsChangeEvent,
+  wishlistPaintsStorageKey,
+  writeStringList,
+  type PaintIdMigration,
+  type StorageWriteResult,
+} from './local-string-list';
 
-export const wishlistPaintsStorageKey = 'minipaint:wishlist-paints:v1';
-const eventName = 'wishlist-paints-change';
+export { wishlistPaintsStorageKey };
+
+export type WishlistWriteResult = StorageWriteResult & {
+  /** True when marking wanted removed the paint from "Tenho". */
+  removedFromOwned: boolean;
+};
 
 function snapshot() {
-  try {
-    return localStorage.getItem(wishlistPaintsStorageKey) ?? '[]';
-  } catch {
-    return '[]';
-  }
+  return stringListSnapshot('local', wishlistPaintsStorageKey);
 }
 
 function subscribe(callback: () => void) {
-  window.addEventListener('storage', callback);
-  window.addEventListener(eventName, callback);
-  return () => {
-    window.removeEventListener('storage', callback);
-    window.removeEventListener(eventName, callback);
-  };
-}
-
-function parse(raw: string): Set<string> {
-  return new Set(parseStringArray(raw));
+  return subscribeToStore([wishlistPaintsChangeEvent], callback);
 }
 
 export function useWishlistPaints() {
   const raw = useSyncExternalStore(subscribe, snapshot);
-  return useMemo(() => parse(raw), [raw]);
+  return useMemo(() => new Set(parseStringArray(raw)), [raw]);
 }
 
 export function readWishlistPaintIds(): string[] {
-  return [...parse(snapshot())];
+  return readStringList('local', wishlistPaintsStorageKey);
 }
 
-export function mergeWishlistPaintIds(incoming: string[]) {
-  localStorage.setItem(
+/** Low-level write used by the owned store to enforce exclusivity. */
+export function writeWishlistPaintIds(
+  ids: readonly string[],
+): StorageWriteResult {
+  const result = writeStringList(
+    'local',
     wishlistPaintsStorageKey,
-    JSON.stringify([...new Set([...readWishlistPaintIds(), ...incoming])]),
+    dedupeStrings(ids),
   );
-  window.dispatchEvent(new Event(eventName));
+  if (result.ok) dispatchStoreChange(wishlistPaintsChangeEvent);
+  return result;
 }
 
-export function setWishlistPaint(paint: CatalogPaint, wanted: boolean) {
-  const ids = parse(snapshot());
-  if (wanted) ids.add(paintKey(paint));
-  else ids.delete(paintKey(paint));
-  localStorage.setItem(wishlistPaintsStorageKey, JSON.stringify([...ids]));
-  window.dispatchEvent(new Event(eventName));
+/**
+ * Backup import merge. Keeps the plain `string[]` format and does not
+ * enforce Tenho/Quero exclusivity on its own: a backup that lists a
+ * paint in both sections is reconciled (owned wins) by
+ * `migrateAllPaintSelections` once the catalog is available, so the
+ * import itself never silently drops an entry.
+ */
+export function mergeWishlistPaintIds(
+  incoming: readonly string[],
+): StorageWriteResult {
+  return writeWishlistPaintIds([...readWishlistPaintIds(), ...incoming]);
 }
 
-export function formatWishlistExportText(items: readonly CatalogPaint[]): string {
+/**
+ * Mark/unmark "Quero comprar". Marking is exclusive with "Tenho":
+ * the paint leaves both the saved and the session owned lists. If
+ * that cleanup cannot be written, everything is rolled back so the
+ * paint never ends up in both lists or in neither.
+ */
+export function setWishlistPaintId(
+  id: string,
+  wanted: boolean,
+): WishlistWriteResult {
+  const ids = new Set(readWishlistPaintIds());
+  if (wanted) ids.add(id);
+  else ids.delete(id);
+  const result = writeWishlistPaintIds([...ids]);
+  if (!result.ok || !wanted) {
+    return { ...result, removedFromOwned: false };
+  }
+  const savedOwned = readStringList('local', ownedPaintsStorageKey);
+  const sessionOwned = readStringList('session', ownedPaintsSessionKey);
+  const removedFromOwned = savedOwned.includes(id) || sessionOwned.includes(id);
+  if (!removedFromOwned) return { ok: true, removedFromOwned: false };
+  const cleanups: StorageWriteResult[] = [];
+  if (savedOwned.includes(id)) {
+    cleanups.push(
+      writeStringList(
+        'local',
+        ownedPaintsStorageKey,
+        savedOwned.filter((item) => item !== id),
+      ),
+    );
+  }
+  if (sessionOwned.includes(id)) {
+    cleanups.push(
+      writeStringList(
+        'session',
+        ownedPaintsSessionKey,
+        sessionOwned.filter((item) => item !== id),
+      ),
+    );
+  }
+  const failed = cleanups.find((cleanup) => !cleanup.ok);
+  if (failed) {
+    // Best-effort restore so a partial cleanup loses nothing.
+    writeStringList('local', ownedPaintsStorageKey, savedOwned);
+    writeStringList('session', ownedPaintsSessionKey, sessionOwned);
+    dispatchStoreChange(ownedPaintsChangeEvent);
+    writeWishlistPaintIds(readWishlistPaintIds().filter((item) => item !== id));
+    return { ...failed, removedFromOwned: false };
+  }
+  dispatchStoreChange(ownedPaintsChangeEvent);
+  return { ok: true, removedFromOwned: true };
+}
+
+export function setWishlistPaint(
+  paint: CatalogPaint,
+  wanted: boolean,
+): WishlistWriteResult {
+  return setWishlistPaintId(paintKey(paint), wanted);
+}
+
+export function toggleWishlistPaint(
+  paint: CatalogPaint,
+): WishlistWriteResult & { wanted: boolean } {
+  const wanted = !readWishlistPaintIds().includes(paintKey(paint));
+  return { ...setWishlistPaint(paint, wanted), wanted };
+}
+
+/** Migrate legacy wishlist keys to stable ids, preserving unknowns. */
+export function migrateWishlistPaintIds(
+  catalog: readonly CatalogPaint[],
+): StorageWriteResult & { migration: PaintIdMigration } {
+  const migration = migratePaintIds(readWishlistPaintIds(), catalog);
+  if (!migration.changed) return { ok: true, migration };
+  const result = writeWishlistPaintIds(migration.ids);
+  return { ...result, migration };
+}
+
+export function formatWishlistExportText(
+  items: readonly CatalogPaint[],
+): string {
   return items
     .map((paint) => {
       const meta = formatPaintMeta(paint);

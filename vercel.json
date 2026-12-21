@@ -8,11 +8,6 @@
       "permanent": true
     },
     {
-      "source": "/encontrar-cores/buscar-tinta",
-      "destination": "/encontrar-cores",
-      "permanent": true
-    },
-    {
       "source": "/academia/dicas/todos",
       "destination": "/academia/dicas",
       "permanent": true

@@ -1,6 +1,10 @@
 import {
+  customPaintsStorageKey,
+  mergeCustomPaints,
   mergeOwnedPaintIds,
   ownedPaintsStorageKey,
+  readBackupCustomPaints,
+  readEffectiveCustomPaints,
   readOwnedPaintIds,
 } from '../../infrastructure/use-owned-paints';
 import {
@@ -42,11 +46,16 @@ import { FilterBar } from '../../ui/filter-bar';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { paintBrandLabel } from '../../domain/color/saved-recipe';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { importWithChunkReload, lazyWithRetry } from '../../ui/lazy-retry';
 import {
-  importWithChunkReload,
-  lazyWithRetry,
-} from '../../ui/lazy-retry';
-import { Archive, ArrowUpRight, Pencil, Pipette, Plus, Trash2, Upload } from 'lucide-react';
+  Archive,
+  ArrowUpRight,
+  Pencil,
+  Pipette,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   isSavedRecipe,
   mergeRecipeBackup,
@@ -63,9 +72,17 @@ import {
 } from '../../infrastructure/recipe-store';
 import { downloadBlob } from '../../infrastructure/file-io';
 import {
+  backupReportHasInvalid,
   buildAtelierBackupBlob,
   exceedsAtelierBackupLimit,
+  readBackupPaintIds,
+  type AtelierBackupSection,
+  type AtelierBackupSectionReport,
 } from '../../infrastructure/atelier-backup';
+import {
+  isMixOrigin,
+  type MixOrigin,
+} from '../../infrastructure/mix-draft-store';
 import '../../ui/tool-panels.css';
 import './atelier.css';
 import type { RestoredBenchBackup } from '../../infrastructure/bench-photos-store';
@@ -131,6 +148,36 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
       {recipe.applicationNote && (
         <small className="recipe-note">{recipe.applicationNote}</small>
       )}
+      {(() => {
+        const origin = (recipe as { origin?: MixOrigin }).origin;
+        if (!origin) return null;
+        const pathLabel = origin.path
+          ? {
+              'owned-paint': t.mixer.originPathOwned,
+              'mix-owned': t.mixer.originPathMix,
+              'buy-paint': t.mixer.originPathBuy,
+              'unlock-paint': t.mixer.originPathUnlock,
+              correction: t.mixer.originPathCorrection,
+              'fresh-mix': t.mixer.originPathMix,
+              shared: t.mixer.originPathShare,
+            }[origin.path]
+          : undefined;
+        return (
+          <small className="recipe-origin">
+            {formatMessage(t.atelier.originTarget, {
+              target: origin.targetName
+                ? `${origin.targetName} (${origin.targetHex.toUpperCase()})`
+                : origin.targetHex.toUpperCase(),
+            })}
+            {pathLabel ? ` · ${pathLabel}` : ''}
+            {typeof origin.distance === 'number'
+              ? ` · ${formatMessage(t.mixer.originDistance, {
+                  distance: origin.distance.toFixed(1),
+                })}`
+              : ''}
+          </small>
+        );
+      })()}
     </div>
   );
 }
@@ -162,6 +209,10 @@ export function RecipeLibrary({
   const listRef = useRef<HTMLUListElement>(null);
   const notify = useStudioNotice();
   const [pendingDelete, setPendingDelete] = useState<SavedRecipe>();
+  const [importReport, setImportReport] = useState<{
+    aborted: boolean;
+    entries: AtelierBackupSectionReport[];
+  }>();
   const noteDialog = useRef<HTMLDialogElement>(null);
   const [noteRecipe, setNoteRecipe] = useState<SavedRecipe>();
   const [note, setNote] = useState('');
@@ -184,9 +235,7 @@ export function RecipeLibrary({
 
   useEffect(() => {
     function openBackupFromUrl() {
-      if (
-        new URLSearchParams(location.search).get('secao') !== 'backup'
-      )
+      if (new URLSearchParams(location.search).get('secao') !== 'backup')
         return;
       const details = document.getElementById(
         'backup-completo',
@@ -256,16 +305,21 @@ export function RecipeLibrary({
       // Bench photos stream one entry at a time into Blob parts; the
       // 128 MB ceiling aborts before converting the remaining photos
       // instead of after building one giant string.
+      // Re-read every store at export time: another tab may have
+      // changed recipes since this panel rendered.
+      const freshRecipes = readRecipes();
+      setSaved(freshRecipes);
       const blob = await buildAtelierBackupBlob(
         {
-          recipes: saved,
+          recipes: freshRecipes,
           ownedPaints: readOwnedPaintIds(),
           wishlistPaints: readWishlistPaintIds(),
+          customPaints: readEffectiveCustomPaints(),
           budget: readBudgetHistory(),
           academy: readAcademyBackup(),
           preferences: readPreferencesBackup(),
         },
-        streamBenchBackup(saved.map(({ id }) => id)),
+        streamBenchBackup(freshRecipes.map(({ id }) => id)),
       );
       downloadBlob(blob, 'pincel-guia-atelie.json');
     } catch (error) {
@@ -284,9 +338,10 @@ export function RecipeLibrary({
       budgetRaw: string | null,
       ownedRaw: string | null,
       wishlistRaw: string | null,
+      customRaw: string | null,
       academyRaw: Record<string, string | null>,
       preferencesRaw: string | null,
-    ) => {
+    ): boolean => {
       try {
         if (recipesRaw === null) localStorage.removeItem(recipeStorageKey);
         else localStorage.setItem(recipeStorageKey, recipesRaw);
@@ -297,143 +352,212 @@ export function RecipeLibrary({
         if (wishlistRaw === null)
           localStorage.removeItem(wishlistPaintsStorageKey);
         else localStorage.setItem(wishlistPaintsStorageKey, wishlistRaw);
+        if (customRaw === null)
+          localStorage.removeItem(customPaintsStorageKey);
+        else localStorage.setItem(customPaintsStorageKey, customRaw);
         for (const [key, value] of Object.entries(academyRaw)) {
           if (value === null) localStorage.removeItem(key);
           else localStorage.setItem(key, value);
         }
-        if (preferencesRaw === null) localStorage.removeItem(preferencesStorageKey);
+        if (preferencesRaw === null)
+          localStorage.removeItem(preferencesStorageKey);
         else localStorage.setItem(preferencesStorageKey, preferencesRaw);
         setSaved(readRecipes());
+        return true;
       } catch {
-        // Ignore rollback failure when storage itself is locked.
+        return false;
       }
     };
 
     try {
       if (exceedsAtelierBackupLimit(file.size)) {
-notify(t.atelier.importTooLarge, true);
+        notify(t.atelier.importTooLarge, true);
         return;
       }
       if (navigator.storage?.estimate) {
         const { quota, usage } = await navigator.storage.estimate();
-        // Photos land decoded (~3/4 of their base64 size in the file);
-        // demanding 1.25x the file size refused legitimate restores in
-        // the same browser that generated the backup. Rollback covers
-        // a genuine quota failure mid-import.
         if (
           typeof quota === 'number' &&
           typeof usage === 'number' &&
           quota - usage < file.size * 0.85
         ) {
-notify(t.atelier.importNoSpace, true);
+          notify(t.atelier.importNoSpace, true);
           return;
         }
       }
       const data = JSON.parse(await file.text());
-      if (
-        ![1, 2, 3, 4].includes(data.version) ||
-        !Array.isArray(data.recipes) ||
-        !data.recipes.every(isSavedRecipe)
-      ) {
-        throw new Error();
-      }
-      const incoming = data.recipes as SavedRecipe[];
+      const entries: AtelierBackupSectionReport[] = [];
+      const section = (
+        name: AtelierBackupSection,
+        status: AtelierBackupSectionReport['status'],
+        count = 0,
+      ) => entries.push({ section: name, status, count });
+
+      const versionOk = [1, 2, 3, 4].includes(data?.version);
+      const recipesOk =
+        versionOk &&
+        Array.isArray(data.recipes) &&
+        data.recipes.every(
+          (recipe: unknown) =>
+            isSavedRecipe(recipe) &&
+            ((recipe as { origin?: unknown }).origin === undefined ||
+              isMixOrigin((recipe as { origin?: unknown }).origin)),
+        );
+      section(
+        'recipes',
+        recipesOk ? 'restored' : 'invalid',
+        recipesOk ? data.recipes.length : 0,
+      );
+      const incoming = (recipesOk ? data.recipes : []) as SavedRecipe[];
+
       const benchModule =
-        data.version >= 2
+        data?.bench !== undefined
           ? await importWithChunkReload(
               () => import('../../infrastructure/bench-photos-store'),
             )
           : undefined;
-      if (
+      if (data?.bench === undefined) {
+        section('bench', 'absent');
+      } else if (
         benchModule &&
-        (!Array.isArray(data.bench) ||
-          !data.bench.every(benchModule.isBenchBackupEntry))
+        Array.isArray(data.bench) &&
+        data.bench.every(benchModule.isBenchBackupEntry)
       ) {
-        throw new Error();
+        section('bench', 'restored', data.bench.length);
+      } else {
+        section('bench', 'invalid');
       }
-      const budget =
-        data.version >= 3 ? parseBudgetHistory(data.budget) : undefined;
-      if (
-        budget &&
-        (!Array.isArray(data.ownedPaints) ||
-          !data.ownedPaints.every((id: unknown) => typeof id === 'string'))
-      ) {
-        throw new Error('invalid-stock-backup');
+
+      const owned =
+        data?.ownedPaints === undefined
+          ? undefined
+          : readBackupPaintIds(data.ownedPaints);
+      if (data?.ownedPaints === undefined) section('owned', 'absent');
+      else if (owned && owned.invalidCount === 0)
+        section('owned', 'restored', owned.ids.length);
+      else section('owned', 'invalid', owned?.invalidCount ?? 0);
+
+      const wishlist =
+        data?.wishlistPaints === undefined
+          ? undefined
+          : readBackupPaintIds(data.wishlistPaints);
+      if (data?.wishlistPaints === undefined) section('wishlist', 'absent');
+      else if (wishlist && wishlist.invalidCount === 0)
+        section('wishlist', 'restored', wishlist.ids.length);
+      else section('wishlist', 'invalid', wishlist?.invalidCount ?? 0);
+
+      const custom =
+        data?.customPaints === undefined
+          ? undefined
+          : readBackupCustomPaints(data.customPaints);
+      if (data?.customPaints === undefined) section('custom', 'absent');
+      else if (custom && custom.invalidCount === 0)
+        section('custom', 'restored', custom.paints.length);
+      else section('custom', 'invalid', custom?.invalidCount ?? 0);
+
+      let budget: ReturnType<typeof parseBudgetHistory> | undefined;
+      if (data?.budget === undefined) {
+        section('budget', 'absent');
+      } else {
+        try {
+          budget = parseBudgetHistory(data.budget);
+          section(
+            'budget',
+            'restored',
+            budget.presets.length + budget.archive.length,
+          );
+        } catch {
+          section('budget', 'invalid');
+        }
       }
-      if (
-        data.version >= 4 &&
-        ((data.academy !== undefined && !isAcademyBackupPayload(data.academy)) ||
-          (data.preferences !== undefined &&
-            !isStudioPreferencesBackup(data.preferences)))
-      ) {
-        throw new Error('invalid-academy-backup');
+
+      if (data?.academy === undefined) section('academy', 'absent');
+      else if (isAcademyBackupPayload(data.academy))
+        section('academy', 'restored', 1);
+      else section('academy', 'invalid');
+
+      if (data?.preferences === undefined) section('preferences', 'absent');
+      else if (isStudioPreferencesBackup(data.preferences))
+        section('preferences', 'restored', 1);
+      else section('preferences', 'invalid');
+
+      // Every present section is validated before anything is
+      // written: an invalid wishlist (or any other section) aborts
+      // the whole import with a per-section report instead of
+      // vanishing inside a success message.
+      if (backupReportHasInvalid(entries)) {
+        setImportReport({ aborted: true, entries });
+        notify(t.atelier.invalidBackup, true);
+        return;
       }
 
       const prevRecipesRaw = readRawRecipes();
       const prevBudgetRaw = localStorage.getItem(materialCostDraftKey);
       const prevOwnedRaw = localStorage.getItem(ownedPaintsStorageKey);
       const prevWishlistRaw = localStorage.getItem(wishlistPaintsStorageKey);
+      const prevCustomRaw = localStorage.getItem(customPaintsStorageKey);
       const prevAcademyRaw: Record<string, string | null> = {
-        [academyLessonsStorageKey]: localStorage.getItem(academyLessonsStorageKey),
+        [academyLessonsStorageKey]: localStorage.getItem(
+          academyLessonsStorageKey,
+        ),
         [skillTreeStorageKey]: localStorage.getItem(skillTreeStorageKey),
-        [skillTreeStepsStorageKey]: localStorage.getItem(skillTreeStepsStorageKey),
+        [skillTreeStepsStorageKey]: localStorage.getItem(
+          skillTreeStepsStorageKey,
+        ),
         [checklistStorageKey]: localStorage.getItem(checklistStorageKey),
-        [academyResumeStorageKey]: localStorage.getItem(academyResumeStorageKey),
+        [academyResumeStorageKey]: localStorage.getItem(
+          academyResumeStorageKey,
+        ),
       };
       const prevPreferencesRaw = localStorage.getItem(preferencesStorageKey);
 
       let added = 0;
-      const ids = new Map<string, string>();
-      const nextRecipes = await updateRecipes((current) => {
-        const merged = mergeRecipeBackup(current, incoming, () =>
-          crypto.randomUUID(),
-        );
-        const byKey = new Map(
-          merged.map((recipe) => [recipeKey(recipe), recipe.id]),
-        );
-        incoming.forEach((recipe) => {
-          const destination = byKey.get(recipeKey(recipe));
-          if (destination) ids.set(recipe.id, destination);
-        });
-        added = merged.length - current.length;
-        return merged;
-      });
-
+      let nextRecipes: SavedRecipe[] = [];
       let restoredBench: RestoredBenchBackup | undefined;
       try {
-        if (benchModule) {
-          restoredBench = await benchModule.restoreBenchBackup(
-            data.bench,
-            ids,
+        const ids = new Map<string, string>();
+        nextRecipes = await updateRecipes((current) => {
+          const merged = mergeRecipeBackup(current, incoming, () =>
+            crypto.randomUUID(),
           );
+          const byKey = new Map(
+            merged.map((recipe) => [recipeKey(recipe), recipe.id]),
+          );
+          incoming.forEach((recipe) => {
+            const destination = byKey.get(recipeKey(recipe));
+            if (destination) ids.set(recipe.id, destination);
+          });
+          added = merged.length - current.length;
+          return merged;
+        });
+        if (benchModule && data.bench !== undefined) {
+          restoredBench = await benchModule.restoreBenchBackup(data.bench, ids);
         }
-        if (budget) {
-          await mergeBudgetHistory(budget);
-          mergeOwnedPaintIds(data.ownedPaints);
+        if (budget) await mergeBudgetHistory(budget);
+        if (owned) mergeOwnedPaintIds(owned.ids);
+        if (wishlist) mergeWishlistPaintIds(wishlist.ids);
+        if (custom) {
+          const result = mergeCustomPaints(custom.paints);
+          if (!result.ok) throw new Error(result.message);
         }
-        if (
-          Array.isArray(data.wishlistPaints) &&
-          data.wishlistPaints.every((id: unknown) => typeof id === 'string')
-        ) {
-          mergeWishlistPaintIds(data.wishlistPaints);
-        }
-        if (data.version >= 4) {
-          if (data.academy) restoreAcademyBackup(data.academy);
-          if (data.preferences) restorePreferencesBackup(data.preferences);
-        }
+        if (data.academy) restoreAcademyBackup(data.academy);
+        if (data.preferences) restorePreferencesBackup(data.preferences);
       } catch (restoreError) {
-        // restoreBenchBackup rolls itself back; only a failed rollback
-        // carries the ids that still need removing.
-        if (!restoredBench && restoreError && typeof restoreError === 'object') {
+        if (
+          !restoredBench &&
+          restoreError &&
+          typeof restoreError === 'object'
+        ) {
           restoredBench = (
             restoreError as { restoredBench?: RestoredBenchBackup }
           ).restoredBench;
         }
-        restoreSnapshot(
+        const snapshotRestored = restoreSnapshot(
           prevRecipesRaw,
           prevBudgetRaw,
           prevOwnedRaw,
           prevWishlistRaw,
+          prevCustomRaw,
           prevAcademyRaw,
           prevPreferencesRaw,
         );
@@ -445,8 +569,9 @@ notify(t.atelier.importNoSpace, true);
             benchRolledBack = false;
           }
         }
+        setImportReport({ aborted: true, entries });
         notify(
-          benchRolledBack
+          snapshotRestored && benchRolledBack
             ? t.atelier.restoreNoSpace
             : t.atelier.restorePartial,
           true,
@@ -459,6 +584,12 @@ notify(t.atelier.importNoSpace, true);
       setCompare((list) =>
         list.filter((id) => nextRecipes.some((recipe) => recipe.id === id)),
       );
+      setImportReport({
+        aborted: false,
+        entries: entries.map((entry) =>
+          entry.section === 'recipes' ? { ...entry, count: added } : entry,
+        ),
+      });
       if (benchModule) {
         void requestStudioPersistence();
         notify(
@@ -512,17 +643,14 @@ notify(t.atelier.importNoSpace, true);
       )}
       {storageError && (
         <section className="tool-surface">
-          <p role="alert">
-{t.atelier.storageUnavailable}
-          </p>
+          <p role="alert">{t.atelier.storageUnavailable}</p>
           <button
             type="button"
             className="tool-secondary"
             onClick={() => {
               try {
                 const raw = readRawRecipes();
-                if (raw === null)
-                  notify(t.atelier.noOriginalData, true);
+                if (raw === null) notify(t.atelier.noOriginalData, true);
                 else downloadBackup(raw, 'minipaint-dados-originais.json');
               } catch {
                 notify(t.atelier.readOriginalError, true);
@@ -671,7 +799,11 @@ notify(t.atelier.importNoSpace, true);
                         aria-label={`${t.mixer.correctThisMix}: ${recipe.name}`}
                         title={t.mixer.correctThisMix}
                         onClick={() =>
-                          onCorrect(recipe.hex, Math.max(1, totalDrops), recipe.paints)
+                          onCorrect(
+                            recipe.hex,
+                            Math.max(1, totalDrops),
+                            recipe.paints,
+                          )
                         }
                       >
                         <Pipette size={15} aria-hidden="true" />
@@ -745,7 +877,10 @@ notify(t.atelier.importNoSpace, true);
           </div>
         </section>
       )}
-      <details className="studio-disclosure atelier-backup" id="backup-completo">
+      <details
+        className="studio-disclosure atelier-backup"
+        id="backup-completo"
+      >
         <summary>
           <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </summary>
@@ -761,12 +896,18 @@ notify(t.atelier.importNoSpace, true);
         <button
           className="tool-secondary"
           disabled={!saved.length}
-          onClick={() =>
-            downloadBackup(
-              JSON.stringify({ version: 1, recipes: saved }),
-              'minipaint-receitas.json',
-            )
-          }
+          onClick={() => {
+            try {
+              const fresh = readRecipes();
+              setSaved(fresh);
+              downloadBackup(
+                JSON.stringify({ version: 1, recipes: fresh }),
+                'minipaint-receitas.json',
+              );
+            } catch {
+              notify(t.atelier.exportError, true);
+            }
+          }}
         >
           {t.atelier.exportRecipesOnly}
         </button>
@@ -784,6 +925,44 @@ notify(t.atelier.importNoSpace, true);
             }}
           />
         </label>
+        {importReport && (
+          <section aria-live="polite" className="atelier-import-report">
+            <h3>{t.atelier.importReportTitle}</h3>
+            {importReport.aborted && (
+              <p role="alert">{t.atelier.importReportAborted}</p>
+            )}
+            <ul>
+              {importReport.entries.map((entry) => {
+                const sectionLabel = {
+                  recipes: t.atelier.sectionRecipes,
+                  bench: t.atelier.sectionBench,
+                  owned: t.atelier.sectionOwned,
+                  wishlist: t.atelier.sectionWishlist,
+                  custom: t.atelier.sectionCustom,
+                  budget: t.atelier.sectionBudget,
+                  academy: t.atelier.sectionAcademy,
+                  preferences: t.atelier.sectionPreferences,
+                }[entry.section];
+                return (
+                  <li key={entry.section}>
+                    {entry.status === 'restored'
+                      ? formatMessage(t.atelier.importReportRestored, {
+                          section: sectionLabel,
+                          count: entry.count,
+                        })
+                      : entry.status === 'absent'
+                        ? formatMessage(t.atelier.importReportAbsent, {
+                            section: sectionLabel,
+                          })
+                        : formatMessage(t.atelier.importReportInvalid, {
+                            section: sectionLabel,
+                          })}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </details>
       <StudioDialog
         dialogRef={noteDialog}
@@ -858,9 +1037,13 @@ notify(t.atelier.importNoSpace, true);
             setSaved(recipes);
             setCompare([]);
             setStorageError(false);
-            notify(formatMessage(t.atelier.recoveredCount, { count: recipes.length }));
+            notify(
+              formatMessage(t.atelier.recoveredCount, {
+                count: recipes.length,
+              }),
+            );
           } catch {
-notify(t.atelier.recoverError, true);
+            notify(t.atelier.recoverError, true);
           } finally {
             setRecovering(false);
           }
@@ -884,9 +1067,7 @@ notify(t.atelier.recoverError, true);
                 );
                 await deleteBenchPhotos(id);
               })
-              .catch(() =>
-                notify(t.atelier.benchDeleteError, true),
-              );
+              .catch(() => notify(t.atelier.benchDeleteError, true));
           }
         }}
       />

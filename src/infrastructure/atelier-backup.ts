@@ -14,6 +14,7 @@ export type AtelierBackupParts = {
   recipes: unknown;
   ownedPaints: unknown;
   wishlistPaints: unknown;
+  customPaints?: unknown;
   budget: unknown;
   academy: unknown;
   preferences: unknown;
@@ -41,9 +42,7 @@ export async function buildAtelierBackupBlob(
     if (size > maxBytes) throw new Error('backup-too-large');
     blobParts.push(text);
   };
-  append(
-    `{"version":4,"recipes":${JSON.stringify(parts.recipes)},"bench":[`,
-  );
+  append(`{"version":4,"recipes":${JSON.stringify(parts.recipes)},"bench":[`);
   let first = true;
   for await (const entry of benchEntries) {
     append(`${first ? '' : ','}${JSON.stringify(entry)}`);
@@ -52,6 +51,9 @@ export async function buildAtelierBackupBlob(
   append(
     `],"ownedPaints":${JSON.stringify(parts.ownedPaints)},` +
       `"wishlistPaints":${JSON.stringify(parts.wishlistPaints)},` +
+      (parts.customPaints === undefined
+        ? ''
+        : `"customPaints":${JSON.stringify(parts.customPaints)},`) +
       `"budget":${JSON.stringify(parts.budget)}` +
       // Undefined sections stay absent, as JSON.stringify would omit
       // them; the importer treats an explicit null as invalid.
@@ -64,4 +66,54 @@ export async function buildAtelierBackupBlob(
       '}',
   );
   return new Blob(blobParts, { type: 'application/json' });
+}
+
+/** Sections a v1-v4 backup can carry, in report order. */
+export type AtelierBackupSection =
+  | 'recipes'
+  | 'bench'
+  | 'owned'
+  | 'wishlist'
+  | 'custom'
+  | 'budget'
+  | 'academy'
+  | 'preferences';
+
+export type AtelierBackupSectionStatus = 'restored' | 'absent' | 'invalid';
+
+export type AtelierBackupSectionReport = {
+  section: AtelierBackupSection;
+  status: AtelierBackupSectionStatus;
+  /** Entries restored (or found invalid) in this section. */
+  count: number;
+};
+
+/**
+ * Validate a paint-id list from a backup. Legacy ids are paint keys
+ * (JSON triples) and new ids are stable catalog ids; both are plain
+ * non-empty strings, so either generation restores. Anything else is
+ * reported as invalid instead of being silently dropped while the
+ * import claims success.
+ */
+export function readBackupPaintIds(
+  value: unknown,
+): { ids: string[]; invalidCount: number } | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ids: string[] = [];
+  let invalidCount = 0;
+  for (const entry of value) {
+    if (typeof entry === 'string' && entry.trim().length > 0) {
+      if (!ids.includes(entry)) ids.push(entry);
+    } else {
+      invalidCount += 1;
+    }
+  }
+  return { ids, invalidCount };
+}
+
+/** True when any present section failed validation. */
+export function backupReportHasInvalid(
+  report: readonly AtelierBackupSectionReport[],
+): boolean {
+  return report.some((entry) => entry.status === 'invalid');
 }

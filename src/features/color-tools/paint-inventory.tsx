@@ -6,9 +6,13 @@ import {
   Copy,
   Download,
   Palette,
+  Plus,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import {
+  formatPaintMeta,
+  legacyPaintKey,
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
@@ -27,20 +31,31 @@ import {
 import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
 import {
+  customPaintKinds,
+  customPaintToCatalogPaint,
+  migrateAllPaintSelections,
   paintKey,
-  setOwnedPaint,
-  useOwnedPaints,
+  replacePaintSelectionId,
+  usePaintSelection,
+  type CustomPaintKind,
+  type PaintSelectionMode,
 } from '../../infrastructure/use-owned-paints';
+import type { StorageWriteResult } from '../../infrastructure/local-string-list';
+import { isHeicFile } from './canvas-sample';
+import {
+  navigateStudio,
+  readStudioHistory,
+  readStudioPath,
+} from '../../infrastructure/studio-navigation';
 import { formatMessage } from '../../domain/i18n';
 import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
-import {
-  formatWishlistExportText,
-  setWishlistPaint,
-  useWishlistPaints,
-} from '../../infrastructure/use-wishlist-paints';
+import { formatWishlistExportText } from '../../infrastructure/use-wishlist-paints';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { FilterBar } from '../../ui/filter-bar';
-import type { MixOriginNote, RecipePaint } from '../../domain/color/saved-recipe';
+import type {
+  MixOriginNote,
+  RecipePaint,
+} from '../../domain/color/saved-recipe';
 import { PaintSwatchGrid } from './brand-catalog';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
@@ -48,11 +63,55 @@ function normalizeOcrInput(file: File): Promise<Blob | File> {
   return downscaleImageFile(file, 1600, IMAGE_LIMITS.maxBytes);
 }
 
+type InventoryUiState = {
+  query: string;
+  brand: string;
+  range: string;
+  finish: string;
+  onlyOwned: boolean;
+  limit: number;
+  ocrText: string;
+  ocrCandidateIds: string[];
+};
+
+const inventoryUiKey = 'minipaint:inventory-ui:v1';
+
+function readInventoryUiState(): Partial<InventoryUiState> {
+  try {
+    const raw = sessionStorage.getItem(inventoryUiKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<InventoryUiState>;
+    return {
+      query: typeof parsed.query === 'string' ? parsed.query : '',
+      brand: typeof parsed.brand === 'string' ? parsed.brand : '',
+      range: typeof parsed.range === 'string' ? parsed.range : '',
+      finish: typeof parsed.finish === 'string' ? parsed.finish : '',
+      onlyOwned: parsed.onlyOwned === true,
+      limit:
+        typeof parsed.limit === 'number' && parsed.limit > 0
+          ? parsed.limit
+          : 48,
+      ocrText: typeof parsed.ocrText === 'string' ? parsed.ocrText : '',
+      ocrCandidateIds: Array.isArray(parsed.ocrCandidateIds)
+        ? parsed.ocrCandidateIds.filter(
+            (id): id is string => typeof id === 'string',
+          )
+        : [],
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function PaintInventory({
   paints,
   brands,
   status,
   retry,
+  catalogLoading,
+  catalogError,
+  rejectedCount = 0,
+  onRetryCatalog,
   onMix,
   onFindSimilar,
   onEquivalents,
@@ -64,6 +123,10 @@ export function PaintInventory({
   brands: readonly string[];
   status?: string;
   retry?: () => void;
+  catalogLoading?: boolean;
+  catalogError?: boolean;
+  rejectedCount?: number;
+  onRetryCatalog?: () => void;
   onMix?: (paints: RecipePaint[], origin?: MixOriginNote) => void;
   onFindSimilar?: (hex: string, name: string) => void;
   onEquivalents?: (paint: CatalogPaint) => void;
@@ -73,8 +136,10 @@ export function PaintInventory({
 }) {
   const { t } = useStudioPreferences();
   const notify = useStudioNotice();
-  const ids = useOwnedPaints();
-  const wantedIds = useWishlistPaints();
+  const selection = usePaintSelection();
+  const ids = selection.ownedIds;
+  const wantedIds = selection.wishlistIds;
+  const [initialUi] = useState(readInventoryUiState);
   const [listMode, setListMode] = useState<'owned' | 'wishlist'>(() =>
     new URLSearchParams(location.search).get('lista') === 'quero-comprar'
       ? 'wishlist'
@@ -84,8 +149,7 @@ export function PaintInventory({
     function syncListFromUrl() {
       if (!location.pathname.endsWith('/minhas-tintas')) return;
       setListMode(
-        new URLSearchParams(location.search).get('lista') ===
-          'quero-comprar'
+        new URLSearchParams(location.search).get('lista') === 'quero-comprar'
           ? 'wishlist'
           : 'owned',
       );
@@ -98,14 +162,195 @@ export function PaintInventory({
     };
   }, []);
   const filterRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState('');
-  const [selectedRange, setSelectedRange] = useState('');
-  const [selectedFinish, setSelectedFinish] = useState<'' | PaintFinish>('');
-  const [onlyOwned, setOnlyOwned] = useState(false);
-  const [limit, setLimit] = useState(48);
+  const [query, setQuery] = useState(initialUi.query ?? '');
+  const [selectedBrand, setSelectedBrand] = useState(initialUi.brand ?? '');
+  const [selectedRange, setSelectedRange] = useState(initialUi.range ?? '');
+  const [selectedFinish, setSelectedFinish] = useState<'' | PaintFinish>(
+    (initialUi.finish as PaintFinish | undefined) ?? '',
+  );
+  const [onlyOwned, setOnlyOwned] = useState(initialUi.onlyOwned ?? false);
+  const [limit, setLimit] = useState(initialUi.limit ?? 48);
   const [reading, setReading] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<number | null>(null);
+  const [ocrText, setOcrText] = useState(initialUi.ocrText ?? '');
+  const [ocrCandidateIds, setOcrCandidateIds] = useState<string[]>(
+    initialUi.ocrCandidateIds ?? [],
+  );
   const [message, setMessage] = useState('');
+  const [storageMessage, setStorageMessage] = useState('');
+  const ocrGeneration = useRef(0);
+  const ocrWorker = useRef<{ terminate: () => Promise<unknown> } | null>(null);
+  const [customName, setCustomName] = useState('');
+  const [customHex, setCustomHex] = useState('#3366aa');
+  const [customKind, setCustomKind] = useState<CustomPaintKind>('standard');
+  const [customStrength, setCustomStrength] = useState('');
+  const [customPersist, setCustomPersist] = useState<boolean | null>(null);
+  const customPersistValue = customPersist ?? selection.mode === 'saved';
+
+  // Preserve search/filters/OCR across step switches even when the
+  // parent unmounts this panel: sessionStorage round-trip.
+  useEffect(() => {
+    try {
+      const state: InventoryUiState = {
+        query,
+        brand: selectedBrand,
+        range: selectedRange,
+        finish: selectedFinish,
+        onlyOwned,
+        limit,
+        ocrText,
+        ocrCandidateIds,
+      };
+      sessionStorage.setItem(inventoryUiKey, JSON.stringify(state));
+    } catch {
+      // Session persistence is best-effort.
+    }
+  }, [
+    query,
+    selectedBrand,
+    selectedRange,
+    selectedFinish,
+    onlyOwned,
+    limit,
+    ocrText,
+    ocrCandidateIds,
+  ]);
+
+  // Lossless legacy migration whenever the catalog (re)arrives here.
+  useEffect(() => {
+    if (paints.length) migrateAllPaintSelections(paints);
+  }, [paints]);
+
+  const loading = catalogLoading ?? Boolean(status && !retry);
+  const hasCatalogError = catalogError ?? Boolean(retry);
+  const retryCatalog = onRetryCatalog ?? retry;
+  const catalogReady = !loading && !hasCatalogError;
+
+  function switchList(mode: 'owned' | 'wishlist') {
+    setListMode(mode);
+    setLimit(48);
+    try {
+      const [path = '', queryString = ''] = readStudioPath().split('?');
+      const params = new URLSearchParams(queryString);
+      if (mode === 'wishlist') params.set('lista', 'quero-comprar');
+      else params.delete('lista');
+      const suffix = params.toString();
+      const base = location.hash.startsWith('#/') ? `#/${path}` : `/${path}`;
+      navigateStudio(
+        suffix ? `${base}?${suffix}` : base,
+        readStudioHistory(),
+        true,
+      );
+    } catch {
+      // URL sync is progressive enhancement.
+    }
+  }
+
+  function reportStorage(result: StorageWriteResult) {
+    if (result.ok) {
+      setStorageMessage('');
+      return true;
+    }
+    setStorageMessage(
+      result.error === 'quota'
+        ? t.inventory.storageQuotaError
+        : t.inventory.storageError,
+    );
+    return false;
+  }
+
+  function toggleOwned(paint: CatalogPaint, checked: boolean) {
+    const result = selection.setOwned(paint, checked);
+    if (!reportStorage(result)) return;
+    setMessage(
+      checked && result.removedFromWishlist
+        ? formatMessage(t.inventory.removedFromWishlist, {
+            name: paint.name,
+          })
+        : '',
+    );
+  }
+
+  function toggleWanted(paint: CatalogPaint, wanted: boolean) {
+    const result = selection.setWanted(paint, wanted);
+    if (!reportStorage(result)) return;
+    setMessage(
+      wanted && result.removedFromOwned
+        ? formatMessage(t.inventory.removedFromOwned, { name: paint.name })
+        : '',
+    );
+  }
+
+  function changeMode(mode: PaintSelectionMode) {
+    if (!reportStorage(selection.setMode(mode))) return;
+    setMessage(
+      mode === 'session'
+        ? t.inventory.modeSessionHint
+        : t.inventory.modeSavedHint,
+    );
+  }
+
+  function saveSession() {
+    if (!reportStorage(selection.saveSessionSelection())) return;
+    selection.setMode('saved');
+    setMessage(t.inventory.modeSavedHint);
+  }
+
+  function kindLabel(kind: CustomPaintKind): string {
+    switch (kind) {
+      case 'metallic':
+        return t.inventory.customKindMetallic;
+      case 'wash':
+        return t.inventory.customKindWash;
+      case 'contrast':
+        return t.inventory.customKindContrast;
+      case 'primer':
+        return t.inventory.customKindPrimer;
+      case 'air':
+        return t.inventory.customKindAir;
+      case 'technical':
+        return t.inventory.customKindTechnical;
+      case 'spray':
+        return t.inventory.customKindSpray;
+      case 'gloss':
+        return t.inventory.customKindGloss;
+      case 'unknown':
+        return t.inventory.customKindUnknown;
+      default:
+        return t.inventory.customKindStandard;
+    }
+  }
+
+  function submitCustom() {
+    const strengthText = customStrength.trim().replace(',', '.');
+    const result = selection.addCustomPaint(
+      {
+        name: customName,
+        hex: customHex,
+        kind: customKind,
+        strength: strengthText ? Number(strengthText) : undefined,
+      },
+      customPersistValue,
+    );
+    if (!result.ok || !result.paint) {
+      if (result.errorField === 'name') {
+        setMessage(t.inventory.customInvalidName);
+      } else if (result.errorField === 'hex') {
+        setMessage(t.inventory.customInvalidHex);
+      } else if (result.errorField === 'strength') {
+        setMessage(t.inventory.customInvalidStrength);
+      } else {
+        reportStorage(result);
+      }
+      return;
+    }
+    setStorageMessage('');
+    setMessage(
+      formatMessage(t.inventory.customAdded, { name: result.paint.name }),
+    );
+    setCustomName('');
+    setCustomStrength('');
+  }
 
   const brandSummaries = useMemo(() => {
     const map = new Map<string, CatalogPaint[]>();
@@ -159,7 +404,7 @@ export function PaintInventory({
       ) {
         continue;
       }
-      const key = paintKey(paint);
+      const key = `${paintKey(paint)}|${paint.name}|${paint.hex}`;
       if (seenKeys.has(key)) continue;
       seenKeys.add(key);
       next.push(paint);
@@ -178,7 +423,11 @@ export function PaintInventory({
   ]);
 
   const hasFilters = Boolean(
-    query.trim() || selectedBrand || selectedRange || selectedFinish || onlyOwned,
+    query.trim() ||
+    selectedBrand ||
+    selectedRange ||
+    selectedFinish ||
+    onlyOwned,
   );
   const showOwnedShelfTop =
     listMode === 'owned' && ownedItems.length > 0 && !hasFilters;
@@ -187,17 +436,103 @@ export function PaintInventory({
     : filteredCatalog;
   const visibleCatalog = catalogGridItems.slice(0, limit);
 
+  const unresolvedCount = useMemo(() => {
+    if (!paints.length) return 0;
+    const known = new Set(paints.map(paintKey));
+    for (const custom of selection.customPaints) known.add(custom.id);
+    let count = 0;
+    for (const id of ids) if (!known.has(id)) count += 1;
+    for (const id of wantedIds) if (!known.has(id)) count += 1;
+    return count;
+  }, [paints, ids, wantedIds, selection.customPaints]);
+
+  const ambiguousGroups = useMemo(() => {
+    const stored = new Set([...ids, ...wantedIds]);
+    const byLegacy = new Map<string, CatalogPaint[]>();
+    for (const paint of paints) {
+      const legacy = legacyPaintKey(paint);
+      if (!stored.has(legacy)) continue;
+      const group = byLegacy.get(legacy) ?? [];
+      group.push(paint);
+      byLegacy.set(legacy, group);
+    }
+    return [...byLegacy.entries()].filter(([, group]) => group.length > 1);
+  }, [paints, ids, wantedIds]);
+
+  const sessionOnlyCount = useMemo(() => {
+    const sessionIds = new Set(selection.sessionOwnedIds);
+    for (const custom of selection.sessionCustomPaints) {
+      if (
+        !selection.savedCustomPaints.some((saved) => saved.id === custom.id)
+      ) {
+        sessionIds.add(custom.id);
+      }
+    }
+    return sessionIds.size;
+  }, [
+    selection.sessionOwnedIds,
+    selection.sessionCustomPaints,
+    selection.savedCustomPaints,
+  ]);
+
+  const ocrCandidates = useMemo(() => {
+    const byId = new Map(paints.map((paint) => [paintKey(paint), paint]));
+    return ocrCandidateIds
+      .map((id) => byId.get(id))
+      .filter((paint): paint is CatalogPaint => Boolean(paint));
+  }, [paints, ocrCandidateIds]);
+
+  const visibleCustomPaints = useMemo(() => {
+    if (listMode !== 'owned') return [];
+    return selection.customPaints.filter((custom) => {
+      if (onlyOwned && !ids.has(custom.id)) return false;
+      if (selectedBrand || selectedRange || selectedFinish) return false;
+      if (!query.trim()) return true;
+      return custom.name.toLowerCase().includes(query.trim().toLowerCase());
+    });
+  }, [
+    listMode,
+    selection.customPaints,
+    onlyOwned,
+    ids,
+    selectedBrand,
+    selectedRange,
+    selectedFinish,
+    query,
+  ]);
+
+  const previewPaints = useMemo(() => {
+    if (listMode !== 'owned') return activeShelf.slice(0, 18);
+    const customPreview = selection.customPaints
+      .filter((custom) => ids.has(custom.id))
+      .map(customPaintToCatalogPaint);
+    return [...customPreview, ...activeShelf].slice(0, 18);
+  }, [listMode, selection.customPaints, ids, activeShelf]);
+
   function handleBrandSelect(next: string) {
     setSelectedBrand(next);
     setSelectedRange('');
     setLimit(48);
   }
 
+  function cancelOcr() {
+    ocrGeneration.current += 1;
+    const worker = ocrWorker.current;
+    ocrWorker.current = null;
+    if (worker) void worker.terminate().catch(() => undefined);
+    setReading(false);
+    setOcrProgress(null);
+    setMessage(t.inventory.ocrCancelled);
+  }
+
   async function readLabel(file: File) {
+    const request = ++ocrGeneration.current;
     setReading(true);
+    setOcrProgress(0);
     setMessage('');
     try {
       const input = await normalizeOcrInput(file);
+      if (request !== ocrGeneration.current) return;
       const [{ createWorker }, { default: workerPath }, { default: corePath }] =
         await Promise.all([
           import('tesseract.js'),
@@ -209,47 +544,79 @@ export function PaintInventory({
         corePath: new URL(corePath, location.origin).href,
         langPath: new URL('/ocr', location.origin).href,
         workerBlobURL: false,
+        logger: (entry: { status?: string; progress?: number }) => {
+          if (request !== ocrGeneration.current) return;
+          if (
+            entry.status === 'recognizing text' &&
+            typeof entry.progress === 'number'
+          ) {
+            setOcrProgress(Math.round(entry.progress * 100));
+          }
+        },
       });
+      ocrWorker.current = worker;
       try {
         const result = await worker.recognize(input);
+        if (request !== ocrGeneration.current) return;
+        const text = result.data.text.replace(/\s+/g, ' ').trim();
+        setOcrText(text);
+        if (!text) {
+          setOcrCandidateIds([]);
+          setMessage(t.inventory.ocrNoText);
+          return;
+        }
         const lines = result.data.text
-          .split('\n')
+          .split(/\r?\n/)
           .map((line) => line.trim())
-          .filter(Boolean);
-        const tokens = lines
-          .flatMap((line) => line.split(/[\s,;:/|]+/))
-          .map((token) => token.trim())
-          .filter((token) => token.length >= 2);
-        const candidate =
-          lines.find(
-            (line) => /\d/.test(line) && searchCatalog(paints, line).length,
-          ) ??
-          tokens.find(
-            (token) => /\d/.test(token) && searchCatalog(paints, token).length,
-          ) ??
-          lines.find(
-            (line) => line.length >= 3 && searchCatalog(paints, line).length,
-          ) ??
-          tokens.find(
-            (token) => token.length >= 4 && searchCatalog(paints, token).length,
-          );
-        if (candidate) setQuery(candidate);
+          .filter((line) => line.length >= 2);
+        const tokens = text.split(' ').filter((token) => token.length >= 3);
+        const queries = [...new Set([...lines, ...tokens])].slice(0, 24);
+        const scored = new Map<
+          string,
+          { paint: CatalogPaint; score: number }
+        >();
+        for (const candidateQuery of queries) {
+          const normalizedQuery = candidateQuery.toLowerCase();
+          for (const paint of searchCatalog(paints, candidateQuery, 6)) {
+            let score = Math.min(normalizedQuery.length, 20);
+            if (paint.code && paint.code.toLowerCase() === normalizedQuery) {
+              score += 100;
+            } else if (paint.name.toLowerCase() === normalizedQuery) {
+              score += 80;
+            }
+            if (/\d/.test(candidateQuery)) score += 10;
+            const id = paintKey(paint);
+            const previous = scored.get(id);
+            if (!previous || score > previous.score) {
+              scored.set(id, { paint, score });
+            }
+          }
+        }
+        const candidates = [...scored.values()]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 6)
+          .map((entry) => paintKey(entry.paint));
+        setOcrCandidateIds(candidates);
         setMessage(
-          candidate
-            ? `Texto lido: "${candidate}". Confira a tinta abaixo ou ajuste a busca.`
-            : 'Nenhum texto legível encontrado neste rótulo. Tente outra foto com mais foco e luz.',
+          formatMessage(t.inventory.ocrReadText, {
+            text: text.slice(0, 120),
+          }),
         );
       } finally {
-        await worker.terminate();
+        if (ocrWorker.current === worker) ocrWorker.current = null;
+        await worker.terminate().catch(() => undefined);
       }
     } catch (error) {
-      setMessage(
-        error instanceof RangeError
-          ? error.message
-          : 'Não foi possível ler esta imagem. Use PNG, JPEG ou WebP legível ou busque manualmente.',
-      );
+      if (request !== ocrGeneration.current) return;
+      if (isHeicFile(file)) setMessage(t.inventory.ocrHeicError);
+      else if (error instanceof RangeError) {
+        setMessage(t.imageExtractor.errorTooLarge);
+      } else setMessage(t.inventory.ocrError);
     } finally {
-      setReading(false);
+      if (request === ocrGeneration.current) {
+        setReading(false);
+        setOcrProgress(null);
+      }
     }
   }
 
@@ -265,22 +632,14 @@ export function PaintInventory({
             <button
               type="button"
               aria-pressed={listMode === 'owned'}
-              onClick={() => {
-                setListMode('owned');
-                setQuery('');
-                setLimit(48);
-              }}
+              onClick={() => switchList('owned')}
             >
               {t.wishlist.tabOwned} ({ids.size})
             </button>
             <button
               type="button"
               aria-pressed={listMode === 'wishlist'}
-              onClick={() => {
-                setListMode('wishlist');
-                setQuery('');
-                setLimit(48);
-              }}
+              onClick={() => switchList('wishlist')}
             >
               {t.wishlist.tabWishlist} ({wantedIds.size})
             </button>
@@ -297,6 +656,8 @@ export function PaintInventory({
                 <input
                   type="file"
                   accept="image/*"
+                  capture="environment"
+                  aria-label={t.inventory.readLabel}
                   disabled={reading}
                   onChange={(event) => {
                     const file = event.currentTarget.files?.[0];
@@ -321,12 +682,128 @@ export function PaintInventory({
                 <Sparkles size={14} aria-hidden="true" />{' '}
                 {t.common.trySamplePhoto}
               </button>
+              {reading && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={cancelOcr}
+                >
+                  {t.inventory.ocrCancel}
+                </button>
+              )}
             </div>
           )}
         </div>
 
         {listMode === 'owned' && !reading && !message && (
           <small className="muted">{t.inventory.privacyBeforeUpload}</small>
+        )}
+
+        <div className="inventory-section-block">
+          <div
+            className="tool-modes"
+            role="group"
+            aria-label={t.inventory.selectionModeLabel}
+          >
+            <button
+              type="button"
+              aria-pressed={selection.mode === 'session'}
+              onClick={() => changeMode('session')}
+            >
+              {t.inventory.modeSession}
+            </button>
+            <button
+              type="button"
+              aria-pressed={selection.mode === 'saved'}
+              onClick={() => changeMode('saved')}
+            >
+              {t.inventory.modeSaved}
+            </button>
+          </div>
+          <small className="muted">
+            {selection.mode === 'session'
+              ? t.inventory.modeSessionHint
+              : t.inventory.modeSavedHint}
+            {sessionOnlyCount > 0
+              ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
+              : ''}
+          </small>
+          {sessionOnlyCount > 0 && (
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              onClick={saveSession}
+            >
+              {t.inventory.saveSessionBtn}
+            </button>
+          )}
+        </div>
+
+        {loading && (
+          <p role="status" className="muted">
+            {t.inventory.catalogLoading}
+          </p>
+        )}
+        {hasCatalogError && (
+          <p role="alert" className="muted">
+            {t.inventory.catalogError}{' '}
+            {retryCatalog && (
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                onClick={retryCatalog}
+              >
+                {t.common.retry}
+              </button>
+            )}
+          </p>
+        )}
+        {catalogReady && rejectedCount > 0 && (
+          <p role="status" className="muted">
+            {formatMessage(t.inventory.catalogRejected, {
+              count: rejectedCount,
+            })}
+          </p>
+        )}
+        {catalogReady && unresolvedCount > 0 && (
+          <p role="status" className="muted">
+            {formatMessage(t.inventory.unresolvedSaved, {
+              count: unresolvedCount,
+            })}
+          </p>
+        )}
+        {catalogReady && ambiguousGroups.length > 0 && (
+          <div className="inventory-ambiguous" role="group" aria-label={t.inventory.ambiguousTitle}>
+            <p role="status">{t.inventory.ambiguousTitle}</p>
+            {ambiguousGroups.map(([legacy, group]) => (
+              <ul key={legacy}>
+                {group.map((paint) => (
+                  <li key={paintKey(paint)}>
+                    <span
+                      className="catalog-swatch"
+                      style={{ background: paint.hex }}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {paint.name} · {formatPaintMeta(paint)} ·{' '}
+                      <code>{paint.hex.toUpperCase()}</code>
+                    </span>
+                    <button
+                      type="button"
+                      className="tool-secondary tool-compact"
+                      onClick={() =>
+                        reportStorage(
+                          replacePaintSelectionId(legacy, paintKey(paint)),
+                        )
+                      }
+                    >
+                      {t.inventory.ambiguousChoose}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
         )}
 
         <div ref={filterRef} className="inventory-filter-block">
@@ -446,8 +923,76 @@ export function PaintInventory({
           </div>
         )}
 
-        {reading && <StudioLoader label={t.inventory.readingStatus} />}
-        {!reading && message && <p role="status">{message}</p>}
+        {reading && (
+          <>
+            <StudioLoader label={t.inventory.readingStatus} />
+            <div
+              role="progressbar"
+              aria-label={t.inventory.readingLabel}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={ocrProgress ?? 0}
+            >
+              <small className="muted">
+                {formatMessage(t.inventory.ocrProgress, {
+                  percent: ocrProgress ?? 0,
+                })}
+              </small>
+            </div>
+          </>
+        )}
+        {!reading && message && (
+          <p role="status" aria-live="polite">
+            {message}
+          </p>
+        )}
+        {storageMessage && <p role="alert">{storageMessage}</p>}
+        {ocrCandidates.length > 0 && (
+          <div className="inventory-section-block">
+            <h3>{t.inventory.ocrCandidatesTitle}</h3>
+            <ul className="inventory-list">
+              {ocrCandidates.map((paint) => {
+                const alreadyOwned = ids.has(paintKey(paint));
+                return (
+                  <li key={paintKey(paint)}>
+                    <span
+                      className="inventory-swatch"
+                      style={{ background: paint.hex }}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong>{paint.name}</strong>
+                      <small>{formatPaintMeta(paint)}</small>
+                      <small>
+                        <code>{paint.hex.toUpperCase()}</code>
+                      </small>
+                    </span>
+                    <button
+                      type="button"
+                      className="tool-primary tool-compact"
+                      disabled={alreadyOwned}
+                      onClick={() => toggleOwned(paint, true)}
+                    >
+                      {alreadyOwned
+                        ? t.imageExtractor.inStockBadge
+                        : t.inventory.ocrConfirmOwned}
+                    </button>
+                    <button
+                      type="button"
+                      className="tool-secondary tool-compact"
+                      onClick={() => {
+                        setQuery(paint.code || paint.name);
+                        setLimit(48);
+                      }}
+                    >
+                      {t.inventory.ocrUseSearch}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         <CatalogStatus status={status} retry={retry} />
 
         {showOwnedShelfTop && (
@@ -465,48 +1010,44 @@ export function PaintInventory({
               items={ownedItems}
               owned={ids}
               wanted={wantedIds}
-              onToggleOwned={(paint, checked) => {
-                setOwnedPaint(paint, checked);
-                setMessage('');
-              }}
-              onToggleWanted={(paint, wanted) => {
-                setWishlistPaint(paint, wanted);
-                setMessage('');
-              }}
+              onToggleOwned={toggleOwned}
+              onToggleWanted={toggleWanted}
               onEquivalents={onEquivalents}
               onMix={onMix}
               onFindSimilar={onFindSimilar}
-              onError={setMessage}
+              onError={setStorageMessage}
             />
           </div>
         )}
 
-        {!status && !filteredCatalog.length && (
-          <div className="inventory-empty-box">
-            <p className="muted">
-              {hasFilters
-                ? t.inventory.emptySearch
-                : listMode === 'wishlist'
-                  ? t.wishlist.emptyWishlist
-                  : t.inventory.emptyOwned}
-            </p>
-            {hasFilters && (
-              <button
-                type="button"
-                className="tool-secondary tool-compact"
-                onClick={() => {
-                  setQuery('');
-                  setSelectedBrand('');
-                  setSelectedRange('');
-                  setSelectedFinish('');
-                  setOnlyOwned(false);
-                }}
-              >
-                {t.common.clearFilters}
-              </button>
-            )}
-          </div>
-        )}
+        {catalogReady &&
+          !filteredCatalog.length &&
+          !visibleCustomPaints.length && (
+            <div className="inventory-empty-box">
+              <p className="muted">
+                {hasFilters
+                  ? t.inventory.emptySearch
+                  : listMode === 'wishlist'
+                    ? t.wishlist.emptyWishlist
+                    : t.inventory.emptyOwned}
+              </p>
+              {hasFilters && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={() => {
+                    setQuery('');
+                    setSelectedBrand('');
+                    setSelectedRange('');
+                    setSelectedFinish('');
+                    setOnlyOwned(false);
+                  }}
+                >
+                  {t.common.clearFilters}
+                </button>
+              )}
+            </div>
+          )}
 
         {catalogGridItems.length > 0 && (
           <div className="inventory-section-block">
@@ -528,18 +1069,12 @@ export function PaintInventory({
               items={visibleCatalog}
               owned={ids}
               wanted={wantedIds}
-              onToggleOwned={(paint, checked) => {
-                setOwnedPaint(paint, checked);
-                setMessage('');
-              }}
-              onToggleWanted={(paint, wanted) => {
-                setWishlistPaint(paint, wanted);
-                setMessage('');
-              }}
+              onToggleOwned={toggleOwned}
+              onToggleWanted={toggleWanted}
               onEquivalents={onEquivalents}
               onMix={onMix}
               onFindSimilar={onFindSimilar}
-              onError={setMessage}
+              onError={setStorageMessage}
             />
             {catalogGridItems.length > visibleCatalog.length && (
               <div className="brand-catalog-more">
@@ -557,6 +1092,159 @@ export function PaintInventory({
             )}
           </div>
         )}
+
+        {visibleCustomPaints.length > 0 && (
+          <div className="inventory-section-block">
+            <h3>{t.inventory.customTitle}</h3>
+            <ul className="inventory-list">
+              {visibleCustomPaints.map((custom) => {
+                const saved = selection.savedCustomPaints.some(
+                  (item) => item.id === custom.id,
+                );
+                return (
+                  <li key={custom.id}>
+                    <span
+                      className="inventory-swatch"
+                      style={{ background: custom.hex }}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong>{custom.name}</strong>
+                      <small>
+                        {kindLabel(custom.kind)} ·{' '}
+                        <code>{custom.hex.toUpperCase()}</code>
+                        {custom.strength ? ` · ×${custom.strength}` : ''}
+                      </small>
+                      <small>
+                        {saved
+                          ? t.inventory.customSavedBadge
+                          : t.inventory.customSessionBadge}
+                      </small>
+                    </span>
+                    {!saved && (
+                      <button
+                        type="button"
+                        className="tool-secondary tool-compact"
+                        onClick={() =>
+                          reportStorage(selection.saveCustomPaint(custom.id))
+                        }
+                      >
+                        {t.inventory.customSaveBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="tool-secondary tool-compact"
+                      aria-label={formatMessage(t.inventory.customRemoveBtn, {
+                        name: custom.name,
+                      })}
+                      onClick={() =>
+                        reportStorage(selection.removeCustomPaint(custom.id))
+                      }
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> {t.common.remove}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        {listMode === 'owned' && (
+          <details className="inventory-section-block">
+            <summary>{t.inventory.customTitle}</summary>
+            <div className="inventory-section-block">
+              <small className="muted">{t.inventory.customHint}</small>
+              <label>
+                {t.inventory.customNameLabel}
+                <input
+                  type="text"
+                  value={customName}
+                  maxLength={80}
+                  placeholder={t.inventory.customNamePlaceholder}
+                  onChange={(event) => setCustomName(event.target.value)}
+                />
+              </label>
+              <label>
+                {t.inventory.customHexLabel}
+                <span className="inventory-scan-actions">
+                  <input
+                    type="color"
+                    aria-label={t.inventory.customHexLabel}
+                    value={
+                      /^#[0-9a-f]{6}$/i.test(customHex) ? customHex : '#3366aa'
+                    }
+                    onChange={(event) => setCustomHex(event.target.value)}
+                  />
+                  <input
+                    type="text"
+                    value={customHex}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(event) => setCustomHex(event.target.value)}
+                  />
+                </span>
+              </label>
+              <label>
+                {t.inventory.customKindLabel}
+                <select
+                  value={customKind}
+                  onChange={(event) =>
+                    setCustomKind(event.target.value as CustomPaintKind)
+                  }
+                >
+                  {customPaintKinds.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {kindLabel(kind)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t.inventory.customStrengthLabel}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={customStrength}
+                  placeholder="1"
+                  onChange={(event) => setCustomStrength(event.target.value)}
+                />
+                <small className="muted">
+                  {t.inventory.customStrengthHint}
+                </small>
+              </label>
+              <div
+                className="tool-modes"
+                role="group"
+                aria-label={t.inventory.selectionModeLabel}
+              >
+                <button
+                  type="button"
+                  aria-pressed={!customPersistValue}
+                  onClick={() => setCustomPersist(false)}
+                >
+                  {t.inventory.modeSession}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={customPersistValue}
+                  onClick={() => setCustomPersist(true)}
+                >
+                  {t.inventory.modeSaved}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="tool-primary tool-compact"
+                onClick={submitCustom}
+              >
+                <Plus size={15} aria-hidden="true" /> {t.inventory.customAddBtn}
+              </button>
+            </div>
+          </details>
+        )}
       </section>
 
       <aside
@@ -570,18 +1258,18 @@ export function PaintInventory({
               : t.inventory.title}
           </h2>
           <span className="studio-tag-pill is-neutral">
-            {activeShelf.length}{' '}
-            {activeShelf.length === 1
+            {listMode === 'wishlist' ? wantedIds.size : ids.size}{' '}
+            {(listMode === 'wishlist' ? wantedIds.size : ids.size) === 1
               ? t.common.paintSingular
               : t.common.paintsPlural}
           </span>
         </div>
 
-        {activeShelf.length > 0 && (
+        {previewPaints.length > 0 && (
           <div className="inventory-swatch-preview" aria-hidden="true">
-            {activeShelf.slice(0, 18).map((paint) => (
+            {previewPaints.map((paint) => (
               <span
-                key={paintKey(paint)}
+                key={`${paintKey(paint)}-${paint.name}`}
                 style={{ background: paint.hex }}
                 title={`${paint.name} (${paint.brand})`}
               />

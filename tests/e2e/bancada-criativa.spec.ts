@@ -4,21 +4,15 @@ import { openLabTool } from './navigation';
 test('saves owned paints and limits color matches after reload', async ({
   page,
 }) => {
-  await page.goto('/encontrar-cores');
-  await page
-    .getByRole('button', { name: 'Minhas tintas', exact: true })
-    .click();
+  await page.goto('/encontrar-cores/minhas-tintas');
   const search = page.getByRole('searchbox', { name: 'Buscar no catálogo' });
   await search.fill('Acrilex 505');
   await page.getByRole('checkbox', { name: /Amarelo Ouro/ }).check();
   await page.reload();
-  await page
-    .getByRole('button', { name: 'Minhas tintas', exact: true })
-    .click();
   await expect(
     page.getByRole('checkbox', { name: /Amarelo Ouro/ }),
   ).toBeChecked();
-  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
+  await page.goto('/encontrar-cores/buscar-tinta');
   await page.getByRole('checkbox', { name: 'Somente minhas tintas' }).check();
   await expect(
     page.locator('.color-catalog-results .swatch-action'),
@@ -31,10 +25,7 @@ test('saves owned paints and limits color matches after reload', async ({
 test('reads a label locally and waits for paint confirmation', async ({
   page,
 }) => {
-  await page.goto('/encontrar-cores');
-  await page
-    .getByRole('button', { name: 'Minhas tintas', exact: true })
-    .click();
+  await page.goto('/encontrar-cores/minhas-tintas');
   const label = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 800;
@@ -415,10 +406,9 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
 }) => {
   const workers: string[] = [];
   page.on('worker', (worker) => workers.push(worker.url()));
-  await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
+  await page.goto('/encontrar-cores/buscar-tinta?cor=7295da');
   await expect(
-    page.getByRole('heading', { name: 'Tintas próximas' }),
+    page.getByRole('heading', { name: /Comprar a certa/ }),
   ).toBeVisible();
   expect(workers).toHaveLength(0);
   await page.getByRole('button', { name: 'Ver misturas' }).click();
@@ -442,6 +432,10 @@ test('keeps correction results open while adjusting drops and resets cleanly', a
     page.getByRole('heading', { name: /Para 5 gotas de/ }),
   ).toBeVisible();
   await page.getByLabel('Gotas de tinta existentes').fill('8');
+  // Editing after a calculation marks the snapshot stale instead of
+  // silently swapping the result under the person.
+  await expect(page.getByText('Resultado desatualizado')).toBeVisible();
+  await page.getByRole('button', { name: 'Calcular correção' }).click();
   await expect(
     page.getByRole('heading', { name: /Para 8 gotas de/ }),
   ).toBeVisible();
@@ -1022,9 +1016,7 @@ test('bloco 6 UX: home trust note, academy groups & completed resume, visible em
 
   await page.goto('/encontrar-cores/marcas');
   await page.getByRole('button', { name: /^Quero:/ }).first().click();
-  await page
-    .getByRole('button', { name: 'Minhas tintas', exact: true })
-    .click();
+  await page.goto('/encontrar-cores/minhas-tintas?lista=quero-comprar');
   await page.getByRole('button', { name: /Quero comprar \(1\)/ }).click();
   await page.getByRole('button', { name: 'Levar ao Orçamento' }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
@@ -1156,8 +1148,7 @@ test('figma ui polish: picker hides stepper & lists full catalog, cel 2D pins op
   await page.keyboard.press('Escape');
   await expect(page.locator('.cel-artwork-tooltip')).toHaveCount(0);
 
-  await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
+  await page.goto('/encontrar-cores/buscar-tinta');
   await expect(
     page.getByRole('group', { name: 'Todos os catálogos' }),
   ).toHaveCount(0);
@@ -1212,23 +1203,22 @@ test('sair e voltar preserva Estúdio IA e modelo custom do Cel (revisão 17/12)
   ).toBeVisible();
 });
 
-test('color tools user-centered flow: Minhas tintas first -> Extrair de imagem with exact owned-paint recipe', async ({
+test('color tools user-centered flow: reference first, optional owned paints, honest owned mix', async ({
   page,
 }) => {
   await page.goto('/encontrar-cores');
   const modeButtons = page.locator('.color-mode-tabs button');
   await expect(modeButtons).toHaveCount(3);
-  await expect(modeButtons.first()).toContainText('Minhas tintas');
-  await expect(modeButtons.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeButtons.first()).toContainText('Referência');
+  await expect(modeButtons.first()).toHaveAttribute('aria-selected', 'true');
 
-  await page.getByRole('button', { name: 'Avançar: Foto ou Cor' }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  // First visit starts from the reference image, no inventory gate.
   await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
   await expect(
     page.getByRole('button', { name: 'Listar minhas tintas' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Listar minhas tintas' }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores$/);
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
 
   await page.getByRole('searchbox', { name: /Buscar no catálogo/ }).fill('Red');
   const checkboxes = page.getByRole('checkbox', { name: /· Tenho/ });
@@ -1236,20 +1226,18 @@ test('color tools user-centered flow: Minhas tintas first -> Extrair de imagem w
   await checkboxes.nth(1).check();
 
   await expect(page.locator('.inventory-bench-rail')).toBeVisible();
-  await page.getByRole('button', { name: 'Avançar: Foto ou Cor' }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  await page.getByRole('tab', { name: /Referência/ }).click();
 
-  await page.getByRole('button', { name: /#dbd3c8/ }).click();
+  await page.getByRole('button', { name: /#dbd3c8/i }).click();
   await expect(
     page.getByRole('heading', { name: 'Com as suas tintas' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Receita exata com suas tintas' }),
+    page.getByRole('heading', { name: /Misturar com o que você tem/ }),
   ).toBeVisible();
-  await expect(page.locator('.image-owned-recipe-box')).not.toContainText(/\dg\b/);
   await page
-    .locator('.image-owned-recipe')
     .getByRole('button', { name: /Abrir em Misturar tintas/ })
+    .first()
     .click();
   await expect(page).toHaveURL(/\/misturar-tintas$/);
 });

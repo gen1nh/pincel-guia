@@ -33,11 +33,7 @@ import { copyTextToClipboard } from '../../infrastructure/file-io';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import type { CatalogPaint } from '../../domain/color/catalog';
-import {
-  regions,
-  type Region,
-  type RegionPalettes,
-} from './artwork-colors';
+import { regions, type Region, type RegionPalettes } from './artwork-colors';
 import { celModels } from './model-catalog';
 import CelArtwork from './cel-artwork';
 import { StudioHeading } from '../../ui/studio-heading';
@@ -98,12 +94,15 @@ function settingsFromShare(
 export function CelShading({
   onFind,
   onMixTone,
+  incomingContext,
   incomingCustomModel,
   onOpenInBudget,
   onOpenCourse,
 }: {
   onFind: (hex: string, context: string, trigger: string) => void;
   onMixTone?: (hex: string, label: string) => void;
+  /** Target color carried from the mixer / Find colors origin. */
+  incomingContext?: { id: number; hex: string; name?: string };
   incomingCustomModel?: CustomCelModelSource;
   onOpenInBudget?: (source: CustomCelModelSource) => void;
   onOpenCourse?: (coursePath: string) => void;
@@ -122,9 +121,8 @@ export function CelShading({
       return true;
     }
     return Boolean(
-      (initialShare.modelId &&
-        initialShare.modelId !== initialDraft.modelId) ||
-        (initialShare.region && initialShare.region !== initialDraft.region),
+      (initialShare.modelId && initialShare.modelId !== initialDraft.modelId) ||
+      (initialShare.region && initialShare.region !== initialDraft.region),
     );
   });
   const [threeDimensional, setThreeDimensional] = useState(() =>
@@ -144,10 +142,13 @@ export function CelShading({
         ? initialShare.modelId
         : undefined;
     const draftModel =
-      initialDraft?.modelId && celModels.some((m) => m.id === initialDraft.modelId)
+      initialDraft?.modelId &&
+      celModels.some((m) => m.id === initialDraft.modelId)
         ? initialDraft.modelId
         : undefined;
-    return initialRoute.modelId ?? sharedModel ?? draftModel ?? celModels[0]!.id;
+    return (
+      initialRoute.modelId ?? sharedModel ?? draftModel ?? celModels[0]!.id
+    );
   });
   useEffect(() => {
     function syncCelRoute() {
@@ -176,7 +177,8 @@ export function CelShading({
   >(() =>
     initialShare && !pendingSharedLink
       ? settingsFromShare(initialShare.regions)
-      : (initialDraft?.settings as Partial<Record<Region, RegionSettings>>) ?? {},
+      : ((initialDraft?.settings as Partial<Record<Region, RegionSettings>>) ??
+        {}),
   );
   useEffect(() => {
     // While the shared-link question is open, persist nothing: the local
@@ -252,6 +254,29 @@ export function CelShading({
     }
     return result;
   }, [model, settings, threeDimensional]);
+
+  const [appliedContextId, setAppliedContextId] = useState<number | undefined>(
+    undefined,
+  );
+  if (incomingContext && incomingContext.id !== appliedContextId) {
+    setAppliedContextId(incomingContext.id);
+    const hex = incomingContext.hex.toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(hex)) {
+      setSettings((current) => ({
+        ...current,
+        [active.id]: {
+          ...(current[active.id] ?? defaultSettings),
+          paint: {
+            brand: '',
+            name: incomingContext.name ?? hex.toUpperCase(),
+            code: '',
+            range: '',
+            hex,
+          },
+        },
+      }));
+    }
+  }
 
   function updateRegion(patch: Partial<RegionSettings>) {
     setSettings((current) => ({
@@ -331,7 +356,8 @@ export function CelShading({
                     const current = readStudioPath()
                       .split('?')[0]!
                       .replace(/\/+$/, '');
-                    if (current !== 'cel-shading') navigateStudio('/cel-shading');
+                    if (current !== 'cel-shading')
+                      navigateStudio('/cel-shading');
                   }}
                 >
                   {t.celShading.mode2d}
@@ -358,50 +384,53 @@ export function CelShading({
               <Suspense
                 fallback={
                   <div className="cel-stage-loading">
-                    <StudioLoader variant="stage" label={t.celShading.loadingModel} />
+                    <StudioLoader
+                      variant="stage"
+                      label={t.celShading.loadingModel}
+                    />
                   </div>
                 }
               >
-              <CelModelViewer
-                palettes={palettes}
-                activePalette={palette.map(({ hex }) => hex)}
-                activeRegion={active.id}
-                activeLabel={paint?.name ?? activeLabel}
-                modelId={modelId}
-                paintOnClick={paintOnClick}
-                incomingCustomModel={incomingCustomModel}
-                onPaintOnClickChange={setPaintOnClick}
-                onOpenInBudget={onOpenInBudget}
-                onPickRegion={(picked) => {
-                  if (paintOnClick && picked !== active.id) {
-                    const sourceSetting = settings[active.id];
-                    setSettings((current) => ({
-                      ...current,
-                      [picked]: {
-                        paint: sourceSetting?.paint ?? {
-                          name: activeLabel,
-                          brand: 'Cor selecionada',
-                          hex: displayBase,
+                <CelModelViewer
+                  palettes={palettes}
+                  activePalette={palette.map(({ hex }) => hex)}
+                  activeRegion={active.id}
+                  activeLabel={paint?.name ?? activeLabel}
+                  modelId={modelId}
+                  paintOnClick={paintOnClick}
+                  incomingCustomModel={incomingCustomModel}
+                  onPaintOnClickChange={setPaintOnClick}
+                  onOpenInBudget={onOpenInBudget}
+                  onPickRegion={(picked) => {
+                    if (paintOnClick && picked !== active.id) {
+                      const sourceSetting = settings[active.id];
+                      setSettings((current) => ({
+                        ...current,
+                        [picked]: {
+                          paint: sourceSetting?.paint ?? {
+                            name: activeLabel,
+                            brand: 'Cor selecionada',
+                            hex: displayBase,
+                          },
+                          contrast,
+                          temperature,
                         },
-                        contrast,
-                        temperature,
-                      },
-                    }));
-                  }
-                  setRegion(picked);
-                }}
-                onModelChange={(nextId) => {
-                  setPaintOnClick(false);
-                  setModelId(nextId);
-                  if (readStudioPath().startsWith('cel-shading/3d')) {
-                    navigateStudio(
-                      '/cel-shading/3d/' + nextId,
-                      readStudioHistory(),
-                      true,
-                    );
-                  }
-                }}
-              />
+                      }));
+                    }
+                    setRegion(picked);
+                  }}
+                  onModelChange={(nextId) => {
+                    setPaintOnClick(false);
+                    setModelId(nextId);
+                    if (readStudioPath().startsWith('cel-shading/3d')) {
+                      navigateStudio(
+                        '/cel-shading/3d/' + nextId,
+                        readStudioHistory(),
+                        true,
+                      );
+                    }
+                  }}
+                />
               </Suspense>
             </div>
           )}
@@ -447,7 +476,9 @@ export function CelShading({
                       contrast: entry.contrast,
                       temperature: entry.temperature,
                       ...(entry.paint?.name ? { name: entry.paint.name } : {}),
-                      ...(entry.paint?.brand ? { brand: entry.paint.brand } : {}),
+                      ...(entry.paint?.brand
+                        ? { brand: entry.paint.brand }
+                        : {}),
                     };
                   }
                   if (!shareRegions[active.id]) {
@@ -477,7 +508,8 @@ export function CelShading({
                   }
                 }}
               >
-                <Link2 size={14} aria-hidden="true" /> {t.celShading.copyShareLink}
+                <Link2 size={14} aria-hidden="true" />{' '}
+                {t.celShading.copyShareLink}
               </button>
               {onOpenCourse && (
                 <button
@@ -528,18 +560,23 @@ export function CelShading({
                     className="tool-secondary tool-compact cel-tone-mix-btn"
                     onClick={() => onMixTone(hex, `${role} · ${activeLabel}`)}
                   >
-                    <Pipette size={13} aria-hidden="true" /> {t.celShading.mixToneBtn}
+                    <Pipette size={13} aria-hidden="true" />{' '}
+                    {t.celShading.mixToneBtn}
                   </button>
                 )}
               </li>
             ))}
           </ul>
           <p className="muted">
-            Toque em um tom para buscar tintas próximas no catálogo ou misture diretamente em Misturar tintas.
+            Toque em um tom para buscar tintas próximas no catálogo ou misture
+            diretamente em Misturar tintas.
           </p>
         </section>
 
-        <section className="tool-surface cel-editor" aria-label="Editar paleta e luz">
+        <section
+          className="tool-surface cel-editor"
+          aria-label="Editar paleta e luz"
+        >
           <div className="studio-card-head">
             <h2>{t.celShading.step1Title}</h2>
             <span className="cel-active-hex">
@@ -578,9 +615,7 @@ export function CelShading({
                     <small
                       title={
                         settings[item.id]?.paint?.name ??
-                        (!threeDimensional
-                          ? 'Cor de exemplo'
-                          : 'Cor original')
+                        (!threeDimensional ? 'Cor de exemplo' : 'Cor original')
                       }
                     >
                       {settings[item.id]?.paint?.name ??
@@ -658,7 +693,8 @@ export function CelShading({
 
           {threeDimensional && Object.keys(palettes).length === 0 && (
             <p className="muted" role="status">
-              Selecione uma tinta acima para testar cores personalizadas no modelo 3D.
+              Selecione uma tinta acima para testar cores personalizadas no
+              modelo 3D.
             </p>
           )}
 

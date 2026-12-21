@@ -1,55 +1,42 @@
 import { useStudioNotice } from '../../ui/studio-notice';
-import { StudioLoader } from '../../ui/studio-loader';
 import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
-  ArrowRight,
-  ArrowUpRight,
+  Camera,
   ImagePlus,
-  Pipette,
+  Maximize,
   RotateCcw,
   Scissors,
-  SlidersHorizontal,
   Sparkles,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import { loadSamplePhotoFile } from '../../infrastructure/file-io';
-import { paintKey, setOwnedPaint } from '../../infrastructure/use-owned-paints';
-import { usePaintCalculation } from './use-paint-calculation';
-import type { MixSearchRequest } from './paint-calculation';
-import { ColorField } from '../../ui/color-field';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { dominantColors } from '../../domain/color/image-palette';
+import {
+  resolveOwnedPaints,
+  useCustomPaints,
+} from '../../infrastructure/use-owned-paints';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  dominantColorDetails,
+  type DominantColor,
+} from '../../domain/color/image-palette';
 import {
   decodeImageBitmap,
+  drawCanvasLoupe,
+  ImageDecodeError,
   pointerCanvasCoords,
-  readCanvasHex,
+  readCanvasSample,
+  type SampleMode,
 } from './canvas-sample';
 import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
-import { closenessLabel, matchPaints } from '../../domain/color/match';
+import { matchPaints } from '../../domain/color/match';
+import { formatMessage, localeCodeFor } from '../../domain/i18n';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import ReactCrop, { type PercentCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import './image-extractor.css';
-
-function closestDistinctPaints(
-  hex: string,
-  paints: readonly CatalogPaint[],
-  limit = 3,
-) {
-  if (!paints.length) return [];
-  const ranked = matchPaints(hex, paints, Math.max(limit * 4, 12));
-  const seen = new Set<string>();
-  const unique: typeof ranked = [];
-  for (const item of ranked) {
-    const key = `${item.paint.brand}:${item.paint.name.toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    unique.push(item);
-    if (unique.length >= limit) break;
-  }
-  return unique;
-}
 
 export type ImageHandoffPayload = {
   id: number;
@@ -57,42 +44,76 @@ export type ImageHandoffPayload = {
   fileName: string;
 };
 
-export function ImageExtractor({
-  paints = [],
-  owned,
-  incomingImage,
-  stageOnly = false,
-  onOpenInventory,
-  onPick,
-  onLivePick,
-  onReadyChange,
-  onMix,
-  onCorrectHex,
-  onSendToAi,
-}: {
+export type ImageExtractorProps = {
   paints?: readonly CatalogPaint[];
   owned?: ReadonlySet<string>;
+  /**
+   * Controlled target owned by the parent. When provided (including
+   * null), the extractor never keeps a divergent internal target:
+   * sampling, palette and marker all reflect this value.
+   */
+  target?: string | null;
   incomingImage?: ImageHandoffPayload;
   stageOnly?: boolean;
-  onOpenInventory?: () => void;
+  catalogLoading?: boolean;
+  catalogError?: boolean;
+  rejectedCount?: number;
+  onRetryCatalog?: () => void;
+  /** Locked color (tap release, keyboard, palette, image load). */
   onPick: (hex: string) => void;
-  onLivePick?: (hex: string) => void;
+  /** Live color while dragging; null when there is no target. */
+  onLivePick?: (hex: string | null) => void;
+  /** Image has no visible color / selection was cleared. */
+  onNoTarget?: () => void;
   onReadyChange?: (
     ready: boolean,
     getSnapshot: () => { dataUrl: string; fileName: string } | null,
   ) => void;
+  /** @deprecated Results live in the parent; kept for compatibility. */
+  onOpenInventory?: () => void;
+  /** @deprecated Results live in the parent; kept for compatibility. */
   onMix?: (paints: RecipePaint[]) => void;
+  /** @deprecated Results live in the parent; kept for compatibility. */
   onCorrectHex?: (hex: string) => void;
+  /** @deprecated Parent uses the onReadyChange snapshot instead. */
   onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
-}) {
-  const { t } = useStudioPreferences();
+};
+
+const zoomSteps = [1, 1.5, 2, 3, 4];
+
+export function ImageExtractor({
+  paints = [],
+  owned,
+  target,
+  incomingImage,
+  stageOnly = false,
+  catalogLoading = false,
+  catalogError = false,
+  rejectedCount = 0,
+  onRetryCatalog,
+  onPick,
+  onLivePick,
+  onNoTarget,
+  onReadyChange,
+}: ImageExtractorProps) {
+  const { t, prefs } = useStudioPreferences();
   const notify = useStudioNotice();
-  const failed = useRef(false);
-  const [palette, setPalette] = useState<string[]>([]);
+  const [palette, setPalette] = useState<DominantColor[]>([]);
   const generation = useRef(0);
+  const consumedHandoffId = useRef<number | undefined>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const cropTrigger = useRef<HTMLButtonElement>(null);
+  const dragDepth = useRef(0);
+  const lastSampledHex = useRef<string | null>(null);
+  const hoverFrame = useRef<number | undefined>(undefined);
+  const pendingHover = useRef<{
+    clientX: number;
+    clientY: number;
+    el: HTMLCanvasElement;
+    pointerType: string;
+  } | null>(null);
   const [cropping, setCropping] = useState(false);
   const [region, setRegion] = useState<PercentCrop>();
   const [crop, setCrop] = useState<PercentCrop>({
@@ -102,74 +123,103 @@ export function ImageExtractor({
     width: 80,
     height: 80,
   });
-  const [point, setPoint] = useState({
+  const pointRef = useRef({ x: 0, y: 0, width: 1, height: 1, sampled: false });
+  const [point, setPointState] = useState({
     x: 0,
     y: 0,
     width: 1,
     height: 1,
     sampled: false,
   });
+  const setPoint = useCallback(
+    (next: typeof pointRef.current) => {
+      pointRef.current = next;
+      setPointState(next);
+    },
+    [],
+  );
   const [hover, setHover] = useState<{
     x: number;
     y: number;
     hex: string;
+    pointerType: string;
   } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [transparent, setTransparent] = useState(false);
   const [ready, setReady] = useState(false);
   const [isolating, setIsolating] = useState(false);
-  const [picked, setPicked] = useState('#808080');
+  const [internalPicked, setInternalPicked] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [sampleMode, setSampleMode] = useState<SampleMode>('area');
+  const [zoomIndex, setZoomIndex] = useState(0);
+  const zoom = zoomSteps[zoomIndex] ?? 1;
   const paletteGridRef = useRef<HTMLDivElement>(null);
-  useStaggerEntrance(paletteGridRef, '.image-palette-card', palette.join(','));
+  useStaggerEntrance(
+    paletteGridRef,
+    '.image-palette-card',
+    palette.map((entry) => entry.hex).join(','),
+  );
 
+  const picked = target !== undefined ? target : internalPicked;
   const loupeX = hover?.x ?? point.x;
   const loupeY = hover?.y ?? point.y;
+  const showLoupe = ready && !cropping && (hover !== null || dragging);
+
+  const percentFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(localeCodeFor(prefs.language), {
+        style: 'percent',
+        maximumFractionDigits: 1,
+      }),
+    [prefs.language],
+  );
+  const formatShare = useCallback(
+    (share: number) => percentFormatter.format(share),
+    [percentFormatter],
+  );
+
+  const roleLabel = useCallback(
+    (role: DominantColor['role']) => {
+      switch (role) {
+        case 'dominant':
+          return t.imageExtractor.paletteRoleDominant;
+        case 'likely-background':
+          return t.imageExtractor.paletteRoleBackground;
+        case 'secondary':
+          return t.imageExtractor.paletteRoleSecondary;
+        case 'accent':
+          return t.imageExtractor.paletteRoleAccent;
+        default:
+          return t.imageExtractor.paletteRoleUnknown;
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     const src = canvas.current;
     const dst = loupe.current;
-    if (!ready || !src || !dst) return;
-    const ctx = dst.getContext('2d');
-    if (!ctx) return;
-    const span = 13;
-    const half = Math.floor(span / 2);
-    ctx.clearRect(0, 0, dst.width, dst.height);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#0b0b0c';
-    ctx.fillRect(0, 0, dst.width, dst.height);
-    const sx = Math.max(0, Math.min(src.width - 1, loupeX - half));
-    const sy = Math.max(0, Math.min(src.height - 1, loupeY - half));
-    const sw = Math.min(span, src.width - sx);
-    const sh = Math.min(span, src.height - sy);
-    const offsetX = sx - (loupeX - half);
-    const offsetY = sy - (loupeY - half);
-    const cell = dst.width / span;
-    ctx.drawImage(
-      src,
-      sx,
-      sy,
-      sw,
-      sh,
-      offsetX * cell,
-      offsetY * cell,
-      sw * cell,
-      sh * cell,
-    );
-  }, [ready, loupeX, loupeY]);
+    if (!showLoupe || !src || !dst) return;
+    drawCanvasLoupe(dst, src, loupeX, loupeY);
+  }, [showLoupe, loupeX, loupeY]);
 
+  const custom = useCustomPaints();
   const ownedPaints = useMemo(
-    () => (owned?.size ? paints.filter((paint) => owned.has(paintKey(paint))) : []),
-    [paints, owned],
+    () => (owned?.size ? resolveOwnedPaints(paints, owned, custom.paints) : []),
+    [paints, owned, custom.paints],
   );
 
-  const extractedMatches = useMemo(() => {
-    if (!paints.length) return [];
-    return palette.map((hex) => {
+  // Palette matches only: the owned-mix calculation belongs to the
+  // parent results column (single source), not duplicated here.
+  const paletteMatches = useMemo(() => {
+    if (!paints.length) return palette.map(() => undefined);
+    return palette.map((entry) => {
       const ownedMatch = ownedPaints.length
-        ? matchPaints(hex, ownedPaints, 1)[0]
+        ? matchPaints(entry.hex, ownedPaints, 1)[0]
         : undefined;
       return {
-        hex,
-        match: matchPaints(hex, paints, 1)[0],
+        match: matchPaints(entry.hex, paints, 1)[0],
         ownedMatch:
           ownedMatch && ownedMatch.distance <= 8 ? ownedMatch : undefined,
       };
@@ -180,52 +230,129 @@ export function ImageExtractor({
     onReadyChange?.(ready, () => {
       const c = canvas.current;
       if (!c || !ready) return null;
-      return {
-        dataUrl: c.toDataURL('image/png'),
-        fileName: 'referencia-cores.png',
-      };
+      try {
+        return {
+          dataUrl: c.toDataURL('image/png'),
+          fileName: 'referencia-cores.png',
+        };
+      } catch {
+        return null;
+      }
     });
   }, [ready, onReadyChange]);
 
-  function selectPickedHex(hex: string) {
-    setPicked(hex);
-    onLivePick?.(hex);
-  }
+  const selectHex = useCallback(
+    (hex: string, lock: boolean) => {
+      lastSampledHex.current = hex;
+      if (target === undefined) setInternalPicked(hex);
+      onLivePick?.(hex);
+      if (lock) {
+        onPick(hex);
+        setAnnouncement(
+          formatMessage(t.imageExtractor.lockedColor, {
+            hex: hex.toUpperCase(),
+          }),
+        );
+      }
+    },
+    [target, onLivePick, onPick, t],
+  );
 
-  const ownedMatches = useMemo(() => {
-    if (!ready || !ownedPaints.length) return [];
-    return closestDistinctPaints(picked, ownedPaints, 2);
-  }, [ready, picked, ownedPaints]);
+  const clearTarget = useCallback(() => {
+    lastSampledHex.current = null;
+    if (target === undefined) setInternalPicked(null);
+    onLivePick?.(null);
+    onNoTarget?.();
+    setAnnouncement(t.imageExtractor.noVisibleColor);
+  }, [target, onLivePick, onNoTarget, t]);
 
-  const ownedMixRequest = useMemo<MixSearchRequest | null>(() => {
-    if (!ready || ownedPaints.length < 2) return null;
-    return {
-      type: 'mix',
-      target: picked,
-      paints: ownedPaints,
-      selected: false,
-      advanced: true,
-    };
-  }, [ready, picked, ownedPaints]);
+  const decodeErrorMessage = useCallback(
+    (error: unknown) => {
+      if (error instanceof ImageDecodeError) {
+        switch (error.code) {
+          case 'too-large':
+            return t.imageExtractor.errorTooLarge;
+          case 'too-many-pixels':
+            return t.imageExtractor.errorTooManyPixels;
+          case 'heic-unsupported':
+            return t.imageExtractor.errorHeic;
+          default:
+            return t.imageExtractor.errorDecode;
+        }
+      }
+      return t.imageExtractor.errorDecode;
+    },
+    [t],
+  );
 
-  const { results: ownedRecipes = [], loading: ownedMixing } =
-    usePaintCalculation(ownedMixRequest);
+  const load = useCallback(
+    async (file: File) => {
+      const request = ++generation.current;
+      try {
+        const bitmap = await decodeImageBitmap(file);
+        if (request !== generation.current) {
+          bitmap.close();
+          return;
+        }
+        try {
+          const c = canvas.current;
+          if (!c || request !== generation.current) return;
+          const scale = Math.min(
+            1,
+            1200 / Math.max(bitmap.width, bitmap.height),
+          );
+          c.width = Math.max(1, Math.round(bitmap.width * scale));
+          c.height = Math.max(1, Math.round(bitmap.height * scale));
+          setPoint({
+            x: Math.floor(c.width / 2),
+            y: Math.floor(c.height / 2),
+            width: c.width,
+            height: c.height,
+            sampled: false,
+          });
+          setHover(null);
+          setTransparent(false);
+          setZoomIndex(0);
+          const ctx = c.getContext('2d');
+          if (!ctx) throw new Error('Canvas unavailable');
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+          const colors = dominantColorDetails(
+            ctx.getImageData(0, 0, c.width, c.height).data,
+          );
+          setCropping(false);
+          setRegion(undefined);
+          setPalette(colors);
+          setReady(true);
+          // Transparent / colorless image: explicit no-target state,
+          // never a fabricated gray recommendation.
+          if (colors[0]) selectHex(colors[0].hex, true);
+          else clearTarget();
+        } finally {
+          bitmap.close();
+        }
+      } catch (error) {
+        if (request === generation.current) {
+          notify(decodeErrorMessage(error), true);
+        }
+      }
+    },
+    [clearTarget, decodeErrorMessage, notify, selectHex, setPoint],
+  );
 
-  const pickedMatches = useMemo(() => {
-    if (!ready) return [];
-    return closestDistinctPaints(picked, paints, 3);
-  }, [ready, picked, paints]);
-
-  const hoverMatch = useMemo(() => {
-    if (!hover || !paints.length) return undefined;
-    return matchPaints(hover.hex, paints, 1)[0];
-  }, [hover, paints]);
-
+  // Studio handoff: consume each payload id once, surface failures,
+  // and let the generation token discard stale decodes.
   useEffect(() => {
-    if (!incomingImage) return;
+    if (!incomingImage || consumedHandoffId.current === incomingImage.id) {
+      return;
+    }
+    consumedHandoffId.current = incomingImage.id;
     let active = true;
     void fetch(incomingImage.dataUrl)
-      .then((res) => res.blob())
+      .then((res) => {
+        if (!res.ok) throw new Error('Handoff unavailable');
+        return res.blob();
+      })
       .then((blob) => {
         if (!active) return;
         const file = new File([blob], incomingImage.fileName || 'estudo.png', {
@@ -233,69 +360,53 @@ export function ImageExtractor({
         });
         void load(file);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) notify(t.imageExtractor.handoffError, true);
+      });
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingImage?.id]);
+  }, [incomingImage, load, notify, t]);
+
+  // Paste a reference from the clipboard while this stage is visible
+  // and the person is not typing in a field.
+  useEffect(() => {
+    function onPaste(event: ClipboardEvent) {
+      const node = event.target as HTMLElement | null;
+      if (
+        node &&
+        (node.tagName === 'INPUT' ||
+          node.tagName === 'TEXTAREA' ||
+          node.isContentEditable)
+      ) {
+        return;
+      }
+      const section = sectionRef.current;
+      if (!section || section.getClientRects().length === 0) return;
+      const file = [...(event.clipboardData?.files ?? [])].find((item) =>
+        item.type.startsWith('image/'),
+      );
+      if (file) {
+        event.preventDefault();
+        void load(file);
+      }
+    }
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [load]);
+
+  useEffect(
+    () => () => {
+      if (hoverFrame.current !== undefined) {
+        cancelAnimationFrame(hoverFrame.current);
+      }
+    },
+    [],
+  );
 
   function closeCrop() {
     setCropping(false);
     requestAnimationFrame(() => cropTrigger.current?.focus());
-  }
-
-  async function load(file: File) {
-    const request = ++generation.current;
-    if (failed.current) {
-      notify('');
-      failed.current = false;
-    }
-    try {
-      const bitmap = await decodeImageBitmap(file);
-      if (request !== generation.current) {
-        bitmap.close();
-        return;
-      }
-      try {
-        const c = canvas.current;
-        if (!c || request !== generation.current) return;
-        const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-        c.width = Math.max(1, Math.round(bitmap.width * scale));
-        c.height = Math.max(1, Math.round(bitmap.height * scale));
-        setPoint({
-          x: Math.floor(c.width / 2),
-          y: Math.floor(c.height / 2),
-          width: c.width,
-          height: c.height,
-          sampled: false,
-        });
-        setHover(null);
-        setTransparent(false);
-        const ctx = c.getContext('2d');
-        if (!ctx) throw new Error('Canvas indisponível');
-        ctx.drawImage(bitmap, 0, 0, c.width, c.height);
-        const colors = dominantColors(
-          ctx.getImageData(0, 0, c.width, c.height).data,
-        );
-        setCropping(false);
-        setRegion(undefined);
-        setPalette(colors);
-        selectPickedHex(colors[0] ?? '#808080');
-        setReady(true);
-      } finally {
-        bitmap.close();
-      }
-    } catch (error) {
-      if (request === generation.current) {
-        failed.current = true;
-        const detail =
-          error instanceof Error && error.message.includes('24 megapixels')
-            ? error.message
-            : 'Não foi possível abrir a imagem. Use PNG, JPEG ou WebP de até 20 MB.';
-        notify(detail, true);
-      }
-    }
   }
 
   function extractRegion(area?: PercentCrop) {
@@ -318,22 +429,28 @@ export function ImageExtractor({
       image.height - y,
       Math.max(1, Math.round((image.height * (area?.height ?? 100)) / 100)),
     );
-    const colors = dominantColors(
+    const colors = dominantColorDetails(
       context.getImageData(x, y, width, height).data,
     );
     setPalette(colors);
-    selectPickedHex(colors[0] ?? '#808080');
-    setPoint((current) => ({ ...current, sampled: false }));
+    if (colors[0]) selectHex(colors[0].hex, true);
+    else clearTarget();
+    setPoint({ ...pointRef.current, sampled: false });
     setHover(null);
     setTransparent(false);
     setRegion(area);
     closeCrop();
   }
 
-  function sample(x: number, y: number) {
+  function sample(
+    x: number,
+    y: number,
+    lock: boolean,
+    exact = false,
+  ): string | null {
     const c = canvas.current;
     const ctx = c?.getContext('2d');
-    if (!c || !ctx || !ready) return;
+    if (!c || !ctx || !ready) return null;
     const column = Math.max(0, Math.min(c.width - 1, x));
     const row = Math.max(0, Math.min(c.height - 1, y));
     setPoint({
@@ -343,263 +460,459 @@ export function ImageExtractor({
       height: c.height,
       sampled: true,
     });
-    const res = readCanvasHex(ctx, c, column, row, false);
-    setTransparent(res.transparent);
-    if (res.hex) selectPickedHex(res.hex);
+    const result = readCanvasSample(
+      ctx,
+      c,
+      column,
+      row,
+      exact ? 'point' : sampleMode,
+    );
+    setTransparent(result.transparent);
+    if (result.hex) selectHex(result.hex, lock);
+    return result.hex;
   }
 
+  // Hover preview is rAF-throttled and never scans the catalog.
   function previewPointer(
     clientX: number,
     clientY: number,
     el: HTMLCanvasElement,
+    pointerType: string,
   ) {
-    const coords = pointerCanvasCoords(clientX, clientY, el);
-    const ctx = el.getContext('2d');
-    if (!coords || !ctx || !ready) return;
-    const res = readCanvasHex(ctx, el, coords.x, coords.y, false);
-    if (!res.hex) {
-      setHover(null);
-      return;
-    }
-    setHover({ x: coords.x, y: coords.y, hex: res.hex });
+    pendingHover.current = { clientX, clientY, el, pointerType };
+    if (hoverFrame.current !== undefined) return;
+    hoverFrame.current = requestAnimationFrame(() => {
+      hoverFrame.current = undefined;
+      const pending = pendingHover.current;
+      pendingHover.current = null;
+      if (!pending || !ready) return;
+      const coords = pointerCanvasCoords(
+        pending.clientX,
+        pending.clientY,
+        pending.el,
+      );
+      const ctx = pending.el.getContext('2d');
+      if (!coords || !ctx) return;
+      const result = readCanvasSample(
+        ctx,
+        pending.el,
+        coords.x,
+        coords.y,
+        sampleMode,
+      );
+      setHover(
+        result.hex
+          ? {
+              x: coords.x,
+              y: coords.y,
+              hex: result.hex,
+              pointerType: pending.pointerType,
+            }
+          : null,
+      );
+    });
   }
 
   function resetExtractor() {
-    ++generation.current;
+    generation.current += 1;
     setReady(false);
     setPalette([]);
-    setPicked('#808080');
     setCropping(false);
     setRegion(undefined);
     setHover(null);
     setTransparent(false);
+    setZoomIndex(0);
     setPoint({ x: 0, y: 0, width: 1, height: 1, sampled: false });
+    clearTarget();
   }
 
   async function isolateMiniature() {
     const c = canvas.current;
     if (!c || isolating || !ready) return;
+    const request = generation.current;
     setIsolating(true);
-    notify('Preparando recorte local (~40 MB na 1ª vez)…');
+    notify(t.imageExtractor.isolatePreparing);
     try {
       const isolatedFile = await isolateMiniatureSubject(
         c.toDataURL('image/png'),
         {
           onProgress: ({ phase, pct }) => {
             if (phase === 'downloading' && pct && pct % 25 === 0) {
-              notify(`Baixando modelo local (~40 MB)… ${pct}%`);
+              notify(
+                formatMessage(t.imageExtractor.isolateDownloading, {
+                  percent: pct,
+                }),
+              );
             }
           },
         },
       );
+      if (request !== generation.current) {
+        notify(t.imageExtractor.isolateStale);
+        return;
+      }
       await load(isolatedFile);
     } catch {
-      notify(t.imageExtractor.isolateError, true);
+      if (request === generation.current) {
+        notify(t.imageExtractor.isolateError, true);
+      }
     } finally {
       setIsolating(false);
     }
   }
 
+  const loupeBelow = point.height > 1 && loupeY / point.height < 0.22;
+
   return (
-    <div
-      className={
-        stageOnly
-          ? 'image-stage-embedded'
-          : ready
-            ? 'image-workbench-split'
-            : 'tool-surface image-empty-workbench'
-      }
+    <section
+      ref={sectionRef}
+      className={`${stageOnly ? 'image-stage' : 'tool-surface image-stage'}${dragActive ? ' is-drop-active' : ''}`}
+      onDragEnter={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        dragDepth.current += 1;
+        setDragActive(true);
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+      }}
+      onDragLeave={() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDragActive(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        dragDepth.current = 0;
+        setDragActive(false);
+        const file = [...event.dataTransfer.files].find(
+          (item) =>
+            item.type.startsWith('image/') || /\.(heic|heif)$/i.test(item.name),
+        );
+        if (file) void load(file);
+        else notify(t.imageExtractor.errorDecode, true);
+      }}
     >
-      <section
-        className={
-          stageOnly
-            ? 'image-stage'
-            : ready
-              ? 'tool-surface image-stage'
-              : 'image-empty-stage'
-        }
-      >
-        <div className="image-stage-bar">
-          <label
-            className={
-              ready ? 'image-upload is-loaded tool-compact' : 'image-upload'
-            }
-          >
-            <span className="image-upload-badge" aria-hidden="true">
-              <ImagePlus size={ready ? 15 : 22} />
-            </span>
-            <strong>
-              {ready
-                ? t.imageExtractor.changeImage
-                : t.imageExtractor.pickImage}
-            </strong>
-            {!ready && (
-              <small>
-                {t.imageExtractor.fileHint} · {t.imageExtractor.privacyBeforeUpload}
-              </small>
-            )}
-            <input
-              type="file"
-              aria-label="Imagem de referência"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void load(file);
-                event.currentTarget.value = '';
-              }}
-            />
-          </label>
+      <div className="image-stage-bar">
+        <label
+          className={
+            ready ? 'image-upload is-loaded tool-compact' : 'image-upload'
+          }
+        >
+          <span className="image-upload-badge" aria-hidden="true">
+            <ImagePlus size={ready ? 15 : 22} />
+          </span>
+          <strong>
+            {ready ? t.imageExtractor.changeImage : t.imageExtractor.pickImage}
+          </strong>
           {!ready && (
+            <small>
+              {t.imageExtractor.fileHint} ·{' '}
+              {t.imageExtractor.privacyBeforeUpload}
+            </small>
+          )}
+          <input
+            type="file"
+            aria-label={t.imageExtractor.referenceLabel}
+            accept="image/*"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void load(file);
+              event.currentTarget.value = '';
+            }}
+          />
+        </label>
+        <label className="tool-secondary tool-compact image-camera-btn">
+          <Camera size={15} aria-hidden="true" />
+          <span>{t.imageExtractor.cameraBtn}</span>
+          <input
+            type="file"
+            className="sr-only"
+            aria-label={t.imageExtractor.cameraBtn}
+            accept="image/*"
+            capture="environment"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void load(file);
+              event.currentTarget.value = '';
+            }}
+          />
+        </label>
+        {!ready && (
+          <button
+            type="button"
+            className="tool-secondary tool-compact"
+            onClick={() => {
+              void loadSamplePhotoFile(
+                '/artwork/home-hero-480.webp',
+                'busto-orc-exemplo.webp',
+              )
+                .then(load)
+                .catch(() => notify(t.imageExtractor.samplePhotoError, true));
+            }}
+          >
+            <Sparkles size={14} aria-hidden="true" /> {t.common.trySamplePhoto}
+          </button>
+        )}
+        {ready && (
+          <div className="image-crop-actions">
+            {cropping ? (
+              <>
+                <button
+                  type="button"
+                  className="tool-primary tool-compact"
+                  disabled={!crop.width || !crop.height}
+                  onClick={() => extractRegion(crop)}
+                >
+                  {t.imageExtractor.applyCropBtn}
+                </button>
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={closeCrop}
+                >
+                  {t.imageExtractor.cancelCropBtn}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  ref={cropTrigger}
+                  className="tool-secondary tool-compact"
+                  onClick={() => {
+                    setHover(null);
+                    setZoomIndex(0);
+                    setCrop(
+                      region ?? {
+                        unit: '%',
+                        x: 10,
+                        y: 10,
+                        width: 80,
+                        height: 80,
+                      },
+                    );
+                    setCropping(true);
+                    requestAnimationFrame(() => {
+                      canvas.current
+                        ?.closest('.ReactCrop')
+                        ?.querySelector<HTMLElement>(
+                          `[aria-label="${t.imageExtractor.cropAreaLabel}"]`,
+                        )
+                        ?.focus();
+                    });
+                  }}
+                >
+                  {t.imageExtractor.cropBtn}
+                </button>
+                {region && (
+                  <button
+                    type="button"
+                    className="tool-secondary tool-compact"
+                    onClick={() => extractRegion()}
+                  >
+                    {t.imageExtractor.wholeImageBtn}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  disabled={isolating}
+                  onClick={() => void isolateMiniature()}
+                >
+                  <Scissors size={14} aria-hidden="true" />{' '}
+                  {isolating
+                    ? t.imageExtractor.isolatingBtn
+                    : t.imageExtractor.isolateBtn}
+                </button>
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact image-reset-btn"
+                  onClick={resetExtractor}
+                >
+                  <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <small className="muted image-drop-hint" role="status">
+        {dragActive ? t.imageExtractor.dropActive : t.imageExtractor.dropHint}
+      </small>
+      {ready && (
+        <small className="muted">{t.imageExtractor.lightWarning}</small>
+      )}
+      {catalogLoading && (
+        <p role="status" className="muted">
+          {t.inventory.catalogLoading}
+        </p>
+      )}
+      {catalogError && (
+        <p role="alert" className="muted">
+          {t.inventory.catalogError}{' '}
+          {onRetryCatalog && (
             <button
               type="button"
               className="tool-secondary tool-compact"
-              onClick={() => {
-                void loadSamplePhotoFile(
-                  '/artwork/home-hero-480.webp',
-                  'busto-orc-exemplo.webp',
-                )
-                  .then(load)
-                  .catch(() => notify(t.imageExtractor.samplePhotoError, true));
-              }}
+              onClick={onRetryCatalog}
             >
-              <Sparkles size={14} aria-hidden="true" />{' '}
-              {t.common.trySamplePhoto}
+              {t.common.retry}
             </button>
           )}
-          {ready && (
-            <div className="image-crop-actions">
-              {cropping ? (
-                <>
-                  <button
-                    type="button"
-                    className="tool-primary tool-compact"
-                    disabled={!crop.width || !crop.height}
-                    onClick={() => extractRegion(crop)}
-                  >
-                    {t.imageExtractor.applyCropBtn}
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-secondary tool-compact"
-                    onClick={closeCrop}
-                  >
-                    {t.imageExtractor.cancelCropBtn}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    ref={cropTrigger}
-                    className="tool-secondary tool-compact"
-                    onClick={() => {
-                      setHover(null);
-                      setCrop(
-                        region ?? {
-                          unit: '%',
-                          x: 10,
-                          y: 10,
-                          width: 80,
-                          height: 80,
-                        },
-                      );
-                      setCropping(true);
-                      requestAnimationFrame(() => {
-                        canvas.current
-                          ?.closest('.ReactCrop')
-                          ?.querySelector<HTMLElement>(
-                            '[aria-label="Área da imagem para recorte"]',
-                          )
-                          ?.focus();
-                      });
-                    }}
-                  >
-                    {t.imageExtractor.cropBtn}
-                  </button>
-                  {region && (
-                    <button
-                      type="button"
-                      className="tool-secondary tool-compact"
-                      onClick={() => extractRegion()}
-                    >
-                      {t.imageExtractor.wholeImageBtn}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tool-secondary tool-compact"
-                    disabled={isolating}
-                    onClick={() => void isolateMiniature()}
-                  >
-                    <Scissors size={14} aria-hidden="true" />{' '}
-                    {isolating
-                      ? t.imageExtractor.isolatingBtn
-                      : t.imageExtractor.isolateBtn}
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-secondary tool-compact image-reset-btn"
-                    onClick={resetExtractor}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        </p>
+      )}
+      {!catalogLoading && !catalogError && rejectedCount > 0 && (
+        <p role="status" className="muted">
+          {formatMessage(t.inventory.catalogRejected, {
+            count: rejectedCount,
+          })}
+        </p>
+      )}
 
-        <div className="image-sampling" hidden={!ready}>
+      {ready && !cropping && (
+        <div className="image-sample-controls">
+          <div
+            className="tool-modes"
+            role="group"
+            aria-label={t.imageExtractor.sampleModeLabel}
+          >
+            <button
+              type="button"
+              aria-pressed={sampleMode === 'area'}
+              onClick={() => setSampleMode('area')}
+            >
+              {t.imageExtractor.sampleArea}
+            </button>
+            <button
+              type="button"
+              aria-pressed={sampleMode === 'point'}
+              onClick={() => setSampleMode('point')}
+            >
+              {t.imageExtractor.samplePoint}
+            </button>
+          </div>
+          <div
+            className="image-zoom-controls"
+            role="group"
+            aria-label={t.imageExtractor.zoomLabel}
+          >
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomOut}
+              disabled={zoomIndex === 0}
+              onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
+            >
+              <ZoomOut size={15} aria-hidden="true" />
+            </button>
+            <span aria-live="off">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomIn}
+              disabled={zoomIndex >= zoomSteps.length - 1}
+              onClick={() =>
+                setZoomIndex((index) =>
+                  Math.min(zoomSteps.length - 1, index + 1),
+                )
+              }
+            >
+              <ZoomIn size={15} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomReset}
+              disabled={zoomIndex === 0}
+              onClick={() => setZoomIndex(0)}
+            >
+              <Maximize size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="image-sampling" hidden={!ready}>
+        <div className="image-zoom-viewport">
           <ReactCrop
             crop={cropping ? crop : undefined}
             disabled={!cropping}
             onChange={(_, percent) => setCrop(percent)}
             ariaLabels={{
-              cropArea: 'Área da imagem para recorte',
-              nwDragHandle: 'Canto superior esquerdo',
-              nDragHandle: 'Borda superior',
-              neDragHandle: 'Canto superior direito',
-              eDragHandle: 'Borda direita',
-              seDragHandle: 'Canto inferior direito',
-              sDragHandle: 'Borda inferior',
-              swDragHandle: 'Canto inferior esquerdo',
-              wDragHandle: 'Borda esquerda',
+              cropArea: t.imageExtractor.cropAreaLabel,
+              nwDragHandle: t.imageExtractor.cropHandleNW,
+              nDragHandle: t.imageExtractor.cropHandleN,
+              neDragHandle: t.imageExtractor.cropHandleNE,
+              eDragHandle: t.imageExtractor.cropHandleE,
+              seDragHandle: t.imageExtractor.cropHandleSE,
+              sDragHandle: t.imageExtractor.cropHandleS,
+              swDragHandle: t.imageExtractor.cropHandleSW,
+              wDragHandle: t.imageExtractor.cropHandleW,
             }}
           >
-            <div className="image-canvas-frame">
+            <div
+              className={`image-canvas-frame${zoom > 1 ? ' is-zoomed' : ''}`}
+              style={zoom > 1 ? { width: `${zoom * 100}%` } : undefined}
+            >
               <canvas
                 ref={canvas}
                 tabIndex={ready && !cropping ? 0 : -1}
                 className="image-canvas"
-                aria-label="Imagem para selecionar uma cor"
+                role="img"
+                aria-label={t.imageExtractor.canvasLabel}
+                aria-describedby="image-canvas-instructions"
                 onKeyDown={(event) => {
                   if (cropping || !ready) return;
                   const step = event.shiftKey ? 10 : 1;
                   if (event.key === 'ArrowLeft') {
                     event.preventDefault();
-                    sample(point.x - step, point.y);
+                    sample(pointRef.current.x - step, pointRef.current.y, true, true);
                   } else if (event.key === 'ArrowRight') {
                     event.preventDefault();
-                    sample(point.x + step, point.y);
+                    sample(pointRef.current.x + step, pointRef.current.y, true, true);
                   } else if (event.key === 'ArrowUp') {
                     event.preventDefault();
-                    sample(point.x, point.y - step);
+                    sample(pointRef.current.x, pointRef.current.y - step, true, true);
                   } else if (event.key === 'ArrowDown') {
                     event.preventDefault();
-                    sample(point.x, point.y + step);
+                    sample(pointRef.current.x, pointRef.current.y + step, true, true);
+                  } else if (event.key === '+' || event.key === '=') {
+                    event.preventDefault();
+                    setZoomIndex((index) =>
+                      Math.min(zoomSteps.length - 1, index + 1),
+                    );
+                  } else if (event.key === '-') {
+                    event.preventDefault();
+                    setZoomIndex((index) => Math.max(0, index - 1));
+                  } else if (event.key === '0') {
+                    event.preventDefault();
+                    setZoomIndex(0);
                   }
                 }}
                 onPointerDown={(event) => {
                   if (cropping || event.button !== 0) return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
                   const coords = pointerCanvasCoords(
                     event.clientX,
                     event.clientY,
                     event.currentTarget,
                   );
                   if (!coords) return;
-                  setHover(null);
-                  sample(coords.x, coords.y);
+                  if (event.pointerType === 'mouse') {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                  }
+                  setDragging(true);
+                  const hex = sample(coords.x, coords.y, false);
+                  if (hex) {
+                    setHover({
+                      x: coords.x,
+                      y: coords.y,
+                      hex,
+                      pointerType: event.pointerType,
+                    });
+                  }
                 }}
                 onPointerMove={(event) => {
                   if (cropping) return;
@@ -610,17 +923,41 @@ export function ImageExtractor({
                       event.currentTarget,
                     );
                     if (!coords) return;
-                    setHover(null);
-                    sample(coords.x, coords.y);
+                    const hex = sample(coords.x, coords.y, false);
+                    if (hex) {
+                      setHover({
+                        x: coords.x,
+                        y: coords.y,
+                        hex,
+                        pointerType: event.pointerType,
+                      });
+                    }
                     return;
                   }
-                  previewPointer(
-                    event.clientX,
-                    event.clientY,
-                    event.currentTarget,
-                  );
+                  if (event.pointerType === 'mouse') {
+                    previewPointer(
+                      event.clientX,
+                      event.clientY,
+                      event.currentTarget,
+                      event.pointerType,
+                    );
+                  }
                 }}
-                onPointerLeave={() => setHover(null)}
+                onPointerUp={(event) => {
+                  if (cropping) return;
+                  setDragging(false);
+                  if (lastSampledHex.current) {
+                    selectHex(lastSampledHex.current, true);
+                  }
+                  if (event.pointerType !== 'mouse') setHover(null);
+                }}
+                onPointerCancel={() => {
+                  setDragging(false);
+                  setHover(null);
+                }}
+                onPointerLeave={() => {
+                  if (!dragging) setHover(null);
+                }}
               />
               {point.sampled && !cropping && (
                 <span
@@ -642,366 +979,176 @@ export function ImageExtractor({
                   }}
                 />
               )}
+              {showLoupe && (
+                <span
+                  aria-hidden="true"
+                  className={`image-floating-loupe${loupeBelow ? ' is-below' : ''}`}
+                  style={{
+                    left: `${(100 * (loupeX + 0.5)) / Math.max(1, point.width)}%`,
+                    top: `${(100 * (loupeY + 0.5)) / Math.max(1, point.height)}%`,
+                  }}
+                >
+                  <span className="image-loupe-wrap">
+                    <canvas
+                      ref={loupe}
+                      width={72}
+                      height={72}
+                      className="image-loupe-canvas"
+                    />
+                    <span className="image-loupe-reticle" />
+                  </span>
+                  <code>{(hover?.hex ?? picked ?? '').toUpperCase()}</code>
+                </span>
+              )}
             </div>
           </ReactCrop>
         </div>
+        <p id="image-canvas-instructions" className="muted image-canvas-hint">
+          {t.imageExtractor.canvasInstructions}
+        </p>
+      </div>
 
-        {ready && (
-          <div className="image-live-strip" aria-live="off">
-            <div className="image-loupe-wrap" title="Ampliação em pixels reais">
-              <canvas
-                ref={loupe}
-                width={65}
-                height={65}
-                className="image-loupe-canvas"
+      {ready && (
+        <div className="image-live-strip">
+          {hover ? (
+            <div className="image-live-readout">
+              <span
+                className="image-live-swatch"
+                style={{ background: hover.hex }}
                 aria-hidden="true"
               />
-              <span className="image-loupe-reticle" aria-hidden="true" />
-            </div>
-            {hover ? (
-              <div className="image-live-readout">
-                <span
-                  className="image-live-swatch"
-                  style={{ background: hover.hex }}
-                  aria-hidden="true"
-                />
-                <div>
-                  <strong>
-                    Sob o cursor · <code>{hover.hex}</code>
-                  </strong>
-                  <small
-                    title={
-                      hoverMatch
-                        ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand})`
-                        : undefined
-                    }
-                  >
-                    {hoverMatch
-                      ? `${hoverMatch.paint.name} (${hoverMatch.paint.brand}) · Clique para travar`
-                      : 'Clique para travar esta cor'}
-                  </small>
-                </div>
+              <div>
+                <strong>
+                  {hover.pointerType === 'mouse'
+                    ? t.imageExtractor.underCursor
+                    : t.imageExtractor.selectedPointLabel}{' '}
+                  · <code>{hover.hex.toUpperCase()}</code>
+                </strong>
+                <small>
+                  {hover.pointerType === 'mouse'
+                    ? t.imageExtractor.clickToLock
+                    : t.imageExtractor.tapToLock}
+                </small>
               </div>
-            ) : (
-              <div className="image-live-hint">
-                <strong>Passe o mouse ou clique na foto</strong>
+            </div>
+          ) : picked ? (
+            <div className="image-live-readout">
+              <span
+                className="image-live-swatch"
+                style={{ background: picked }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>
+                  {t.imageExtractor.selectedPointLabel} ·{' '}
+                  <code>{picked.toUpperCase()}</code>
+                </strong>
+                <small>{t.imageExtractor.hoverHintTouch}</small>
               </div>
-            )}
-          </div>
-        )}
-
-        {transparent && (
-          <small role="status" className="muted">
-            Ponto transparente. A cor selecionada foi mantida.
-          </small>
-        )}
-
-        {ready && palette.length > 0 && (
-          <div className="image-palette-section">
-            <div className="studio-card-head">
-              <h3>{t.imageExtractor.paletteTitle}</h3>
-              <span className="studio-tag-pill is-neutral">
-                {palette.length} {palette.length === 1 ? 'cor' : 'cores'}
-              </span>
             </div>
-            <div
-              ref={paletteGridRef}
-              className="image-palette-cards"
-              role="group"
-              aria-label="Cores da imagem"
-            >
-              {palette.map((hex, index) => {
-                const entry = extractedMatches[index];
-                const best = entry?.ownedMatch ?? entry?.match;
-                const isOwnedClose = Boolean(entry?.ownedMatch);
-                const active = picked.toLowerCase() === hex.toLowerCase();
-                return (
-                  <button
-                    type="button"
-                    key={hex}
-                    className={`image-palette-card${isOwnedClose ? ' is-owned-hit' : ''}`}
-                    aria-label={
-                      best
-                        ? `${hex} · ${best.paint.name}, ${best.paint.brand}`
-                        : hex
-                    }
-                    aria-pressed={active}
-                    onClick={() => selectPickedHex(hex)}
-                  >
-                    <span className="image-card-chips" aria-hidden="true">
-                      <span style={{ background: hex }} />
-                      {best && <span style={{ background: best.paint.hex }} />}
-                    </span>
-                    <span className="image-card-info">
-                      <strong title={best ? best.paint.name : hex}>
-                        {best ? best.paint.name : hex}
-                      </strong>
-                      <small
-                        title={
-                          best ? formatPaintMeta(best.paint) : 'Sem catálogo'
-                        }
-                      >
-                        {isOwnedClose
-                          ? `${t.imageExtractor.inStockBadge} · ${best!.paint.brand}`
-                          : best
-                            ? formatPaintMeta(best.paint)
-                            : 'Sem catálogo'}
-                      </small>
-                    </span>
-                    <code className="image-card-hex">{hex}</code>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {ready && !stageOnly && (
-        <aside className="tool-surface tool-settings image-sidebar">
-          {!palette.length && (
-            <p role="status">Nenhuma cor visível na seleção.</p>
-          )}
-
-          <div className="image-selected-card">
-            <ColorField
-              label="Cor selecionada"
-              hex={picked}
-              onChange={setPicked}
-            />
-            <div className="image-selected-actions">
-              <button
-                className="tool-primary image-search-btn"
-                onClick={() => onPick(picked)}
-              >
-                {t.imageExtractor.searchThisColor}{' '}
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-              {onCorrectHex && (
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  onClick={() => onCorrectHex(picked)}
-                >
-                  <Pipette size={15} aria-hidden="true" />{' '}
-                  {t.imageExtractor.correctThisColor}
-                </button>
-              )}
-              {onSendToAi && (
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  onClick={() => {
-                    const c = canvas.current;
-                    if (!c) return;
-                    onSendToAi({
-                      dataUrl: c.toDataURL('image/png'),
-                      fileName: 'referencia-cores.png',
-                    });
-                  }}
-                >
-                  <Sparkles size={15} aria-hidden="true" />{' '}
-                  {t.imageExtractor.sendToAiBtn}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {onOpenInventory && ownedPaints.length === 0 && (
-            <div className="image-owned-prompt">
-              <h3>{t.imageExtractor.ownedSectionTitle}</h3>
-              <button
-                type="button"
-                className="tool-secondary tool-compact"
-                onClick={onOpenInventory}
-              >
-                <SlidersHorizontal size={14} aria-hidden="true" />{' '}
-                {t.imageExtractor.listOwnedBtn}
-              </button>
+          ) : (
+            <div className="image-live-hint">
+              <strong>{t.imageExtractor.noTarget}</strong>
             </div>
           )}
-
-          {ownedPaints.length > 0 && (
-            <div className="image-picked-matches image-owned-section">
-              <div className="studio-card-head">
-                <h3>{t.imageExtractor.ownedSectionTitle}</h3>
-                <span className="studio-tag-pill is-sky">
-                  {ownedPaints.length}{' '}
-                  {ownedPaints.length === 1
-                    ? t.common.paintSingular
-                    : t.common.paintsPlural}
-                </span>
-              </div>
-              <ul className="image-match-list">
-                {ownedMatches.map(({ paint, distance }) => (
-                  <li key={`owned-${paint.brand}-${paint.code}-${paint.name}`}>
-                    <div className="image-match-swatches" aria-hidden="true">
-                      <span
-                        style={{ background: picked }}
-                        title="Cor na foto"
-                      />
-                      <span
-                        style={{ background: paint.hex }}
-                        title="Cor da tinta"
-                      />
-                    </div>
-                    <div className="image-match-meta">
-                      <strong title={paint.name}>{paint.name}</strong>
-                      <small title={formatPaintMeta(paint)}>
-                        {formatPaintMeta(paint)}
-                      </small>
-                      <small className="image-match-badge">
-                        {closenessLabel(distance, true)} ·{' '}
-                        {t.imageExtractor.inStockBadge}
-                      </small>
-                    </div>
-                    {onMix && (
-                      <button
-                        type="button"
-                        className="tool-secondary image-match-btn"
-                        onClick={() => onMix([{ ...paint, drops: 1 }])}
-                      >
-                        {t.imageExtractor.openMixBtn}{' '}
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-
-              {ownedPaints.length === 1 ? (
-                <p className="muted image-owned-note">
-                  {t.imageExtractor.ownedMixNeedTwo}
-                </p>
-              ) : (
-                <div className="image-owned-recipe-box">
-                  <h4>{t.imageExtractor.ownedMixTitle}</h4>
-                  {ownedMixing && (
-                    <StudioLoader
-                      label={t.imageExtractor.ownedMixCalculating}
-                    />
-                  )}
-                  {!ownedMixing && ownedRecipes[0] && (
-                    <div className="image-owned-recipe">
-                      <div className="image-match-swatches" aria-hidden="true">
-                        <span style={{ background: picked }} />
-                        <span style={{ background: ownedRecipes[0].hex }} />
-                      </div>
-                      <div className="image-owned-recipe-meta">
-                        <small className="image-match-badge">
-                          {closenessLabel(ownedRecipes[0].distance, true)} ·{' '}
-                          {ownedRecipes[0].hex}
-                        </small>
-                        <ul>
-                          {ownedRecipes[0].ingredients.map(
-                            ({ paint, drops }, idx) => (
-                              <li key={`${paint.brand}-${paint.name}-${idx}`}>
-                                <strong>
-                                  {drops}{' '}
-                                  {drops === 1
-                                    ? t.common.dropSingular
-                                    : t.common.dropsPlural}
-                                </strong>{' '}
-                                · {paint.brand} {paint.name}
-                              </li>
-                            ),
-                          )}
-                        </ul>
-                      </div>
-                      {onMix && (
-                        <button
-                          type="button"
-                          className="tool-primary tool-compact"
-                          onClick={() =>
-                            onMix(
-                              ownedRecipes[0]!.ingredients.map(
-                                ({ paint, drops }) => ({
-                                  ...paint,
-                                  drops,
-                                }),
-                              ),
-                            )
-                          }
-                        >
-                          {t.imageExtractor.openMixBtn}{' '}
-                          <ArrowUpRight size={14} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {!ownedMixing && !ownedRecipes.length && (
-                    <p className="muted image-owned-note">
-                      {t.imageExtractor.ownedMixNone}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {pickedMatches.length > 0 && (
-            <div className="image-picked-matches">
-              <div className="studio-card-head">
-                <h3>{t.imageExtractor.closestTitle}</h3>
-                <span className="studio-tag-pill">
-                  {closenessLabel(pickedMatches[0]!.distance, true)}
-                </span>
-              </div>
-              <ul className="image-match-list">
-                {pickedMatches.map(({ paint, distance }) => {
-                  const key = paintKey(paint);
-                  const isOwned = owned?.has(key) ?? false;
-                  return (
-                    <li key={`${paint.brand}-${paint.code}-${paint.name}`}>
-                      <div className="image-match-swatches" aria-hidden="true">
-                        <span
-                          style={{ background: picked }}
-                          title="Cor na foto"
-                        />
-                        <span
-                          style={{ background: paint.hex }}
-                          title="Cor da tinta"
-                        />
-                      </div>
-                      <div className="image-match-meta">
-                        <strong title={paint.name}>{paint.name}</strong>
-                        <small title={formatPaintMeta(paint)}>
-                          {formatPaintMeta(paint)}
-                        </small>
-                        <small className="image-match-badge">
-                          {closenessLabel(distance, true)} · {paint.hex}
-                        </small>
-                      </div>
-                      <div className="image-match-actions">
-                        <button
-                          type="button"
-                          className={`paint-square-action${isOwned ? ' is-wanted' : ''}`}
-                          aria-pressed={isOwned}
-                          title={`${t.colorSearch.markOwned}: ${paint.name}`}
-                          aria-label={`${t.colorSearch.markOwned}: ${paint.name}`}
-                          onClick={() => setOwnedPaint(paint, !isOwned)}
-                        >
-                          {t.colorSearch.markOwned}
-                        </button>
-                        {onMix && (
-                          <button
-                            type="button"
-                            className="tool-secondary image-match-btn"
-                            onClick={() => onMix([{ ...paint, drops: 1 }])}
-                          >
-                            {t.imageExtractor.openMixBtn}{' '}
-                            <ArrowUpRight size={14} aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </aside>
+        </div>
       )}
-    </div>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+
+      {transparent && (
+        <small role="status" className="muted">
+          {t.imageExtractor.transparentPoint}
+        </small>
+      )}
+
+      {ready && palette.length === 0 && (
+        <p role="status" className="muted">
+          {t.imageExtractor.noVisibleColor}
+        </p>
+      )}
+
+      {ready && palette.length > 0 && (
+        <div className="image-palette-section">
+          <div className="studio-card-head">
+            <h3>{t.imageExtractor.paletteTitle}</h3>
+            <span className="studio-tag-pill is-neutral">{palette.length}</span>
+          </div>
+          <small className="muted">{t.imageExtractor.paletteHint}</small>
+          <div
+            ref={paletteGridRef}
+            className="image-palette-cards"
+            role="group"
+            aria-label={t.imageExtractor.paletteGroupLabel}
+          >
+            {palette.map((entry, index) => {
+              const matchEntry = paletteMatches[index];
+              const best = matchEntry?.ownedMatch ?? matchEntry?.match;
+              const isOwnedClose = Boolean(matchEntry?.ownedMatch);
+              const active =
+                picked !== null &&
+                picked.toLowerCase() === entry.hex.toLowerCase();
+              const share = formatShare(entry.share);
+              const role = roleLabel(entry.role);
+              return (
+                <button
+                  type="button"
+                  key={`${entry.hex}-${index}`}
+                  className={`image-palette-card${isOwnedClose ? ' is-owned-hit' : ''}`}
+                  aria-label={
+                    best
+                      ? formatMessage(t.imageExtractor.paletteCardMatchLabel, {
+                          hex: entry.hex.toUpperCase(),
+                          name: best.paint.name,
+                          brand: best.paint.brand,
+                          percent: share,
+                          role,
+                        })
+                      : formatMessage(t.imageExtractor.paletteCardLabel, {
+                          hex: entry.hex.toUpperCase(),
+                          percent: share,
+                          role,
+                        })
+                  }
+                  aria-pressed={active}
+                  onClick={() => selectHex(entry.hex, true)}
+                >
+                  <span className="image-card-chips" aria-hidden="true">
+                    <span style={{ background: entry.hex }} />
+                    {best && <span style={{ background: best.paint.hex }} />}
+                  </span>
+                  <span className="image-card-info">
+                    <strong title={best ? best.paint.name : entry.hex}>
+                      {best ? best.paint.name : entry.hex.toUpperCase()}
+                    </strong>
+                    <small title={best ? formatPaintMeta(best.paint) : role}>
+                      {isOwnedClose
+                        ? `${t.imageExtractor.inStockBadge} · ${best!.paint.brand}`
+                        : best
+                          ? formatPaintMeta(best.paint)
+                          : role}
+                    </small>
+                    <small>
+                      {formatMessage(t.imageExtractor.paletteShare, {
+                        percent: share,
+                      })}{' '}
+                      · {role}
+                      {best
+                        ? ` · ${formatMessage(t.imageExtractor.distanceLabel, { distance: best.distance.toFixed(1) })}`
+                        : ''}
+                    </small>
+                  </span>
+                  <code className="image-card-hex">
+                    {entry.hex.toUpperCase()}
+                  </code>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
