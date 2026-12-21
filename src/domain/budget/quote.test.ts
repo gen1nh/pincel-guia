@@ -129,3 +129,188 @@ describe('computeBudgetQuote (single pricing source)', () => {
     expect(quote.valid).toBe(false);
   });
 });
+
+import {
+  canonicalBudgetNumber,
+  convertUsedToPackageUnit,
+} from './quote';
+import {
+  defaultServiceLevels,
+  emptyBudgetWork,
+  type BudgetStage,
+} from './model';
+
+describe('configurable budget flow', () => {
+  const proposal = {
+    laborHours: '',
+    hourlyRate: '',
+    packaging: '',
+    shipping: '',
+    overhead: '',
+    fee: '',
+    margin: '',
+  };
+  const stage = (patch: Partial<BudgetStage>): BudgetStage => ({
+    id: patch.id ?? 'stage',
+    kind: 'painting',
+    label: '',
+    enabled: true,
+    basis: 'piece',
+    billing: 'hourly',
+    rateKind: 'painting',
+    hours: '1',
+    rate: '50',
+    fixed: '',
+    levelRank: 50,
+    ...patch,
+  });
+
+  it('multiplies only per-piece materials and stages', () => {
+    const quote = computeBudgetQuote({
+      batch: '5',
+      materials: [
+        {
+          price: '100',
+          packageSize: '1000',
+          used: '100',
+          active: true,
+          basis: 'piece',
+          role: 'printing',
+          unit: 'mL',
+          usedUnit: 'mL',
+          levelRank: 10,
+        },
+      ],
+      proposal,
+      stages: [stage({})],
+      work: { ...emptyBudgetWork, selectedLevelRank: 50 },
+      levels: defaultServiceLevels,
+    });
+    expect(quote.materialsTotal).toBe(50);
+    expect(quote.stagesTotal).toBe(250);
+    expect(quote.sale).toBe(300);
+    expect(quote.packages.find((item) => item.levelId === 'with-supports')?.total).toBe(50);
+    expect(quote.packages.find((item) => item.levelId === 'paint-simple')?.total).toBe(300);
+  });
+
+  it('keeps canonical numbers unambiguous and converts resin by density', () => {
+    expect(canonicalBudgetNumber(1234)).toBe('1234');
+    expect(parseBudgetNumber(canonicalBudgetNumber(1234))).toBe(1234);
+    expect(convertUsedToPackageUnit(110, 'g', 'mL', 1.1)).toBeCloseTo(100);
+    expect(convertUsedToPackageUnit(100, 'mL', 'g', 1.1)).toBeCloseTo(110);
+    expect(convertUsedToPackageUnit(100, 'mL', 'g', 0)).toBeNaN();
+  });
+
+  it('separates shipping, channel fixed fee, minimum, deposit and failure base', () => {
+    const quote = computeBudgetQuote({
+      batch: '1',
+      materials: [
+        {
+          price: '100',
+          packageSize: '1000',
+          used: '100',
+          active: true,
+          basis: 'job',
+          role: 'printing',
+          unit: 'mL',
+          usedUnit: 'mL',
+          levelRank: 10,
+        },
+      ],
+      proposal,
+      stages: [
+        stage({
+          id: 'print',
+          kind: 'printing',
+          rateKind: 'machine',
+          basis: 'job',
+          hours: '2',
+          rate: '10',
+          levelRank: 10,
+        }),
+        stage({ id: 'paint', basis: 'job', hours: '1', rate: '70' }),
+      ],
+      work: {
+        ...emptyBudgetWork,
+        selectedLevelRank: 50,
+        failurePercent: '10',
+        shippingMode: 'separate',
+        shipping: '30',
+        channelPercent: '10',
+        channelFixed: '5',
+        margin: '10',
+        minimum: '200',
+        depositEnabled: true,
+        depositPercent: '50',
+      },
+    });
+    // Failure base is resin 10 + machine 20, not painting.
+    expect(quote.failureReserve).toBe(3);
+    expect(quote.productionCost).toBe(103);
+    expect(quote.shippingCharge).toBe(30);
+    expect(quote.sale).toBe(200);
+    expect(quote.minimumAdjustment).toBeGreaterThan(0);
+    expect(quote.depositAmount).toBe(100);
+    expect(quote.balanceAmount).toBe(100);
+    expect(quote.warnings).toContain('minimum-applied');
+  });
+
+  it('supports paint-only quotes and reports invalid active stages', () => {
+    const valid = computeBudgetQuote({
+      batch: '1',
+      materials: [],
+      proposal,
+      stages: [stage({ basis: 'job' })],
+      work: { ...emptyBudgetWork, selectedLevelRank: 50 },
+    });
+    expect(valid.valid).toBe(true);
+    expect(valid.sale).toBe(50);
+
+    const invalid = computeBudgetQuote({
+      batch: '1',
+      materials: [],
+      proposal,
+      stages: [stage({ basis: 'job', rate: '' })],
+      work: { ...emptyBudgetWork, selectedLevelRank: 50 },
+    });
+    expect(invalid.valid).toBe(false);
+    expect(invalid.invalidFields).toContain('stage:stage:rate');
+  });
+
+  it('warns on duplicate packaging and compares planned with actual', () => {
+    const quote = computeBudgetQuote({
+      batch: '1',
+      materials: [
+        {
+          price: '10',
+          packageSize: '1',
+          used: '1',
+          active: true,
+          role: 'packaging',
+          unit: 'un.',
+          usedUnit: 'un.',
+        },
+      ],
+      proposal,
+      stages: [stage({ basis: 'job' })],
+      work: {
+        ...emptyBudgetWork,
+        selectedLevelRank: 50,
+        packagingMode: 'separate',
+        packaging: '8',
+      },
+      actuals: {
+        materials: '',
+        stages: '',
+        extras: '',
+        shipping: '',
+        totalCost: '70',
+        hours: '2',
+      },
+    });
+    expect(quote.warnings).toContain('packaging-duplicate');
+    expect(quote.materialsTotal).toBe(0);
+    expect(quote.actual.entered).toBe(true);
+    expect(quote.actual.variance).toBe(12);
+  });
+});

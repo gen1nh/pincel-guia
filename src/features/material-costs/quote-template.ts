@@ -43,11 +43,47 @@ export type QuoteExportCopy = {
   approvalDateLabel?: string;
   generatedFooter?: string;
   pageOfPages?: string;
+  /** Heading for the client-facing details list (scope, inclusions, terms). */
+  scopeTitle?: string;
+  /** Heading for the comparative package options. */
+  packagesTitle?: string;
+  /** Heading for the free-text conditions; falls back to termsTitle. */
+  conditionsTitle?: string;
+  /** Badge shown on the chosen package. */
+  selectedLabel?: string;
+};
+
+/** One client-facing package option, as passed by the UI. */
+export type QuotePackageOption = {
+  label: string;
+  total: number;
+  selected?: boolean;
+};
+
+/** A package option with its total already formatted for display. */
+export type QuotePackageView = {
+  label: string;
+  total: number;
+  totalFormatted: string;
+  selected: boolean;
+};
+
+/**
+ * Client-facing extras for the exported proposal. `details` lines arrive
+ * already localized (level, inclusions, shipping, deposit/balance, deadline,
+ * revisions, photo, cancellation, license); internal cost, margin, failure
+ * allowance and fees must never be passed here.
+ */
+export type QuotePresentationExtras = {
+  details?: string[];
+  packages?: QuotePackageOption[];
 };
 
 export const defaultQuoteExportCopy: QuoteExportCopy = {
   yourStudio: 'Seu ateliê',
-  defaultSubtitle: 'Impressão 3D, pintura e modelagem sob encomenda',
+  // Neutral on purpose: the subtitle must never promise a service (such as
+  // modeling) that the chosen package may not include.
+  defaultSubtitle: 'Serviço sob encomenda',
   defaultProject: 'Serviço sob encomenda',
   notSpecified: 'Não especificado',
   onRequest: 'Sob consulta',
@@ -71,11 +107,16 @@ export const defaultQuoteExportCopy: QuoteExportCopy = {
   approvalDateLabel: 'Data de aprovação',
   generatedFooter: 'Proposta gerada no Pincel Guia',
   pageOfPages: 'Página {current} de {total}',
+  scopeTitle: 'Detalhes da proposta',
+  packagesTitle: 'Pacotes',
+  conditionsTitle: 'Condições e prazo',
+  selectedLabel: 'Selecionado',
 };
 
 export function studioInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return 'OR';
+  // No seller name means no invented initials; renderers draw a plain mark.
+  if (!words.length) return '';
   if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
   return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase();
 }
@@ -114,6 +155,21 @@ export function formatUnitBreakdown(
   };
 }
 
+function mergeQuoteCopy(copy: QuoteExportCopy): Required<QuoteExportCopy> {
+  const merged = { ...defaultQuoteExportCopy } as Required<QuoteExportCopy>;
+  for (const [key, value] of Object.entries(copy)) {
+    // Blank or missing localized strings mean "not available yet": keep the
+    // neutral pt fallback instead of rendering an empty heading.
+    if (typeof value === 'string' && value.trim()) {
+      merged[key as keyof QuoteExportCopy] = value;
+    }
+  }
+  if (!copy.conditionsTitle?.trim() && copy.termsTitle?.trim()) {
+    merged.conditionsTitle = copy.termsTitle;
+  }
+  return merged;
+}
+
 export function resolveQuotePresentation(
   proposal: ProposalFields,
   pieces: number,
@@ -122,33 +178,70 @@ export function resolveQuotePresentation(
   copy: QuoteExportCopy = defaultQuoteExportCopy,
   issuedAtIso?: string,
   language: StudioLanguage = 'pt',
+  extras: QuotePresentationExtras = {},
 ) {
-  const mergedCopy = { ...defaultQuoteExportCopy, ...copy };
+  if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+    throw new RangeError('O total da proposta é inválido para exportação.');
+  }
+  const mergedCopy = mergeQuoteCopy(copy);
+  const safePieces = Number.isSafeInteger(pieces) && pieces > 0 ? pieces : 1;
   const { unitFormatted, summaryLine } = formatUnitBreakdown(
-    pieces,
+    safePieces,
     totalAmount,
     formatCurrency,
     mergedCopy.perUnitWord,
     mergedCopy.perUnitShort,
   );
+  const validityDate = proposal.validity
+    ? new Date(proposal.validity + 'T12:00:00')
+    : undefined;
+  const details = (extras.details ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const packages: QuotePackageView[] = (extras.packages ?? []).map((option) => {
+    const label = option.label.trim();
+    if (!label || !Number.isFinite(option.total) || option.total < 0) {
+      throw new RangeError(
+        'Há um pacote inválido na proposta para exportação.',
+      );
+    }
+    const total = roundCents(option.total);
+    return {
+      label,
+      total,
+      totalFormatted: formatCurrency(total),
+      selected: option.selected === true,
+    };
+  });
+  const seller = proposal.seller.trim();
   return {
-    seller: proposal.seller.trim() || mergedCopy.yourStudio,
-    contact: proposal.contact.trim() || mergedCopy.defaultSubtitle,
-    client: proposal.client.trim() || mergedCopy.notSpecified,
-    project: proposal.project.trim() || mergedCopy.defaultProject,
-    validity: proposal.validity
-      ? formatShortDate(new Date(proposal.validity + 'T12:00:00'), language)
-      : mergedCopy.onRequest,
+    // Empty stays empty: the export must never invent a seller, client or
+    // project. Renderers omit the line or show a neutral dash instead of a
+    // placeholder that reads like real data.
+    seller,
+    subtitle: proposal.subtitle.trim() || mergedCopy.defaultSubtitle,
+    contact: proposal.contact.trim(),
+    client: proposal.client.trim(),
+    project: proposal.project.trim(),
+    validity:
+      validityDate && !Number.isNaN(validityDate.getTime())
+        ? formatShortDate(validityDate, language)
+        : mergedCopy.onRequest,
     terms: proposal.terms.trim(),
     issuedAt: formatQuoteIssueDate(issuedAtIso, language),
+    pieces: safePieces,
     totalFormatted: formatCurrency(roundCents(totalAmount)),
     unitFormatted,
     unitSummaryLine: summaryLine,
-    piecesLabel: `${pieces} ${pieces === 1 ? mergedCopy.pieceSingular : mergedCopy.piecesPlural}`,
-    initials: studioInitials(proposal.seller.trim() || 'OR'),
+    piecesLabel: `${safePieces} ${safePieces === 1 ? mergedCopy.pieceSingular : mergedCopy.piecesPlural}`,
+    initials: studioInitials(seller),
+    details,
+    packages,
     copy: mergedCopy,
   };
 }
+
+export type QuotePresentation = ReturnType<typeof resolveQuotePresentation>;
 
 export async function normalizeLogoFile(file: File): Promise<string> {
   if (file.size > 8 * 1024 * 1024) {
