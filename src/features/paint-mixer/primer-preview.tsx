@@ -2,7 +2,8 @@ import { primers, type PrimerSetup } from '../../domain/color/primer';
 import { blendAppearance, layerCoverage } from '../../domain/color/appearance';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { rangeFillPercent } from '../../ui/range-fill';
 
 /**
  * Illustrative starting point only. Real coverage depends on the
@@ -90,6 +91,9 @@ export function PrimerPreview({
           min={1}
           max={10}
           value={layers}
+          style={
+            { '--range-fill': rangeFillPercent(layers, 1, 10) } as CSSProperties
+          }
           onChange={(event) =>
             onChange({
               ...setup,
@@ -110,6 +114,15 @@ export function PrimerPreview({
           max={100}
           step={5}
           value={Math.round(coverage * 100)}
+          style={
+            {
+              '--range-fill': rangeFillPercent(
+                Math.round(coverage * 100),
+                10,
+                100,
+              ),
+            } as CSSProperties
+          }
           onChange={(event) => setCoverage(Number(event.target.value) / 100)}
         />
       </label>

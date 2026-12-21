@@ -13,11 +13,10 @@ test('saves owned paints and limits color matches after reload', async ({
     page.getByRole('checkbox', { name: /Amarelo Ouro/ }),
   ).toBeChecked();
   await page.goto('/encontrar-cores/buscar-tinta');
+  await page.getByRole('button', { name: /Filtros ativos/ }).click();
   await page.getByRole('checkbox', { name: 'Somente minhas tintas' }).check();
-  await expect(
-    page.locator('.color-catalog-results .swatch-action'),
-  ).toHaveCount(1);
-  await expect(page.locator('.color-catalog-results')).toContainText(
+  // The single owned match leads as the recommendation, not a list row.
+  await expect(page.locator('.reference-recommendation')).toContainText(
     'Amarelo Ouro',
   );
 });
@@ -43,10 +42,12 @@ test('reads a label locally and waits for paint confirmation', async ({
     mimeType: 'image/png',
     buffer: Buffer.from(label, 'base64'),
   });
-  const suggested = page.getByRole('checkbox', { name: /Amarelo Ouro/ });
-  await expect(suggested).toBeVisible({ timeout: 25000 });
-  await expect(suggested).not.toBeChecked();
-  await suggested.check();
+  // Search-first inventory: the OCR candidate waits for confirmation
+  // instead of pre-checking a catalog row.
+  const confirm = page.getByRole('button', { name: 'Tenho esta' }).first();
+  await expect(confirm).toBeVisible({ timeout: 25000 });
+  await confirm.click();
+  await expect(page.getByRole('button', { name: /Tenho \(1\)/ })).toBeVisible();
 });
 
 test('opens an Academy paint card in the mixer and combines search facets', async ({
@@ -73,6 +74,11 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
     page.getByRole('button', { name: /Preto.*Trocar tinta/ }),
   ).toBeVisible();
   await page.goto('/buscar');
+  // Busca-primeiro (21/12): as facetas só aparecem depois de digitar;
+  // sem texto a tela mostra atalhos, não selects vazios.
+  await page
+    .getByRole('searchbox', { name: 'Buscar no Pincel Guia' })
+    .fill('primer');
   await page.getByLabel('Tipo de conteúdo').selectOption('Aula');
   await page.getByLabel('Técnica').selectOption('Preparo e primer');
   await page.getByLabel('Nível').selectOption('Iniciante');
@@ -83,7 +89,11 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
   await expect(page.getByLabel('Nível')).toHaveValue('Iniciante');
   await expect(page.getByLabel('Técnica')).toHaveValue('Preparo e primer');
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
-  await expect(page.getByLabel('Nível')).toHaveValue('');
+  // Limpar volta ao estado busca-primeiro: sem texto, sem facetas.
+  await expect(
+    page.getByRole('searchbox', { name: 'Buscar no Pincel Guia' }),
+  ).toHaveValue('');
+  await expect(page.getByLabel('Nível')).toHaveCount(0);
 });
 
 test('opens and switches 3D models automatically and can return to the illustration', async ({
@@ -477,7 +487,10 @@ test('smart search indexes studio tools and accessibility panel switches languag
   page,
 }) => {
   await page.goto('/buscar');
-  await page.getByRole('button', { name: 'Estúdio IA' }).click();
+  // Atalhos da busca cortados em 4 (21/12); Estúdio IA se acha digitando.
+  await page
+    .getByRole('searchbox', { name: 'Buscar no Pincel Guia' })
+    .fill('Estúdio IA');
   await expect(
     page.getByRole('main').getByRole('link', { name: /^Estúdio IA/ }),
   ).toBeVisible();
@@ -511,6 +524,7 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   const checkbox = page.getByRole('checkbox', { name: /Amarelo Ouro/ });
   await expect(checkbox).toBeVisible();
   await checkbox.check();
+  await page.getByRole('button', { name: /Filtros ativos/ }).click();
   await expect(page.getByText(/Somente meu estoque \(1\)/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
@@ -524,12 +538,20 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   ).toBeVisible();
 });
 
-test('laboratory lists quote entry, ai-styles shows miniature style cards, and interactive skill-tree roadmap works end-to-end', async ({
+test('laboratory lists Suas coisas shortcuts, ai-styles shows miniature style cards, and interactive skill-tree roadmap works end-to-end', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/laboratorio');
-  await expect(page.getByRole('main').getByRole('button', { name: /^Orçamento/ }).first()).toBeVisible();
+  // Orçamento (já no topo) e Backup (no Meu ateliê) saíram do laboratório
+  // em 21/12; Suas coisas virou fileira de atalhos para o ateliê.
+  await expect(
+    page.getByRole('main').getByRole('button', { name: /^Orçamento/ }),
+  ).toHaveCount(0);
+  const things = page.getByRole('region', { name: 'Suas coisas' });
+  for (const name of ['Meu ateliê', 'Minhas tintas', 'Quero comprar']) {
+    await expect(things.getByRole('button', { name })).toBeVisible();
+  }
 
   await page.goto('/estilos-ia');
   const styleButtons = page.locator('.ai-style-preset');
@@ -600,8 +622,9 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   page,
 }) => {
   await page.goto('/encontrar-cores/marcas');
+  await page.getByRole('button', { name: /Filtros ativos/ }).click();
   await page.getByLabel('Acabamento').selectOption('metallic');
-  await expect(page.locator('.paint-finish-pill').first()).toBeVisible();
+  await expect(page.locator('.paint-row').first()).toContainText('Metálica');
   await page.getByRole('button', { name: /Equivalentes entre marcas/ }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText(/Alternativas próximas em outros fabricantes/)).toBeVisible();
@@ -689,23 +712,16 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   ).not.toBeChecked();
 });
 
-test('discovery: home tools strip, hub Suas coisas and footer Estúdio IA', async ({
+test('discovery: home sem faixa de ferramentas, hub Suas coisas and footer Estúdio IA', async ({
   page,
 }) => {
   await page.goto('/');
-  const toolsNav = page.getByRole('navigation', {
-    name: 'Atalhos rápidos das ferramentas',
-  });
-  await expect(toolsNav.getByRole('button', { name: /Estúdio IA/ })).toBeVisible();
+  // Direção 21/12: a faixa "Ferramentas rápidas" e o microtexto de
+  // confiança saíram da home; os destinos vivem no Laboratório/topo.
+  await expect(page.locator('.home-tools-strip')).toHaveCount(0);
   await expect(
-    toolsNav.getByRole('button', { name: /Pintura 2D & 3D/ }),
-  ).toBeVisible();
-  await expect(toolsNav.getByRole('button', { name: /Meu ateliê/ })).toBeVisible();
-  await expect(
-    toolsNav.getByRole('button', { name: /Quero comprar/ }),
-  ).toBeVisible();
-  // The hero CTA already covers Misturar tintas; the strip must not repeat it.
-  await expect(toolsNav.getByRole('button', { name: /Misturar tintas/ })).toHaveCount(0);
+    page.getByText('100% gratuito · Sem cadastro · Salvo só neste navegador'),
+  ).toHaveCount(0);
 
   const footer = page
     .getByRole('contentinfo')
@@ -715,27 +731,27 @@ test('discovery: home tools strip, hub Suas coisas and footer Estúdio IA', asyn
   await expect(page.getByRole('heading', { name: 'Estúdio IA' })).toBeVisible();
 
   await page.goto('/laboratorio');
-  await expect(page.getByRole('heading', { name: 'Suas coisas' })).toBeVisible();
-  const things = page.locator('.lab-your-things');
+  const things = page.getByRole('region', { name: 'Suas coisas' });
   await expect(things.getByRole('button', { name: /Meu ateliê/ })).toBeVisible();
   await expect(
     things.getByRole('button', { name: /Quero comprar/ }),
   ).toBeVisible();
+  // Orçamento (já no topo) e Backup (mora no Meu ateliê) saíram da fileira.
+  await expect(things.getByRole('button', { name: /Orçamento/ })).toHaveCount(0);
   await expect(
     things.getByRole('button', { name: /Backup completo/ }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await things.getByRole('button', { name: /Quero comprar/ }).click();
-  await expect(page).toHaveURL(/lista=quero-comprar/);
+  // Ateliê de 3 abas (21/12): o atalho cai em ?aba=quero-comprar e a aba
+  // ativa é o botão pressionado, sem contagem no rótulo.
+  await expect(page).toHaveURL(/\/meu-atelie\?aba=quero-comprar$/);
   await expect(
-    page.getByRole('button', { name: /Quero comprar \(\d+\)/ }),
+    page
+      .locator('.atelier-tabs')
+      .getByRole('button', { name: 'Quero comprar', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
 
-  await page.goto('/laboratorio');
-  await page
-    .locator('.lab-your-things')
-    .getByRole('button', { name: /Backup completo/ })
-    .click();
-  await expect(page).toHaveURL(/\/meu-atelie\?secao=backup/);
+  await page.goto('/meu-atelie?secao=backup');
   await expect(
     page.getByRole('heading', { name: 'Meu ateliê', level: 1 }),
   ).toBeVisible();
@@ -746,7 +762,8 @@ test('discovery: home tools strip, hub Suas coisas and footer Estúdio IA', asyn
     .locator('.lab-your-things')
     .getByRole('button', { name: /Minhas tintas/ })
     .click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+  // Suas coisas mora no ateliê único: o atalho cai na aba Minhas tintas.
+  await expect(page).toHaveURL(/\/meu-atelie\?aba=tintas$/);
 });
 
 test('glossary search, specific H1s and 44px touch targets', async ({ page }) => {
@@ -762,6 +779,13 @@ test('glossary search, specific H1s and 44px touch targets', async ({ page }) =>
   await expect(
     page.getByRole('main').getByRole('link', { name: /^Backup completo/ }),
   ).toBeVisible();
+  // Busca entende intenção: cobrar/preço acham o Orçamento.
+  for (const query of ['cobrar', 'quanto%20cobrar', 'pre%C3%A7o']) {
+    await page.goto(`/buscar?q=${query}`);
+    await expect(
+      page.getByRole('main').getByRole('link', { name: /^Orçamento/ }).first(),
+    ).toBeVisible();
+  }
   await page.goto('/buscar?q=zzzzqqqq');
   await expect(
     page.getByText(/Nenhum resultado para essa busca/),
@@ -789,6 +813,7 @@ test('glossary search, specific H1s and 44px touch targets', async ({ page }) =>
   );
   expect(helpHeight).toBeGreaterThanOrEqual(44);
   await page.goto('/encontrar-cores/marcas');
+  await page.getByRole('button', { name: /Acrilex/ }).first().click();
   const ownedLabel = page.locator('.paint-square-owned').first();
   const labelHeight = await ownedLabel.evaluate(
     (el) => (el as HTMLElement).offsetHeight,
@@ -839,7 +864,10 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
   await expect(page.getByText(/Rascunho Local/)).toHaveCount(0);
 
   await page.goto('/cel-shading');
-  await expect(page.getByText('Estudo 2D · cabelo, pele e roupa')).toBeVisible();
+  // Sem tags (21/12): o badge "Estudo 2D · cabelo, pele e roupa" saiu;
+  // a ilustração continua sendo o palco.
+  await expect(page.getByText('Estudo 2D · cabelo, pele e roupa')).toHaveCount(0);
+  await expect(page.locator('.cel-artwork')).toBeVisible();
   await page.getByRole('button', { name: /Pele/ }).click();
   await page.getByRole('slider', { name: 'Contraste' }).fill('0.35');
   const svgWithSkin = await page
@@ -964,24 +992,22 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   }
 });
 
-test('bloco 6 UX: home trust note, academy groups & completed resume, visible empty-state guides, and wishlist to budget flow', async ({
+test('bloco 6 UX: home sem microtexto, academy groups sem mini título & completed resume, sem guia exposto, and wishlist to budget flow', async ({
   page,
 }) => {
   await page.goto('/');
   await expect(
     page.getByText('100% gratuito · Sem cadastro · Salvo só neste navegador'),
-  ).toBeVisible();
+  ).toHaveCount(0);
 
   await page.goto('/academia');
-  await expect(
-    page.getByRole('heading', { name: 'Aprender', level: 2 }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Praticar', level: 2 }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Consultar', level: 2 }),
-  ).toBeVisible();
+  // Agrupamento fica, mini título sai (nome do grupo é só aria-label).
+  for (const group of ['Aprender', 'Praticar', 'Consultar']) {
+    await expect(
+      page.getByRole('heading', { name: group, level: 2 }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('region', { name: group })).toBeVisible();
+  }
   await expect(page.locator('#academy-module-tips')).toHaveCount(1);
   await expect(page.locator('#academy-module-bench')).toHaveCount(1);
   await expect(page.locator('#academy-module-library')).toHaveCount(1);
@@ -1010,11 +1036,22 @@ test('bloco 6 UX: home trust note, academy groups & completed resume, visible em
   ).toBeVisible();
 
   await page.goto('/meu-atelie');
+  await expect(page.locator('.atelier-empty .empty-guide-steps')).toHaveCount(0);
+  // Ateliê único: receitas, tintas e lista no mesmo lugar, sem guia exposto.
+  await expect(page.locator('.atelier-empty .empty-guide-list')).toHaveCount(0);
+  await page
+    .locator('.atelier-tabs')
+    .getByRole('button', { name: 'Quero comprar', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/meu-atelie\?aba=quero-comprar$/);
   await expect(
-    page.locator('.atelier-empty .empty-guide-list li'),
-  ).toHaveCount(3);
+    page.getByRole('heading', { name: 'Quero comprar', level: 2 }),
+  ).toBeVisible();
 
   await page.goto('/encontrar-cores/marcas');
+  // Catálogo fabricante-primeiro (21/12): sem fabricante/busca não há
+  // linhas; o Quero continua alcançável abrindo um fabricante.
+  await page.getByRole('button', { name: /Acrilex/ }).first().click();
   await page.getByRole('button', { name: /^Quero:/ }).first().click();
   await page.goto('/encontrar-cores/minhas-tintas?lista=quero-comprar');
   await page.getByRole('button', { name: /Quero comprar \(1\)/ }).click();
@@ -1208,11 +1245,12 @@ test('color tools user-centered flow: reference first, optional owned paints, ho
 }) => {
   await page.goto('/encontrar-cores');
   const modeButtons = page.locator('.color-mode-tabs button');
-  await expect(modeButtons).toHaveCount(3);
-  await expect(modeButtons.first()).toContainText('Referência');
+  await expect(modeButtons).toHaveCount(4);
+  await expect(modeButtons.first()).toContainText('Buscar tinta');
   await expect(modeButtons.first()).toHaveAttribute('aria-selected', 'true');
 
-  // First visit starts from the reference image, no inventory gate.
+  // First visit starts from color; photo is one intention tab away.
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
   await page.getByRole('button', { name: 'Testar com foto de exemplo' }).click();
   await expect(
     page.getByRole('button', { name: 'Listar minhas tintas' }),
@@ -1226,7 +1264,7 @@ test('color tools user-centered flow: reference first, optional owned paints, ho
   await checkboxes.nth(1).check();
 
   await expect(page.locator('.inventory-bench-rail')).toBeVisible();
-  await page.getByRole('tab', { name: /Referência/ }).click();
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
 
   await page.getByRole('button', { name: /#dbd3c8/i }).click();
   await expect(

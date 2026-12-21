@@ -24,6 +24,7 @@ export function SaveRecipe({
   primer,
   active,
   onSaved,
+  onOpenAtelier,
   hex,
 }: {
   /** Find-colors/correction/share origin saved with the recipe. */
@@ -34,6 +35,7 @@ export function SaveRecipe({
   primer?: PrimerSetup;
   active: boolean;
   onSaved: () => void;
+  onOpenAtelier?: () => void;
   hex: string;
 }) {
   const { t } = useStudioPreferences();
@@ -43,6 +45,7 @@ export function SaveRecipe({
   const notify = useStudioNotice();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savedName, setSavedName] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -73,6 +76,25 @@ export function SaveRecipe({
       >
         <Bookmark size={18} aria-hidden="true" /> {s.button}
       </button>
+      {savedName && (
+        <p className="mix-saved-bar" role="status">
+          <span>
+            Salva no Meu ateliê: <strong>{savedName}</strong>
+          </span>
+          {onOpenAtelier && (
+            <button type="button" onClick={onOpenAtelier}>
+              Ver no ateliê
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Fechar aviso de receita salva"
+            onClick={() => setSavedName('')}
+          >
+            ×
+          </button>
+        </p>
+      )}
       <StudioDialog
         dialogRef={dialog}
         title={s.dialogTitle}
@@ -106,6 +128,7 @@ export function SaveRecipe({
               onSaved();
               void requestStudioPersistence();
               playStudioSound('success');
+              setSavedName(name.trim());
               setName('');
               setApplicationNote('');
               dialog.current?.close();

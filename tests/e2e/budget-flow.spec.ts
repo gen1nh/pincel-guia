@@ -95,9 +95,68 @@ test('configurable budget shows packages and conditions without internal costs',
   await expect(preview).toContainText('Aprovação por foto antes do envio');
   await expect(preview).not.toContainText('Margem');
   await expect(preview).not.toContainText('Custo total');
+  await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
   await expect(
-    page.getByRole('button', { name: 'Exportar PDF' }),
+    page.getByRole('button', { name: 'Imprimir proposta' }),
   ).toBeEnabled();
+  // Closing and rates start collapsed; stages are marked rows.
+  await expect(
+    page.getByText('Fechamento e condições comerciais'),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Margem %/)).toBeHidden();
+  await expect(page.getByText('Minhas taxas', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('checkbox', { name: 'Incluir: Impressão / máquina' }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole('checkbox', { name: 'Incluir: Pintura' }),
+  ).toBeChecked();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('resin preset lands as compact marked rows without punishing errors', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/orcamento');
+
+  // No exposed guide: only the "Como funciona" button teaches.
+  await expect(page.locator('.budget-first-guide')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /Como funciona/ }).first(),
+  ).toBeVisible();
+  // Closing starts collapsed on the empty screen.
+  await expect(page.getByLabel(/Margem %/)).toBeHidden();
+
+  await page.getByRole('button', { name: 'Montar fluxo de resina' }).click();
+
+  const stageCards = page.locator('.budget-stage-card');
+  await expect(stageCards).toHaveCount(9);
+  // One calm note instead of 18 red fields and a "Falta corrigir" list.
+  await expect(
+    page.getByText('Faltam horas e taxa em 9 etapas incluídas.'),
+  ).toBeVisible();
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+  await expect(page.getByText('Falta corrigir')).toHaveCount(0);
+  // Stage settings stay folded until asked, one at a time.
+  await expect(page.getByLabel('Entra a partir de')).toHaveCount(0);
+  await page.getByRole('button', { name: /Ajustes da etapa: Preparo/ }).click();
+  await expect(page.getByLabel('Entra a partir de')).toHaveCount(1);
+
+  // The service level is a shortcut that marks stages in plain sight.
+  const painting = page.getByRole('checkbox', {
+    name: 'Incluir: Pintura',
+    exact: true,
+  });
+  await expect(painting).toBeChecked();
+  await page.getByLabel('Nível de serviço').selectOption('raw-clean');
+  await expect(painting).not.toBeChecked();
+  await page.getByLabel('Nível de serviço').selectOption('paint-simple');
+  await expect(painting).toBeChecked();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

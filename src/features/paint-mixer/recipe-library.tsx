@@ -12,7 +12,6 @@ import {
   readWishlistPaintIds,
   wishlistPaintsStorageKey,
 } from '../../infrastructure/use-wishlist-paints';
-import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import {
   materialCostDraftKey,
   mergeBudgetHistory,
@@ -50,12 +49,19 @@ import { importWithChunkReload, lazyWithRetry } from '../../ui/lazy-retry';
 import {
   Archive,
   ArrowUpRight,
+  Calculator,
+  Link2,
+  Paintbrush,
   Pencil,
   Pipette,
   Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AtelierPaints, type AtelierTab } from './atelier-paints';
+import { navigateStudio } from '../../infrastructure/studio-navigation';
+import { encodeMixShareParam } from '../../domain/color/share-link';
+import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
 import {
   isSavedRecipe,
   mergeRecipeBackup,
@@ -70,7 +76,10 @@ import {
   recipeStorageKey,
   updateRecipes,
 } from '../../infrastructure/recipe-store';
-import { downloadBlob } from '../../infrastructure/file-io';
+import {
+  copyTextToClipboard,
+  downloadBlob,
+} from '../../infrastructure/file-io';
 import {
   backupReportHasInvalid,
   buildAtelierBackupBlob,
@@ -182,15 +191,44 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
   );
 }
 
+function readAtelierTab(): AtelierTab {
+  const aba = new URLSearchParams(location.search).get('aba');
+  return aba === 'tintas' || aba === 'quero-comprar' ? aba : 'receitas';
+}
+
 export function RecipeLibrary({
   onLoad,
   onMix,
   onCorrect,
+  onOpenInventory,
+  onOpenBudget,
+  onOpenCel,
 }: {
   onLoad: (recipe: SavedRecipe) => void;
   onMix: () => void;
   onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
+  onOpenInventory?: (tab: Exclude<AtelierTab, 'receitas'>) => void;
+  onOpenBudget?: () => void;
+  onOpenCel?: (hex: string, name?: string) => void;
 }) {
+  const [tab, setTab] = useState<AtelierTab>(readAtelierTab);
+  useEffect(() => {
+    const syncTab = () => setTab(readAtelierTab());
+    window.addEventListener('studio-navigate', syncTab);
+    window.addEventListener('popstate', syncTab);
+    return () => {
+      window.removeEventListener('studio-navigate', syncTab);
+      window.removeEventListener('popstate', syncTab);
+    };
+  }, []);
+  function selectTab(next: AtelierTab) {
+    setTab(next);
+    navigateStudio(
+      next === 'receitas' ? '/meu-atelie' : `/meu-atelie?aba=${next}`,
+      null,
+      true,
+    );
+  }
   const { t } = useStudioPreferences();
   const [initial] = useState(() => {
     try {
@@ -352,8 +390,7 @@ export function RecipeLibrary({
         if (wishlistRaw === null)
           localStorage.removeItem(wishlistPaintsStorageKey);
         else localStorage.setItem(wishlistPaintsStorageKey, wishlistRaw);
-        if (customRaw === null)
-          localStorage.removeItem(customPaintsStorageKey);
+        if (customRaw === null) localStorage.removeItem(customPaintsStorageKey);
         else localStorage.setItem(customPaintsStorageKey, customRaw);
         for (const [key, value] of Object.entries(academyRaw)) {
           if (value === null) localStorage.removeItem(key);
@@ -632,16 +669,48 @@ export function RecipeLibrary({
           </button>
         )}
       </StudioHeading>
-      {!saved.length && !storageError && (
+      <div
+        className="tool-modes atelier-tabs"
+        role="group"
+        aria-label="Seções do Meu ateliê"
+      >
+        {(
+          [
+            ['receitas', 'Receitas'],
+            ['tintas', t.shortcuts.inventory.title],
+            ['quero-comprar', t.shortcuts.wishlist.title],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => selectTab(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab !== 'receitas' && (
+        <AtelierPaints
+          tab={tab}
+          onOpenInventory={onOpenInventory}
+          onOpenBudget={onOpenBudget}
+        />
+      )}
+      {tab === 'receitas' && !saved.length && !storageError && (
         <section className="tool-surface atelier-empty">
           <h2>{t.atelier.empty}</h2>
+          <p className="muted">
+            Receitas salvas ficam aqui. Suas tintas e a lista Quero comprar
+            estão nas abas acima.
+          </p>
           <button className="tool-primary" onClick={onMix}>
             <Plus size={18} aria-hidden="true" /> {t.atelier.newMix}
           </button>
-          <EmptyGuideSteps guide={t.guides.atelier} />
         </section>
       )}
-      {storageError && (
+      {tab === 'receitas' && storageError && (
         <section className="tool-surface">
           <p role="alert">{t.atelier.storageUnavailable}</p>
           <button
@@ -669,7 +738,7 @@ export function RecipeLibrary({
           </button>
         </section>
       )}
-      {!!saved.length && (
+      {tab === 'receitas' && !!saved.length && (
         <FilterBar
           variant="panel"
           ariaLabel={t.atelier.searchLabel}
@@ -685,7 +754,7 @@ export function RecipeLibrary({
           }}
         />
       )}
-      {!!saved.length && !visibleRecipes.length && (
+      {tab === 'receitas' && !!saved.length && !visibleRecipes.length && (
         <div className="atelier-empty-search">
           <p role="status">{t.atelier.emptySearch}</p>
           <button
@@ -697,14 +766,14 @@ export function RecipeLibrary({
           </button>
         </div>
       )}
-      {!!saved.length && (
+      {tab === 'receitas' && !!saved.length && (
         <div className="atelier-summary-row">
           <p className="muted" role="status">
             {compare.length === 2
               ? t.atelier.compareActive
               : t.atelier.compareHint}
           </p>
-          <span className="studio-tag-pill is-neutral">
+          <span className="atelier-summary-count">
             {query.trim()
               ? formatMessage(t.atelier.savedSummaryFiltered, {
                   filtered: visibleRecipes.length,
@@ -720,7 +789,7 @@ export function RecipeLibrary({
           </span>
         </div>
       )}
-      {!!visibleRecipes.length && (
+      {tab === 'receitas' && !!visibleRecipes.length && (
         <ul
           ref={listRef}
           className="atelier-cards-grid saved-swatches"
@@ -809,6 +878,65 @@ export function RecipeLibrary({
                         <Pipette size={15} aria-hidden="true" />
                       </button>
                     )}
+                    {onOpenCel && (
+                      <button
+                        type="button"
+                        className="paint-square-action"
+                        aria-label={`Ver ${recipe.name} em Pintura 2D e 3D`}
+                        title="Pintura 2D & 3D"
+                        onClick={() => onOpenCel(recipe.hex, recipe.name)}
+                      >
+                        <Paintbrush size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="paint-square-action"
+                      aria-label={`Compartilhar ${recipe.name}`}
+                      title="Copiar link da receita"
+                      onClick={async () => {
+                        try {
+                          const url = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(recipe)}`;
+                          await copyTextToClipboard(url);
+                          notify('Link da receita copiado.');
+                        } catch {
+                          notify('Não foi possível copiar o link.', true);
+                        }
+                      }}
+                    >
+                      <Link2 size={15} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="paint-square-action"
+                      aria-label={`Levar tintas de ${recipe.name} ao Orçamento`}
+                      title="Levar tintas ao Orçamento"
+                      onClick={async () => {
+                        try {
+                          const result = await addPaintsToBudgetDraft(
+                            recipe.paints.map((paint) => ({
+                              brand: paint.brand || recipe.name,
+                              name: paint.name,
+                              code: paint.code,
+                              range: paint.range,
+                            })),
+                          );
+                          notify(
+                            result.added
+                              ? 'Tintas da receita nos materiais do Orçamento.'
+                              : 'Essas tintas já estão no Orçamento.',
+                          );
+                          onOpenBudget?.();
+                        } catch {
+                          notify(
+                            'Não foi possível atualizar o Orçamento.',
+                            true,
+                          );
+                        }
+                      }}
+                    >
+                      <Calculator size={15} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       className="paint-square-action"
@@ -843,7 +971,7 @@ export function RecipeLibrary({
           })}
         </ul>
       )}
-      {!!compare.length && (
+      {tab === 'receitas' && !!compare.length && (
         <section className="tool-results">
           <h2>{t.atelier.compareTitle}</h2>
           <div className="comparison-swatches">

@@ -9,7 +9,14 @@ import { defaultPrimer, type PrimerSetup } from '../../domain/color/primer';
 import { DilutionControls } from './dilution-controls';
 import type { Preparation } from '../../domain/color/dilution';
 import { DropStepper } from './drop-stepper';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,11 +34,12 @@ import {
 } from '../../domain/color/share-link';
 import { ConfirmDialog } from '../../ui/studio-dialog';
 import { copyTextToClipboard } from '../../infrastructure/file-io';
-import { DismissibleGuideSteps } from '../../ui/empty-guide-steps';
+import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
 import { CatalogPicker } from '../../ui/catalog-picker';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
+import { rangeFillPercent } from '../../ui/range-fill';
 import { moduleGuides } from '../../domain/module-guides';
 import { animateInkRipple, useStaggerEntrance } from '../../ui/studio-motion';
 import { calculateRecipe } from '../../domain/color/recipe';
@@ -81,6 +89,7 @@ export function Mixer({
   onCorrect,
   onFindSimilar,
   onOpenAtelier,
+  onOpenBudget,
   onOpenCel,
   onFindTarget,
 }: {
@@ -99,6 +108,7 @@ export function Mixer({
   onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
   onFindSimilar?: (hex: string, context: string) => void;
   onOpenAtelier?: () => void;
+  onOpenBudget?: () => void;
   /** Open Cel shading carrying the origin target color as context. */
   onOpenCel?: (hex: string, name?: string) => void;
   /** Reopen Find colors on the origin target (URL keeps ?cor=). */
@@ -284,12 +294,15 @@ export function Mixer({
     paints.find(
       ({ rowId }) => rowId === scaleEndId && rowId !== scaleStart?.rowId,
     ) ?? paints.find(({ rowId }) => rowId !== scaleStart?.rowId);
-  const pair =
-    paints.length === 2 && paints[0] && paints[1]
-      ? ([paints[0], paints[1]] as const)
-      : scaleStart && scaleEnd
-        ? ([scaleStart, scaleEnd] as const)
-        : null;
+  const pair = useMemo(
+    () =>
+      paints.length === 2 && paints[0] && paints[1]
+        ? ([paints[0], paints[1]] as const)
+        : scaleStart && scaleEnd
+          ? ([scaleStart, scaleEnd] as const)
+          : null,
+    [paints, scaleStart, scaleEnd],
+  );
   const [preview, setPreview] = useState<'mix' | 'primer'>('mix');
   const previewId = useId();
   const resultSwatchRef = useRef<HTMLDivElement>(null);
@@ -311,14 +324,16 @@ export function Mixer({
   }, [primerRequest]);
   const firstColor = pair?.[0].hex;
   const secondColor = pair?.[1].hex;
-  const firstStrength = pair?.[0].tintingStrength;
-  const secondStrength = pair?.[1].tintingStrength;
   useStaggerEntrance(
     scaleListRef,
     'li',
     `${firstColor ?? ''}:${secondColor ?? ''}`,
   );
   const samples = useMemo(() => {
+    const firstColor = pair?.[0].hex;
+    const secondColor = pair?.[1].hex;
+    const firstStrength = pair?.[0].tintingStrength;
+    const secondStrength = pair?.[1].tintingStrength;
     if (!firstColor || !secondColor) return [];
     return Array.from({ length: 9 }, (_, step) => {
       const drops = [8 - step, step] as const;
@@ -341,7 +356,7 @@ export function Mixer({
               ]);
       return { drops, hex };
     });
-  }, [firstColor, secondColor, firstStrength, secondStrength]);
+  }, [pair]);
   const sample = selectedStep === null ? undefined : samples[selectedStep];
   useLayoutEffect(() => {
     if (selectedStep !== null) detailTitle.current?.focus();
@@ -435,11 +450,6 @@ export function Mixer({
           title={t.pages.mixer.title}
           description={t.pages.mixer.description}
           guide={moduleGuides.mixer}
-        />
-        <DismissibleGuideSteps
-          guide={t.guides.mixer}
-          storageKey="minipaint:guide-seen:mixer"
-          dismissLabel={t.guideUnderstand}
         />
         {origin && !originDismissed && (
           <aside
@@ -797,6 +807,15 @@ export function Mixer({
                         min={Math.max(1, result.paint - 10000)}
                         max={Math.min(10000, result.paint - 1)}
                         value={pair[1].drops}
+                        style={
+                          {
+                            '--range-fill': rangeFillPercent(
+                              pair[1].drops,
+                              Math.max(1, result.paint - 10000),
+                              Math.min(10000, result.paint - 1),
+                            ),
+                          } as CSSProperties
+                        }
                         onChange={(event) => {
                           const secondDrops = Number(event.target.value);
                           setPaints([
@@ -876,7 +895,8 @@ export function Mixer({
                       onChange={(event) =>
                         setOrigin({
                           ...origin,
-                          testFeedback: (event.target.value || undefined) as typeof origin.testFeedback,
+                          testFeedback: (event.target.value ||
+                            undefined) as typeof origin.testFeedback,
                         })
                       }
                     >
@@ -984,6 +1004,32 @@ export function Mixer({
                     {t.shortcuts.atelier.title}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact mix-action-btn"
+                  onClick={async () => {
+                    try {
+                      const result = await addPaintsToBudgetDraft(
+                        paints.map((paint) => ({
+                          brand: paint.brand || 'Mistura',
+                          name: paint.name,
+                          code: paint.code,
+                          range: paint.range,
+                        })),
+                      );
+                      notify(
+                        result.added
+                          ? 'Tintas da mistura nos materiais do Orçamento.'
+                          : 'Essas tintas já estão no Orçamento.',
+                      );
+                      onOpenBudget?.();
+                    } catch {
+                      notify('Não foi possível atualizar o Orçamento.', true);
+                    }
+                  }}
+                >
+                  Levar ao Orçamento
+                </button>
                 {onCorrect && (
                   <button
                     type="button"
@@ -1008,6 +1054,7 @@ export function Mixer({
                 preparation={preparation}
                 primer={primer}
                 active={active}
+                onOpenAtelier={onOpenAtelier}
                 onSaved={() => {
                   baseline.current = snapshot;
                   hasSeededDraft.current = false;
@@ -1090,7 +1137,6 @@ export function Mixer({
                       }}
                     >
                       <span style={{ background: hex }} aria-hidden="true" />
-                      <small>{hex}</small>
                     </button>
                   </li>
                 ))}

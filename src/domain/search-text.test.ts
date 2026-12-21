@@ -17,6 +17,12 @@ describe('searchIndexText (busca pt/en/es)', () => {
     }
   });
 
+  it('intenção de cobrança indexa junto do orçamento', () => {
+    const index = searchIndexText('Orçamento: calcular preço do trabalho');
+    expect(index).toContain('cobrar');
+    expect(index).toContain('charge');
+  });
+
   it('não inventa sinônimo sem termo do grupo', () => {
     expect(searchIndexText('xyzzy')).toBe('xyzzy');
   });
