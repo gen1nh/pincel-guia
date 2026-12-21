@@ -131,13 +131,10 @@ export function ImageExtractor({
     height: 1,
     sampled: false,
   });
-  const setPoint = useCallback(
-    (next: typeof pointRef.current) => {
-      pointRef.current = next;
-      setPointState(next);
-    },
-    [],
-  );
+  const setPoint = useCallback((next: typeof pointRef.current) => {
+    pointRef.current = next;
+    setPointState(next);
+  }, []);
   const [hover, setHover] = useState<{
     x: number;
     y: number;
@@ -742,9 +739,6 @@ export function ImageExtractor({
       <small className="muted image-drop-hint" role="status">
         {dragActive ? t.imageExtractor.dropActive : t.imageExtractor.dropHint}
       </small>
-      {ready && (
-        <small className="muted">{t.imageExtractor.lightWarning}</small>
-      )}
       {catalogLoading && (
         <p role="status" className="muted">
           {t.inventory.catalogLoading}
@@ -869,16 +863,36 @@ export function ImageExtractor({
                   const step = event.shiftKey ? 10 : 1;
                   if (event.key === 'ArrowLeft') {
                     event.preventDefault();
-                    sample(pointRef.current.x - step, pointRef.current.y, true, true);
+                    sample(
+                      pointRef.current.x - step,
+                      pointRef.current.y,
+                      true,
+                      true,
+                    );
                   } else if (event.key === 'ArrowRight') {
                     event.preventDefault();
-                    sample(pointRef.current.x + step, pointRef.current.y, true, true);
+                    sample(
+                      pointRef.current.x + step,
+                      pointRef.current.y,
+                      true,
+                      true,
+                    );
                   } else if (event.key === 'ArrowUp') {
                     event.preventDefault();
-                    sample(pointRef.current.x, pointRef.current.y - step, true, true);
+                    sample(
+                      pointRef.current.x,
+                      pointRef.current.y - step,
+                      true,
+                      true,
+                    );
                   } else if (event.key === 'ArrowDown') {
                     event.preventDefault();
-                    sample(pointRef.current.x, pointRef.current.y + step, true, true);
+                    sample(
+                      pointRef.current.x,
+                      pointRef.current.y + step,
+                      true,
+                      true,
+                    );
                   } else if (event.key === '+' || event.key === '=') {
                     event.preventDefault();
                     setZoomIndex((index) =>
@@ -1074,9 +1088,7 @@ export function ImageExtractor({
         <div className="image-palette-section">
           <div className="studio-card-head">
             <h3>{t.imageExtractor.paletteTitle}</h3>
-            <span className="studio-tag-pill is-neutral">{palette.length}</span>
           </div>
-          <small className="muted">{t.imageExtractor.paletteHint}</small>
           <div
             ref={paletteGridRef}
             className="image-palette-cards"
@@ -1130,19 +1142,7 @@ export function ImageExtractor({
                           ? formatPaintMeta(best.paint)
                           : role}
                     </small>
-                    <small>
-                      {formatMessage(t.imageExtractor.paletteShare, {
-                        percent: share,
-                      })}{' '}
-                      · {role}
-                      {best
-                        ? ` · ${formatMessage(t.imageExtractor.distanceLabel, { distance: best.distance.toFixed(1) })}`
-                        : ''}
-                    </small>
                   </span>
-                  <code className="image-card-hex">
-                    {entry.hex.toUpperCase()}
-                  </code>
                 </button>
               );
             })}

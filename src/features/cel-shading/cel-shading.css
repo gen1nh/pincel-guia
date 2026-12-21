@@ -70,7 +70,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 600 0.78rem/1 var(--font-code);
+  font: 600 0.82rem/1 var(--font-code);
   color: var(--muted);
 }
 .cel-active-hex code {
@@ -113,25 +113,6 @@
 .cel-tones p {
   margin: 0;
 }
-.cel-guide-compact {
-  display: grid;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rim);
-  font-size: 0.8rem;
-}
-.cel-guide-compact strong {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-.cel-guide-compact ol {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding-inline-start: 18px;
-  color: var(--muted);
-  line-height: 1.4;
-}
 .cel-stage {
   position: relative;
   width: 100%;
@@ -149,10 +130,7 @@
   aspect-ratio: 400 / 342;
   margin-inline: auto;
 }
-.cel-artwork-sub {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
+
 .cel-artwork-bar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -238,7 +216,7 @@
 }
 .cel-tooltip-meta code {
   font-family: var(--font-code);
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 .cel-tooltip-close {
@@ -299,7 +277,7 @@
 }
 .cel-artwork figcaption {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
 }
 .cel-regions {
   display: flex;
@@ -332,7 +310,11 @@
 }
 .cel-regions button[aria-pressed='true'],
 .cel-regions button[aria-pressed='true']:hover {
-  background: color-mix(in srgb, var(--accent-brand) 14%, var(--surface-raised));
+  background: color-mix(
+    in srgb,
+    var(--accent-brand) 14%,
+    var(--surface-raised)
+  );
   color: var(--text);
   box-shadow: inset 0 0 0 1.5px var(--accent-brand);
 }
@@ -351,7 +333,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.7rem;
+  font-size: 0.82rem;
 }
 .cel-artwork figcaption a {
   text-decoration: underline;
@@ -411,32 +393,11 @@
     max-width: 100%;
   }
   .cel-tones .cel-palette {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 3px;
-  }
-  .cel-palette .swatch-action {
-    align-content: start;
-    justify-items: stretch;
-    padding: 2px;
-    gap: 4px;
-    font-size: 0.68rem;
-    line-height: 1.25;
-    text-align: center;
+    gap: 8px;
   }
   .cel-palette .swatch-block {
-    min-height: 44px;
-    height: 44px;
-  }
-  .cel-palette .swatch-action small {
-    display: none;
-  }
-  .cel-palette .cel-tone-mix-btn {
-    padding: 4px 2px;
-    font-size: 0.68rem;
-    gap: 3px;
-  }
-  .cel-palette .cel-tone-mix-btn svg {
-    display: none;
+    min-height: 52px;
+    height: 52px;
   }
 }
 .cel-model {
@@ -485,41 +446,177 @@
   height: 100%;
   touch-action: none;
 }
-.cel-model-primary-bar {
+.cel-model-stage-wrap {
+  position: relative;
+  min-width: 0;
+}
+/* Barrinha do pincel sobre a prévia: 5 tons, outra cor e tamanho. */
+.cel-brush-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+.cel-brush-tones {
+  display: flex;
+  gap: 2px;
+}
+.cel-brush-tone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.cel-brush-tone span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+.cel-brush-tone[aria-pressed='true'] span {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent-brand);
+}
+.cel-brush-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cel-brush-custom input[type='color'] {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  cursor: pointer;
+}
+.cel-brush-size {
+  display: grid;
+  flex: 1 1 150px;
+  min-width: 130px;
+  gap: 0;
+  font-size: 0.875rem;
+}
+.cel-brush-size > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cel-brush-size input {
+  min-height: 32px;
+  width: 100%;
+}
+.cel-brush-toggle[aria-pressed='true'],
+.cel-brush-toggle[aria-pressed='true']:hover {
+  background: color-mix(
+    in srgb,
+    var(--accent-brand) 16%,
+    var(--surface-raised)
+  );
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent-brand);
+}
+/* Painel do Modelo 3D em 3 linhas. */
+.cel-model-controls-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--rim);
+}
+.cel-panel-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
+  gap: 8px 16px;
+  min-width: 0;
 }
-.cel-primary-actions {
+.cel-panel-row-groups {
+  justify-content: flex-start;
+  gap: 8px 18px;
+}
+.cel-control-group {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.cel-icon-pill {
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 0;
+}
+.cel-model-controls-card .studio-filter-pill {
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 0.875rem;
+}
+.cel-model-controls-card .cel-icon-pill {
+  padding-inline: 0;
+}
+.cel-zoom-pill {
+  min-width: 44px;
+  justify-content: center;
+}
+.cel-panel-row-light {
+  align-items: end;
+}
+.cel-light-range {
+  flex: 1 1 180px;
+  min-width: 150px;
+  font-size: 0.9375rem;
+}
+.cel-light-range > span {
+  gap: 16px;
+}
+.cel-export-glb {
+  min-height: 44px;
+}
+.cel-model-footnote {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.cel-brush-toggle[aria-pressed='true'],
-.cel-brush-toggle[aria-pressed='true']:hover {
-  background: color-mix(in srgb, var(--accent-brand) 16%, var(--surface-raised));
-  color: var(--text);
-  box-shadow: inset 0 0 0 1.5px var(--accent-brand);
-}
-.cel-model-controls-card {
-  display: grid;
-  gap: 12px;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--rim);
-}
-.cel-control-section {
-  display: grid;
-  gap: 6px;
-}
-.cel-control-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  gap: 4px 18px;
+  margin: 0;
   color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@media (max-width: 560px) {
+  .cel-shader-tabs {
+    flex: 1 1 100%;
+  }
+  .cel-brush-bar {
+    gap: 4px 10px;
+    padding: 6px 8px;
+  }
+  .cel-brush-tone {
+    width: 40px;
+  }
 }
 .cel-stage-loading {
   display: grid;
@@ -553,12 +650,6 @@
   box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
   flex: 0 0 auto;
 }
-@media (pointer: coarse) {
-  .cel-model-controls-card .studio-filter-pill {
-    min-height: 40px;
-    padding-inline: 14px;
-  }
-}
 .cel-hover-pill {
   position: absolute;
   top: 10px;
@@ -570,21 +661,63 @@
   backdrop-filter: blur(8px);
   box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--text);
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
 }
-.cel-model-sliders {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 12px;
-}
 .cel-preview-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* Cinema discreto sobre a prévia, fora da hierarquia do topo. */
+.cel-theater-toggle {
+  position: absolute;
+  z-index: 6;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+  cursor: pointer;
+}
+.cel-theater-toggle:hover {
+  background: var(--surface-raised);
+}
+.cel-theater-toggle[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent-brand);
+}
+.cel-brush-custom input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 5px;
+}
+.cel-brush-custom input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.cel-brush-custom input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+@media (max-width: 560px) {
+  .cel-shader-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cel-shader-tabs button {
+    padding-inline: 4px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
 }

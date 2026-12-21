@@ -1,6 +1,6 @@
 .atelier-empty {
   display: grid;
-  min-height: 260px;
+  min-height: 200px;
   place-content: center;
   justify-items: center;
   gap: 14px;
@@ -45,6 +45,11 @@
 }
 .atelier-summary-row p {
   margin: 0;
+}
+.atelier-summary-count {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 .atelier-page .atelier-cards-grid {
   display: grid;
@@ -110,7 +115,7 @@
   border-radius: var(--radius-control);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--muted);
   max-width: 100%;
   overflow: hidden;
@@ -135,7 +140,7 @@
 .atelier-compare-toggle {
   min-height: 44px;
   padding: 0 14px 0 12px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 .atelier-icon-actions {
   display: inline-flex;
@@ -144,4 +149,89 @@
 }
 .atelier-page .atelier-backup {
   padding-inline: var(--space-group);
+}
+
+.atelier-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+.atelier-tabs button {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.atelier-summary-count {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.atelier-paints {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
+}
+.atelier-paints-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.atelier-paints-head h2 {
+  margin: 0;
+}
+.atelier-paints-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atelier-paints-actions button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.atelier-paint-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atelier-paint-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rim);
+}
+.atelier-paint-swatch {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.atelier-paint-name {
+  display: grid;
+  flex: 1 1 180px;
+  min-width: 0;
+  gap: 1px;
+  font-size: 0.9375rem;
+}
+.atelier-paint-name span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.atelier-paint-remove {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

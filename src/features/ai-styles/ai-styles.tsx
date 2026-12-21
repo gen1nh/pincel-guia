@@ -26,7 +26,6 @@ import {
 import { turnstileSiteKey } from '../../infrastructure/turnstile';
 import { TurnstileWidget } from './turnstile-widget';
 import { StudioHeading } from '../../ui/studio-heading';
-import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { handleArrowFocus } from '../../ui/keyboard-roving';
 import { moduleGuides } from '../../domain/module-guides';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -36,6 +35,8 @@ import {
   preparePhotoForStylize,
   renderLocalStyleStudy,
 } from './local-stylizer';
+import { dominantColorDetails } from '../../domain/color/image-palette';
+import { PaletteActions, type PaletteTone } from '../../ui/palette-actions';
 import '../../ui/tool-panels.css';
 import './ai-styles.css';
 
@@ -46,10 +47,16 @@ export function AiStyles({
   onCel,
   incomingImage,
   onExtractPalette,
+  onOpenAtelier,
+  onOpenBudget,
+  onOpenWishlist,
 }: {
   onCel: () => void;
   incomingImage?: { id: number; dataUrl: string; fileName: string };
   onExtractPalette?: (image: { dataUrl: string; fileName: string }) => void;
+  onOpenAtelier?: () => void;
+  onOpenBudget?: () => void;
+  onOpenWishlist?: () => void;
 }) {
   const { t, prefs } = useStudioPreferences();
   const [presetId, setPresetId] = useState<string>(stylePresets[0]!.id);
@@ -85,6 +92,11 @@ export function AiStyles({
   >('pending');
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [isolating, setIsolating] = useState(false);
+  const [studyTones, setStudyTones] = useState<{
+    url: string;
+    tones: PaletteTone[];
+  } | null>(null);
+  const [readingTones, setReadingTones] = useState(false);
 
   const localRunId = useRef(0);
   const photoRunId = useRef(0);
@@ -361,6 +373,34 @@ export function AiStyles({
 
   const displayedResultUrl =
     activeSource === 'ai' && aiResult ? aiResult.imageDataUrl : localUrl;
+  async function readStudyTones(url: string) {
+    setReadingTones(true);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 180 / Math.max(image.naturalWidth, 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('canvas');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      const tones = dominantColorDetails(pixels.data, 5).map(
+        (entry, index) => ({
+          label: `Cor ${index + 1}`,
+          hex: entry.hex,
+        }),
+      );
+      setStudyTones({ url, tones });
+    } catch {
+      setStudyTones({ url, tones: [] });
+    } finally {
+      setReadingTones(false);
+    }
+  }
+
   const displayedResultLabel =
     activeSource === 'ai' && aiResult
       ? `IA · ${aiResult.presetLabel}`
@@ -433,7 +473,7 @@ export function AiStyles({
             ) : (
               <div className="ai-styles-upload-stack">
                 <p className="muted upload-privacy-note">
-                  <small>{t.aiStyles.privacyBeforeUpload}</small>
+                  {t.aiStyles.privacyBeforeUpload}
                 </p>
                 <label className="image-upload ai-styles-upload-compact">
                   <span className="image-upload-badge" aria-hidden="true">
@@ -470,7 +510,6 @@ export function AiStyles({
                   <Sparkles size={14} aria-hidden="true" />{' '}
                   {t.common.trySamplePhoto}
                 </button>
-                <EmptyGuideSteps guide={t.guides.aiStyles} />
               </div>
             )}
           </section>
@@ -526,7 +565,6 @@ export function AiStyles({
                         ))}
                       </span>
                     </span>
-                    <small>{localized.subtitle}</small>
                   </button>
                 );
               })}
@@ -743,12 +781,6 @@ export function AiStyles({
         >
           <div className="studio-card-head">
             <h2>{t.aiStyles.stageTitle}</h2>
-            {(!source || busyAi) && (
-              <span className="studio-tag-pill">
-                {!source ? t.aiStyles.waitingBadge : t.aiStyles.processingBadge}
-              </span>
-            )}
-
             {source && (
               <div className="ai-styles-stage-controls">
                 <div
@@ -816,26 +848,6 @@ export function AiStyles({
             <div className="ai-styles-empty">
               <h3>{t.aiStyles.emptyTitle}</h3>
               <p>{t.aiStyles.emptyDesc}</p>
-              <ol className="ai-styles-steps">
-                <li>
-                  <span className="ai-styles-step-num" aria-hidden="true">
-                    1
-                  </span>
-                  <span>
-                    <strong>{t.aiStyles.emptyStep1Title}</strong>{' '}
-                    {t.aiStyles.emptyStep1Desc}
-                  </span>
-                </li>
-                <li>
-                  <span className="ai-styles-step-num" aria-hidden="true">
-                    2
-                  </span>
-                  <span>
-                    <strong>{t.aiStyles.emptyStep2Title}</strong>{' '}
-                    {t.aiStyles.emptyStep2Desc}
-                  </span>
-                </li>
-              </ol>
             </div>
           ) : (
             <>
@@ -935,6 +947,22 @@ export function AiStyles({
                   {t.aiStyles.footerDisclaimer}
                 </p>
                 <div className="ai-styles-footer-actions">
+                  {(displayedResultUrl || source.previewUrl) &&
+                    !isGenerating && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        disabled={readingTones}
+                        onClick={() =>
+                          void readStudyTones(
+                            displayedResultUrl || source.previewUrl,
+                          )
+                        }
+                      >
+                        <SwatchBook size={16} aria-hidden="true" />{' '}
+                        {readingTones ? 'Lendo cores…' : 'Tintas deste estudo'}
+                      </button>
+                    )}
                   {onExtractPalette &&
                     (displayedResultUrl || source.previewUrl) &&
                     !isGenerating && (
@@ -964,6 +992,41 @@ export function AiStyles({
                   )}
                 </div>
               </div>
+              {studyTones &&
+                studyTones.url ===
+                  (displayedResultUrl || source.previewUrl) && (
+                  <div className="ai-study-tones">
+                    {studyTones.tones.length ? (
+                      <>
+                        <div
+                          className="ai-study-tone-strip"
+                          aria-label="Cores principais do estudo"
+                        >
+                          {studyTones.tones.map((tone) => (
+                            <span
+                              key={tone.label + tone.hex}
+                              style={{ background: tone.hex }}
+                              title={`${tone.label} · ${tone.hex}`}
+                            />
+                          ))}
+                        </div>
+                        <PaletteActions
+                          tones={studyTones.tones}
+                          paletteName={`Estudo IA · ${presetLabel}`}
+                          baseHex={studyTones.tones[0]!.hex}
+                          onOpenAtelier={onOpenAtelier}
+                          onOpenBudget={onOpenBudget}
+                          onOpenWishlist={onOpenWishlist}
+                        />
+                      </>
+                    ) : (
+                      <p className="muted" role="status">
+                        Não deu para ler as cores deste estudo aqui. Use Extrair
+                        paleta para abrir a imagem no extrator.
+                      </p>
+                    )}
+                  </div>
+                )}
             </>
           )}
         </section>

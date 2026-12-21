@@ -118,6 +118,17 @@ describe('formatWishlistExportText', () => {
     expect(entry?.packageSize).toBe('18');
     expect(entry?.priceEstimate).toBeUndefined();
   });
+
+  it('tinta própria sem marca não ganha separador pendurado no nome', async () => {
+    localStorage.removeItem(materialCostDraftKey);
+    const result = await addPaintsToBudgetDraft([
+      { brand: '', name: 'Azul do ateliê', range: 'Metallic' },
+    ]);
+    expect(result.added).toBe(1);
+    expect(readMaterialCostDraft()?.materials[0]?.name).toBe(
+      'Azul do ateliê (Metallic)',
+    );
+  });
 });
 
 describe('merge de backup', () => {

@@ -38,7 +38,6 @@ import { ScrollControls } from '../ui/scroll-controls';
 import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { lazyWithRetry } from '../ui/lazy-retry';
-import { EmptyGuideSteps } from '../ui/empty-guide-steps';
 import { StudioHeading } from '../ui/studio-heading';
 import { AccessibilityPanel } from '../ui/accessibility-panel';
 import { StudioAmbientBg } from '../ui/studio-ambient-bg';
@@ -385,15 +384,11 @@ function StudioApp() {
   }
   function openLabTarget(tool: LabTool) {
     if (tool === 'inventory') {
-      go('colors', undefined, 'encontrar-cores/minhas-tintas');
+      go('atelier', undefined, 'meu-atelie?aba=tintas');
       return;
     }
     if (tool === 'wishlist') {
-      go(
-        'colors',
-        undefined,
-        'encontrar-cores/minhas-tintas?lista=quero-comprar',
-      );
+      go('atelier', undefined, 'meu-atelie?aba=quero-comprar');
       return;
     }
     if (tool === 'backup') {
@@ -402,6 +397,16 @@ function StudioApp() {
     }
     go(tool);
   }
+  const openAtelierTab = (tab: 'tintas' | 'quero-comprar') =>
+    go('atelier', undefined, `meu-atelie?aba=${tab}`);
+  const openInventory = (tab: 'tintas' | 'quero-comprar') =>
+    go(
+      'colors',
+      undefined,
+      tab === 'quero-comprar'
+        ? 'encontrar-cores/minhas-tintas?lista=quero-comprar'
+        : 'encontrar-cores/minhas-tintas',
+    );
   function followPage(event: MouseEvent<HTMLAnchorElement>, next: Page) {
     if (
       event.metaKey ||
@@ -667,6 +672,7 @@ function StudioApp() {
                           );
                         }}
                         onOpenAtelier={() => go('atelier')}
+                        onOpenBudget={() => go('costs')}
                         onFindTarget={(hex, context) =>
                           find(hex, true, context)
                         }
@@ -726,6 +732,9 @@ function StudioApp() {
                     >
                       <AiStyles
                         onCel={() => go('cel')}
+                        onOpenAtelier={() => go('atelier')}
+                        onOpenBudget={() => go('costs')}
+                        onOpenWishlist={() => openAtelierTab('quero-comprar')}
                         incomingImage={aiIncomingImage}
                         onExtractPalette={(img) => {
                           setExtractorIncomingImage({ id: Date.now(), ...img });
@@ -773,6 +782,9 @@ function StudioApp() {
                             },
                           )
                         }
+                        onOpenAtelier={() => go('atelier')}
+                        onOpenBudget={() => go('costs')}
+                        onOpenWishlist={() => openAtelierTab('quero-comprar')}
                         onOpenInBudget={(source) => {
                           if (source.ext !== 'stl') return;
                           setBudgetIncomingMesh({
@@ -894,7 +906,6 @@ function StudioApp() {
                         description={t.pages.laboratory.description}
                         guide={moduleGuides.laboratory}
                       />
-                      <EmptyGuideSteps guide={t.guides.laboratory} />
                       <StudioShortcuts onOpen={openLabTarget} />
                     </motion.div>
                   ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
@@ -908,6 +919,16 @@ function StudioApp() {
                       transition={{ duration: 0.16, ease: 'easeOut' }}
                     >
                       <RecipeLibrary
+                        onOpenInventory={openInventory}
+                        onOpenBudget={() => go('costs')}
+                        onOpenCel={(hex, name) => {
+                          setCelIncomingContext({
+                            id: Date.now(),
+                            hex,
+                            name,
+                          });
+                          go('cel');
+                        }}
                         onLoad={(recipe) =>
                           openMix(
                             recipe.paints,
@@ -952,6 +973,8 @@ function StudioApp() {
                         onAi={() => go('ai')}
                         onColors={() => go('colors')}
                         onRecipe={openMix}
+                        onOpenInventory={openAtelierTab}
+                        onOpenBudget={() => go('costs')}
                       />
                     </motion.div>
                   )}

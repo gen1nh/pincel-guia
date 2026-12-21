@@ -57,6 +57,7 @@ import {
   workshopSections,
   type WorkshopSection,
 } from './academy-workshop';
+import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
 import '../../ui/tool-panels.css';
 import './academy.css';
 type AcademyView =
@@ -113,7 +114,7 @@ function readRoute() {
     sectionId: courseId,
     hasLesson: Boolean(
       resolvedLessonSlug &&
-        course.lessons.some((item) => item.id === resolvedLessonSlug),
+      course.lessons.some((item) => item.id === resolvedLessonSlug),
     ),
     available:
       ['/academia', '/academia/projetos', '/academia/materiais'].includes(
@@ -176,6 +177,8 @@ export function Academy({
   onAi,
   onColors,
   onRecipe,
+  onOpenInventory,
+  onOpenBudget,
 }: {
   onFind: (hex: string) => void;
   onPrimer: () => void;
@@ -184,9 +187,13 @@ export function Academy({
   onAi?: () => void;
   onColors?: () => void;
   onRecipe: (paints: RecipePaint[]) => void;
+  onOpenInventory?: (tab: 'tintas' | 'quero-comprar') => void;
+  onOpenBudget?: () => void;
 }) {
-  const [{ view, courseId, lessonIndex, available, sectionId, hasLesson }, setRoute] =
-    useState(readRoute);
+  const [
+    { view, courseId, lessonIndex, available, sectionId, hasLesson },
+    setRoute,
+  ] = useState(readRoute);
   const sectionHeading = useRef<HTMLParagraphElement>(null);
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
@@ -269,7 +276,8 @@ export function Academy({
       if (!path.startsWith('/academia/')) return;
       const entry = academyPublicPages[path];
       if (entry) applyPageMetadata(entry.title, entry.description, path);
-      else if (!readRoute().available) applyPageMetadata('Página indisponível | Pincel Guia');
+      else if (!readRoute().available)
+        applyPageMetadata('Página indisponível | Pincel Guia');
     }
     syncMetadata();
     window.addEventListener('popstate', syncMetadata);
@@ -595,7 +603,9 @@ export function Academy({
           }
           description={
             resumeLesson?.title ??
-            (resumeCompletedCourse ? t.academyExtra.completedResumeDesc : undefined)
+            (resumeCompletedCourse
+              ? t.academyExtra.completedResumeDesc
+              : undefined)
           }
         >
           <button
@@ -629,11 +639,8 @@ export function Academy({
             <section
               key={group}
               className="academy-hub-group"
-              aria-labelledby={`academy-group-${group}`}
+              aria-label={t.academyExtra.groups[group]}
             >
-              <h2 id={`academy-group-${group}`} className="academy-group-heading">
-                {t.academyExtra.groups[group]}
-              </h2>
               <MediaGrid compact>
                 {items.map(({ view: destination, image }, itemIndex) => {
                   const copy = t.academyExtra.modules[destination];
@@ -641,7 +648,11 @@ export function Academy({
                     <MediaCard
                       key={destination}
                       id={'academy-module-' + destination}
-                      ref={groupIndex === 0 && itemIndex === 0 ? firstModule : undefined}
+                      ref={
+                        groupIndex === 0 && itemIndex === 0
+                          ? firstModule
+                          : undefined
+                      }
                       data-module={destination}
                       onClick={() => navigate(destination)}
                       image={image}
@@ -706,9 +717,6 @@ export function Academy({
                         width={480}
                         height={270}
                       />
-                      <span className="academy-course-badge" aria-hidden="true">
-                        {videoCount} {t.academyExtra.videosSuffix}
-                      </span>
                     </div>
                     <span className="academy-course-body">
                       <strong>{item.title}</strong>
@@ -716,6 +724,10 @@ export function Academy({
                         {item.description}
                       </small>
                       <span className="academy-course-meta">
+                        <span>
+                          {videoCount} {t.academyExtra.videosSuffix}
+                        </span>
+                        <span aria-hidden="true">·</span>
                         <span>{item.level}</span>
                         <span aria-hidden="true">·</span>
                         <span>
@@ -725,15 +737,17 @@ export function Academy({
                             : t.academyExtra.lessonSeenPlural}
                         </span>
                       </span>
-                      <span
-                        className="academy-course-progress"
-                        aria-hidden="true"
-                      >
+                      {finished > 0 && (
                         <span
-                          className="academy-course-progress-fill"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </span>
+                          className="academy-course-progress"
+                          aria-hidden="true"
+                        >
+                          <span
+                            className="academy-course-progress-fill"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </span>
+                      )}
                       <span className="academy-course-cta" aria-hidden="true">
                         {finished === item.lessons.length
                           ? t.academyExtra.completedCta
@@ -842,7 +856,8 @@ export function Academy({
                 </button>
                 {courseFinished && (
                   <span className="academy-course-complete-pill" role="status">
-                    {t.academy.completedBadge} ({course.lessons.length}/{course.lessons.length})
+                    {t.academy.completedBadge} ({course.lessons.length}/
+                    {course.lessons.length})
                   </span>
                 )}
                 {nextLesson && (
@@ -872,9 +887,7 @@ export function Academy({
                 <p>{lesson.summary}</p>
               </div>
               <div className="academy-lesson-block">
-                <strong className="academy-block-label">
-                  Prática guiada
-                </strong>
+                <strong className="academy-block-label">Prática guiada</strong>
                 <p>{lesson.drill}</p>
                 <details className="studio-disclosure">
                   <summary>Separe para praticar</summary>
@@ -1002,6 +1015,63 @@ export function Academy({
                         );
                       })}
                     </ul>
+                    <div className="academy-kit-actions">
+                      <button
+                        type="button"
+                        className="tool-secondary tool-compact"
+                        disabled={starterKitChecklist.every((entry) =>
+                          kitChecks.includes(entry),
+                        )}
+                        onClick={async () => {
+                          const missing = starterKitChecklist.filter(
+                            (entry) => !kitChecks.includes(entry),
+                          );
+                          try {
+                            const result = await addPaintsToBudgetDraft(
+                              missing.map((entry) => ({
+                                brand: 'Kit essencial',
+                                name: entry,
+                              })),
+                            );
+                            notify(
+                              result.added
+                                ? 'Itens que faltam nos materiais do Orçamento (preço estimado, confira).'
+                                : 'Esses itens já estão no Orçamento.',
+                            );
+                            onOpenBudget?.();
+                          } catch {
+                            notify(
+                              'Não foi possível atualizar o Orçamento.',
+                              true,
+                            );
+                          }
+                        }}
+                      >
+                        Levar o que falta ao Orçamento
+                      </button>
+                      {onOpenInventory && (
+                        <>
+                          <button
+                            type="button"
+                            className="tool-secondary tool-compact"
+                            onClick={() => onOpenInventory('tintas')}
+                          >
+                            Minhas tintas
+                          </button>
+                          <button
+                            type="button"
+                            className="tool-secondary tool-compact"
+                            onClick={() => onOpenInventory('quero-comprar')}
+                          >
+                            Quero comprar
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    <p className="muted academy-kit-note">
+                      Marque no checklist o que você já tem; as tintas do kit
+                      você marca pelo nome em Minhas tintas.
+                    </p>
                   </div>
                 )}
                 {lesson.colors && (
@@ -1065,7 +1135,7 @@ export function Academy({
             <div className="academy-playlist-head">
               <h2>{t.academyExtra.courseContentTitle}</h2>
               <span className="academy-playlist-pct" aria-hidden="true">
-                {Math.round((viewed / course.lessons.length) * 100)}%
+                {viewed} de {course.lessons.length}
               </span>
             </div>
             <progress
@@ -1078,9 +1148,6 @@ export function Academy({
                 viewed,
                 total: course.lessons.length,
               })}
-            </p>
-            <p className="muted">
-              <small>{t.common.savedBrowserOnly}</small>
             </p>
             <ol>
               {course.lessons.map((item, index) => {

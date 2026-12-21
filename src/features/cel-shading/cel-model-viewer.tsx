@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
+  ArrowLeftRight,
   Brush,
   Calculator,
   Contrast,
@@ -36,6 +44,7 @@ import {
 } from '../../infrastructure/mesh-worker-client';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioLoader } from '../../ui/studio-loader';
+import { rangeFillPercent } from '../../ui/range-fill';
 
 const stageBackgrounds = [
   { id: 'dark', key: 'stageBgDark', css: '#131316' },
@@ -61,6 +70,7 @@ function Viewport({
   cameraHandleRef,
   checking,
   onCancelCheck,
+  theaterToggle,
 }: {
   model: CelModelEntry;
   customSource?: CustomCelModelSource;
@@ -70,6 +80,7 @@ function Viewport({
   cameraHandleRef: { current: CelModelCameraHandle | null };
   checking?: boolean;
   onCancelCheck?: () => void;
+  theaterToggle?: ReactNode;
 }) {
   const { t } = useStudioPreferences();
   const host = useRef<HTMLDivElement>(null);
@@ -103,6 +114,7 @@ function Viewport({
 
   return (
     <div className="cel-model-stage">
+      {theaterToggle}
       <div
         className="cel-model-viewport"
         style={{ background: bgCss }}
@@ -116,7 +128,9 @@ function Viewport({
         <div className="cel-viewport-overlay">
           <StudioLoader
             variant="stage"
-            label={checking ? t.celShading.checkingModel : t.celShading.loadingModel}
+            label={
+              checking ? t.celShading.checkingModel : t.celShading.loadingModel
+            }
           />
           {checking && onCancelCheck && (
             <button
@@ -165,6 +179,7 @@ export default function CelModelViewer({
   onPickRegion,
   onModelChange,
   onOpenInBudget,
+  theaterToggle,
 }: {
   palettes: RegionPalettes;
   activePalette: readonly string[];
@@ -177,10 +192,12 @@ export default function CelModelViewer({
   onPickRegion: (region: Region) => void;
   onModelChange: (id: string) => void;
   onOpenInBudget?: (source: CustomCelModelSource) => void;
+  theaterToggle?: ReactNode;
 }) {
   const { t, prefs } = useStudioPreferences();
   const cs = t.celShading;
-  const reduceMotion = prefs.reducedMotion === 'reduce' || prefersReducedMotion();
+  const reduceMotion =
+    prefs.reducedMotion === 'reduce' || prefersReducedMotion();
   const [angle, setAngle] = useState(30);
   const [elevation, setElevation] = useState(38);
   const [grayscale, setGrayscale] = useState(false);
@@ -188,13 +205,17 @@ export default function CelModelViewer({
   const [autoRotate, setAutoRotate] = useState(false);
   const [shaderMode, setShaderMode] = useState<CelShaderMode>('cel');
   const [freeBrush, setFreeBrush] = useState(false);
+  // The brush has its own color: null follows the base tone until the
+  // person picks a tone or another color in the brush bar, then that
+  // choice sticks across regions instead of silently changing.
+  const [brushHex, setBrushHex] = useState<string | null>(null);
   const [brushSize, setBrushSize] = useState(1);
   const [hasBrushPaint, setHasBrushPaint] = useState(false);
   const [canUndoBrush, setCanUndoBrush] = useState(false);
   const [brushNotice, setBrushNotice] = useState('');
-  const [customSource, setCustomSource] = useState<CustomCelModelSource | undefined>(
-    incomingCustomModel,
-  );
+  const [customSource, setCustomSource] = useState<
+    CustomCelModelSource | undefined
+  >(incomingCustomModel);
   const [customVersion, setCustomVersion] = useState(0);
   const [uploadError, setUploadError] = useState('');
   const [checkingModel, setCheckingModel] = useState(false);
@@ -205,7 +226,7 @@ export default function CelModelViewer({
   useEffect(() => () => activeJobRef.current?.cancel(), []);
   const model = celModels.find((item) => item.id === modelId) ?? celModels[0]!;
   const multiZone = !customSource && model.zones.length > 1;
-  const activeBrushHex = activePalette[2] ?? '#ff6b4a';
+  const activeBrushHex = brushHex ?? activePalette[2] ?? '#ff6b4a';
   const hoveredLabel = hoveredRegion
     ? model.zones.find((zone) => zone.id === hoveredRegion)?.label
     : undefined;
@@ -217,7 +238,8 @@ export default function CelModelViewer({
         : `Clicar para selecionar: ${hoveredLabel}`
       : undefined;
 
-  const [prevIncomingModel, setPrevIncomingModel] = useState(incomingCustomModel);
+  const [prevIncomingModel, setPrevIncomingModel] =
+    useState(incomingCustomModel);
   if (incomingCustomModel !== prevIncomingModel) {
     setPrevIncomingModel(incomingCustomModel);
     if (incomingCustomModel) {
@@ -242,8 +264,7 @@ export default function CelModelViewer({
         setUploadError(
           message === 'too-many-triangles'
             ? formatMessage(cs.tooManyTriangles, {
-                limit:
-                  MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+                limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
               })
             : cs.invalidModelFile,
         );
@@ -372,8 +393,7 @@ export default function CelModelViewer({
           setUploadError(
             preflightMessage === 'too-many-triangles'
               ? formatMessage(cs.tooManyTriangles, {
-                  limit:
-                    MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
+                  limit: MESH_LIMITS.maxViewerTriangles.toLocaleString('pt-BR'),
                 })
               : cs.invalidModelFile,
           );
@@ -387,9 +407,7 @@ export default function CelModelViewer({
       } else if (message === 'too-many-vertices') {
         setUploadError(
           formatMessage(cs.tooManyVertices, {
-            limit: (MESH_LIMITS.maxViewerTriangles * 3).toLocaleString(
-              'pt-BR',
-            ),
+            limit: (MESH_LIMITS.maxViewerTriangles * 3).toLocaleString('pt-BR'),
           }),
         );
       } else if (message === 'timeout') {
@@ -454,55 +472,157 @@ export default function CelModelViewer({
           </button>
         )}
       </div>
-      {uploadError && <p className="studio-alert" role="alert">{uploadError}</p>}
+      {uploadError && (
+        <p className="studio-alert" role="alert">
+          {uploadError}
+        </p>
+      )}
 
-      <Viewport
-        key={customSource ? `custom-${customVersion}-${customSource.name}` : modelId}
-        model={model}
-        customSource={customSource}
-        stageBg={stageBg}
-        hoverHint={hoverHint}
-        cameraHandleRef={cameraHandle}
-        checking={checkingModel}
-        onCancelCheck={() => {
-          activeJobRef.current?.cancel();
-          activeJobRef.current = null;
-          setCheckingModel(false);
-        }}
-        readState={{
-          palettes,
-          activePalette,
-          activeRegion,
-          angle,
-          elevation,
-          grayscale,
-          outline,
-          autoRotate: autoRotate && !reduceMotion,
-          shaderMode,
-          freeBrush,
-          brushColor: activeBrushHex,
-          brushSize,
-          onPickRegion,
-          onHoverRegion: handleHover,
-          onBrushStroke: handleBrushStroke,
-        }}
-      />
+      <div className="cel-model-stage-wrap">
+        <Viewport
+          key={
+            customSource
+              ? `custom-${customVersion}-${customSource.name}`
+              : modelId
+          }
+          model={model}
+          customSource={customSource}
+          stageBg={stageBg}
+          hoverHint={hoverHint}
+          cameraHandleRef={cameraHandle}
+          checking={checkingModel}
+          theaterToggle={theaterToggle}
+          onCancelCheck={() => {
+            activeJobRef.current?.cancel();
+            activeJobRef.current = null;
+            setCheckingModel(false);
+          }}
+          readState={{
+            palettes,
+            activePalette,
+            activeRegion,
+            angle,
+            elevation,
+            grayscale,
+            outline,
+            autoRotate: autoRotate && !reduceMotion,
+            shaderMode,
+            freeBrush,
+            brushColor: activeBrushHex,
+            brushSize,
+            onPickRegion,
+            onHoverRegion: handleHover,
+            onBrushStroke: handleBrushStroke,
+          }}
+        />
 
-      <div className="cel-model-primary-bar">
-        <div className="tool-modes cel-shader-tabs" role="group" aria-label={cs.shaderLabel}>
-          {shaderModes.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={shaderMode === mode}
-              onClick={() => setShaderMode(mode)}
+        {freeBrush && (
+          <div className="cel-brush-bar" role="group" aria-label={cs.freeBrush}>
+            <div
+              className="cel-brush-tones"
+              role="group"
+              aria-label="Cor do pincel: tons da paleta"
             >
-              {cs.shaders[mode]}
-            </button>
-          ))}
-        </div>
+              {activePalette.map((hex, index) => {
+                const role =
+                  ['Sombra profunda', 'Sombra', 'Base', 'Luz', 'Brilho'][
+                    index
+                  ] ?? `Tom ${index + 1}`;
+                return (
+                  <button
+                    key={role + hex}
+                    type="button"
+                    className="cel-brush-tone"
+                    aria-label={`Pintar com ${role} ${hex}`}
+                    aria-pressed={
+                      activeBrushHex.toLowerCase() === hex.toLowerCase()
+                    }
+                    title={`${role} · ${hex}`}
+                    onClick={() => setBrushHex(hex)}
+                  >
+                    <span style={{ background: hex }} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+            <label className="cel-brush-custom">
+              <span>Outra cor</span>
+              <input
+                type="color"
+                aria-label="Outra cor do pincel"
+                value={activeBrushHex}
+                onChange={(event) => setBrushHex(event.target.value)}
+              />
+            </label>
+            <label className="cel-brush-size">
+              <span>
+                {cs.brushSize} <strong>{Math.round(brushSize * 100)}%</strong>
+              </span>
+              <input
+                type="range"
+                min={0.4}
+                max={2.4}
+                step={0.1}
+                value={brushSize}
+                style={
+                  {
+                    '--range-fill': rangeFillPercent(brushSize, 0.4, 2.4),
+                  } as CSSProperties
+                }
+                onChange={(event) => setBrushSize(event.target.valueAsNumber)}
+              />
+            </label>
+            {canUndoBrush && (
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                onClick={() => cameraHandle.current?.undoBrush()}
+              >
+                <Undo2 size={14} aria-hidden="true" /> {cs.undoBrush}
+              </button>
+            )}
+            {hasBrushPaint && (
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                onClick={() => cameraHandle.current?.clearBrush()}
+              >
+                <Eraser size={14} aria-hidden="true" /> {cs.clearBrush}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {brushNotice && (
+        <p className="muted" role="status">
+          {brushNotice}
+        </p>
+      )}
 
-        <div className="cel-primary-actions" role="group" aria-label={cs.finishGroupLabel}>
+      {/* Painel em 3 linhas: acabamento e pincel / câmera e palco /
+          direção da luz. Exportar .GLB (raro) fecha a última linha. */}
+      <div
+        className="cel-model-controls-card"
+        role="group"
+        aria-label={cs.quickControlsAria}
+      >
+        <div className="cel-panel-row">
+          <div
+            className="tool-modes cel-shader-tabs"
+            role="group"
+            aria-label={cs.shaderLabel}
+          >
+            {shaderModes.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={shaderMode === mode}
+                onClick={() => setShaderMode(mode)}
+              >
+                {cs.shaders[mode]}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="tool-secondary tool-compact cel-brush-toggle"
@@ -516,223 +636,204 @@ export default function CelModelViewer({
             />
             <Brush size={14} aria-hidden="true" /> {cs.freeBrush}
           </button>
-          {canUndoBrush && (
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              onClick={() => cameraHandle.current?.undoBrush()}
+        </div>
+
+        <div className="cel-panel-row cel-panel-row-groups">
+          <div className="cel-control-group">
+            <span className="sr-only">{cs.cameraGroupLabel}</span>
+            <div
+              className="studio-filter-pills"
+              aria-label={cs.cameraGroupAria}
             >
-              <Undo2 size={14} aria-hidden="true" /> {cs.undoBrush}
-            </button>
-          )}
-          {hasBrushPaint && (
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              onClick={() => cameraHandle.current?.clearBrush()}
-            >
-              <Eraser size={14} aria-hidden="true" /> {cs.clearBrush}
-            </button>
-          )}
+              <button
+                type="button"
+                className="studio-filter-pill cel-icon-pill"
+                aria-label={cs.camFront}
+                title={cs.camFront}
+                onClick={() => cameraHandle.current?.setView('front')}
+              >
+                <Focus size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="studio-filter-pill cel-icon-pill"
+                aria-label={cs.camTop}
+                title={cs.camTop}
+                onClick={() => {
+                  setAngle(0);
+                  setElevation(85);
+                  cameraHandle.current?.setView('top');
+                }}
+              >
+                <Sun size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="studio-filter-pill cel-icon-pill"
+                aria-label={cs.camSide}
+                title={cs.camSide}
+                onClick={() => cameraHandle.current?.setView('side')}
+              >
+                <ArrowLeftRight size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="studio-filter-pill cel-zoom-pill"
+                aria-label={cs.zoomInLabel}
+                onClick={() => cameraHandle.current?.zoomBy(0.84)}
+              >
+                <ZoomIn size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="studio-filter-pill cel-zoom-pill"
+                aria-label={cs.zoomOutLabel}
+                onClick={() => cameraHandle.current?.zoomBy(1.18)}
+              >
+                <ZoomOut size={14} aria-hidden="true" />
+              </button>
+              {customSource && (
+                <button
+                  type="button"
+                  className="studio-filter-pill"
+                  onClick={() => cameraHandle.current?.flipUpAxis()}
+                >
+                  <RotateCcw size={14} aria-hidden="true" /> {cs.flipAxisBtn}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="cel-control-group">
+            <span className="sr-only">{cs.stageGroupLabel}</span>
+            <div className="studio-filter-pills" aria-label={cs.stageGroupAria}>
+              {multiZone && !freeBrush && (
+                <button
+                  type="button"
+                  className="studio-filter-pill"
+                  aria-pressed={paintOnClick}
+                  aria-label={cs.paintOnClickBtn}
+                  title={cs.paintOnClickBtn}
+                  onClick={() => onPaintOnClickChange(!paintOnClick)}
+                >
+                  <Paintbrush size={14} aria-hidden="true" /> Pintar
+                </button>
+              )}
+              <button
+                type="button"
+                className="studio-filter-pill"
+                aria-pressed={outline}
+                onClick={() => setOutline((v) => !v)}
+              >
+                {cs.outlineBtn}
+              </button>
+              <button
+                type="button"
+                className="studio-filter-pill"
+                aria-pressed={grayscale}
+                onClick={() => setGrayscale((v) => !v)}
+              >
+                <Contrast size={14} aria-hidden="true" /> {cs.grayscaleBtn}
+              </button>
+              {!reduceMotion && (
+                <button
+                  type="button"
+                  className="studio-filter-pill"
+                  aria-pressed={autoRotate}
+                  onClick={() => setAutoRotate((v) => !v)}
+                >
+                  <RotateCw size={14} aria-hidden="true" /> {cs.rotateBtn}
+                </button>
+              )}
+              <button
+                type="button"
+                className="studio-filter-pill"
+                aria-label={
+                  cs[stageBackgrounds.find((s) => s.id === stageBg)!.key]
+                }
+                title={cs[stageBackgrounds.find((s) => s.id === stageBg)!.key]}
+                onClick={() =>
+                  setStageBg((current) =>
+                    current === 'dark'
+                      ? 'neutral'
+                      : current === 'neutral'
+                        ? 'light'
+                        : 'dark',
+                  )
+                }
+              >
+                <Eye size={14} aria-hidden="true" /> Fundo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="cel-panel-row cel-panel-row-light">
+          <label className="studio-range cel-light-range">
+            <span>
+              {cs.lightAngleLabel} <strong>{angle}°</strong>
+            </span>
+            <input
+              type="range"
+              min={-180}
+              max={180}
+              value={angle}
+              style={
+                {
+                  '--range-fill': rangeFillPercent(angle, -180, 180),
+                } as CSSProperties
+              }
+              onChange={(event) => setAngle(event.target.valueAsNumber)}
+            />
+          </label>
+          <label className="studio-range cel-light-range">
+            <span>
+              {cs.lightElevationLabel} <strong>{elevation}°</strong>
+            </span>
+            <input
+              type="range"
+              min={5}
+              max={90}
+              value={elevation}
+              style={
+                {
+                  '--range-fill': rangeFillPercent(elevation, 5, 90),
+                } as CSSProperties
+              }
+              onChange={(event) => setElevation(event.target.valueAsNumber)}
+            />
+          </label>
           <button
             type="button"
-            className="tool-secondary tool-compact"
+            className="tool-secondary tool-compact cel-export-glb"
             onClick={() => void cameraHandle.current?.exportGlb()}
           >
             <Download size={14} aria-hidden="true" /> {cs.exportGlb}
           </button>
         </div>
       </div>
-      {brushNotice && (
-        <p className="muted" role="status">
-          {brushNotice}
-        </p>
-      )}
 
-      <div
-        className="cel-model-controls-card"
-        role="group"
-        aria-label={cs.quickControlsAria}
-      >
-        <div className="cel-control-section">
-          <span className="cel-control-label">{cs.cameraGroupLabel}</span>
-          <div className="studio-filter-pills" aria-label={cs.cameraGroupAria}>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              onClick={() => cameraHandle.current?.setView('front')}
-            >
-              <Focus size={14} aria-hidden="true" /> {cs.camFront}
-            </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              onClick={() => {
-                setAngle(0);
-                setElevation(85);
-                cameraHandle.current?.setView('top');
-              }}
-            >
-              <Sun size={14} aria-hidden="true" /> {cs.camTop}
-            </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              onClick={() => cameraHandle.current?.setView('side')}
-            >
-              {cs.camSide}
-            </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-label={cs.zoomInLabel}
-              onClick={() => cameraHandle.current?.zoomBy(0.84)}
-            >
-              <ZoomIn size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-label={cs.zoomOutLabel}
-              onClick={() => cameraHandle.current?.zoomBy(1.18)}
-            >
-              <ZoomOut size={14} aria-hidden="true" />
-            </button>
-            {customSource && (
-              <button
-                type="button"
-                className="studio-filter-pill"
-                onClick={() => cameraHandle.current?.flipUpAxis()}
-              >
-                <RotateCcw size={14} aria-hidden="true" /> {cs.flipAxisBtn}
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="cel-control-section">
-          <span className="cel-control-label">{cs.stageGroupLabel}</span>
-          <div className="studio-filter-pills" aria-label={cs.stageGroupAria}>
-            {multiZone && (
-              <button
-                type="button"
-                className="studio-filter-pill"
-                aria-pressed={paintOnClick}
-                onClick={() => {
-                  setFreeBrush(false);
-                  onPaintOnClickChange(!paintOnClick);
-                }}
-              >
-                <Paintbrush size={14} aria-hidden="true" /> {cs.paintOnClickBtn}
-              </button>
-            )}
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-pressed={outline}
-              onClick={() => setOutline((v) => !v)}
-            >
-              {cs.outlineBtn}
-            </button>
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-pressed={grayscale}
-              onClick={() => setGrayscale((v) => !v)}
-            >
-              <Contrast size={14} aria-hidden="true" /> {cs.grayscaleBtn}
-            </button>
-            {!reduceMotion && (
-              <button
-                type="button"
-                className="studio-filter-pill"
-                aria-pressed={autoRotate}
-                onClick={() => setAutoRotate((v) => !v)}
-              >
-                <RotateCw size={14} aria-hidden="true" /> {cs.rotateBtn}
-              </button>
-            )}
-            <button
-              type="button"
-              className="studio-filter-pill"
-              onClick={() =>
-                setStageBg((current) =>
-                  current === 'dark'
-                    ? 'neutral'
-                    : current === 'neutral'
-                      ? 'light'
-                      : 'dark',
-                )
-              }
-            >
-              <Eye size={14} aria-hidden="true" />{' '}
-              {cs[stageBackgrounds.find((s) => s.id === stageBg)!.key]}
-            </button>
-          </div>
-        </div>
-
-        <div className="cel-model-sliders">
-        <label className="studio-range">
-          <span>
-            {cs.lightAngleLabel} <strong>{angle}°</strong>
-          </span>
-          <input
-            type="range"
-            min={-180}
-            max={180}
-            value={angle}
-            onChange={(event) => setAngle(event.target.valueAsNumber)}
-          />
-        </label>
-        <label className="studio-range">
-          <span>
-            {cs.lightElevationLabel} <strong>{elevation}°</strong>
-          </span>
-          <input
-            type="range"
-            min={5}
-            max={90}
-            value={elevation}
-            onChange={(event) => setElevation(event.target.valueAsNumber)}
-          />
-        </label>
-        {freeBrush && (
-          <label className="studio-range">
-            <span>
-              {cs.brushSize} <strong>{Math.round(brushSize * 100)}%</strong>
-            </span>
-            <input
-              type="range"
-              min={0.4}
-              max={2.4}
-              step={0.1}
-              value={brushSize}
-              onChange={(event) => setBrushSize(event.target.valueAsNumber)}
-            />
-          </label>
-        )}
-        </div>
-      </div>
-
-      <p id="cel-keyboard-orbit">
-        {freeBrush
-          ? cs.hintFreeBrush
-          : multiZone
-            ? cs.hintMultiZone
-            : cs.hintDefault}
+      <p className="cel-model-footnote">
+        <span id="cel-keyboard-orbit">
+          {freeBrush
+            ? 'Arraste sobre a miniatura para pintar com a cor da barrinha; fora dela, arraste para girar.'
+            : multiZone
+              ? cs.hintMultiZone
+              : cs.hintDefault}
+        </span>
+        <span>
+          {cs.modelCreditPrefix}{' '}
+          {customSource ? (
+            customSource.name
+          ) : model.link ? (
+            <a href={model.link} target="_blank" rel="noreferrer">
+              {model.credit}
+            </a>
+          ) : (
+            model.credit
+          )}
+        </span>
       </p>
-      <small>
-        {cs.modelCreditPrefix}{' '}
-        {customSource ? (
-          customSource.name
-        ) : model.link ? (
-          <a href={model.link} target="_blank" rel="noreferrer">
-            {model.credit}
-          </a>
-        ) : (
-          model.credit
-        )}
-      </small>
     </div>
   );
 }

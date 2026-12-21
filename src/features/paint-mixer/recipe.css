@@ -117,7 +117,7 @@
   font-variant-numeric: tabular-nums;
 }
 .mix-result-swatch output span {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--color-badge-muted);
 }
@@ -190,7 +190,7 @@
   width: 100%;
 }
 .mix-scale > p {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   margin-block: 3px 8px;
   color: var(--muted);
 }
@@ -212,7 +212,7 @@
 }
 .mix-scale small {
   color: var(--muted);
-  font: 500 0.68rem/1.35 var(--font-code);
+  font: 500 0.82rem/1.35 var(--font-code);
 }
 .mix-ratio {
   font-size: 0.875rem;
@@ -246,12 +246,12 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 .mix-drop-summary dd {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 .mix-drop-summary strong {
@@ -364,7 +364,7 @@
   font-variant-numeric: tabular-nums;
 }
 .drop-stepper small {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 500;
   line-height: 1.1;
   color: var(--muted);
@@ -613,7 +613,7 @@
   font-size: 0.85rem;
 }
 .mix-approx-note {
-  font-size: 0.74rem;
+  font-size: 0.82rem;
 }
 .mix-nearest-body {
   display: flex;
@@ -745,4 +745,27 @@
   width: 44px;
   height: 44px;
   padding: 2px;
+}
+
+.mix-saved-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.mix-saved-bar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

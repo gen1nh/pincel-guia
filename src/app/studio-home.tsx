@@ -1,10 +1,7 @@
 import { studioHeroMedia } from './studio-hero-media';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ColorField } from '../ui/color-field';
-import {
-  prefersReducedMotion,
-  useScrollReveal,
-} from '../ui/studio-motion';
+import { prefersReducedMotion, useScrollReveal } from '../ui/studio-motion';
 import {
   motion,
   useReducedMotion,
@@ -102,7 +99,7 @@ export function StudioHome({
       <section className="studio-hero" ref={hero}>
         <div className="studio-hero-top">
           <div className="studio-hero-intro">
-              <motion.h1
+            <motion.h1
               tabIndex={-1}
               initial={reduceMotion ? false : { y: 10 }}
               animate={{ y: 0 }}
@@ -169,7 +166,6 @@ export function StudioHome({
                 <ArrowUpRight size={16} aria-hidden="true" />
               </motion.button>
             </motion.div>
-            <p className="home-trust-note">{t.home.trustNote}</p>
           </div>
 
           <figure className="studio-hero-figure">
@@ -207,34 +203,37 @@ export function StudioHome({
               {quickPigments.map((pigment) => {
                 const pigmentName = t.home.quickPigments[pigment.key];
                 return (
-                <button
-                  key={pigment.hex}
-                  type="button"
-                  className="swatch-button"
-                  data-cursor-color={pigment.hex}
-                  title={`${pigmentName} · ${pigment.hex}`}
-                  aria-label={formatMessage(t.home.selectColorAria, {
-                    name: pigmentName,
-                  })}
-                  aria-pressed={color.toLowerCase() === pigment.hex}
-                  style={{ background: pigment.hex }}
-                  onClick={(event) => {
-                    setColor(pigment.hex);
-                    if (
-                      !reduceMotion &&
-                      !prefersReducedMotion() &&
-                      typeof event.currentTarget.animate === 'function'
-                    ) {
-                      event.currentTarget.animate(
-                        [{ transform: 'scale(0.86)' }, { transform: 'scale(1)' }],
-                        {
-                          duration: 280,
-                          easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-                        },
-                      );
-                    }
-                  }}
-                />
+                  <button
+                    key={pigment.hex}
+                    type="button"
+                    className="swatch-button"
+                    data-cursor-color={pigment.hex}
+                    title={`${pigmentName} · ${pigment.hex}`}
+                    aria-label={formatMessage(t.home.selectColorAria, {
+                      name: pigmentName,
+                    })}
+                    aria-pressed={color.toLowerCase() === pigment.hex}
+                    style={{ background: pigment.hex }}
+                    onClick={(event) => {
+                      setColor(pigment.hex);
+                      if (
+                        !reduceMotion &&
+                        !prefersReducedMotion() &&
+                        typeof event.currentTarget.animate === 'function'
+                      ) {
+                        event.currentTarget.animate(
+                          [
+                            { transform: 'scale(0.86)' },
+                            { transform: 'scale(1)' },
+                          ],
+                          {
+                            duration: 280,
+                            easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+                          },
+                        );
+                      }
+                    }}
+                  />
                 );
               })}
             </div>
@@ -256,32 +255,6 @@ export function StudioHome({
             </motion.button>
           </div>
         </form>
-
-        <nav className="home-tools-strip" aria-label={t.home.toolsStripAria}>
-          <span className="home-tools-label">{t.home.toolsStripLabel}</span>
-          <div className="home-tools-links">
-            {(
-              [
-                ['colors', t.shortcuts.colors.title],
-                ['ai', t.shortcuts.ai.title],
-                ['cel', t.shortcuts.cel.title],
-                ['atelier', t.shortcuts.atelier.title],
-                ['wishlist', t.shortcuts.wishlist.title],
-                ['costs', t.nav.costs],
-                ['laboratory', t.nav.laboratoryFull],
-              ] as const
-            ).map(([toolId, label]) => (
-              <button
-                key={toolId}
-                type="button"
-                className="tool-secondary tool-compact home-tool-pill"
-                onClick={() => onOpen(toolId)}
-              >
-                {label} <ArrowUpRight size={14} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </nav>
       </section>
 
       <StudioGallery />

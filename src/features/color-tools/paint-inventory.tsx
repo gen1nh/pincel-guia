@@ -7,6 +7,7 @@ import {
   Download,
   Palette,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -169,7 +170,7 @@ export function PaintInventory({
     (initialUi.finish as PaintFinish | undefined) ?? '',
   );
   const [onlyOwned, setOnlyOwned] = useState(initialUi.onlyOwned ?? false);
-  const [limit, setLimit] = useState(initialUi.limit ?? 48);
+  const [limit, setLimit] = useState(Math.min(initialUi.limit ?? 24, 24));
   const [reading, setReading] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [ocrText, setOcrText] = useState(initialUi.ocrText ?? '');
@@ -180,6 +181,7 @@ export function PaintInventory({
   const [storageMessage, setStorageMessage] = useState('');
   const ocrGeneration = useRef(0);
   const ocrWorker = useRef<{ terminate: () => Promise<unknown> } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customHex, setCustomHex] = useState('#3366aa');
   const [customKind, setCustomKind] = useState<CustomPaintKind>('standard');
@@ -228,7 +230,7 @@ export function PaintInventory({
 
   function switchList(mode: 'owned' | 'wishlist') {
     setListMode(mode);
-    setLimit(48);
+    setLimit(24);
     try {
       const [path = '', queryString = ''] = readStudioPath().split('?');
       const params = new URLSearchParams(queryString);
@@ -429,6 +431,12 @@ export function PaintInventory({
     selectedFinish ||
     onlyOwned,
   );
+  const activeFilterCount =
+    (selectedBrand ? 1 : 0) +
+    (selectedRange ? 1 : 0) +
+    (selectedFinish ? 1 : 0) +
+    (onlyOwned ? 1 : 0);
+  const showCatalogList = listMode === 'wishlist' || hasFilters;
   const showOwnedShelfTop =
     listMode === 'owned' && ownedItems.length > 0 && !hasFilters;
   const catalogGridItems = showOwnedShelfTop
@@ -512,7 +520,7 @@ export function PaintInventory({
   function handleBrandSelect(next: string) {
     setSelectedBrand(next);
     setSelectedRange('');
-    setLimit(48);
+    setLimit(24);
   }
 
   function cancelOcr() {
@@ -699,46 +707,6 @@ export function PaintInventory({
           <small className="muted">{t.inventory.privacyBeforeUpload}</small>
         )}
 
-        <div className="inventory-section-block">
-          <div
-            className="tool-modes"
-            role="group"
-            aria-label={t.inventory.selectionModeLabel}
-          >
-            <button
-              type="button"
-              aria-pressed={selection.mode === 'session'}
-              onClick={() => changeMode('session')}
-            >
-              {t.inventory.modeSession}
-            </button>
-            <button
-              type="button"
-              aria-pressed={selection.mode === 'saved'}
-              onClick={() => changeMode('saved')}
-            >
-              {t.inventory.modeSaved}
-            </button>
-          </div>
-          <small className="muted">
-            {selection.mode === 'session'
-              ? t.inventory.modeSessionHint
-              : t.inventory.modeSavedHint}
-            {sessionOnlyCount > 0
-              ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
-              : ''}
-          </small>
-          {sessionOnlyCount > 0 && (
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              onClick={saveSession}
-            >
-              {t.inventory.saveSessionBtn}
-            </button>
-          )}
-        </div>
-
         {loading && (
           <p role="status" className="muted">
             {t.inventory.catalogLoading}
@@ -773,7 +741,11 @@ export function PaintInventory({
           </p>
         )}
         {catalogReady && ambiguousGroups.length > 0 && (
-          <div className="inventory-ambiguous" role="group" aria-label={t.inventory.ambiguousTitle}>
+          <div
+            className="inventory-ambiguous"
+            role="group"
+            aria-label={t.inventory.ambiguousTitle}
+          >
             <p role="status">{t.inventory.ambiguousTitle}</p>
             {ambiguousGroups.map(([legacy, group]) => (
               <ul key={legacy}>
@@ -806,120 +778,148 @@ export function PaintInventory({
           </div>
         )}
 
-        <div ref={filterRef} className="inventory-filter-block">
+        <div className="color-search-first">
           <FilterBar
             as="div"
             variant="inline"
             ariaLabel={t.inventory.searchLabel}
-            resetLabel={t.common.clearFilters}
             search={{
               ariaLabel: t.inventory.searchLabel,
               placeholder: t.inventory.searchPlaceholder,
               value: query,
               onChange: (value) => {
                 setQuery(value);
-                setLimit(48);
+                setLimit(24);
               },
               onClear: () => {
                 setQuery('');
-                setLimit(48);
+                setLimit(24);
               },
             }}
-            selects={[
-              {
-                label: t.colorSearch.brandLabel,
-                value: selectedBrand,
-                emptyLabel: t.brandCatalog.allBrands,
-                options: brands,
-                onChange: handleBrandSelect,
-              },
-              ...(ranges.length > 1
-                ? [
-                    {
-                      label: t.brandCatalog.lineLabel,
-                      value: selectedRange,
-                      emptyLabel: t.brandCatalog.allLines,
-                      options: ranges,
-                      onChange: (value: string) => {
-                        setSelectedRange(value);
-                        setLimit(48);
-                      },
-                    },
-                  ]
-                : []),
-              {
-                label: t.brandCatalog.finishLabel,
-                value: selectedFinish,
-                emptyLabel: t.brandCatalog.allFinishes,
-                options: paintFinishOrder.map((finish) => ({
-                  value: finish,
-                  label: t.brandCatalog.finishes[finish],
-                })),
-                onChange: (value: string) => {
-                  setSelectedFinish(value as '' | PaintFinish);
-                  setLimit(48);
-                },
-              },
-            ]}
-            toggles={
-              listMode === 'owned'
-                ? [
-                    {
-                      label: `${t.brandCatalog.onlyStock} (${ids.size})`,
-                      checked: onlyOwned,
-                      onChange: (checked) => {
-                        setOnlyOwned(checked);
-                        setLimit(48);
-                      },
-                    },
-                  ]
-                : []
-            }
-            onReset={
-              hasFilters
-                ? () => {
-                    setQuery('');
-                    setSelectedBrand('');
-                    setSelectedRange('');
-                    setSelectedFinish('');
-                    setOnlyOwned(false);
-                    setLimit(48);
-                    filterRef.current
-                      ?.querySelector<HTMLSelectElement>('select')
-                      ?.focus();
-                  }
-                : undefined
-            }
           />
+          <button
+            type="button"
+            className="tool-secondary color-filters-toggle"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            {t.colorSearch.activeFilters}
+            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </button>
         </div>
 
-        {brandSummaries.length > 0 && listMode === 'owned' && (
-          <div
-            className="inventory-brand-pills"
-            role="group"
-            aria-label={t.brandCatalog.allBrands}
-          >
-            <button
-              type="button"
-              className="studio-filter-pill"
-              aria-pressed={selectedBrand === ''}
-              onClick={() => handleBrandSelect('')}
-            >
-              {t.brandCatalog.allBrands} ({paints.length})
-            </button>
-            {brandSummaries.map(({ brand, count }) => (
-              <button
-                key={brand}
-                type="button"
-                className="studio-filter-pill"
-                aria-pressed={selectedBrand === brand}
-                onClick={() =>
-                  handleBrandSelect(selectedBrand === brand ? '' : brand)
-                }
+        {filtersOpen && (
+          <div ref={filterRef} className="color-filters-panel">
+            <FilterBar
+              as="div"
+              variant="inline"
+              ariaLabel={t.colorSearch.activeFilters}
+              resetLabel={t.common.clearFilters}
+              selects={[
+                {
+                  label: t.colorSearch.brandLabel,
+                  value: selectedBrand,
+                  emptyLabel: t.brandCatalog.allBrands,
+                  options: brands,
+                  onChange: handleBrandSelect,
+                },
+                ...(ranges.length > 1
+                  ? [
+                      {
+                        label: t.brandCatalog.lineLabel,
+                        value: selectedRange,
+                        emptyLabel: t.brandCatalog.allLines,
+                        options: ranges,
+                        onChange: (value: string) => {
+                          setSelectedRange(value);
+                          setLimit(24);
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  label: t.brandCatalog.finishLabel,
+                  value: selectedFinish,
+                  emptyLabel: t.brandCatalog.allFinishes,
+                  options: paintFinishOrder.map((finish) => ({
+                    value: finish,
+                    label: t.brandCatalog.finishes[finish],
+                  })),
+                  onChange: (value: string) => {
+                    setSelectedFinish(value as '' | PaintFinish);
+                    setLimit(24);
+                  },
+                },
+              ]}
+              toggles={
+                listMode === 'owned' && ids.size > 0
+                  ? [
+                      {
+                        label: `${t.brandCatalog.onlyStock} (${ids.size})`,
+                        checked: onlyOwned,
+                        onChange: (checked) => {
+                          setOnlyOwned(checked);
+                          setLimit(24);
+                        },
+                      },
+                    ]
+                  : []
+              }
+              onReset={
+                activeFilterCount > 0
+                  ? () => {
+                      setSelectedBrand('');
+                      setSelectedRange('');
+                      setSelectedFinish('');
+                      setOnlyOwned(false);
+                      setLimit(24);
+                      filterRef.current
+                        ?.querySelector<HTMLSelectElement>('select')
+                        ?.focus();
+                    }
+                  : undefined
+              }
+            />
+            <div className="inventory-section-block">
+              <div
+                className="tool-modes"
+                role="group"
+                aria-label={t.inventory.selectionModeLabel}
               >
-                {brand} ({count})
-              </button>
-            ))}
+                <button
+                  type="button"
+                  aria-pressed={selection.mode === 'session'}
+                  onClick={() => changeMode('session')}
+                >
+                  {t.inventory.modeSession}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={selection.mode === 'saved'}
+                  onClick={() => changeMode('saved')}
+                >
+                  {t.inventory.modeSaved}
+                </button>
+              </div>
+              <small className="muted">
+                {selection.mode === 'session'
+                  ? t.inventory.modeSessionHint
+                  : t.inventory.modeSavedHint}
+                {sessionOnlyCount > 0
+                  ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
+                  : ''}
+              </small>
+              {sessionOnlyCount > 0 && (
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={saveSession}
+                >
+                  {t.inventory.saveSessionBtn}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -982,7 +982,7 @@ export function PaintInventory({
                       className="tool-secondary tool-compact"
                       onClick={() => {
                         setQuery(paint.code || paint.name);
-                        setLimit(48);
+                        setLimit(24);
                       }}
                     >
                       {t.inventory.ocrUseSearch}
@@ -1021,6 +1021,7 @@ export function PaintInventory({
         )}
 
         {catalogReady &&
+          showCatalogList &&
           !filteredCatalog.length &&
           !visibleCustomPaints.length && (
             <div className="inventory-empty-box">
@@ -1049,7 +1050,32 @@ export function PaintInventory({
             </div>
           )}
 
-        {catalogGridItems.length > 0 && (
+        {listMode === 'owned' && !hasFilters && catalogReady && (
+          <div className="inventory-section-block">
+            <h3>{t.colorSearch.brandLabel}</h3>
+            <ul className="brand-row-list">
+              {brandSummaries.map(({ brand, count }) => (
+                <li key={brand}>
+                  <button
+                    type="button"
+                    className="brand-row"
+                    onClick={() => handleBrandSelect(brand)}
+                  >
+                    <strong>{brand}</strong>
+                    <span className="brand-row-count">
+                      {count}{' '}
+                      {count === 1
+                        ? t.common.paintSingular
+                        : t.common.paintsPlural}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {showCatalogList && catalogGridItems.length > 0 && (
           <div className="inventory-section-block">
             <div className="color-results-head">
               <h3>
@@ -1081,7 +1107,7 @@ export function PaintInventory({
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={() => setLimit((current) => current + 48)}
+                  onClick={() => setLimit((current) => current + 24)}
                 >
                   {formatMessage(t.brandCatalog.loadMoreBtn, {
                     shown: visibleCatalog.length,
@@ -1257,7 +1283,7 @@ export function PaintInventory({
               ? t.wishlist.tabWishlist
               : t.inventory.title}
           </h2>
-          <span className="studio-tag-pill is-neutral">
+          <span className="color-results-count">
             {listMode === 'wishlist' ? wantedIds.size : ids.size}{' '}
             {(listMode === 'wishlist' ? wantedIds.size : ids.size) === 1
               ? t.common.paintSingular

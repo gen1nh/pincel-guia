@@ -45,6 +45,7 @@
   align-items: center;
   gap: 4px;
   color: var(--muted);
+  font-size: 0.82rem;
 }
 .swatch-link {
   font-size: 0.875rem;
@@ -75,9 +76,6 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-}
-.studio-range input {
-  min-height: 32px;
 }
 .image-upload svg {
   color: var(--accent);
@@ -179,12 +177,12 @@
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
 }
 .studio-stat-grid dd {
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 .studio-stat-grid strong {

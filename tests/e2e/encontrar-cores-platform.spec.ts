@@ -36,6 +36,7 @@ test('primeira visita abre a referência, com imagem ou cor', async ({
       .getByText(
         /escolher imagem|choose (a )?(reference )?image|elegir imagen|cor desejada|target color|color deseado/i,
       )
+      .filter({ visible: true })
       .first(),
   ).toBeVisible();
 

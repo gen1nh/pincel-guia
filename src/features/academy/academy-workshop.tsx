@@ -29,11 +29,6 @@ import { courses } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';
 import { benchGuides, practiceVideoIds } from '../../domain/academy/workshop';
 
-const compact = new Intl.NumberFormat('pt-BR', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-
 type MediaVideo = {
   id: string;
   title: string;
@@ -46,7 +41,13 @@ type MediaVideo = {
   originalUrl?: string;
 };
 
-function VideoLink({ video, eager = false }: { video: MediaVideo; eager?: boolean }) {
+function VideoLink({
+  video,
+  eager = false,
+}: {
+  video: MediaVideo;
+  eager?: boolean;
+}) {
   return (
     <a
       className="academy-workshop-video"
@@ -66,13 +67,6 @@ function VideoLink({ video, eager = false }: { video: MediaVideo; eager?: boolea
           {video.language && ' · ' + video.language}
           {video.level && ' · ' + video.level}
         </small>
-        {video.views !== undefined && (
-          <small>
-            {compact.format(video.views)} visualizações
-            {video.likes !== undefined &&
-              ' · ' + compact.format(video.likes) + ' curtidas'}
-          </small>
-        )}
         <span className="sr-only"> (YouTube, abre em nova aba)</span>
       </span>
     </a>
@@ -81,11 +75,7 @@ function VideoLink({ video, eager = false }: { video: MediaVideo; eager?: boolea
 
 function VideoGrid({ videos }: { videos: MediaVideo[] }) {
   const gridRef = useRef<HTMLUListElement>(null);
-  useFlipGrid(
-    gridRef,
-    'li',
-    videos.map((video) => video.id).join(','),
-  );
+  useFlipGrid(gridRef, 'li', videos.map((video) => video.id).join(','));
   return (
     <ul ref={gridRef} className="academy-workshop-grid">
       {videos.map((video, index) => (
@@ -372,7 +362,9 @@ export function WorkshopContent({ section }: { section: WorkshopSection }) {
                     title: lesson.title,
                     creator: lesson.video.creator,
                     language:
-                      lesson.video.language === 'pt-BR' ? 'Português' : 'Inglês',
+                      lesson.video.language === 'pt-BR'
+                        ? 'Português'
+                        : 'Inglês',
                   },
                 ]
               : [],

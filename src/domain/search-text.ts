@@ -17,7 +17,16 @@ export function searchTerms(value: string): string[] {
  * porque o grupo casa por qualquer termo dele).
  */
 const searchAliasGroups: readonly (readonly string[])[] = [
-  ['orcamento', 'budget', 'presupuesto', 'preco', 'price', 'precio'],
+  [
+    'orcamento',
+    'budget',
+    'presupuesto',
+    'preco',
+    'price',
+    'precio',
+    'cobrar',
+    'charge',
+  ],
   ['misturar', 'mistura', 'mix', 'mixing', 'mezclar', 'mezcla'],
   ['tinta', 'tintas', 'paint', 'paints', 'pintura', 'pinturas'],
   ['aerografo', 'airbrush'],

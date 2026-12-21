@@ -23,7 +23,6 @@ import { benchGuides } from '../../domain/academy/workshop';
 import { searchIndexText, searchText } from '../../domain/search-text';
 import { formatMessage } from '../../domain/i18n';
 import { CoverImage, VideoCover } from '../../ui/media-card';
-import { EmptyGuideSteps } from '../../ui/empty-guide-steps';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import './academy.css';
@@ -105,7 +104,7 @@ const studioToolEntries = [
     title: 'Orçamento',
     kind: 'Ferramenta' as const,
     context:
-      'Pintura personalizada e impressão 3D: calcular preço, hora, energia, margem, lucro, insumos resina PLA, logo e exportar PDF ou imagem PNG WhatsApp',
+      'Cobrar, quanto cobrar, preço, orçamento, valor e custo de pintura personalizada e impressão 3D: calcular hora, energia, margem, lucro, insumos resina PLA, logo, proposta para cliente e exportar PDF ou imagem PNG WhatsApp',
     url: '/orcamento',
   },
   {
@@ -276,23 +275,35 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const showResults = term.length >= 2 || hasFilters;
   const ranked =
     term.length >= 2
-      ? [
-          // Exact/prefix title matches always surface first, even when
-          // the long keyword field would push them past Fuse's threshold.
-          ...entries.filter(
+      ? (() => {
+          // Title matches first, then exact keyword words (intent
+          // synonyms like "cobrar" -> Orçamento), then fuzzy matches.
+          // The long keyword field alone would push intent hits past
+          // Fuse's threshold.
+          const words = term.split(' ').filter((word) => word.length >= 3);
+          const titleHits = entries.filter(
             (entry) =>
               entry.searchTitle === term ||
               entry.searchTitle.startsWith(`${term} `),
-          ),
-          ...index
-            .search(term)
-            .map(({ item }) => item)
-            .filter(
-              (entry) =>
-                entry.searchTitle !== term &&
-                !entry.searchTitle.startsWith(`${term} `),
-            ),
-        ]
+          );
+          const keywordHits = entries.filter(
+            (entry) =>
+              !titleHits.includes(entry) &&
+              words.length > 0 &&
+              words.every((word) =>
+                entry.keywords.split(/[^a-z0-9]+/).includes(word),
+              ),
+          );
+          const seen = new Set([...titleHits, ...keywordHits]);
+          return [
+            ...titleHits,
+            ...keywordHits,
+            ...index
+              .search(term)
+              .map(({ item }) => item)
+              .filter((entry) => !seen.has(entry)),
+          ];
+        })()
       : entries;
   useStaggerEntrance(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
   const results = showResults
@@ -322,7 +333,10 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   }
 
   return (
-    <section className="academy-search-section" aria-label={t.academy.searchSectionLabel}>
+    <section
+      className="academy-search-section"
+      aria-label={t.academy.searchSectionLabel}
+    >
       <FilterBar
         as="div"
         variant="panel"
@@ -341,29 +355,48 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               resultList.current?.querySelector('a')?.focus();
           },
         }}
-        selects={[
-          {
-            label: t.academy.typeLabel,
-            value: kind,
-            emptyLabel: t.academy.allTypes,
-            options: Object.keys(kinds).map((value) => ({ value, label: t.academy.kinds[value as keyof typeof t.academy.kinds] })),
-            onChange: (tipo) => update({ tipo }),
-          },
-          {
-            label: t.academy.techniqueLabel,
-            value: technique,
-            emptyLabel: t.academy.allTechniques,
-            options: techniques.map(([name]) => ({ value: name, label: t.academy.techniques[name] })),
-            onChange: (tecnica) => update({ tecnica }),
-          },
-          {
-            label: t.academy.levelLabel,
-            value: level,
-            emptyLabel: t.academy.allLevels,
-            options: ['Iniciante', 'Intermediário', 'Avançado'].map((value) => ({ value, label: t.academy.levels[value as keyof typeof t.academy.levels] })),
-            onChange: (nivel) => update({ nivel }),
-          },
-        ]}
+        selects={
+          showResults
+            ? [
+                {
+                  label: t.academy.typeLabel,
+                  value: kind,
+                  emptyLabel: t.academy.allTypes,
+                  options: Object.keys(kinds).map((value) => ({
+                    value,
+                    label:
+                      t.academy.kinds[value as keyof typeof t.academy.kinds],
+                  })),
+                  onChange: (tipo) => update({ tipo }),
+                },
+                {
+                  label: t.academy.techniqueLabel,
+                  value: technique,
+                  emptyLabel: t.academy.allTechniques,
+                  options: techniques.map(([name]) => ({
+                    value: name,
+                    label: t.academy.techniques[name],
+                  })),
+                  onChange: (tecnica) => update({ tecnica }),
+                },
+                {
+                  label: t.academy.levelLabel,
+                  value: level,
+                  emptyLabel: t.academy.allLevels,
+                  options: ['Iniciante', 'Intermediário', 'Avançado'].map(
+                    (value) => ({
+                      value,
+                      label:
+                        t.academy.levels[
+                          value as keyof typeof t.academy.levels
+                        ],
+                    }),
+                  ),
+                  onChange: (nivel) => update({ nivel }),
+                },
+              ]
+            : undefined
+        }
         onReset={
           query || hasFilters
             ? () => {
@@ -377,7 +410,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <div className="academy-search-suggestions">
           <p className="muted">{t.academy.searchEmptyHint}</p>
           <div className="academy-suggestion-chips">
-            {t.academy.suggestedQueries.map((chip) => (
+            {t.academy.suggestedQueries.slice(0, 4).map((chip) => (
               <button
                 key={chip}
                 type="button"
@@ -391,7 +424,6 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               </button>
             ))}
           </div>
-          <EmptyGuideSteps guide={t.guides.search} />
         </div>
       )}
       {showResults && (
@@ -449,11 +481,11 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                     </span>
                     <span className="academy-search-copy">
                       <strong>
-                          {'toolIndex' in item
-                            ? (t.academy.searchTools[item.toolIndex]?.[0] ??
-                              item.title)
-                            : item.title}
-                        </strong>
+                        {'toolIndex' in item
+                          ? (t.academy.searchTools[item.toolIndex]?.[0] ??
+                            item.title)
+                          : item.title}
+                      </strong>
                       <small>
                         {[
                           t.academy.kinds[item.kind],

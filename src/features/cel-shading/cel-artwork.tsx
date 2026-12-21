@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GraduationCap, Pipette, Search, X } from 'lucide-react';
 import portrait from './wikipe-tan.svg?url';
 import type { Region, RegionPalettes } from './artwork-colors';
@@ -50,6 +50,7 @@ export default function CelArtwork({
   onFindTone,
   onMixTone,
   onOpenCourse,
+  theaterToggle,
 }: {
   palettes: RegionPalettes;
   activePalette?: readonly CelPaletteStop[];
@@ -58,6 +59,7 @@ export default function CelArtwork({
   onFindTone?: (hex: string, context: string) => void;
   onMixTone?: (hex: string, label: string) => void;
   onOpenCourse?: () => void;
+  theaterToggle?: ReactNode;
 }) {
   const artworkSpots = spotsByRegion[activeRegion] ?? spotsByRegion.hair!;
   const { t } = useStudioPreferences();
@@ -100,11 +102,15 @@ export default function CelArtwork({
         if (!stops) continue;
         for (let index = 0; index < celPlanes.length; index++) {
           const hex = stops[index];
-          if (hex) declarations.push(`--${regionKey}-${celPlanes[index]}:${hex}`);
+          if (hex)
+            declarations.push(`--${regionKey}-${celPlanes[index]}:${hex}`);
         }
       }
       if (declarations.length > 0) {
-        source = source.replace('<svg ', `<svg style="${declarations.join(';')}" `);
+        source = source.replace(
+          '<svg ',
+          `<svg style="${declarations.join(';')}" `,
+        );
       }
     }
     return `data:image/svg+xml,${encodeURIComponent(source)}`;
@@ -131,12 +137,11 @@ export default function CelArtwork({
       <div className="cel-artwork-bar">
         <div className="cel-artwork-meta">
           <span className="cel-artwork-label">Ilustração 2D · Wikipe-tan</span>
-          <small className="cel-artwork-sub">{cs.sampleStudyBadge}</small>
         </div>
         <div className="cel-artwork-bar-actions">
           <button
             type="button"
-            className="tool-secondary tool-compact cel-artwork-toggle"
+            className="tool-text-action cel-artwork-toggle"
             disabled={!imageUrl}
             onClick={() => {
               setShowOriginal((value) => !value);
@@ -157,6 +162,7 @@ export default function CelArtwork({
           }
         }}
       >
+        {theaterToggle}
         {imageUrl ? (
           <>
             <div className="cel-stage-canvas">
@@ -239,7 +245,9 @@ export default function CelArtwork({
                     <button
                       type="button"
                       className="tool-primary tool-compact"
-                      onClick={() => onFindTone(spotHex, `${spotRole} · ${zoneName}`)}
+                      onClick={() =>
+                        onFindTone(spotHex, `${spotRole} · ${zoneName}`)
+                      }
                     >
                       <Search size={13} aria-hidden="true" /> {cs.findToneBtn}
                     </button>
@@ -248,7 +256,9 @@ export default function CelArtwork({
                     <button
                       type="button"
                       className="tool-secondary tool-compact"
-                      onClick={() => onMixTone(spotHex, `${spotRole} · ${zoneName}`)}
+                      onClick={() =>
+                        onMixTone(spotHex, `${spotRole} · ${zoneName}`)
+                      }
                     >
                       <Pipette size={13} aria-hidden="true" /> {cs.mixToneBtn}
                     </button>

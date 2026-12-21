@@ -922,9 +922,10 @@ export async function addPaintsToBudgetDraft(
     const additions: MaterialEntry[] = [];
     for (const paint of paints) {
       const suffix = paint.code || paint.range;
-      const label = suffix
-        ? `${paint.brand} · ${paint.name} (${suffix})`
-        : `${paint.brand} · ${paint.name}`;
+      // Custom paints from Minhas tintas have no brand; never lead the
+      // material name with a dangling separator.
+      const base = [paint.brand, paint.name].filter(Boolean).join(' · ');
+      const label = suffix ? `${base} (${suffix})` : base;
       if (existingNames.has(label.toLowerCase())) continue;
       while (usedIds.has(nextId)) nextId++;
       usedIds.add(nextId);

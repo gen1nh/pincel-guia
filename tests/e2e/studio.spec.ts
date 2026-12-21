@@ -196,10 +196,10 @@ test('budget searches and confirms a material in place before creating a PDF', a
     /10,00/,
   ]);
   await page.getByLabel('Quantas peças neste trabalho?').fill('0');
-  await expect(page.locator('#quote-material-totals dd')).toHaveText([
-    '—',
-    '—',
-  ]);
+  // No zero/dash rows in the internal reading: the calm note names what
+  // is missing instead.
+  await expect(page.locator('#quote-material-totals dd')).toHaveCount(0);
+  await expect(page.getByText(/Falta preencher/)).toBeVisible();
   await page.getByLabel('Quantas peças neste trabalho?').fill('3');
 
   await add.click();
@@ -234,7 +234,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(
     page.getByRole('heading', { name: 'Dados para o cliente' }),
   ).toBeVisible();
-  const exportButton = page.getByRole('button', { name: 'Exportar PDF' });
+  const exportButton = page.getByRole('button', { name: 'Imprimir proposta' });
   await expect(exportButton).toBeDisabled();
   await page.getByLabel('Seu nome ou ateliê').fill('Ateliê Teste');
   await page.getByLabel('Cliente', { exact: true }).fill('Ana');
@@ -291,6 +291,7 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Preço da embalagem/).fill('1,005');
   await dialog.getByLabel(/Quantidade gasta neste trabalho/).fill('1000');
+  await dialog.getByText('Ajustes do insumo').click();
   await dialog.getByLabel('Unidade da embalagem').selectOption('kg');
   // g/mL conversion needs the resin density; without it the package size
   // is cleared instead of inventing 1 g = 1 mL.
@@ -305,6 +306,7 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
     /1,01/,
   );
   await page.getByRole('button', { name: /Editar Resina Anycubic/ }).click();
+  await dialog.getByText('Ajustes do insumo').click();
   await dialog.getByLabel('Unidade da embalagem').selectOption('mL');
   await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue(
     '1000',
@@ -337,6 +339,7 @@ test('clearing catalog filters returns keyboard focus to the filter bar', async 
   page,
 }) => {
   await page.goto('/encontrar-cores');
+  await page.getByRole('button', { name: /Filtros ativos/ }).click();
   const make = page.getByRole('combobox', { name: 'Fabricante', exact: true });
   await expect(make.locator('option').nth(1)).toBeAttached();
   await make.selectOption({ index: 1 });
@@ -447,8 +450,11 @@ test('image search reports a bad upload and can recover', async ({ page }) => {
   ).toHaveValue('#e97b65');
   const matches = page.getByRole('heading', { name: /Comprar a certa/ });
   await expect(matches).toBeVisible();
+  // Sem aria-label "Detalhes de X" (label-in-name): o nome acessível da
+  // recomendação é o texto visível da linha; é o 1º botão do card.
   await page
-    .getByRole('button', { name: /Detalhes de/ })
+    .locator('.reference-recommendation')
+    .getByRole('button')
     .first()
     .click();
   await expect(page.getByRole('dialog')).toBeVisible();

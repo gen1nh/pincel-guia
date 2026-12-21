@@ -965,7 +965,9 @@ export function Corrector({
         <div className="color-pair correction-pair-cards">
           <div className="correction-step-card">
             <div className="correction-step-head">
-              <span className="correction-step-pill">{t.corrector.step1}</span>
+              <span className="correction-step-label">
+                {t.corrector.step1.replace(/^\d+\s*·\s*/, '')}
+              </span>
             </div>
             <ColorField
               label={t.corrector.currentLabel}
@@ -1004,7 +1006,9 @@ export function Corrector({
 
           <div className="correction-step-card">
             <div className="correction-step-head">
-              <span className="correction-step-pill">{t.corrector.step2}</span>
+              <span className="correction-step-label">
+                {t.corrector.step2.replace(/^\d+\s*·\s*/, '')}
+              </span>
             </div>
             <ColorField
               label={t.corrector.targetLabel}
@@ -1033,19 +1037,43 @@ export function Corrector({
         </div>
 
         <div className="tool-settings correction-bottom-bar">
-          <label className="correction-drops-inline">
+          <div className="correction-drops-inline">
             <span>{t.corrector.dropsOwnedLabel}</span>
-            <input
-              type="number"
-              aria-label={t.corrector.dropsAriaLabel}
-              min="1"
-              max={maximum}
-              value={drops}
-              onChange={(event) => {
-                setDrops(event.target.value);
-              }}
-            />
-          </label>
+            <span
+              className="correction-stepper"
+              role="group"
+              aria-label={t.corrector.dropsOwnedLabel}
+            >
+              <button
+                type="button"
+                aria-label="−"
+                onClick={() =>
+                  setDrops(String(Math.max(1, (Number(drops) || 1) - 1)))
+                }
+              >
+                −
+              </button>
+              <input
+                type="number"
+                aria-label={t.corrector.dropsAriaLabel}
+                min="1"
+                max={maximum}
+                value={drops}
+                onChange={(event) => {
+                  setDrops(event.target.value);
+                }}
+              />
+              <button
+                type="button"
+                aria-label="+"
+                onClick={() =>
+                  setDrops(String(Math.min(maximum, (Number(drops) || 0) + 1)))
+                }
+              >
+                +
+              </button>
+            </span>
+          </div>
           <div
             ref={filterGroup}
             className="correction-filters"
@@ -1086,7 +1114,7 @@ export function Corrector({
             />
           </div>
           <button
-            className="tool-primary correction-calc-btn"
+            className={`${displayResults ? 'tool-secondary' : 'tool-primary'} correction-calc-btn`}
             disabled={!candidatePool.length || !validAmount || calculating}
             onClick={() => {
               setSubmitted({
@@ -1261,7 +1289,7 @@ export function Corrector({
                           )}
                         </ul>
                         <div className="correction-meta">
-                          <span className={`confidence-pill is-${kind}`}>
+                          <span className="correction-confidence">
                             {confidenceLabel(kind)}
                           </span>
                           <span>
@@ -1324,14 +1352,14 @@ export function Corrector({
                                 style={{ background: color }}
                                 aria-hidden="true"
                               />
-                              {label} <small>{color}</small>
+                              {label}
                             </span>
                           ))}
                         </div>
                         {onMix && (
                           <button
                             type="button"
-                            className="tool-secondary correction-open-mix"
+                            className={`${index === 0 ? 'tool-primary' : 'tool-secondary'} correction-open-mix`}
                             disabled={stale}
                             onClick={() =>
                               openCorrectionInMixer(entry.additions)
@@ -1399,7 +1427,7 @@ export function Corrector({
                               <small className="correction-total-hint">
                                 {t.correctorExtra.readyPaintHint}
                               </small>
-                              <span className="studio-tag-pill">
+                              <span className="correction-confidence">
                                 {confidenceLabel(
                                   confidenceKind(
                                     undefined,
@@ -1484,7 +1512,7 @@ export function Corrector({
                                   },
                                 )}
                               </small>
-                              <span className="studio-tag-pill">
+                              <span className="correction-confidence">
                                 {confidenceLabel(
                                   confidenceKind(
                                     recipe.confidence,
