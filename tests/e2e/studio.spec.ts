@@ -183,7 +183,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await price.fill('1.200,00');
-  await dialog.getByLabel(/Quantidade gasta/).fill('25');
+  await dialog.getByLabel(/Quantidade gasta neste trabalho/).fill('25');
   await dialog.getByRole('button', { name: 'Incluir neste trabalho' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(add).toBeFocused();
@@ -208,7 +208,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
     .getByRole('button', { name: /Selecionar .*Citadel/ })
     .first()
     .click();
-  await expect(dialog.getByLabel('Unidade')).toHaveValue('mL');
+  await expect(dialog.getByLabel('Unidade da embalagem')).toHaveValue('mL');
   await dialog.getByRole('button', { name: 'Voltar à busca' }).click();
   await expect(search).toHaveValue('citadel');
   await search.fill('Suporte da oficina');
@@ -236,6 +236,8 @@ test('budget searches and confirms a material in place before creating a PDF', a
   ).toBeVisible();
   const exportButton = page.getByRole('button', { name: 'Exportar PDF' });
   await expect(exportButton).toBeDisabled();
+  await page.getByLabel('Seu nome ou ateliê').fill('Ateliê Teste');
+  await page.getByLabel('Cliente', { exact: true }).fill('Ana');
   await page
     .getByLabel('Projeto ou serviço')
     .fill('Pintura de três miniaturas');
@@ -288,18 +290,28 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
     .click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Preço da embalagem/).fill('1,005');
-  await dialog.getByLabel(/Quantidade gasta/).fill('1000');
-  await dialog.getByLabel('Unidade').selectOption('kg');
-  await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue('1');
-  await expect(dialog.getByLabel(/Quantidade gasta/)).toHaveValue('1');
+  await dialog.getByLabel(/Quantidade gasta neste trabalho/).fill('1000');
+  await dialog.getByLabel('Unidade da embalagem').selectOption('kg');
+  // g/mL conversion needs the resin density; without it the package size
+  // is cleared instead of inventing 1 g = 1 mL.
+  await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue('');
+  await dialog.getByLabel(/Densidade da resina/).fill('1');
+  await dialog.getByLabel(/Quantidade na embalagem/).fill('1');
+  await expect(
+    dialog.getByLabel(/Quantidade gasta neste trabalho/),
+  ).toHaveValue('1000');
   await dialog.getByRole('button', { name: 'Incluir neste trabalho' }).click();
   await expect(page.locator('.quote-price-summary dd').first()).toHaveText(
     /1,01/,
   );
   await page.getByRole('button', { name: /Editar Resina Anycubic/ }).click();
-  await dialog.getByLabel('Unidade').selectOption('mL');
-  await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue('');
-  await expect(dialog.getByLabel(/Quantidade gasta/)).toHaveValue('');
+  await dialog.getByLabel('Unidade da embalagem').selectOption('mL');
+  await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue(
+    '1000',
+  );
+  await expect(
+    dialog.getByLabel(/Quantidade gasta neste trabalho/),
+  ).toHaveValue('1000');
   await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
 
   await other.goto('/orcamento');

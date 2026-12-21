@@ -142,7 +142,11 @@ test('downloads a PDF without the print dialog', async ({ page }) => {
       JSON.stringify({
         batch: '1',
         materials: [],
-        proposal: { project: 'Pintura de três miniaturas' },
+        proposal: {
+          seller: 'Ateliê Teste',
+          client: 'Ana',
+          project: 'Pintura de três miniaturas',
+        },
         prepared: { pieces: 3, total: 120.5 },
       }),
     );
@@ -468,7 +472,7 @@ test('offers quick supplies and visible client inputs in orcamento', async ({
     '1000',
   );
   await dialog.getByLabel('Preço da embalagem (R$)', { exact: true }).fill('120');
-  await dialog.getByLabel(/Quantidade gasta/).fill('25');
+  await dialog.getByLabel(/Quantidade gasta neste trabalho/).fill('25');
   await dialog.getByRole('button', { name: 'Incluir neste trabalho' }).click();
   await expect(
     page.getByRole('group', { name: 'Resina Anycubic Standard Resin V2' }),

@@ -4,7 +4,6 @@ import {
   StandardFonts,
   rgb,
   type PDFFont,
-  type PDFPage,
   type RGB,
 } from 'pdf-lib';
 import type { ProposalFields } from '../../infrastructure/material-cost-draft-store';
@@ -14,13 +13,17 @@ import {
   defaultQuoteExportCopy,
   resolveQuotePresentation,
   type QuoteExportCopy,
+  type QuotePackageOption,
   type QuoteThemeId,
 } from './quote-template';
 
 const SHEET: [number, number] = [595, 842];
 const MARGIN_X = 44;
 const CONTENT_W = SHEET[0] - MARGIN_X * 2;
+/** Lowest content edge; keeps room for the signature strip and footer. */
 const BOTTOM_SAFE_Y = 128;
+/** Top cursor on continuation pages. */
+const CONTINUATION_TOP_Y = SHEET[1] - 54;
 
 const C_OBSIDIAN = rgb(0.055, 0.055, 0.063);
 const C_SURFACE = rgb(0.11, 0.11, 0.125);
@@ -44,67 +47,69 @@ function hexToRgb(hex: string): RGB {
   );
 }
 
+/**
+ * The standard PDF fonts cover Latin-1-ish text only. Fail loudly, naming
+ * the offending characters, instead of silently dropping or mangling them.
+ */
 function sanitize(value: string, font: PDFFont) {
   const supported = new Set(font.getCharacterSet());
   const text = value
     .normalize('NFC')
     .replaceAll('\r\n', '\n')
     .replaceAll('\t', ' ');
-  if (
-    Array.from(text).some(
-      (char) => char !== '\n' && !supported.has(char.codePointAt(0)!),
-    )
-  ) {
+  const unsupported = [
+    ...new Set(
+      Array.from(text).filter(
+        (char) => char !== '\n' && !supported.has(char.codePointAt(0)!),
+      ),
+    ),
+  ];
+  if (unsupported.length) {
+    const shown = unsupported.slice(0, 6).join(' ');
     throw new RangeError(
-      'Há caracteres que o download direto não consegue imprimir. Use “Exportar PDF” para preservar o texto na impressão do navegador.',
+      `Há caracteres não suportados na exportação em PDF: ${shown}. Remova ou substitua esses caracteres e tente novamente.`,
     );
   }
   return text;
 }
 
-function wrapParagraphs(
+function wrapText(
   text: string,
   font: PDFFont,
   size: number,
   maxWidth: number,
-) {
+): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split('\n')) {
     if (!paragraph.trim()) {
       lines.push('');
       continue;
     }
-    let line = '';
-    for (const char of paragraph) {
-      if (font.widthOfTextAtSize(line + char, size) > maxWidth) {
-        const space = line.lastIndexOf(' ');
-        if (space > 0) {
-          lines.push(line.slice(0, space));
-          line = line.slice(space + 1) + char;
-        } else {
-          lines.push(line);
-          line = char;
-        }
-      } else {
-        line += char;
+    let current = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+        current = candidate;
+        continue;
       }
+      if (current) lines.push(current);
+      let rest = word;
+      while (font.widthOfTextAtSize(rest, size) > maxWidth) {
+        let cut = 1;
+        while (
+          cut < rest.length &&
+          font.widthOfTextAtSize(rest.slice(0, cut + 1), size) <= maxWidth
+        ) {
+          cut += 1;
+        }
+        lines.push(rest.slice(0, cut));
+        rest = rest.slice(cut);
+      }
+      current = rest;
     }
-    if (line) lines.push(line);
+    if (current) lines.push(current);
   }
-  return lines;
-}
-
-function drawRight(
-  page: PDFPage,
-  text: string,
-  rightX: number,
-  y: number,
-  size: number,
-  font: PDFFont,
-  color: RGB,
-) {
-  const width = font.widthOfTextAtSize(text, size);
-  page.drawText(text, { x: rightX - width, y, size, font, color });
+  return lines.length ? lines : [''];
 }
 
 export async function downloadQuote({
@@ -115,6 +120,8 @@ export async function downloadQuote({
   copy = defaultQuoteExportCopy,
   issuedAtIso,
   language = 'pt',
+  details,
+  packages,
 }: {
   proposal: ProposalFields;
   pieces: number;
@@ -123,6 +130,9 @@ export async function downloadQuote({
   copy?: QuoteExportCopy;
   issuedAtIso?: string;
   language?: StudioLanguage;
+  /** Already-localized client-facing lines; never internal costs. */
+  details?: string[];
+  packages?: QuotePackageOption[];
 }) {
   const theme: QuoteThemeId =
     proposal.quoteTheme === 'studio' || proposal.quoteTheme === 'minimal'
@@ -137,12 +147,84 @@ export async function downloadQuote({
     copy,
     issuedAtIso,
     language,
+    { details, packages },
   );
 
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const italic = await doc.embedFont(StandardFonts.TimesRomanItalic);
+
+  const isMinimal = theme === 'minimal';
+  const isEditorial = theme === 'editorial';
+  const isStudio = theme === 'studio';
+  const displayFont = isEditorial ? italic : bold;
+
+  // Validate every string against the font that will actually draw it,
+  // before building any page, so unsupported text fails with a clear error.
+  const s = (value: string, font: PDFFont) => sanitize(value, font);
+  const sellerText = s(view.seller, displayFont);
+  const subtitleText = s(view.subtitle, regular);
+  const contactText = s(view.contact, regular);
+  const clientText = s(view.client, bold);
+  const projectText = s(view.project, bold);
+  const totalText = s(view.totalFormatted, bold);
+  const unitText = s(view.unitFormatted, regular);
+  const unitLineText = view.unitSummaryLine
+    ? s(view.unitSummaryLine, regular)
+    : '';
+  const termsText = view.terms ? s(view.terms, regular) : '';
+  const validityText = s(view.validity, bold);
+  const issuedAt = s(view.issuedAt, regular);
+  const issuedPrefix = s(view.copy.issuedAtPrefix, regular);
+  const initials = s(view.initials, bold);
+  const detailTexts = view.details.map((line) => s(line, regular));
+  const packageTexts = view.packages.map((option) => ({
+    label: s(option.label, bold),
+    totalFormatted: s(option.totalFormatted, bold),
+    selected: option.selected,
+  }));
+  const copyText = {
+    docEyebrow: s(view.copy.docEyebrow.toUpperCase(), bold),
+    docTitle: s(view.copy.docTitle, displayFont),
+    forClient: s(view.copy.forClient.toUpperCase(), bold),
+    issuer: s(view.copy.issuer.toUpperCase(), bold),
+    validity: s(view.copy.validity.toUpperCase(), bold),
+    colService: s(view.copy.colService.toUpperCase(), bold),
+    colPieces: s(view.copy.colPieces.toUpperCase(), bold),
+    unitHeader: s(view.copy.unitHeader.toUpperCase(), bold),
+    scopeTitle: s(view.copy.scopeTitle.toUpperCase(), bold),
+    packagesTitle: s(view.copy.packagesTitle.toUpperCase(), bold),
+    conditionsTitle: s(view.copy.conditionsTitle.toUpperCase(), bold),
+    selectedLabel: s(view.copy.selectedLabel.toUpperCase(), bold),
+    totalInvestmentLabel: s(view.copy.totalInvestmentLabel.toUpperCase(), bold),
+    scopeSub: s(
+      `${view.copy.customOrderPrefix} · ${view.piecesLabel}`,
+      regular,
+    ),
+    piecesValue: s(`${view.pieces} ${view.copy.perUnitShort}`, regular),
+    approvedBy: view.client
+      ? s(`${view.copy.approvedByPrefix} · ${view.client}`, regular)
+      : s(view.copy.forClient, regular),
+    approvalDateLabel: s(view.copy.approvalDateLabel, regular),
+    validityFooterLabel: s(view.copy.validity, regular),
+    pageOfPages: s(view.copy.pageOfPages, regular),
+  };
+
+  // Document metadata: the most accessibility pdf-lib can offer (it cannot
+  // produce tagged PDF). Author is set only when a real seller exists.
+  doc.setTitle(
+    view.project
+      ? `${view.copy.docTitle} — ${view.project}`
+      : view.copy.docTitle,
+    { showInWindowTitleBar: true },
+  );
+  if (view.seller) doc.setAuthor(view.seller);
+  doc.setSubject(view.subtitle);
+  doc.setCreator(SITE_NAME);
+  doc.setLanguage(
+    language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en',
+  );
 
   let embeddedLogo: Awaited<ReturnType<typeof doc.embedPng>> | undefined;
   if (proposal.quoteLogo?.startsWith('data:image/png;base64,')) {
@@ -154,26 +236,6 @@ export async function downloadQuote({
       embeddedLogo = undefined;
     }
   }
-
-  const rawSeller = proposal.seller.trim();
-  const sellerText = sanitize(view.seller, bold);
-  const contactText = sanitize(view.contact, regular);
-  const clientText = sanitize(view.client, bold);
-  const projectText = sanitize(view.project, bold);
-  const totalText = sanitize(view.totalFormatted, bold);
-  const unitText = sanitize(view.unitFormatted, regular);
-  const unitLineText = view.unitSummaryLine
-    ? sanitize(view.unitSummaryLine, regular)
-    : '';
-  const termsText = view.terms ? sanitize(view.terms, regular) : '';
-  const validityText = sanitize(view.validity, bold);
-  const issuedAt = sanitize(view.issuedAt, regular);
-  const issuedPrefix = sanitize(view.copy.issuedAtPrefix, regular);
-  const initials = sanitize(view.initials, bold);
-
-  const isMinimal = theme === 'minimal';
-  const isEditorial = theme === 'editorial';
-  const isStudio = theme === 'studio';
 
   const paperColor = isMinimal ? C_WHITE : C_WARM_PAPER;
   const cardBg = isMinimal ? C_LIGHT_CARD : C_WARM_CARD;
@@ -193,15 +255,74 @@ export async function downloadQuote({
   };
 
   let page = addSheet();
+  /** Top edge available for the next block. */
   let y = SHEET[1];
 
-  // Header Section per selected theme
+  const newPage = (topY = CONTINUATION_TOP_Y) => {
+    page = addSheet();
+    y = topY;
+  };
+  const ensureSpace = (height: number) => {
+    if (y - height < BOTTOM_SAFE_Y) newPage();
+  };
+  const drawLines = (
+    lines: string[],
+    x: number,
+    firstBaseline: number,
+    size: number,
+    font: PDFFont,
+    color: RGB,
+    lineHeight: number,
+    rightX?: number,
+  ) => {
+    lines.forEach((line, index) => {
+      if (!line) return;
+      const drawX =
+        rightX === undefined ? x : rightX - font.widthOfTextAtSize(line, size);
+      page.drawText(line, {
+        x: drawX,
+        y: firstBaseline - index * lineHeight,
+        size,
+        font,
+        color,
+      });
+    });
+  };
+
+  // ---- Header -------------------------------------------------------------
+  const brandX = MARGIN_X + 50;
+  const brandW = 262;
+  const sellerLines = sellerText
+    ? wrapText(sellerText, displayFont, 17, brandW)
+    : [];
+  const subtitleLines = wrapText(subtitleText, regular, 9.5, brandW);
+  const contactLines = contactText
+    ? wrapText(contactText, regular, 9.5, brandW)
+    : [];
+  const brandH =
+    sellerLines.length * 21 +
+    subtitleLines.length * 13 +
+    contactLines.length * 13;
+
+  const rightW = 168;
+  const eyebrowLines = wrapText(copyText.docEyebrow, bold, 8, rightW);
+  const titleLines = wrapText(copyText.docTitle, displayFont, 20, rightW);
+  const issuedLines = isStudio
+    ? wrapText(`${issuedPrefix} ${issuedAt}`, regular, 8.5, rightW)
+    : [];
+  const rightH =
+    eyebrowLines.length * 11 + titleLines.length * 24 + issuedLines.length * 12;
+
+  const logoSize = isStudio ? 38 : 36;
+  const headerContentH = Math.max(logoSize, brandH, rightH);
+  const headerTopPad = isStudio ? 34 : 40;
+  const headerH = headerTopPad + headerContentH + (isStudio ? 26 : 18);
+  const contentTop = SHEET[1] - headerTopPad;
+
   if (isStudio) {
-    const headerH = 114;
-    const headerY = SHEET[1] - headerH;
     page.drawRectangle({
       x: 0,
-      y: headerY,
+      y: SHEET[1] - headerH,
       width: SHEET[0],
       height: headerH,
       color: C_OBSIDIAN,
@@ -213,78 +334,6 @@ export async function downloadQuote({
       height: 4,
       color: accent,
     });
-
-    if (embeddedLogo) {
-      const scale = Math.min(38 / embeddedLogo.width, 38 / embeddedLogo.height);
-      const dw = embeddedLogo.width * scale;
-      const dh = embeddedLogo.height * scale;
-      page.drawImage(embeddedLogo, {
-        x: MARGIN_X + (38 - dw) / 2,
-        y: headerY + 38 + (38 - dh) / 2,
-        width: dw,
-        height: dh,
-      });
-    } else {
-      page.drawRectangle({
-        x: MARGIN_X,
-        y: headerY + 38,
-        width: 38,
-        height: 38,
-        color: accent,
-      });
-      const initW = bold.widthOfTextAtSize(initials, 13);
-      page.drawText(initials, {
-        x: MARGIN_X + (38 - initW) / 2,
-        y: headerY + 52,
-        size: 13,
-        font: bold,
-        color: C_OBSIDIAN,
-      });
-    }
-
-    page.drawText(sellerText.slice(0, 32), {
-      x: MARGIN_X + 50,
-      y: headerY + 60,
-      size: 17,
-      font: bold,
-      color: C_ALABASTER,
-    });
-    page.drawText(contactText.slice(0, 48), {
-      x: MARGIN_X + 50,
-      y: headerY + 42,
-      size: 9.5,
-      font: regular,
-      color: C_MUTED_LIGHT,
-    });
-
-    drawRight(
-      page,
-      sanitize(view.copy.docEyebrow.toUpperCase(), bold),
-      rightEdge,
-      headerY + 72,
-      8,
-      bold,
-      accent,
-    );
-    drawRight(
-      page,
-      sanitize(view.copy.docTitle, bold),
-      rightEdge,
-      headerY + 49,
-      21,
-      bold,
-      C_ALABASTER,
-    );
-    drawRight(
-      page,
-      `${issuedPrefix} ${issuedAt}`,
-      rightEdge,
-      headerY + 32,
-      8.5,
-      regular,
-      C_MUTED_LIGHT,
-    );
-    y = headerY - 24;
   } else {
     page.drawRectangle({
       x: 0,
@@ -293,88 +342,121 @@ export async function downloadQuote({
       height: 5,
       color: accent,
     });
-    const topY = SHEET[1] - 44;
+  }
 
-    if (embeddedLogo) {
-      const scale = Math.min(36 / embeddedLogo.width, 36 / embeddedLogo.height);
-      const dw = embeddedLogo.width * scale;
-      const dh = embeddedLogo.height * scale;
-      page.drawImage(embeddedLogo, {
-        x: MARGIN_X + (36 - dw) / 2,
-        y: topY - 30 + (36 - dh) / 2,
-        width: dw,
-        height: dh,
-      });
-    } else if (isEditorial) {
+  if (embeddedLogo) {
+    const scale = Math.min(
+      logoSize / embeddedLogo.width,
+      logoSize / embeddedLogo.height,
+    );
+    const dw = embeddedLogo.width * scale;
+    const dh = embeddedLogo.height * scale;
+    page.drawImage(embeddedLogo, {
+      x: MARGIN_X + (logoSize - dw) / 2,
+      y: contentTop - logoSize + (logoSize - dh) / 2,
+      width: dw,
+      height: dh,
+    });
+  } else {
+    if (isEditorial) {
       page.drawCircle({
-        x: MARGIN_X + 18,
-        y: topY - 12,
-        size: 18,
+        x: MARGIN_X + logoSize / 2,
+        y: contentTop - logoSize / 2,
+        size: logoSize / 2,
         color: C_OBSIDIAN,
-      });
-      const initW = bold.widthOfTextAtSize(initials, 12);
-      page.drawText(initials, {
-        x: MARGIN_X + 18 - initW / 2,
-        y: topY - 16,
-        size: 12,
-        font: bold,
-        color: C_ALABASTER,
       });
     } else {
       page.drawRectangle({
         x: MARGIN_X,
-        y: topY - 30,
-        width: 36,
-        height: 36,
-        color: cardBg,
-        borderColor,
-        borderWidth: 1,
-      });
-      const initW = bold.widthOfTextAtSize(initials, 12);
-      page.drawText(initials, {
-        x: MARGIN_X + (36 - initW) / 2,
-        y: topY - 16,
-        size: 12,
-        font: bold,
-        color: C_INK,
+        y: contentTop - logoSize,
+        width: logoSize,
+        height: logoSize,
+        color: isStudio ? accent : cardBg,
+        borderColor: isMinimal ? borderColor : undefined,
+        borderWidth: isMinimal ? 1 : 0,
       });
     }
+    if (initials) {
+      const initW = bold.widthOfTextAtSize(initials, 12);
+      page.drawText(initials, {
+        x: MARGIN_X + (logoSize - initW) / 2,
+        y: contentTop - logoSize / 2 - 4,
+        size: 12,
+        font: bold,
+        color: isStudio ? C_OBSIDIAN : isEditorial ? C_ALABASTER : C_INK,
+      });
+    }
+  }
 
-    page.drawText(sellerText.slice(0, 32), {
-      x: MARGIN_X + 46,
-      y: topY - 8,
-      size: 17,
-      font: isEditorial ? italic : bold,
-      color: C_INK,
-    });
-    page.drawText(contactText.slice(0, 48), {
-      x: MARGIN_X + 46,
-      y: topY - 24,
-      size: 9.5,
-      font: regular,
-      color: C_MUTED,
-    });
+  let brandBaseline = contentTop - 15;
+  drawLines(
+    sellerLines,
+    brandX,
+    brandBaseline,
+    17,
+    displayFont,
+    isStudio ? C_ALABASTER : C_INK,
+    21,
+  );
+  brandBaseline -= sellerLines.length * 21;
+  drawLines(
+    subtitleLines,
+    brandX,
+    brandBaseline + (sellerLines.length ? 6 : 3),
+    9.5,
+    regular,
+    isStudio ? C_MUTED_LIGHT : C_MUTED,
+    13,
+  );
+  brandBaseline -= subtitleLines.length * 13;
+  drawLines(
+    contactLines,
+    brandX,
+    brandBaseline + (sellerLines.length ? 6 : 3),
+    9.5,
+    regular,
+    isStudio ? C_MUTED_LIGHT : C_MUTED,
+    13,
+  );
 
-    drawRight(
-      page,
-      sanitize(view.copy.docEyebrow.toUpperCase(), bold),
-      rightEdge,
-      topY - 2,
-      8,
-      bold,
-      C_MUTED,
-    );
-    drawRight(
-      page,
-      sanitize(view.copy.docTitle, bold),
-      rightEdge,
-      topY - 22,
-      20,
-      isEditorial ? italic : bold,
-      C_INK,
-    );
+  let rightBaseline = contentTop - 8;
+  drawLines(
+    eyebrowLines,
+    0,
+    rightBaseline,
+    8,
+    bold,
+    isStudio ? accent : C_MUTED,
+    11,
+    rightEdge,
+  );
+  rightBaseline -= eyebrowLines.length * 11 + 12;
+  drawLines(
+    titleLines,
+    0,
+    rightBaseline,
+    20,
+    displayFont,
+    isStudio ? C_ALABASTER : C_INK,
+    24,
+    rightEdge,
+  );
+  rightBaseline -= titleLines.length * 24;
+  drawLines(
+    issuedLines,
+    0,
+    rightBaseline + 8,
+    8.5,
+    regular,
+    C_MUTED_LIGHT,
+    12,
+    rightEdge,
+  );
 
-    const ruleY = topY - 46;
+  if (isStudio) {
+    y = SHEET[1] - headerH - 24;
+  } else {
+    const ruleY = SHEET[1] - headerH;
     page.drawLine({
       start: { x: MARGIN_X, y: ruleY },
       end: { x: rightEdge, y: ruleY },
@@ -384,8 +466,37 @@ export async function downloadQuote({
     y = ruleY - 20;
   }
 
-  // Client / Studio / Validity Meta Panel
-  const metaH = 58;
+  // ---- Client / issuer / validity panel ------------------------------------
+  const metaCols = [
+    {
+      label: copyText.forClient,
+      value: clientText || '—',
+      x: MARGIN_X + 16,
+      w: 158,
+    },
+    {
+      label: copyText.issuer,
+      value: sellerText || '—',
+      x: MARGIN_X + 190,
+      w: 159,
+    },
+    {
+      label: copyText.validity,
+      value: validityText,
+      x: MARGIN_X + 365,
+      w: 126,
+    },
+  ].map((col) => ({
+    ...col,
+    labelLines: wrapText(col.label, bold, 7.5, col.w),
+    valueLines: wrapText(col.value, bold, 10.5, col.w),
+  }));
+  const metaH = Math.max(
+    ...metaCols.map(
+      (col) => 34 + col.labelLines.length * 10 + col.valueLines.length * 14,
+    ),
+  );
+  ensureSpace(metaH);
   page.drawRectangle({
     x: MARGIN_X,
     y: y - metaH,
@@ -395,124 +506,98 @@ export async function downloadQuote({
     borderColor,
     borderWidth: 1,
   });
-
-  const col1X = MARGIN_X + 16;
-  const col2X = MARGIN_X + 190;
-  const col3X = MARGIN_X + 365;
-
-  page.drawText(sanitize(view.copy.forClient.toUpperCase(), bold), {
-    x: col1X,
-    y: y - 18,
-    size: 7.5,
-    font: bold,
-    color: C_MUTED,
-  });
-  page.drawText(clientText.slice(0, 28), {
-    x: col1X,
-    y: y - 36,
-    size: 10.5,
-    font: bold,
-    color: C_INK,
-  });
-
-  page.drawText(sanitize(view.copy.issuer.toUpperCase(), bold), {
-    x: col2X,
-    y: y - 18,
-    size: 7.5,
-    font: bold,
-    color: C_MUTED,
-  });
-  page.drawText(sellerText.slice(0, 28), {
-    x: col2X,
-    y: y - 36,
-    size: 10.5,
-    font: bold,
-    color: C_INK,
-  });
-
-  page.drawText(sanitize(view.copy.validity.toUpperCase(), bold), {
-    x: col3X,
-    y: y - 18,
-    size: 7.5,
-    font: bold,
-    color: C_MUTED,
-  });
-  page.drawText(validityText, {
-    x: col3X,
-    y: y - 36,
-    size: 10.5,
-    font: bold,
-    color: C_INK,
-  });
-
-  // Deliverables Table Header
+  for (const col of metaCols) {
+    drawLines(col.labelLines, col.x, y - 18, 7.5, bold, C_MUTED, 10);
+    drawLines(
+      col.valueLines,
+      col.x,
+      y - 18 - col.labelLines.length * 10 - 8,
+      10.5,
+      bold,
+      C_INK,
+      14,
+    );
+  }
   y -= metaH + 22;
-  const drawTableHeader = (targetPage: PDFPage, topYPos: number) => {
-    const thH = 26;
-    targetPage.drawRectangle({
+
+  // ---- Service row ----------------------------------------------------------
+  const serviceLabelLines = wrapText(copyText.colService, bold, 8, 252);
+  const piecesHeaderLines = wrapText(copyText.colPieces, bold, 8, 72);
+  const unitHeaderLines = wrapText(copyText.unitHeader, bold, 8, 78);
+  const tableHeaderH =
+    Math.max(
+      serviceLabelLines.length,
+      piecesHeaderLines.length,
+      unitHeaderLines.length,
+    ) *
+      11 +
+    15;
+  const drawTableHeader = () => {
+    page.drawRectangle({
       x: MARGIN_X,
-      y: topYPos - thH,
+      y: y - tableHeaderH,
       width: CONTENT_W,
-      height: thH,
+      height: tableHeaderH,
       color: isMinimal ? cardBg : C_SURFACE,
       borderColor: isMinimal ? borderColor : undefined,
       borderWidth: isMinimal ? 1 : 0,
     });
-    const thTextColor = isMinimal ? C_INK : C_ALABASTER;
-    targetPage.drawText(sanitize(view.copy.colService.toUpperCase(), bold), {
-      x: MARGIN_X + 14,
-      y: topYPos - 17,
-      size: 8,
-      font: bold,
-      color: thTextColor,
-    });
-    drawRight(
-      targetPage,
-      sanitize(view.copy.colPieces.toUpperCase(), bold),
+    const thColor = isMinimal ? C_INK : C_ALABASTER;
+    drawLines(serviceLabelLines, MARGIN_X + 14, y - 16, 8, bold, thColor, 11);
+    drawLines(
+      piecesHeaderLines,
+      0,
+      y - 16,
+      8,
+      bold,
+      thColor,
+      11,
       rightEdge - 92,
-      topYPos - 17,
-      8,
-      bold,
-      thTextColor,
     );
-    drawRight(
-      targetPage,
-      sanitize((view.copy.unitHeader ?? 'UNIT.').toUpperCase(), bold),
-      rightEdge - 14,
-      topYPos - 17,
-      8,
-      bold,
-      thTextColor,
-    );
-    return topYPos - thH;
+    drawLines(unitHeaderLines, 0, y - 16, 8, bold, thColor, 11, rightEdge - 14);
+    y -= tableHeaderH;
   };
 
-  y = drawTableHeader(page, y);
+  const mainLines = projectText
+    ? wrapText(projectText, bold, 11, 252)
+    : wrapText(copyText.scopeSub, bold, 11, 252);
+  const subLines = projectText
+    ? wrapText(copyText.scopeSub, regular, 8.5, 252)
+    : [];
+  const piecesValueLines = wrapText(copyText.piecesValue, regular, 10, 72);
+  const unitValueLines = wrapText(unitText, regular, 10, 78);
+  const priceLinesH =
+    Math.max(piecesValueLines.length, unitValueLines.length) * 14;
 
-  // Chunk project lines cleanly across pages if project description is very long
-  const projLines = wrapParagraphs(projectText, bold, 11, 236);
-  const scopeSub = sanitize(
-    `${view.copy.customOrderPrefix} · ${view.piecesLabel}`,
-    regular,
-  );
-  let idx = 0;
-  let drewPrices = false;
-
-  while (idx < projLines.length || !drewPrices) {
-    const maxLinesThisSheet = Math.max(
-      1,
-      Math.floor((y - BOTTOM_SAFE_Y - 38) / 15),
-    );
-    const slice = projLines.slice(idx, idx + maxLinesThisSheet);
-    const isLastChunk = idx + slice.length >= projLines.length;
-    const rowH = Math.max(54, slice.length * 15 + (isLastChunk ? 34 : 24));
-
-    if (y - rowH < BOTTOM_SAFE_Y) {
-      page = addSheet();
-      y = drawTableHeader(page, SHEET[1] - 54);
+  ensureSpace(tableHeaderH + 54);
+  drawTableHeader();
+  let mainIdx = 0;
+  let firstSegment = true;
+  while (mainIdx < mainLines.length || firstSegment) {
+    const availableH = y - BOTTOM_SAFE_Y;
+    if (availableH < 48) {
+      newPage();
+      drawTableHeader();
       continue;
     }
-
+    let sliceCount = Math.min(
+      mainLines.length - mainIdx,
+      Math.max(1, Math.floor((availableH - 26) / 15)),
+    );
+    const segmentHeight = (count: number) => {
+      const isLast = mainIdx + count >= mainLines.length;
+      return Math.max(
+        54,
+        16 + count * 15 + (isLast ? subLines.length * 12 + 4 : 0) + 10,
+        firstSegment ? 16 + priceLinesH + 10 : 0,
+      );
+    };
+    while (sliceCount > 1 && segmentHeight(sliceCount) > availableH) {
+      sliceCount -= 1;
+    }
+    const slice = mainLines.slice(mainIdx, mainIdx + sliceCount);
+    const isLast = mainIdx + sliceCount >= mainLines.length;
+    const rowH = segmentHeight(sliceCount);
     page.drawRectangle({
       x: MARGIN_X,
       y: y - rowH,
@@ -522,74 +607,215 @@ export async function downloadQuote({
       borderColor,
       borderWidth: 1,
     });
-
-    let lineY = y - 20;
-    for (const line of slice) {
-      if (line) {
-        page.drawText(line, {
-          x: MARGIN_X + 14,
-          y: lineY,
-          size: 11,
-          font: bold,
-          color: C_INK,
-        });
-      }
-      lineY -= 15;
+    drawLines(slice, MARGIN_X + 14, y - 22, 11, bold, C_INK, 15);
+    if (isLast && subLines.length) {
+      drawLines(
+        subLines,
+        MARGIN_X + 14,
+        y - 22 - slice.length * 15 - 2,
+        8.5,
+        regular,
+        C_MUTED,
+        12,
+      );
     }
-
-    if (isLastChunk) {
-      page.drawText(scopeSub, {
-        x: MARGIN_X + 14,
-        y: lineY - 2,
-        size: 8.5,
-        font: regular,
-        color: C_MUTED,
-      });
-    }
-
-    if (!drewPrices) {
-      drawRight(
-        page,
-        sanitize(`${pieces} ${view.copy.perUnitShort ?? 'un.'}`, regular),
-        rightEdge - 92,
+    if (firstSegment) {
+      drawLines(
+        piecesValueLines,
+        0,
         y - 22,
         10,
         regular,
         C_INK,
+        14,
+        rightEdge - 92,
       );
-      drawRight(page, unitText, rightEdge - 14, y - 22, 10, regular, C_INK);
-      drewPrices = true;
+      drawLines(
+        unitValueLines,
+        0,
+        y - 22,
+        10,
+        regular,
+        C_INK,
+        14,
+        rightEdge - 14,
+      );
     }
-
-    idx += slice.length;
     y -= rowH;
-    if (!isLastChunk) {
-      page = addSheet();
-      y = drawTableHeader(page, SHEET[1] - 54);
+    mainIdx += sliceCount;
+    firstSegment = false;
+    if (mainIdx < mainLines.length) {
+      newPage();
+      drawTableHeader();
     }
   }
+  y -= 24;
 
-  y -= 20;
+  // ---- Section helpers -------------------------------------------------------
+  const sectionTitleLines = (title: string) =>
+    wrapText(title, bold, 8.5, CONTENT_W - 10);
+  const drawSectionTitle = (title: string) => {
+    const lines = sectionTitleLines(title);
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: y - lines.length * 12,
+      width: 3,
+      height: lines.length * 12,
+      color: accent,
+    });
+    drawLines(lines, MARGIN_X + 10, y - 10, 8.5, bold, C_INK, 12);
+    y -= lines.length * 12 + 8;
+  };
+  const sectionTitleH = (title: string) =>
+    sectionTitleLines(title).length * 12 + 8;
 
-  // Investment Summary Box (moves cleanly to next sheet if close to bottom)
-  const boxW = 256;
-  const boxH = pieces > 1 ? 74 : 58;
-  if (y - boxH < BOTTOM_SAFE_Y) {
-    page = addSheet();
-    y = SHEET[1] - 54;
+  // ---- Details (scope, inclusions and chosen conditions) ---------------------
+  if (detailTexts.length) {
+    ensureSpace(sectionTitleH(copyText.scopeTitle) + 16);
+    drawSectionTitle(copyText.scopeTitle);
+    for (const detail of detailTexts) {
+      const lines = wrapText(detail, regular, 10, CONTENT_W - 28);
+      lines.forEach((line, index) => {
+        ensureSpace(16);
+        if (index === 0) {
+          page.drawText('•', {
+            x: MARGIN_X + 10,
+            y: y - 12,
+            size: 10,
+            font: regular,
+            color: accent,
+          });
+        }
+        if (line) {
+          page.drawText(line, {
+            x: MARGIN_X + 24,
+            y: y - 12,
+            size: 10,
+            font: regular,
+            color: C_INK,
+          });
+        }
+        y -= 15.5;
+      });
+      y -= 5;
+    }
+    y -= 13;
   }
 
-  const boxX = rightEdge - boxW;
-  const totalBoxBg = isMinimal ? cardBg : C_SURFACE;
-  const totalBoxLabel = isMinimal ? C_MUTED : C_MUTED_LIGHT;
-  const totalBoxInk = isMinimal ? C_INK : C_ALABASTER;
+  // ---- Package options ---------------------------------------------------------
+  if (packageTexts.length) {
+    ensureSpace(sectionTitleH(copyText.packagesTitle) + 48);
+    drawSectionTitle(copyText.packagesTitle);
+    const badgeLines = wrapText(copyText.selectedLabel, bold, 7.5, 322);
+    for (const option of packageTexts) {
+      const labelLines = wrapText(option.label, bold, 10.5, 322);
+      const totalLines = wrapText(option.totalFormatted, bold, 12, 138);
+      let labelIdx = 0;
+      let firstRowSegment = true;
+      while (labelIdx < labelLines.length || firstRowSegment) {
+        const availableH = y - BOTTOM_SAFE_Y;
+        if (availableH < 44) {
+          newPage();
+          continue;
+        }
+        let sliceCount = Math.min(
+          labelLines.length - labelIdx,
+          Math.max(1, Math.floor((availableH - 26) / 15)),
+        );
+        const rowHeight = (count: number) => {
+          const isLast = labelIdx + count >= labelLines.length;
+          return Math.max(
+            44,
+            14 +
+              count * 15 +
+              (isLast && option.selected ? badgeLines.length * 11 + 3 : 0) +
+              10,
+            firstRowSegment ? 14 + totalLines.length * 16 + 10 : 0,
+          );
+        };
+        while (sliceCount > 1 && rowHeight(sliceCount) > availableH) {
+          sliceCount -= 1;
+        }
+        const slice = labelLines.slice(labelIdx, labelIdx + sliceCount);
+        const isLast = labelIdx + sliceCount >= labelLines.length;
+        const rowH = rowHeight(sliceCount);
+        page.drawRectangle({
+          x: MARGIN_X,
+          y: y - rowH,
+          width: CONTENT_W,
+          height: rowH,
+          color: option.selected ? cardBg : C_WHITE,
+          borderColor: option.selected ? accent : borderColor,
+          borderWidth: option.selected ? 1.25 : 1,
+        });
+        if (option.selected) {
+          page.drawRectangle({
+            x: MARGIN_X,
+            y: y - rowH,
+            width: 4,
+            height: rowH,
+            color: accent,
+          });
+        }
+        drawLines(slice, MARGIN_X + 16, y - 22, 10.5, bold, C_INK, 15);
+        if (isLast && option.selected) {
+          drawLines(
+            badgeLines,
+            MARGIN_X + 16,
+            y - 22 - slice.length * 15 - 1,
+            7.5,
+            bold,
+            accent,
+            11,
+          );
+        }
+        if (firstRowSegment) {
+          drawLines(totalLines, 0, y - 23, 12, bold, C_INK, 16, rightEdge - 16);
+        }
+        y -= rowH;
+        labelIdx += sliceCount;
+        firstRowSegment = false;
+        if (labelIdx < labelLines.length) newPage();
+      }
+      y -= 8;
+    }
+    y -= 12;
+  }
 
+  // ---- Total ---------------------------------------------------------------------
+  const boxW = 256;
+  const boxX = rightEdge - boxW;
+  const totalLabelLines = wrapText(
+    copyText.totalInvestmentLabel,
+    bold,
+    7.5,
+    boxW - 32,
+  );
+  let totalSize = 20;
+  while (
+    totalSize > 13 &&
+    bold.widthOfTextAtSize(totalText, totalSize) > boxW - 32
+  ) {
+    totalSize -= 1;
+  }
+  const totalLines = wrapText(totalText, bold, totalSize, boxW - 32);
+  const unitLineLines = unitLineText
+    ? wrapText(unitLineText, regular, 8.5, boxW - 32)
+    : [];
+  const totalBaselineOffset = 18 + totalLabelLines.length * 10 + 14;
+  const totalLastBaselineOffset =
+    totalBaselineOffset + (totalLines.length - 1) * (totalSize + 4);
+  const unitBaselineOffset = totalLastBaselineOffset + 17;
+  const boxH = unitLineLines.length
+    ? unitBaselineOffset + (unitLineLines.length - 1) * 12 + 15
+    : totalLastBaselineOffset + 16;
+  ensureSpace(boxH);
   page.drawRectangle({
     x: boxX,
     y: y - boxH,
     width: boxW,
     height: boxH,
-    color: totalBoxBg,
+    color: isMinimal ? cardBg : C_SURFACE,
     borderColor: isMinimal ? borderColor : undefined,
     borderWidth: isMinimal ? 1 : 0,
   });
@@ -600,69 +826,38 @@ export async function downloadQuote({
     height: boxH,
     color: accent,
   });
-  page.drawText(
-    sanitize(
-      (view.copy.totalInvestmentLabel ?? 'TOTAL DO INVESTIMENTO').toUpperCase(),
-      bold,
-    ),
-    {
-      x: boxX + 16,
-      y: y - 18,
-      size: 7.5,
-      font: bold,
-      color: totalBoxLabel,
-    },
+  const totalLabelColor = isMinimal ? C_MUTED : C_MUTED_LIGHT;
+  drawLines(totalLabelLines, boxX + 16, y - 18, 7.5, bold, totalLabelColor, 10);
+  drawLines(
+    totalLines,
+    boxX + 16,
+    y - totalBaselineOffset,
+    totalSize,
+    bold,
+    isMinimal ? C_INK : C_ALABASTER,
+    totalSize + 4,
   );
-  page.drawText(totalText, {
-    x: boxX + 16,
-    y: y - 42,
-    size: 20,
-    font: bold,
-    color: totalBoxInk,
-  });
-  if (unitLineText) {
-    page.drawText(unitLineText, {
-      x: boxX + 16,
-      y: y - 59,
-      size: 8.5,
-      font: regular,
-      color: totalBoxLabel,
-    });
-  }
-
+  drawLines(
+    unitLineLines,
+    boxX + 16,
+    y - unitBaselineOffset,
+    8.5,
+    regular,
+    totalLabelColor,
+    12,
+  );
   y -= boxH + 28;
 
-  // Conditions / Terms section
+  // ---- Free-text conditions ---------------------------------------------------------
   if (termsText) {
-    const termsLines = wrapParagraphs(termsText, regular, 10, CONTENT_W - 22);
-    if (y < BOTTOM_SAFE_Y) {
-      page = addSheet();
-      y = SHEET[1] - 54;
-    }
-    page.drawRectangle({
-      x: MARGIN_X,
-      y: y - 12,
-      width: 3,
-      height: 12,
-      color: accent,
-    });
-    page.drawText(sanitize(view.copy.termsTitle.toUpperCase(), bold), {
-      x: MARGIN_X + 10,
-      y: y - 10,
-      size: 8.5,
-      font: bold,
-      color: C_INK,
-    });
-    y -= 28;
-    for (const line of termsLines) {
-      if (y < BOTTOM_SAFE_Y) {
-        page = addSheet();
-        y = SHEET[1] - 54;
-      }
+    ensureSpace(sectionTitleH(copyText.conditionsTitle) + 16);
+    drawSectionTitle(copyText.conditionsTitle);
+    for (const line of wrapText(termsText, regular, 10, CONTENT_W - 20)) {
+      ensureSpace(16);
       if (line) {
         page.drawText(line, {
           x: MARGIN_X + 10,
-          y,
+          y: y - 12,
           size: 10,
           font: regular,
           color: C_INK,
@@ -673,50 +868,51 @@ export async function downloadQuote({
     y -= 12;
   }
 
-  // Client Approval Strip above footer
-  if (y < BOTTOM_SAFE_Y) {
-    page = addSheet();
-  }
-  const sigY = 82;
+  // ---- Approval strip ------------------------------------------------------------------
+  const approvedLines = wrapText(copyText.approvedBy, regular, 8.5, 260);
+  const approvalDateLines = wrapText(
+    copyText.approvalDateLabel,
+    regular,
+    8.5,
+    140,
+  );
+  const sigLabelH =
+    Math.max(approvedLines.length, approvalDateLines.length) * 12;
+  const sigY = Math.max(82, 54 + sigLabelH);
+  if (y < sigY + 34) newPage();
   page.drawLine({
     start: { x: MARGIN_X, y: sigY + 14 },
     end: { x: MARGIN_X + 260, y: sigY + 14 },
     thickness: 0.75,
     color: borderColor,
   });
-  page.drawText(
-    proposal.client.trim()
-      ? sanitize(
-          `${view.copy.approvedByPrefix} · ${clientText.slice(0, 32)}`,
-          regular,
-        )
-      : sanitize(view.copy.forClient, regular),
-    {
-      x: MARGIN_X,
-      y: sigY,
-      size: 8.5,
-      font: regular,
-      color: C_MUTED,
-    },
-  );
+  drawLines(approvedLines, MARGIN_X, sigY, 8.5, regular, C_MUTED, 12);
   page.drawLine({
     start: { x: rightEdge - 140, y: sigY + 14 },
     end: { x: rightEdge, y: sigY + 14 },
     thickness: 0.75,
     color: borderColor,
   });
-  drawRight(
-    page,
-    sanitize(view.copy.approvalDateLabel ?? 'Data de aprovação', regular),
-    rightEdge,
-    sigY,
-    8.5,
-    regular,
-    C_MUTED,
-  );
+  drawLines(approvalDateLines, 0, sigY, 8.5, regular, C_MUTED, 12, rightEdge);
 
-  // Subtle artist-first footers across pages
+  // ---- Footers ----------------------------------------------------------------------------
   const allPages = doc.getPages();
+  const footerBrand = sellerText
+    ? s(
+        `${sellerText} · ${copyText.validityFooterLabel}: ${validityText}`,
+        regular,
+      )
+    : s(`${SITE_NAME} · ${PUBLIC_HOST}`, regular);
+  const fitFooter = (text: string, maxWidth: number) => {
+    let size = 8.5;
+    let lines = wrapText(text, regular, size, maxWidth);
+    while (size > 6.5 && lines.length > 2) {
+      size -= 0.5;
+      lines = wrapText(text, regular, size, maxWidth);
+    }
+    return { lines, size };
+  };
+  const brandFooter = fitFooter(footerBrand, 300);
   allPages.forEach((p, pageIdx) => {
     p.drawLine({
       start: { x: MARGIN_X, y: 46 },
@@ -724,32 +920,33 @@ export async function downloadQuote({
       thickness: 0.75,
       color: borderColor,
     });
-    const footerBrand = rawSeller
-      ? `${sellerText.slice(0, 38)} · ${view.copy.validity}: ${validityText}`
-      : `${SITE_NAME} · ${PUBLIC_HOST}`;
-    p.drawText(footerBrand, {
-      x: MARGIN_X,
-      y: 30,
-      size: 8.5,
-      font: regular,
-      color: C_MUTED,
+    brandFooter.lines.forEach((line, index) => {
+      p.drawText(line, {
+        x: MARGIN_X,
+        y: 30 - index * 11,
+        size: brandFooter.size,
+        font: regular,
+        color: C_MUTED,
+      });
     });
-    drawRight(
-      p,
+    const pageFooter = fitFooter(
       allPages.length > 1
-        ? sanitize(
-            `${(view.copy.pageOfPages ?? 'Página {current} de {total}')
-              .replace('{current}', String(pageIdx + 1))
-              .replace('{total}', String(allPages.length))} · ${issuedAt}`,
-            regular,
-          )
+        ? `${copyText.pageOfPages
+            .replace('{current}', String(pageIdx + 1))
+            .replace('{total}', String(allPages.length))} · ${issuedAt}`
         : `${issuedPrefix} ${issuedAt}`,
-      rightEdge,
-      30,
-      8.5,
-      regular,
-      C_MUTED,
+      190,
     );
+    pageFooter.lines.forEach((line, index) => {
+      const width = regular.widthOfTextAtSize(line, pageFooter.size);
+      p.drawText(line, {
+        x: rightEdge - width,
+        y: 30 - index * 11,
+        size: pageFooter.size,
+        font: regular,
+        color: C_MUTED,
+      });
+    });
   });
 
   const bytes = new Uint8Array(await doc.save());

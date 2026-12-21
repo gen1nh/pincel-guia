@@ -6,6 +6,9 @@ import {
   type ArchivedProposal,
   materialCostDraftKey,
   materialCostRecoveryKey,
+  mergeBudgetHistory,
+  parseBudgetHistory,
+  readBudgetHistory,
   readMaterialCostDraft,
   updateMaterialCostDraft,
 } from './material-cost-draft-store';
@@ -143,7 +146,22 @@ describe('isSameArchivedProposal', () => {
         used: '30',
       },
     ],
-    proposal: { ...proposalDefaults, client: 'Ana', laborHours: '2' },
+    proposal: { ...proposalDefaults, client: 'Ana' },
+    stages: [
+      {
+        id: 'paint',
+        kind: 'painting',
+        label: '',
+        enabled: true,
+        basis: 'job',
+        billing: 'hourly',
+        rateKind: 'painting',
+        hours: '2',
+        rate: '50',
+        fixed: '',
+        levelRank: 50,
+      },
+    ],
     fields: {
       seller: '',
       client: 'Ana',
@@ -197,7 +215,7 @@ describe('isSameArchivedProposal', () => {
     expect(
       isSameArchivedProposal(base, {
         ...base,
-        proposal: { ...base.proposal, laborHours: '5' },
+        stages: base.stages?.map((stage) => ({ ...stage, hours: '5' })),
       }),
     ).toBe(false);
     // Legacy archive entries without materials/proposal cannot prove the
@@ -208,5 +226,125 @@ describe('isSameArchivedProposal', () => {
       fields: base.fields,
     };
     expect(isSameArchivedProposal(base, legacy)).toBe(false);
+  });
+});
+
+describe('budget schema v2 migration and backup', () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: createMemoryStorage(),
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, 'StorageEvent', {
+      value: class StorageEvent extends Event {
+        constructor(type: string) {
+          super(type);
+        }
+      },
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, 'window', {
+      value: { dispatchEvent: () => true },
+      configurable: true,
+    });
+  });
+
+  it('migrates legacy hours/extras without inventing a stage split', () => {
+    localStorage.setItem(
+      materialCostDraftKey,
+      JSON.stringify({
+        batch: '2',
+        materials: [],
+        proposal: {
+          ...proposalDefaults,
+          seller: 'Ateliê',
+          laborHours: '3',
+          hourlyRate: '40',
+          packaging: '5',
+          shipping: '20',
+          overhead: '7',
+          fee: '10',
+          margin: '15',
+        },
+        presets: [
+          {
+            id: 1,
+            name: 'Resina',
+            unit: 'mL',
+            price: '120',
+            packageSize: '1000',
+            used: '85',
+          },
+        ],
+        archive: [
+          {
+            pieces: 1,
+            total: 100,
+            fields: {
+              seller: 'Ateliê',
+              client: 'Ana',
+              project: 'Peça',
+              validity: '',
+              terms: '',
+            },
+            proposal: {
+              ...proposalDefaults,
+              quoteLogo: 'data:image/png;base64,abc',
+              laborHours: '1',
+              hourlyRate: '50',
+            },
+          },
+        ],
+      }),
+    );
+    const restored = readMaterialCostDraft();
+    expect(restored?.schemaVersion).toBe(2);
+    expect(restored?.stages).toHaveLength(1);
+    expect(restored?.stages[0]).toMatchObject({
+      kind: 'manual',
+      basis: 'job',
+      hours: '3',
+      rate: '40',
+    });
+    expect(restored?.work).toMatchObject({
+      packaging: '5',
+      shipping: '20',
+      shippingMode: 'embedded',
+      overhead: '7',
+      channelPercent: '10',
+      margin: '15',
+    });
+    expect(restored?.proposal.laborHours).toBe('');
+    expect(restored?.presets?.[0]?.used).toBe('');
+    expect(restored?.proposal.quoteLogo).toBe('data:image/png;base64,abc');
+    expect(restored?.archive?.[0]?.proposal?.quoteLogo).toBeUndefined();
+    expect(restored?.archive?.[0]?.stages?.[0]?.hours).toBe('1');
+  });
+
+  it('round-trips profile in budget history and merges without overwriting rates', async () => {
+    const incoming = parseBudgetHistory({
+      presets: [],
+      archive: [],
+      profile: {
+        ...emptyMaterialCostDraft.profile,
+        paintingRate: '60',
+        channels: [
+          { id: 'direct', name: 'Direto', percent: '0', fixed: '0', feeOnShipping: false },
+        ],
+      },
+    });
+    await mergeBudgetHistory(incoming);
+    expect(readBudgetHistory().profile.paintingRate).toBe('60');
+    expect(readBudgetHistory().profile.channels).toHaveLength(1);
+  });
+
+  it('preserves a future schema instead of downgrading it', async () => {
+    const future = JSON.stringify({ schemaVersion: 99, batch: '9' });
+    localStorage.setItem(materialCostDraftKey, future);
+    expect(readMaterialCostDraft()).toBeUndefined();
+    await expect(
+      updateMaterialCostDraft((draft) => ({ ...draft, batch: '1' })),
+    ).rejects.toThrow('versão mais nova');
+    expect(localStorage.getItem(materialCostDraftKey)).toBe(future);
   });
 });

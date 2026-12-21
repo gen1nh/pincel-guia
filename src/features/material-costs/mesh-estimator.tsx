@@ -18,7 +18,8 @@ import {
   type PrintMaterialEstimate,
   type PrintTechnology,
 } from '../../domain/mesh/mesh-metrics';
-import { formatMessage } from '../../domain/i18n';
+import { formatMessage, localeCodeFor } from '../../domain/i18n';
+import type { BudgetBasis } from '../../domain/budget/model';
 import { MESH_LIMITS } from '../../domain/site-config';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
@@ -97,8 +98,15 @@ export function MeshEstimator({
   onApply,
   incomingMesh,
   onOpenIn3d,
+  estimateLines = [],
 }: {
-  onApply: (estimate: PrintMaterialEstimate, fileName: string) => void;
+  onApply: (
+    estimate: PrintMaterialEstimate,
+    fileName: string,
+    basis: BudgetBasis,
+  ) => void;
+  /** sourceKeys already present in materials, e.g. 'mesh:resin'. */
+  estimateLines?: readonly string[];
   incomingMesh?: IncomingMeshHandoff;
   onOpenIn3d?: (source: {
     name: string;
@@ -106,7 +114,7 @@ export function MeshEstimator({
     buffer: ArrayBuffer;
   }) => void;
 }) {
-  const { t } = useStudioPreferences();
+  const { t, prefs } = useStudioPreferences();
   const me = t.meshEstimator;
   const [fileName, setFileName] = useState('');
   const [rawMetrics, setRawMetrics] = useState<MeshMetrics>();
@@ -119,6 +127,7 @@ export function MeshEstimator({
   const [infillPct, setInfillPct] = useState(15);
   const [supportsPct, setSupportsPct] = useState(15);
   const [applied, setApplied] = useState(false);
+  const [basis, setBasis] = useState<BudgetBasis>('piece');
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [lastStl, setLastStl] = useState<{
     name: string;
@@ -369,7 +378,9 @@ export function MeshEstimator({
                 <div>
                   <strong title={fileName}>{fileName}</strong>
                   <small>
-                    {metrics.triangleCount.toLocaleString('pt-BR')}{' '}
+                    {metrics.triangleCount.toLocaleString(
+                      localeCodeFor(prefs.language),
+                    )}{' '}
                     {me.trianglesSuffix}
                   </small>
                 </div>
@@ -533,6 +544,29 @@ export function MeshEstimator({
               )}
             </div>
 
+            <div className="budget-mesh-controls">
+              <label>
+                {t.budgetFlow.estimatorBasis}
+                <select
+                  value={basis}
+                  onChange={(event) => {
+                    setBasis(event.target.value as BudgetBasis);
+                    setApplied(false);
+                  }}
+                >
+                  <option value="piece">{t.budgetFlow.basisPiece}</option>
+                  <option value="job">{t.budgetFlow.basisJob}</option>
+                </select>
+              </label>
+            </div>
+            {(applied ||
+              estimateLines.includes(
+                technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
+              )) && (
+              <p className="budget-status-hint" role="status">
+                {t.budgetFlow.estimatorAppliedHint}
+              </p>
+            )}
             <div className="budget-mesh-actions">
               <button
                 type="button"
@@ -545,15 +579,20 @@ export function MeshEstimator({
                     setError(me.invalidGeometryError);
                     return;
                   }
-                  onApply(estimate, fileName);
+                  onApply(estimate, fileName, basis);
                   setApplied(true);
                 }}
               >
                 {applied && <Check size={16} aria-hidden="true" />}
-                {formatMessage(me.applyButton, {
-                  amount: estimate.amount,
-                  unit: estimate.unit,
-                })}
+                {applied ||
+                estimateLines.includes(
+                  technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
+                )
+                  ? `${t.budgetFlow.estimatorUpdate} (~${estimate.amount} ${estimate.unit})`
+                  : formatMessage(me.applyButton, {
+                      amount: estimate.amount,
+                      unit: estimate.unit,
+                    })}
               </button>
               {onOpenIn3d && lastStl && (
                 <button

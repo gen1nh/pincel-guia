@@ -22,7 +22,7 @@ Ateliê digital gratuito e de código aberto para estudar pintura de miniaturas,
 - **Meu ateliê (`/meu-atelie`):** receitas salvas em cartões visuais com comparação lado a lado, fotos e notas da peça em `IndexedDB` (`Dexie`) e backup portátil v4 em JSON (receitas, fotos da peça, estoque de tintas, histórico de orçamento, progresso da Academia e preferências).
 
 ### Orçamento (`/orcamento`)
-- Calculadora de custos em tela única para **impressão 3D e pintura personalizada**: estimativa automática de volume/peso subindo arquivos `.STL` ou `.3MF` direto no navegador, soma resina/filamento, tintas, horas de trabalho, taxas e lucro, com logo personalizada do ateliê, 3 temas visuais (`Editorial`, `Estúdio`, `Minimal`) e exportação em **PDF** e **imagem PNG para WhatsApp**.
+- Calculadora configurável em tela única para **impressão 3D, acabamento e pintura**: perfil local do ateliê com taxas próprias, etapas separadas, níveis de serviço ativáveis e pacotes comparativos, materiais por trabalho ou por peça, estimativa `.STL`/`.3MF` sinalizada, setup/mínimo/falha/frete/urgência/entrada/canal/imposto/margem explícitos, previsto x realizado, logo personalizada, 3 temas visuais e exportação em **PDF** e **imagem PNG para WhatsApp**. Nenhum preço de mercado vem travado; também funciona só para pintura ou materiais genéricos.
 
 ### Academia (`/academia`)
 - **Roadmap interativo (`/academia/trilha`):** caminho animado do zero às 4 especializações (`Cel Shading`, `Realismo & NMM`, `Grimdark` e `Aerógrafo`) conectando aulas, exercícios práticos e ferramentas com progresso salvo no navegador.
