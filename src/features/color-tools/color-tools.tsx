@@ -706,11 +706,15 @@ export function ColorTools({
 
   useEffect(() => {
     if (mode !== 'reference') return;
+    // Never write the placeholder target into the URL: an unchosen
+    // default in ?cor= would come back as a chosen color on back,
+    // reload or share, and pollutes the clean canonical entry.
+    if (!targetChosen && !context) return;
     const timer = window.setTimeout(() => {
       const path = normalizeColorPath();
       if (!path.startsWith('/encontrar-cores')) return;
       const params = new URLSearchParams();
-      params.set('cor', target.replace('#', ''));
+      if (targetChosen) params.set('cor', target.replace('#', ''));
       params.set('modo', refTab === 'color' ? 'cor' : 'foto');
       if (context) params.set('ctx', context.slice(0, 80));
       const route =
@@ -727,7 +731,7 @@ export function ColorTools({
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [mode, refTab, target, context]);
+  }, [mode, refTab, target, targetChosen, context]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

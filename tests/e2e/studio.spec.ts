@@ -552,6 +552,12 @@ test('the keyboard can sample a precise pixel from an image', async ({
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   });
+  // Wait for the async decode to lock the dominant color before
+  // sending keys: arrows pressed while the image is still loading
+  // are dropped, which made this flaky under CI load.
+  await expect(
+    page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
+  ).toHaveValue('#123456');
   const canvasEl = page.getByLabel('Foto carregada para selecionar uma cor');
   await canvasEl.focus();
   await canvasEl.press('ArrowLeft');

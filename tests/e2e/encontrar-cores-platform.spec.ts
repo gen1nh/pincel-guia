@@ -125,13 +125,27 @@ test('caminhos owned/mix/buy/unlock aparecem para o alvo', async ({ page }) => {
 test('abrir o Misturador preserva alvo e origem do caminho', async ({
   page,
 }) => {
+  // Seed owned paints so a real recipe/owned card offers the mixer
+  // action. Without inventory the only matching button was the lab
+  // navigation entry, which carries no target or origin.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'minipaint:owned-paints:v1',
+      JSON.stringify([
+        JSON.stringify(['Vallejo', 'Model Color', '70.829']),
+        JSON.stringify(['Vallejo', 'Model Color', '70.915']),
+        JSON.stringify(['Vallejo', 'Model Color', '70.950']),
+      ]),
+    );
+  });
   await page.goto('/encontrar-cores/buscar-tinta?cor=7295da');
   const openMixer = page
     .getByRole('button', {
-      name: /abrir.*misturador|open.*mixer|abrir.*mezclador|misturar tintas|mix paints|mezclar pinturas/i,
+      name: /abrir em misturar tintas|open in mix paints|abrir en mezclar pinturas|abrir no misturador|open in (the )?mixer/i,
     })
     .first();
-  await openMixer.click({ timeout: 15_000 });
+  await expect(openMixer).toBeVisible({ timeout: 15_000 });
+  await openMixer.click();
   await expect(page).toHaveURL(/\/misturar-tintas/);
   await expect(page.locator('body')).toContainText(/7295da/i);
   await expect(page.locator('body')).toContainText(
