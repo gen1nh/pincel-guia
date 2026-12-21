@@ -1,6 +1,17 @@
-import { referenceColors } from './reference-colors';
-import type { CatalogPaint } from './catalog';
-import { colorDistance, matchPaints } from './match';
+import { paintId, type CatalogPaint } from './catalog';
+import {
+  classifyPaintPhysical,
+  mixRiskForPaints,
+  type PaintMixRisk,
+} from './finish';
+import {
+  colorDistance,
+  colorErrorDirection,
+  confidenceForDistance,
+  selectMixCandidates,
+  type ColorErrorDirection,
+  type MixConfidence,
+} from './match';
 import { mixPigments } from './spectral-mix';
 
 export type CorrectionAddition = {
@@ -13,7 +24,14 @@ export type CorrectionSuggestion = {
   added: number;
   additions: CorrectionAddition[];
   hex: string;
+  /** Digital Oklab distance to the target (x100). */
   distance: number;
+  /** Ranking score: distance plus simplicity/risk penalties. */
+  score: number;
+  confidence: MixConfidence;
+  reachable: boolean;
+  errorDirection: ColorErrorDirection;
+  physicalRisk: PaintMixRisk;
 };
 
 function singleDropSteps(drops: number): number[] {
@@ -31,10 +49,49 @@ function comboDropSteps(drops: number): number[] {
   return base.filter((value) => value <= maxAdd);
 }
 
-function paintId(paint: CatalogPaint): string {
-  return `${paint.brand}|${paint.name}|${paint.hex}`;
+function buildSuggestion(
+  target: string,
+  additions: CorrectionAddition[],
+  hex: string,
+  distance: number,
+): CorrectionSuggestion {
+  const added = additions.reduce((sum, item) => sum + item.drops, 0);
+  const cautionCount = additions.filter(
+    (item) => classifyPaintPhysical(item.paint).mixable === 'caution',
+  ).length;
+  return {
+    paint: additions[0]!.paint,
+    added,
+    additions,
+    hex,
+    distance,
+    score:
+      distance + 0.35 * Math.max(0, additions.length - 1) + cautionCount * 0.7,
+    confidence: confidenceForDistance(distance),
+    reachable: distance <= 10,
+    errorDirection: colorErrorDirection(target, hex),
+    physicalRisk: mixRiskForPaints(additions.map((item) => item.paint)),
+  };
 }
 
+function additionSetKey(suggestion: CorrectionSuggestion): string {
+  return suggestion.additions
+    .map((item) => paintId(item.paint))
+    .sort()
+    .join('+');
+}
+
+/**
+ * Suggests drops to add to an existing mix to move it toward the
+ * target. Only mixable paints are suggested (never thinner, varnish,
+ * cleaner, medium, spray, primer, wash, contrast, metallic,
+ * fluorescent or transparent products; air/gloss only as caution),
+ * candidates are diverse (nearest, complements, light/dark, neutrals,
+ * anchors), and alternatives use distinct addition sets. Results
+ * carry distance, confidence, reachability and error direction; a
+ * suggestion that stays far says so instead of promising an exact
+ * correction.
+ */
 export function correctMix(
   current: string,
   target: string,
@@ -47,15 +104,8 @@ export function correctMix(
   const before = colorDistance(current, target);
   if (before === 0 || !paints.length) return [];
 
-  const nearTarget = matchPaints(target, paints, 18).map((x) => x.paint);
-  const anchors: CatalogPaint[] = [];
-  const candidates = [...nearTarget];
-  for (const anchor of referenceColors) {
-    const paint = matchPaints(anchor, paints, 1)[0]?.paint;
-    if (!paint) continue;
-    if (!anchors.includes(paint)) anchors.push(paint);
-    if (!candidates.includes(paint)) candidates.push(paint);
-  }
+  const candidates = selectMixCandidates(target, paints, 22);
+  if (!candidates.length) return [];
 
   const steps1 = singleDropSteps(drops);
   const allSingle: CorrectionSuggestion[] = [];
@@ -70,13 +120,12 @@ export function correctMix(
       ]);
       const distance = colorDistance(hex, target);
       if (distance >= before) continue;
-      const entry: CorrectionSuggestion = {
-        paint,
-        added,
-        additions: [{ paint, drops: added }],
+      const entry = buildSuggestion(
+        target,
+        [{ paint, drops: added }],
         hex,
         distance,
-      };
+      );
       allSingle.push(entry);
       if (!chosen || distance + 0.35 < chosen.distance) {
         chosen = entry;
@@ -86,23 +135,20 @@ export function correctMix(
   }
 
   if (candidates.length === 1) {
-    return allSingle.sort((a, b) => a.distance - b.distance).slice(0, 5);
+    return allSingle
+      .sort((a, b) => a.score - b.score || a.added - b.added)
+      .slice(0, 5);
   }
 
-  bestPerPaint.sort((a, b) => a.distance - b.distance);
+  bestPerPaint.sort((a, b) => a.score - b.score);
   const bestSingleDistance = bestPerPaint[0]?.distance ?? before;
 
   const combos2: CorrectionSuggestion[] = [];
   if (candidates.length >= 2 && bestSingleDistance > 3) {
     const seedPaints = [
-      ...new Set([
-        ...bestPerPaint.slice(0, 4).map((x) => x.paint),
-        ...nearTarget.slice(0, 4),
-      ]),
+      ...new Set(bestPerPaint.slice(0, 4).map((x) => x.paint)),
     ].slice(0, 4);
-    const enhancers = [
-      ...new Set([...nearTarget.slice(0, 4), ...anchors]),
-    ].slice(0, 9);
+    const enhancers = [...new Set(candidates.slice(0, 9))];
     const steps2 = comboDropSteps(drops);
     const seenPairs = new Map<string, CorrectionSuggestion>();
 
@@ -129,16 +175,18 @@ export function correctMix(
               (Math.abs(distance - prev.distance) <= 0.4 &&
                 totalAdded < prev.added)
             ) {
-              seenPairs.set(pairKey, {
-                paint: paintA,
-                added: totalAdded,
-                additions: [
-                  { paint: paintA, drops: dropsA },
-                  { paint: paintB, drops: dropsB },
-                ],
-                hex,
-                distance,
-              });
+              seenPairs.set(
+                pairKey,
+                buildSuggestion(
+                  target,
+                  [
+                    { paint: paintA, drops: dropsA },
+                    { paint: paintB, drops: dropsB },
+                  ],
+                  hex,
+                  distance,
+                ),
+              );
             }
           }
         }
@@ -147,7 +195,7 @@ export function correctMix(
     combos2.push(...seenPairs.values());
   }
 
-  combos2.sort((a, b) => a.distance - b.distance);
+  combos2.sort((a, b) => a.score - b.score);
   const bestTwoDistance = Math.min(
     bestSingleDistance,
     combos2[0]?.distance ?? bestSingleDistance,
@@ -156,9 +204,7 @@ export function correctMix(
   const combos3: CorrectionSuggestion[] = [];
   if (candidates.length >= 3 && bestTwoDistance > 6 && combos2.length > 0) {
     const topTwos = combos2.slice(0, 3);
-    const extraAnchors = [
-      ...new Set([...nearTarget.slice(0, 2), ...anchors.slice(0, 5)]),
-    ];
+    const extraAnchors = candidates.slice(0, 7);
     const thirdAmounts = comboDropSteps(drops).slice(0, 6);
     const seenTriples = new Map<string, CorrectionSuggestion>();
 
@@ -191,13 +237,10 @@ export function correctMix(
             (Math.abs(distance - prev.distance) <= 0.4 &&
               totalAdded < prev.added)
           ) {
-            seenTriples.set(tripleKey, {
-              paint: baseCombo.paint,
-              added: totalAdded,
-              additions,
-              hex,
-              distance,
-            });
+            seenTriples.set(
+              tripleKey,
+              buildSuggestion(target, additions, hex, distance),
+            );
           }
         }
       }
@@ -205,7 +248,15 @@ export function correctMix(
     combos3.push(...seenTriples.values());
   }
 
-  return [...bestPerPaint, ...combos2, ...combos3]
-    .sort((a, b) => a.distance - b.distance)
+  // Distinct alternatives: one entry per addition set, best score
+  // first, so the list is not five amounts of the same paint.
+  const bySet = new Map<string, CorrectionSuggestion>();
+  for (const suggestion of [...bestPerPaint, ...combos2, ...combos3]) {
+    const key = additionSetKey(suggestion);
+    const prev = bySet.get(key);
+    if (!prev || suggestion.score < prev.score) bySet.set(key, suggestion);
+  }
+  return [...bySet.values()]
+    .sort((a, b) => a.score - b.score || a.distance - b.distance)
     .slice(0, 5);
 }

@@ -73,7 +73,7 @@ test('image extraction uses the selected area and can restore the whole image', 
   page,
 }) => {
   await page.goto('/encontrar-cores');
-  await page.getByRole('button', { name: 'Referência' }).click();
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
   const image = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 120;
@@ -100,7 +100,7 @@ test('image extraction uses the selected area and can restore the whole image', 
     mimeType: 'image/png',
     buffer: oversized,
   });
-  await expect(page.getByText(/excede 24 megapixels/)).toBeVisible();
+  await expect(page.getByText(/passa de 24 megapixels/)).toBeVisible();
   await expect(palette.getByRole('button')).toHaveCount(2);
   await page.getByRole('button', { name: 'Recortar referência' }).click();
   const selection = page.getByLabel('Área da imagem para recorte');

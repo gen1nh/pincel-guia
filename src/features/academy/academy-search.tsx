@@ -49,8 +49,15 @@ const studioToolEntries = [
     title: 'Encontrar cores',
     kind: 'Ferramenta' as const,
     context:
-      'Buscar tinta por cor, catálogo Acrilex Vallejo Citadel, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 ou 3 tintas',
+      'Buscar tinta por cor, catálogo Acrilex Vallejo Citadel, comparar tom próximo, HEX, color picker e receitas sugeridas de 2 a 4 tintas com o que você já tem',
     url: '/encontrar-cores',
+  },
+  {
+    title: 'Buscar tinta por cor',
+    kind: 'Ferramenta' as const,
+    context:
+      'Cor alvo, HEX, tinta mais próxima, misturar com as tintas que já tenho, comprar só uma que destrava e teste seco',
+    url: '/encontrar-cores/buscar-tinta',
   },
   {
     title: 'Extrair de imagem',
@@ -63,7 +70,7 @@ const studioToolEntries = [
     title: 'Corrigir mistura',
     kind: 'Ferramenta' as const,
     context:
-      'Ajustar tinta errada na paleta, consertar mistura clara escura quente fria com contagem exata de gotas',
+      'Ajustar tinta errada na paleta, consertar mistura clara escura quente fria com gotas sugeridas e teste seco',
     url: '/encontrar-cores/corrigir-mistura',
   },
   {
@@ -219,6 +226,7 @@ const entries = [
   return {
     ...entry,
     keywords,
+    searchTitle: searchText(entry.title),
     level: levelFor(entry.url, keywords),
     techniques: techniques
       .filter(([, pattern]) => pattern.test(keywords))
@@ -227,7 +235,10 @@ const entries = [
 });
 
 const index = new Fuse(entries, {
-  keys: ['keywords'],
+  keys: [
+    { name: 'searchTitle', weight: 3 },
+    { name: 'keywords', weight: 1 },
+  ],
   threshold: 0.14,
   distance: 40,
   minMatchCharLength: 2,
@@ -264,7 +275,25 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const hasFilters = Boolean(kind || technique || level);
   const showResults = term.length >= 2 || hasFilters;
   const ranked =
-    term.length >= 2 ? index.search(term).map(({ item }) => item) : entries;
+    term.length >= 2
+      ? [
+          // Exact/prefix title matches always surface first, even when
+          // the long keyword field would push them past Fuse's threshold.
+          ...entries.filter(
+            (entry) =>
+              entry.searchTitle === term ||
+              entry.searchTitle.startsWith(`${term} `),
+          ),
+          ...index
+            .search(term)
+            .map(({ item }) => item)
+            .filter(
+              (entry) =>
+                entry.searchTitle !== term &&
+                !entry.searchTitle.startsWith(`${term} `),
+            ),
+        ]
+      : entries;
   useStaggerEntrance(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
   const results = showResults
     ? ranked.filter(

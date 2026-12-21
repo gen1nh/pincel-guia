@@ -360,7 +360,7 @@ test('the Home searches the catalog for a freely chosen color', async ({
     page.locator('input[aria-label="Cor desejada"]:visible'),
   ).toHaveValue('#123abc');
   await expect(
-    page.getByRole('heading', { name: 'Tinta mais próxima' }),
+    page.getByRole('heading', { name: /Comprar a certa/ }),
   ).toBeVisible();
 });
 
@@ -401,9 +401,7 @@ test('a cel shading swatch opens the search with its color', async ({
   )![0];
   await light.focus();
   await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('heading', { name: 'Encontrar cores' }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/encontrar-cores\/buscar-tinta/);
   await expect(
     page.getByRole('textbox', { name: 'Cor desejada', exact: true }),
   ).toHaveValue(hex);
@@ -417,7 +415,7 @@ test('a cel shading swatch opens the search with its color', async ({
 test('image search reports a bad upload and can recover', async ({ page }) => {
   await page.goto('/');
   await openLabTool(page, 'Encontrar cores');
-  await page.getByRole('button', { name: 'Referência' }).click();
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
   const upload = page.getByLabel('Imagem de referência');
   await upload.setInputFiles({
     name: 'broken.png',
@@ -425,7 +423,7 @@ test('image search reports a bad upload and can recover', async ({ page }) => {
     buffer: Buffer.from('broken'),
   });
   await expect(page.getByRole('alert')).toContainText(
-    'Não foi possível abrir a imagem',
+    'Não foi possível abrir esta imagem',
   );
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -443,19 +441,20 @@ test('image search reports a bad upload and can recover', async ({ page }) => {
   await expect(
     page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
   ).toHaveValue('#e97b65');
-  await page.getByRole('button', { name: 'Buscar tinta', exact: true }).click();
+  await page.getByRole('tab', { name: /Buscar tinta/ }).click();
   await expect(
     page.getByRole('textbox', { name: 'Cor desejada', exact: true }),
   ).toHaveValue('#e97b65');
-  const matches = page.getByRole('heading', { name: 'Tintas próximas' });
+  const matches = page.getByRole('heading', { name: /Comprar a certa/ });
   await expect(matches).toBeVisible();
   await page
-    .getByRole('button', { name: /Usar tinta/ })
+    .getByRole('button', { name: /Detalhes de/ })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Voltar a Encontrar cores' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(matches).toBeVisible();
-  await page.getByRole('button', { name: 'Extrair de imagem', exact: true }).click();
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
   await expect(
     page.getByRole('textbox', { name: 'Cor selecionada', exact: true }),
   ).toHaveValue('#e97b65');
@@ -537,7 +536,7 @@ test('the keyboard can sample a precise pixel from an image', async ({
 }) => {
   await page.goto('/');
   await openLabTool(page, 'Encontrar cores');
-  await page.getByRole('button', { name: 'Referência' }).click();
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 4;
@@ -553,7 +552,7 @@ test('the keyboard can sample a precise pixel from an image', async ({
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   });
-  const canvasEl = page.getByLabel('Imagem para selecionar uma cor');
+  const canvasEl = page.getByLabel('Foto carregada para selecionar uma cor');
   await canvasEl.focus();
   await canvasEl.press('ArrowLeft');
   await canvasEl.press('ArrowUp');
@@ -562,7 +561,7 @@ test('the keyboard can sample a precise pixel from an image', async ({
   ).toHaveValue('#ffeedd');
   await expect(page.locator('.image-sample-marker')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Tintas próximas' }),
+    page.getByRole('heading', { name: /Comprar a certa/ }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Cores principais da foto' }),
@@ -723,12 +722,16 @@ test('cel shading keeps original toggle in 2D and multiple regions in 3D', async
 test('the paint picker retries an unavailable catalog in place', async ({
   page,
 }) => {
-  await page.route('**/catalog.json', (route) => route.abort(), { times: 1 });
+  let catalogDown = true;
+  await page.route('**/catalog.json', (route) =>
+    catalogDown ? route.abort() : route.continue(),
+  );
   await page.goto('/');
   await openMixerFromHome(page);
   const picker = page.locator('.catalog-picker').first();
   await picker.getByRole('button', { name: /Trocar tinta/ }).click();
-  await expect(picker.getByRole('status')).toHaveText('Catálogo indisponível');
+  await expect(picker.getByRole('alert')).toHaveText('Catálogo indisponível');
+  catalogDown = false;
   await picker.getByRole('button', { name: 'Tentar novamente' }).click();
   await expect(
     picker.getByRole('list', { name: 'Sugestões de tinta' }),
@@ -1448,17 +1451,17 @@ test('color tools and cel shading sub-modules expose routes and browser history'
   await page.getByRole('button', { name: /Encontrar cores/ }).click();
   await expect(page).toHaveURL(/\/encontrar-cores$/);
 
-  await page.getByRole('button', { name: 'Referência', exact: true }).click();
-  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem(\?.*)?$/);
 
-  await page.getByRole('button', { name: 'Corrigir mistura' }).click();
+  await page.getByRole('tab', { name: /Corrigir mistura/ }).click();
   await expect(page).toHaveURL(/\/encontrar-cores\/corrigir-mistura$/);
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem$/);
+  await expect(page).toHaveURL(/\/encontrar-cores\/extrair-imagem(\?.*)?$/);
   await expect(
-    page.getByRole('button', { name: 'Referência', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+    page.getByRole('tab', { name: /Extrair de imagem/ }),
+  ).toHaveAttribute('aria-selected', 'true');
 
   await page.reload();
   await expect(page.getByLabel('Imagem de referência')).toBeAttached();
@@ -1515,9 +1518,6 @@ test('module guide opens discreetly and color correction calculates multi-paint 
   await firstCard.getByRole('button', { name: 'Abrir em Misturar tintas' }).click();
   await expect(page).toHaveURL(/\/misturar-tintas$/);
   await expect(
-    page.getByText('Mistura trazida de Corrigir mistura'),
-  ).toBeVisible();
-  await expect(
-    page.locator('.mix-origin-banner').getByText(/5 gotas de #3b6e45/),
+    page.getByText(/Cálculo gerado a partir de 5 gotas de #3b6e45/i),
   ).toBeVisible();
 });

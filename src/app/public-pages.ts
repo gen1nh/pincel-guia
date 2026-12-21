@@ -57,25 +57,25 @@ export const publicPages = {
     title: 'Encontrar cores | Pincel Guia',
     heading: 'Encontrar cores',
     description:
-      'Compare uma cor com tintas do catálogo e extraia uma paleta de cores de uma imagem de referência.',
+      'Comece pela referência: suba uma imagem ou escolha uma cor e veja caminhos para chegar perto com as tintas que você tem, misturando ou comprando. Sem conta e sem inventário obrigatório.',
   },
   '/encontrar-cores/buscar-tinta': {
     title: 'Buscar tinta próxima no catálogo | Pincel Guia',
     heading: 'Buscar tinta para miniaturas',
     description:
-      'Compare uma cor desejada com catálogos de tintas acrílicas e receitas de mistura.',
+      'Busque por cor ou HEX a tinta comercial mais próxima e misturas aproximadas. O alvo fica na URL (?cor=rrggbb) para recarregar e compartilhar.',
   },
   '/encontrar-cores/marcas': {
     title: 'Catálogo de tintas por marca | Pincel Guia',
     heading: 'Catálogo por marca',
     description:
-      'Explore todas as cores de cada fabricante (Acrilex, Vallejo, Citadel, Tamiya, Scale75, Army Painter) em quadradinhos de cor.',
+      'Explore o catálogo de tintas por marca, com tipo físico e acabamento, e marque o que você tem ou quer comprar.',
   },
   '/encontrar-cores/minhas-tintas': {
     title: 'Minhas tintas (estoque) | Pincel Guia',
     heading: 'Minhas tintas',
     description:
-      'Gerencie seu estoque pessoal de tintas no navegador e leia rótulos por foto para filtrar misturas e buscas.',
+      'Inventário opcional das suas tintas, salvo só neste navegador, para misturar com o que você já tem. Também lê rótulos por foto.',
   },
   '/encontrar-cores/extrair-imagem': {
     title: 'Extrair cores de uma imagem | Pincel Guia',
@@ -87,7 +87,7 @@ export const publicPages = {
     title: 'Corrigir mistura de tinta | Pincel Guia',
     heading: 'Corrigir mistura',
     description:
-      'Calcule quais tintas e quantas gotas adicionar para aproximar uma mistura da cor desejada.',
+      'Veja quais tintas e quantas gotas adicionar para aproximar uma mistura da cor desejada. É uma aproximação para testar, não uma receita exata.',
   },
   '/estilos-ia': {
     title: 'Estúdio IA | Pincel Guia',

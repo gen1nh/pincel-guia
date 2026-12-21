@@ -11,12 +11,12 @@ Ateliê digital gratuito e de código aberto para estudar pintura de miniaturas,
 
 ### Laboratório (`/laboratorio`)
 - **Misturar tintas (`/misturar-tintas`):** simulação espectral em gotas com **Spectral.js** (Kubelka-Munk), régua de transição, diluição para pincel e aerógrafo e prévia de cobertura por demãos sobre primer branco, cinza ou preto.
-- **Encontrar cores (`/encontrar-cores`):**
-  - *Buscar tinta:* comparação perceptual contra **10 catálogos** (`Acrilex`, `Vallejo`, `Citadel`, `AK Interactive`, `Army Painter`, `Tamiya`, `AMMO Mig`, `Monument`, `Tom Color`, `Scale75`) com receitas sugeridas em gotas calculadas em Web Worker.
-  - *Catálogo por marca:* visualização de todas as tintas em grade de cores por fabricante, filtro por acabamento (`Fosca/Base`, `Metálica`, `Wash/Sombra`, `Contrast/Speedpaint`, `Air`, `Primer`), marcação de estoque local e diálogo de **Equivalentes em outras marcas**.
-  - *Minhas tintas:* gestão do estoque pessoal e **leitor de rótulos por foto (OCR local)** com `tesseract.js`.
-  - *Extrair de imagem:* seleção e recorte de foto de referência, isolamento automático do fundo da miniatura via IA local (`@huggingface/transformers`), lupa de pixel e tintas equivalentes na hora.
-  - *Corrigir mistura:* cálculo exato de gotas adicionais para corrigir uma tinta já misturada na paleta.
+- **Encontrar cores (`/encontrar-cores`):** começa pela referência (foto ou cor/HEX), sem conta e sem inventário obrigatório, e mostra caminhos para chegar perto: usar a tinta que você já tem, misturar com o que você tem (solver de 2 a 4 tintas compatíveis em Web Worker), comprar a certa ou comprar uma que destrava a mistura. Tudo é aproximação para testar, com distância digital e confiança, nunca receita exata. O alvo fica na URL (`?cor=rrggbb`) para recarregar e compartilhar.
+  - *Buscar tinta (`/encontrar-cores/buscar-tinta`):* busca canônica por cor/HEX contra os catálogos comerciais, com tipo físico e acabamento visíveis.
+  - *Catálogo por marca (`/encontrar-cores/marcas`):* todas as tintas por fabricante, com equivalentes em outras marcas.
+  - *Minhas tintas (`/encontrar-cores/minhas-tintas`):* inventário local opcional e leitor de rótulos por foto (OCR local), para o caminho de misturar com o que você tem.
+  - *Extrair de imagem:* paleta e amostragem de foto de referência, tudo local no navegador.
+  - *Corrigir mistura:* gotas adicionais sugeridas para aproximar uma mistura da cor desejada, com teste seco e ajuste guiado no Misturador.
 - **Estúdio IA (`/estilos-ia`):** prévia visual instantânea no navegador (`Canvas`), isolamento de fundo local via IA (`@huggingface/transformers`) e geração remota gratuita via **Cloudflare Workers AI** (`Cel Shading`, `Grimdark`, `NMM`, `OSL`, `Zenital / Slapchop`, `Estúdio / Toy Art`) com cartões visuais em miniatura, foto de exemplo e prompts prontos para copiar.
 - **Pintura 2D & 3D (`/cel-shading`):** geração de paleta em 5 degraus aplicada no estudo de exemplo 2D (`cabelo`) ou em modelos 3D (`Three.js` + `@pixiv/three-vrm`), com shaders `Cel Toon`, `NMM Aço`, `NMM Ouro` e `Fosco`, rascunho automático, links compartilháveis (`?c=`), **Pincel livre 3D** direto na malha, upload de `.STL`/`.GLB`/`.VRM` próprio e exportação em `.GLB`.
 - **Meu ateliê (`/meu-atelie`):** receitas salvas em cartões visuais com comparação lado a lado, fotos e notas da peça em `IndexedDB` (`Dexie`) e backup portátil v4 em JSON (receitas, fotos da peça, estoque de tintas, histórico de orçamento, progresso da Academia e preferências).

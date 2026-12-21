@@ -4,7 +4,10 @@ import { useStudioNotice } from '../../ui/studio-notice';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import type { Preparation } from '../../domain/color/dilution';
-import { recipePaint, type RecipePaint } from '../../domain/color/saved-recipe';
+import type { RecipePaint } from '../../domain/color/saved-recipe';
+import type { MixOrigin } from '../../infrastructure/mix-draft-store';
+import { formatMessage } from '../../domain/i18n';
+import { recipePaintPreservingIdentity } from './mix-snapshot';
 import { readRecipes, updateRecipes } from '../../infrastructure/recipe-store';
 import {
   readPersistenceDenied,
@@ -14,6 +17,7 @@ import { playStudioSound } from '../../infrastructure/studio-sound';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 
 export function SaveRecipe({
+  origin,
   paints,
   thinner,
   preparation,
@@ -22,6 +26,8 @@ export function SaveRecipe({
   onSaved,
   hex,
 }: {
+  /** Find-colors/correction/share origin saved with the recipe. */
+  origin?: MixOrigin;
   paints: RecipePaint[];
   thinner: number;
   preparation: Preparation;
@@ -87,12 +93,15 @@ export function SaveRecipe({
                   id: crypto.randomUUID(),
                   name: name.trim(),
                   applicationNote: applicationNote.trim() || undefined,
-                  paints: paints.map(recipePaint),
+                  paints: paints.map(recipePaintPreservingIdentity),
                   thinner,
                   preparation,
                   primer,
                   hex,
-                },
+                  // Target, path, distance, confidence and dry-test
+                  // feedback travel with the recipe (SavedRecipe.origin).
+                  ...(origin ? { origin } : {}),
+                } as never,
               ]);
               onSaved();
               void requestStudioPersistence();
@@ -127,6 +136,15 @@ export function SaveRecipe({
               placeholder={s.notePlaceholder}
             />
           </label>
+          {origin && (
+            <small>
+              {formatMessage(s.originSummary, {
+                target: origin.targetName
+                  ? `${origin.targetName} (${origin.targetHex.toUpperCase()})`
+                  : origin.targetHex.toUpperCase(),
+              })}
+            </small>
+          )}
           {storageError && <p role="alert">{s.storageUnavailable}</p>}
           {error && <p role="alert">{error}</p>}
           <small>{s.localNotice}</small>

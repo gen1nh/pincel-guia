@@ -111,10 +111,9 @@ for (const width of [390, 1280]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width + 1);
-    await openLabTool(page, 'Encontrar cores');
-    await page.getByRole('button', { name: 'Escolher cor / HEX' }).click();
+    await page.goto('/encontrar-cores/buscar-tinta?cor=7295da');
     await expect(
-      page.getByRole('heading', { name: 'Tintas próximas' }),
+      page.getByRole('heading', { name: /Comprar a certa/ }),
     ).toBeVisible();
     await page.screenshot({
       path: info.outputPath('matches.png'),

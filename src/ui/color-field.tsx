@@ -8,17 +8,19 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Pipette, X } from 'lucide-react';
+import { formatMessage } from '../domain/i18n';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import './color-field.css';
 
 const presetSwatches = [
-  { name: 'Preto', hex: '#1d1e22' },
-  { name: 'Branco', hex: '#f2efe9' },
-  { name: 'Pele', hex: '#e8b699' },
-  { name: 'Ocre', hex: '#c88a36' },
-  { name: 'Vermelho', hex: '#b82d32' },
-  { name: 'Azul', hex: '#2a579a' },
-  { name: 'Verde', hex: '#3b6e45' },
-  { name: 'Cinza', hex: '#7c8088' },
+  { nameKey: 'presetBlack', hex: '#1d1e22' },
+  { nameKey: 'presetWhite', hex: '#f2efe9' },
+  { nameKey: 'presetSkin', hex: '#e8b699' },
+  { nameKey: 'presetOchre', hex: '#c88a36' },
+  { nameKey: 'presetRed', hex: '#b82d32' },
+  { nameKey: 'presetBlue', hex: '#2a579a' },
+  { nameKey: 'presetGreen', hex: '#3b6e45' },
+  { nameKey: 'presetGray', hex: '#7c8088' },
 ] as const;
 
 type Hsv = { h: number; s: number; v: number };
@@ -93,6 +95,7 @@ export function ColorField({
   hex: string;
   onChange: (hex: string) => void;
 }) {
+  const { t } = useStudioPreferences();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(hex);
   const [hue, setHue] = useState(() => hexToHsv(hex).h);
@@ -133,9 +136,7 @@ export function ColorField({
       );
       const below = rect.bottom + 8;
       const fitsBelow = below + estHeight <= window.innerHeight - 12;
-      const top = fitsBelow
-        ? below
-        : Math.max(12, rect.top - estHeight - 8);
+      const top = fitsBelow ? below : Math.max(12, rect.top - estHeight - 8);
       setCoords({ top, left });
     }
     place();
@@ -164,11 +165,31 @@ export function ColorField({
         event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
+        return;
+      }
+      if (event.key === 'Tab' && popoverRef.current) {
+        const focusable = Array.from(
+          popoverRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), [tabindex="0"]',
+          ),
+        );
+        if (!focusable.length) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    const frame = requestAnimationFrame(() => padRef.current?.focus());
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
@@ -186,10 +207,11 @@ export function ColorField({
   }
 
   async function pickScreenEyeDropper() {
-    type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
-    const EyeDropperApi = (
-      window as unknown as { EyeDropper?: EyeDropperCtor }
-    ).EyeDropper;
+    type EyeDropperCtor = new () => {
+      open: () => Promise<{ sRGBHex: string }>;
+    };
+    const EyeDropperApi = (window as unknown as { EyeDropper?: EyeDropperCtor })
+      .EyeDropper;
     if (!EyeDropperApi) return;
     try {
       const result = await new EyeDropperApi().open();
@@ -207,8 +229,9 @@ export function ColorField({
         ref={triggerRef}
         className="color-field-sample"
         style={{ '--swatch': hex } as CSSProperties}
-        aria-label="Abrir seletor visual"
-        title={`Abrir seletor visual (${label})`}
+        aria-label={t.common.openColorPicker}
+        title={`${t.common.openColorPicker} (${label})`}
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={() => setOpen((was) => !was)}
@@ -257,7 +280,7 @@ export function ColorField({
             ref={popoverRef}
             className="color-field-popover"
             role="dialog"
-            aria-label={`Seletor de cor: ${label}`}
+            aria-label={formatMessage(t.common.colorPickerLabel, { label })}
             style={{ top: coords.top, left: coords.left }}
           >
             <div className="color-popover-head">
@@ -272,7 +295,7 @@ export function ColorField({
                   <button
                     type="button"
                     className="color-popover-btn"
-                    aria-label="Capturar cor da tela"
+                    aria-label={t.common.captureScreenColor}
                     onClick={() => void pickScreenEyeDropper()}
                   >
                     <Pipette size={14} aria-hidden="true" />
@@ -281,7 +304,7 @@ export function ColorField({
                 <button
                   type="button"
                   className="color-popover-btn"
-                  aria-label="Fechar seletor"
+                  aria-label={t.common.closeColorPicker}
                   onClick={() => {
                     setOpen(false);
                     triggerRef.current?.focus();
@@ -297,11 +320,14 @@ export function ColorField({
               className="color-popover-pad"
               tabIndex={0}
               role="slider"
-              aria-label="Saturação e luminosidade"
+              aria-label={t.common.saturationLightness}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(hsv.v * 100)}
-              aria-valuetext={`${Math.round(hsv.s * 100)}% saturação, ${Math.round(hsv.v * 100)}% brilho`}
+              aria-valuetext={formatMessage(t.common.saturationValue, {
+                saturation: Math.round(hsv.s * 100),
+                brightness: Math.round(hsv.v * 100),
+              })}
               style={{
                 backgroundColor: `hsl(${hue}, 100%, 50%)`,
               }}
@@ -335,7 +361,7 @@ export function ColorField({
             </div>
 
             <label className="color-popover-hue-wrap">
-              <span className="sr-only">Matiz</span>
+              <span className="sr-only">{t.common.hue}</span>
               <input
                 type="range"
                 className="color-popover-hue"
@@ -356,13 +382,17 @@ export function ColorField({
               />
             </label>
 
-            <div className="color-popover-presets" role="group" aria-label="Cores rápidas">
+            <div
+              className="color-popover-presets"
+              role="group"
+              aria-label={t.common.quickColors}
+            >
               {presetSwatches.map((preset) => (
                 <button
                   key={preset.hex}
                   type="button"
-                  title={preset.name}
-                  aria-label={preset.name}
+                  title={t.common[preset.nameKey]}
+                  aria-label={t.common[preset.nameKey]}
                   aria-pressed={hex.toLowerCase() === preset.hex}
                   style={{ background: preset.hex }}
                   onClick={() => onChange(preset.hex)}

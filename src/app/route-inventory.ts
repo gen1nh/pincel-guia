@@ -28,7 +28,13 @@ export const studioPages = {
 
 export type StudioPageId = keyof typeof studioPages;
 
-/** Sub-routes of `/encontrar-cores` rendered by the color tools page. */
+/**
+ * Sub-routes of `/encontrar-cores` rendered by the color tools page.
+ * Each one is canonical for its own task and must never redirect to the
+ * inventory: the bare route opens the reference first, `buscar-tinta`
+ * is the color/HEX search, `marcas` the per-brand catalog and
+ * `minhas-tintas` the optional local inventory.
+ */
 export const colorSubRoutes: readonly string[] = [
   'buscar-tinta',
   'marcas',
@@ -36,6 +42,44 @@ export const colorSubRoutes: readonly string[] = [
   'extrair-imagem',
   'corrigir-mistura',
 ];
+
+/** Query parameter that carries the target color (`?cor=rrggbb`). */
+export const colorTargetParam = 'cor';
+
+/** Normalize a hex color to `rrggbb`, or undefined when invalid. */
+export function normalizeColorTarget(
+  value: string | null | undefined,
+): string | undefined {
+  if (!value) return undefined;
+  const clean = value.trim().replace(/^#/, '').toLowerCase();
+  return /^[0-9a-f]{6}$/.test(clean) ? clean : undefined;
+}
+
+/** Read the target color from a query string (`?cor=rrggbb`). */
+export function readColorTarget(search: string): string | undefined {
+  try {
+    return normalizeColorTarget(
+      new URLSearchParams(search).get(colorTargetParam),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function withColorTarget(path: string, hex?: string): string {
+  const target = normalizeColorTarget(hex);
+  return target ? `${path}?${colorTargetParam}=${target}` : path;
+}
+
+/** Reference-first entry of Find colors, optionally with a target. */
+export function findColorsPath(hex?: string): string {
+  return withColorTarget('/encontrar-cores', hex);
+}
+
+/** Canonical color/HEX search route, optionally with a target. */
+export function buscarTintaPath(hex?: string): string {
+  return withColorTarget('/encontrar-cores/buscar-tinta', hex);
+}
 
 /** 3D model ids with a public `/cel-shading/3d/<id>` route. */
 export const celModelIds: readonly string[] = celModels.map(
@@ -51,7 +95,6 @@ export const cel3dPath = (modelId: string) => '/cel-shading/3d/' + modelId;
  */
 export const canonicalAliases: Readonly<Record<string, string>> = {
   '/custos-de-materiais': '/orcamento',
-  '/encontrar-cores/buscar-tinta': '/encontrar-cores',
   '/academia/dicas/todos': '/academia/dicas',
   '/academia/projetos/todos': '/academia/projetos',
   '/academia/primeira-miniatura': '/academia/cursos/fundamentos',
@@ -99,6 +142,8 @@ export function buildCanonicalAliases(
 export const noIndexPaths: ReadonlySet<string> = new Set([
   '/buscar',
   '/meu-atelie',
+  // Personal local inventory: reachable by direct link, never indexed.
+  '/encontrar-cores/minhas-tintas',
 ]);
 
 /**

@@ -64,6 +64,10 @@ function structuredDataFor(
     [
       '/misturar-tintas',
       '/encontrar-cores',
+      '/encontrar-cores/buscar-tinta',
+      '/encontrar-cores/marcas',
+      '/encontrar-cores/extrair-imagem',
+      '/encontrar-cores/corrigir-mistura',
       '/estilos-ia',
       '/cel-shading',
       '/orcamento',
@@ -269,9 +273,7 @@ export function publicHtml(): Plugin {
           )
           .map(
             ([path]) =>
-              '<url><loc>' +
-              escapeHtml(origin + path) +
-              '</loc></url>',
+              '<url><loc>' + escapeHtml(origin + path) + '</loc></url>',
           )
           .join('\n');
         writeFileSync(

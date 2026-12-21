@@ -1,6 +1,11 @@
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { StudioLoader } from './studio-loader';
 
+/**
+ * Catalog loading/error status. The loader store still publishes its
+ * status text in Portuguese; map the two known states to the active
+ * dictionary so en/es never leak PT here.
+ */
 export function CatalogStatus({
   status,
   retry,
@@ -15,14 +20,24 @@ export function CatalogStatus({
   const { t } = useStudioPreferences();
   if (!status && !retry) return null;
 
-  if (status && !retry) {
-    return <StudioLoader label={prefix ? `${prefix} · ${status}` : status} />;
+  const label =
+    status === 'Carregando catálogo…'
+      ? t.common.catalogLoading
+      : status === 'Catálogo indisponível'
+        ? t.common.catalogUnavailable
+        : status;
+  const text = label ? (prefix ? `${prefix} · ${label}` : label) : undefined;
+
+  if (text && !retry) {
+    return <StudioLoader label={text} />;
   }
 
   return (
     <div className="studio-catalog-status">
-      {status && (
-        <span role="status">{prefix ? `${prefix} · ${status}` : status}</span>
+      {text && (
+        <span role={retry ? 'alert' : 'status'} aria-live="polite">
+          {text}
+        </span>
       )}
       {retry && (
         <button

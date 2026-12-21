@@ -5,7 +5,11 @@ import {
   readStudioPath,
   updateStudioHistory,
 } from '../infrastructure/studio-navigation';
-import { readMixDraft, writeMixDraft } from '../infrastructure/mix-draft-store';
+import {
+  readMixDraft,
+  writeMixDraft,
+  type MixOrigin,
+} from '../infrastructure/mix-draft-store';
 import type { PrimerSetup } from '../domain/color/primer';
 import { ConfirmDialog } from '../ui/studio-dialog';
 import { StudioNoticeProvider } from '../ui/studio-notice';
@@ -22,7 +26,7 @@ import {
 import { ArrowUpRight, ReceiptText, Search } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
-import type { MixOriginNote, RecipePaint } from '../domain/color/saved-recipe';
+import type { RecipePaint } from '../domain/color/saved-recipe';
 import './workspace.css';
 import { publicPages } from './public-pages';
 import { applyPageMetadata } from '../infrastructure/page-metadata';
@@ -45,6 +49,7 @@ import {
 import { moduleGuides } from '../domain/module-guides';
 import { decodeMixShareParam } from '../domain/color/share-link';
 import {
+  buscarTintaPath,
   canonicalPathFor,
   celModelIds,
   colorSubRoutes,
@@ -116,11 +121,11 @@ const MaterialCosts = lazyWithRetry(() =>
 const pages: Record<Page, string> = studioPages;
 const routeHref = (target: Page) => '/' + pages[target];
 const footerDestinations = [
-  { page: 'academy', label: 'Academia' },
-  { page: 'laboratory', label: 'Laboratório' },
-  { page: 'ai', label: 'Estúdio IA' },
-  { page: 'costs', label: 'Orçamento' },
-  { page: 'search', label: 'Buscar' },
+  { page: 'academy' },
+  { page: 'laboratory' },
+  { page: 'ai' },
+  { page: 'costs' },
+  { page: 'search' },
 ] as const;
 
 function readSharedMixFromSearch() {
@@ -220,18 +225,22 @@ function StudioApp() {
   const [initialPrimer, setInitialPrimer] = useState<PrimerSetup | undefined>(
     () => sharedInitialMix?.primer,
   );
-  const [initialPaints, setInitialPaints] = useState<
-      RecipePaint[] | undefined
-    >(() => sharedInitialMix?.paints),
+  const [initialPaints, setInitialPaints] = useState<RecipePaint[] | undefined>(
+      () => sharedInitialMix?.paints,
+    ),
     [initialPreparation, setInitialPreparation] = useState<
       Preparation | undefined
     >(() => sharedInitialMix?.preparation),
     [initialThinner, setInitialThinner] = useState(
       () => sharedInitialMix?.thinner ?? 0,
     ),
-    [initialOrigin, setInitialOrigin] = useState<MixOriginNote | undefined>(() =>
+    [initialOrigin, setInitialOrigin] = useState<MixOrigin | undefined>(() =>
       sharedInitialMix
-        ? { source: 'share', targetHex: sharedInitialMix.hex }
+        ? {
+            source: 'share',
+            path: 'shared',
+            targetHex: sharedInitialMix.hex,
+          }
         : undefined,
     ),
     [mixVersion, setMixVersion] = useState(0);
@@ -245,6 +254,11 @@ function StudioApp() {
     id: number;
     dataUrl: string;
     fileName: string;
+  }>();
+  const [celIncomingContext, setCelIncomingContext] = useState<{
+    id: number;
+    hex: string;
+    name?: string;
   }>();
   const [celIncomingModel, setCelIncomingModel] = useState<{
     name: string;
@@ -326,27 +340,34 @@ function StudioApp() {
     contextual = true,
   ) {
     if (next === page) {
-      if (next === 'academy') {
-        const route = readStudioPath();
-        if (route.replace(/\/$/, '') !== 'academia') {
-          navigateStudio('/academia');
-          window.dispatchEvent(new PopStateEvent('popstate'));
-        }
+      // Same tool, different sub-route (e.g. reference -> inventory, or
+      // a new ?cor= target): navigate so the URL stays the source of
+      // truth for reload and deep links instead of only scrolling.
+      const target = destination ?? pages[next];
+      const current =
+        readStudioPath().replace(/\/+$/, '') +
+        (location.hash ? '' : location.search);
+      if (target && current !== target) {
+        if (returnFocus) updateStudioHistory({ returnFocus });
+        navigateStudio('/' + target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        setVisited((currentVisited) => new Set([...currentVisited, next]));
+        return;
       }
       window.scrollTo(0, 0);
       return;
     }
     const path = destination ?? pages[next];
     const returnLabels: Partial<Record<Page, string>> = {
-      home: 'Voltar ao início',
-      laboratory: 'Voltar ao laboratório',
-      costs: 'Voltar ao orçamento',
-      academy: 'Voltar à aula',
-      lab: 'Voltar a Misturar tintas',
-      ai: 'Voltar ao Estúdio IA',
-      cel: 'Voltar à pintura 2D & 3D',
-      colors: 'Voltar a Encontrar cores',
-      atelier: 'Voltar ao Meu ateliê',
+      home: t.common.backHome,
+      laboratory: t.common.backLaboratory,
+      costs: t.common.backBudget,
+      academy: t.common.backLesson,
+      lab: t.common.backMixer,
+      ai: t.common.backAi,
+      cel: t.common.backCel,
+      colors: t.common.backColors,
+      atelier: t.common.backAtelier,
     };
     const originLabel = contextual ? returnLabels[page] : undefined;
     const state =
@@ -398,7 +419,7 @@ function StudioApp() {
     thinner = 0,
     preparation?: Preparation,
     primer?: PrimerSetup,
-    origin?: MixOriginNote,
+    origin?: MixOrigin,
   ) {
     function apply() {
       try {
@@ -427,7 +448,9 @@ function StudioApp() {
     returnFocus?: string,
   ) => {
     setColorRequest({ hex, automatic, context });
-    go('colors', returnFocus);
+    // Canonical color/HEX route with the target in the URL, so reload
+    // and shared links restore it; the request only carries the label.
+    go('colors', returnFocus, buscarTintaPath(hex).replace(/^\//, ''));
   };
   const navItems = [
     {
@@ -466,9 +489,7 @@ function StudioApp() {
       content: (
         <>
           <StudioIcon name="palette" size={18} />
-          <span>
-{t.nav.laboratoryFull}
-          </span>
+          <span>{t.nav.laboratoryFull}</span>
         </>
       ),
     },
@@ -646,6 +667,17 @@ function StudioApp() {
                           );
                         }}
                         onOpenAtelier={() => go('atelier')}
+                        onFindTarget={(hex, context) =>
+                          find(hex, true, context)
+                        }
+                        onOpenCel={(hex, name) => {
+                          setCelIncomingContext({
+                            id: Date.now(),
+                            hex,
+                            name,
+                          });
+                          go('cel');
+                        }}
                         onFindSimilar={(hex, context) =>
                           find(hex, true, context, 'mix-nearest-paint')
                         }
@@ -715,6 +747,7 @@ function StudioApp() {
                       onHome={() => go('home')}
                     >
                       <CelShading
+                        incomingContext={celIncomingContext}
                         incomingCustomModel={celIncomingModel}
                         onFind={(hex, context, trigger) =>
                           find(hex, true, context, trigger)
@@ -733,7 +766,8 @@ function StudioApp() {
                             undefined,
                             undefined,
                             {
-                              source: 'correction-fresh',
+                              source: 'correction',
+                              path: 'mix-owned',
                               targetHex: hex,
                               targetName: label,
                             },
@@ -841,7 +875,7 @@ function StudioApp() {
                       <AcademySearch
                         onOpen={(path) => {
                           navigateStudio(path, {
-                            academyReturn: { label: 'Voltar à busca' },
+                            academyReturn: { label: t.common.backSearch },
                           });
                           window.dispatchEvent(new PopStateEvent('popstate'));
                         }}
@@ -880,6 +914,7 @@ function StudioApp() {
                             recipe.thinner,
                             recipe.preparation,
                             recipe.primer,
+                            (recipe as { origin?: MixOrigin }).origin,
                           )
                         }
                         onMix={() => go('lab')}
@@ -984,9 +1019,9 @@ function StudioApp() {
           </footer>
           <ConfirmDialog
             open={pendingMix !== null}
-            title="Substituir mistura?"
-            description="A receita em edição tem alterações pendentes."
-            confirmLabel="Substituir mistura"
+            title={t.common.replaceMixTitle}
+            description={t.common.replaceMixDesc}
+            confirmLabel={t.common.replaceMixConfirm}
             onCancel={() => setPendingMix(null)}
             onConfirm={() => {
               pendingMix?.();

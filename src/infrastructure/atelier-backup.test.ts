@@ -73,10 +73,19 @@ describe('atelier backup v4 academy & preferences payload', () => {
   });
 
   it('validates and roundtrips academy progress, checklist, resume, and preferences', () => {
-    localStorage.setItem(academyLessonsStorageKey, JSON.stringify(['fundamentos/prep']));
+    localStorage.setItem(
+      academyLessonsStorageKey,
+      JSON.stringify(['fundamentos/prep']),
+    );
     localStorage.setItem(skillTreeStorageKey, JSON.stringify(['preparo']));
-    localStorage.setItem(skillTreeStepsStorageKey, JSON.stringify(['preparo:wash-resin']));
-    localStorage.setItem(checklistStorageKey, JSON.stringify(['Pincel fino n. 2']));
+    localStorage.setItem(
+      skillTreeStepsStorageKey,
+      JSON.stringify(['preparo:wash-resin']),
+    );
+    localStorage.setItem(
+      checklistStorageKey,
+      JSON.stringify(['Pincel fino n. 2']),
+    );
     localStorage.setItem(academyResumeStorageKey, 'fundamentos/prep');
     localStorage.setItem(
       preferencesStorageKey,
@@ -101,17 +110,21 @@ describe('atelier backup v4 academy & preferences payload', () => {
     restoreAcademyBackup(academy);
     restorePreferencesBackup(prefs);
 
-    expect(JSON.parse(localStorage.getItem(academyLessonsStorageKey)!)).toEqual([
-      'fundamentos/prep',
+    expect(JSON.parse(localStorage.getItem(academyLessonsStorageKey)!)).toEqual(
+      ['fundamentos/prep'],
+    );
+    expect(JSON.parse(localStorage.getItem(skillTreeStorageKey)!)).toEqual([
+      'preparo',
     ]);
-    expect(JSON.parse(localStorage.getItem(skillTreeStorageKey)!)).toEqual(['preparo']);
-    expect(JSON.parse(localStorage.getItem(skillTreeStepsStorageKey)!)).toEqual([
-      'preparo:wash-resin',
-    ]);
+    expect(JSON.parse(localStorage.getItem(skillTreeStepsStorageKey)!)).toEqual(
+      ['preparo:wash-resin'],
+    );
     expect(JSON.parse(localStorage.getItem(checklistStorageKey)!)).toEqual([
       'Pincel fino n. 2',
     ]);
-    expect(localStorage.getItem(academyResumeStorageKey)).toBe('fundamentos/prep');
+    expect(localStorage.getItem(academyResumeStorageKey)).toBe(
+      'fundamentos/prep',
+    );
     expect(readPreferencesBackup()).toEqual(prefs);
   });
 });
@@ -175,5 +188,40 @@ describe('atelier backup grande (>32 MB, sintético)', () => {
       ),
     ).rejects.toThrow('backup-too-large');
     expect(yielded).toBeLessThan(10);
+  });
+});
+
+describe('atelier backup section report helpers', () => {
+  it('accepts legacy paint keys and new stable ids, deduped', async () => {
+    const { readBackupPaintIds } = await import('./atelier-backup');
+    const legacy = JSON.stringify(['Vallejo', 'Model Color', '70.951']);
+    expect(
+      readBackupPaintIds([legacy, 'vallejo-model-color-70.951', legacy]),
+    ).toEqual({
+      ids: [legacy, 'vallejo-model-color-70.951'],
+      invalidCount: 0,
+    });
+  });
+
+  it('counts invalid wishlist entries instead of dropping them silently', async () => {
+    const { backupReportHasInvalid, readBackupPaintIds } =
+      await import('./atelier-backup');
+    expect(readBackupPaintIds(['ok-id', 42, '', null])).toEqual({
+      ids: ['ok-id'],
+      invalidCount: 3,
+    });
+    expect(readBackupPaintIds('not-a-list')).toBeUndefined();
+    expect(
+      backupReportHasInvalid([
+        { section: 'recipes', status: 'restored', count: 2 },
+        { section: 'wishlist', status: 'invalid', count: 1 },
+      ]),
+    ).toBe(true);
+    expect(
+      backupReportHasInvalid([
+        { section: 'recipes', status: 'restored', count: 2 },
+        { section: 'academy', status: 'absent', count: 0 },
+      ]),
+    ).toBe(false);
   });
 });

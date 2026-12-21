@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { academyPublicPages } from '../domain/academy/public-pages';
 import { publicPages } from './public-pages';
 import {
+  buscarTintaPath,
   buildCanonicalAliases,
   canonicalAliases,
   canonicalPathFor,
   cel3dPath,
   celModelIds,
   colorSubRoutes,
+  findColorsPath,
   noIndexPaths,
+  normalizeColorTarget,
   parentRouteFor,
+  readColorTarget,
   routeModules,
   studioPages,
 } from './route-inventory';
@@ -86,6 +90,37 @@ describe('route inventory internal consistency', () => {
         path in canonicalAliases;
       expect(reachable, path).toBe(true);
     }
+  });
+
+  it('color sub-routes are canonical, never redirected to inventory', () => {
+    for (const sub of colorSubRoutes) {
+      const path = '/encontrar-cores/' + sub;
+      expect(canonicalAliases[path], path).toBeUndefined();
+      expect(canonicalPathFor(path), path).toBe(path);
+      expect(allPagePaths.has(path), path).toBe(true);
+      expect(
+        vercel.redirects.some((entry) => entry.source === path),
+        path,
+      ).toBe(false);
+    }
+    expect(noIndexPaths.has('/encontrar-cores')).toBe(false);
+    expect(noIndexPaths.has('/encontrar-cores/buscar-tinta')).toBe(false);
+    expect(noIndexPaths.has('/encontrar-cores/marcas')).toBe(false);
+    expect(noIndexPaths.has('/encontrar-cores/minhas-tintas')).toBe(true);
+  });
+
+  it('color target survives in ?cor=rrggbb and rejects invalid values', () => {
+    expect(buscarTintaPath('#D46B26')).toBe(
+      '/encontrar-cores/buscar-tinta?cor=d46b26',
+    );
+    expect(findColorsPath('7295da')).toBe('/encontrar-cores?cor=7295da');
+    expect(buscarTintaPath()).toBe('/encontrar-cores/buscar-tinta');
+    expect(buscarTintaPath('vermelho')).toBe('/encontrar-cores/buscar-tinta');
+    expect(readColorTarget('?cor=D46B26')).toBe('d46b26');
+    expect(readColorTarget('?cor=%23d46b26')).toBe('d46b26');
+    expect(readColorTarget('?cor=xyz')).toBeUndefined();
+    expect(readColorTarget('')).toBeUndefined();
+    expect(normalizeColorTarget('#abc')).toBeUndefined();
   });
 
   it('route modules and noindex paths point at real pages', () => {
