@@ -77,8 +77,7 @@ export function AiStyles({
   const [activeSource, setActiveSource] = useState<ActiveSource>('local');
   const [viewMode, setViewMode] = useState<ViewMode>('compare');
   const [workerUrl, setWorkerUrl] = useState(readAiWorkerUrl);
-  const [disclosureOpen, setDisclosureOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [step2Tab, setStep2Tab] = useState<'style' | 'prompt'>('style');
   const [busyLocal, setBusyLocal] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [busyAi, setBusyAi] = useState(false);
@@ -524,7 +523,7 @@ export function AiStyles({
                 {(source || note || presetId !== stylePresets[0]!.id) && (
                   <button
                     type="button"
-                    className="tool-secondary ai-styles-reset-btn"
+                    className="tool-text-action ai-styles-reset-btn"
                     onClick={resetAiStyles}
                   >
                     <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
@@ -534,65 +533,76 @@ export function AiStyles({
             </div>
 
             <div
-              className="ai-style-presets"
+              className="tool-modes ai-step2-tabs"
               role="group"
               aria-label={t.aiStyles.step2Title}
-              onKeyDown={(event) => handleArrowFocus(event)}
             >
-              {stylePresets.map((item) => {
-                const localized = t.aiStyles.presets[item.id];
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="ai-style-preset"
-                    aria-pressed={preset.id === item.id}
-                    onClick={() => selectPreset(item.id)}
-                  >
-                    <img
-                      className="ai-style-preset-thumb"
-                      src={item.image}
-                      alt=""
-                      width={240}
-                      height={150}
-                      loading="lazy"
-                    />
-                    <span className="ai-style-preset-head">
-                      <strong>{localized.label}</strong>
-                      <span className="ai-style-swatches" aria-hidden="true">
-                        {item.swatches.map((hex) => (
-                          <span key={hex} style={{ background: hex }} />
-                        ))}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                aria-pressed={step2Tab === 'style'}
+                onClick={() => setStep2Tab('style')}
+              >
+                Estilos
+              </button>
+              <button
+                type="button"
+                aria-pressed={step2Tab === 'prompt'}
+                onClick={() => setStep2Tab('prompt')}
+              >
+                {t.aiStyles.promptSummary}
+              </button>
             </div>
 
-            <p className="ai-styles-note">
-              {t.aiStyles.presets[preset.id].description}
-            </p>
+            {step2Tab === 'style' ? (
+              <>
+                <div
+                  className="ai-style-presets"
+                  role="group"
+                  aria-label={t.aiStyles.step2Title}
+                  onKeyDown={(event) => handleArrowFocus(event)}
+                >
+                  {stylePresets.map((item) => {
+                    const localized = t.aiStyles.presets[item.id];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="ai-style-preset"
+                        aria-pressed={preset.id === item.id}
+                        onClick={() => selectPreset(item.id)}
+                      >
+                        <img
+                          className="ai-style-preset-thumb"
+                          src={item.image}
+                          alt=""
+                          width={240}
+                          height={150}
+                          loading="lazy"
+                        />
+                        <span className="ai-style-preset-head">
+                          <strong>{localized.label}</strong>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <label className="ai-styles-field">
-              <span>{t.aiStyles.noteLabel}</span>
-              <input
-                type="text"
-                maxLength={140}
-                placeholder={t.aiStyles.notePlaceholder}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </label>
+                <p className="ai-styles-note">
+                  {t.aiStyles.presets[preset.id].description}
+                </p>
 
-            <details
-              className="studio-disclosure ai-worker-disclosure"
-              open={disclosureOpen}
-              onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
-            >
-              <summary>
-                <span>{t.aiStyles.promptSummary}</span>
-              </summary>
+                <label className="ai-styles-field">
+                  <span>{t.aiStyles.noteLabel}</span>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    placeholder={t.aiStyles.notePlaceholder}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                  />
+                </label>
+              </>
+            ) : (
               <div className="ai-worker-body">
                 <div className="ai-worker-prompt-head">
                   <span>Prompt</span>
@@ -623,49 +633,37 @@ export function AiStyles({
                 <p className="ai-styles-note">{t.aiStyles.aiLimitNote}</p>
 
                 <div className="ai-worker-advanced">
-                  <button
-                    type="button"
-                    className="ai-worker-advanced-toggle"
-                    aria-expanded={advancedOpen}
-                    onClick={() => setAdvancedOpen((prev) => !prev)}
-                  >
-                    {advancedOpen
-                      ? t.aiStyles.advancedHide
-                      : t.aiStyles.advancedShow}
-                  </button>
-
-                  {advancedOpen && (
-                    <div className="ai-worker-advanced-fields">
-                      <label className="ai-styles-field">
-                        <span>{t.aiStyles.workerUrlLabel}</span>
-                        <input
-                          type="url"
-                          placeholder={defaultAiWorkerUrl}
-                          value={workerUrl}
-                          onChange={(event) => {
-                            const next = event.target.value;
-                            setWorkerUrl(next);
-                            saveAiWorkerUrl(next);
-                          }}
-                        />
-                      </label>
-                      {isCustomWorker && (
-                        <button
-                          type="button"
-                          className="tool-secondary"
-                          onClick={() => {
-                            setWorkerUrl(defaultAiWorkerUrl);
-                            saveAiWorkerUrl('');
-                          }}
-                        >
-                          {t.aiStyles.restoreWorker}
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <strong>{t.aiStyles.advancedShow}</strong>
+                  <div className="ai-worker-advanced-fields">
+                    <label className="ai-styles-field">
+                      <span>{t.aiStyles.workerUrlLabel}</span>
+                      <input
+                        type="url"
+                        placeholder={defaultAiWorkerUrl}
+                        value={workerUrl}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setWorkerUrl(next);
+                          saveAiWorkerUrl(next);
+                        }}
+                      />
+                    </label>
+                    {isCustomWorker && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() => {
+                          setWorkerUrl(defaultAiWorkerUrl);
+                          saveAiWorkerUrl('');
+                        }}
+                      >
+                        {t.aiStyles.restoreWorker}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </details>
+            )}
 
             {turnstileSiteKey && (
               <div className="ai-turnstile">
@@ -761,14 +759,14 @@ export function AiStyles({
           </section>
 
           <section
-            className="tool-surface ai-styles-bridge"
+            className="ai-styles-bridge"
             aria-label={t.aiStyles.bridgeBtn}
           >
             <div className="ai-styles-bridge-copy">
               <strong>{t.aiStyles.bridgeTitle}</strong>
               <span>{t.aiStyles.bridgeDesc}</span>
             </div>
-            <button type="button" className="tool-secondary" onClick={onCel}>
+            <button type="button" className="tool-text-action" onClick={onCel}>
               {t.aiStyles.bridgeBtn}{' '}
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>

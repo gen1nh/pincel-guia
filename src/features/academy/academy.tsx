@@ -889,8 +889,8 @@ export function Academy({
               <div className="academy-lesson-block">
                 <strong className="academy-block-label">Prática guiada</strong>
                 <p>{lesson.drill}</p>
-                <details className="studio-disclosure">
-                  <summary>Separe para praticar</summary>
+                <div className="academy-practice-kit">
+                  <strong>Separe para praticar</strong>
                   <ul>
                     <li>Uma peça de teste ou uma sobra com relevo.</li>
                     <li>
@@ -902,7 +902,7 @@ export function Academy({
                       pintar.
                     </li>
                   </ul>
-                </details>
+                </div>
               </div>
             </div>
             {(lesson.colors ||

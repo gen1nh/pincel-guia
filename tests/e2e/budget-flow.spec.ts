@@ -83,8 +83,12 @@ test('configurable budget shows packages and conditions without internal costs',
   });
 
   await page.goto('/orcamento');
+  // Four free steps; Trabalho (pieces + service level) opens first.
   await expect(
-    page.getByRole('heading', { name: 'Serviço e etapas' }),
+    page.getByRole('tab', { name: 'Trabalho', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('heading', { name: 'Trabalho', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Nível de serviço')).toHaveValue('paint-simple');
 
@@ -99,12 +103,20 @@ test('configurable budget shows packages and conditions without internal costs',
   await expect(
     page.getByRole('button', { name: 'Imprimir proposta' }),
   ).toBeEnabled();
-  // Closing and rates start collapsed; stages are marked rows.
-  await expect(
-    page.getByText('Fechamento e condições comerciais'),
-  ).toBeVisible();
+  // Closing lives in its own step: margin stays out of Trabalho and
+  // only appears after opening Fechamento, whose inner tabs separate
+  // conditions from rates.
   await expect(page.getByLabel(/Margem %/)).toBeHidden();
-  await expect(page.getByText('Minhas taxas', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Fechamento', exact: true }).click();
+  await expect(
+    page.getByRole('tab', { name: 'Fechamento e condições comerciais' }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Margem %/)).toBeVisible();
+  await expect(
+    page.getByRole('tab', { name: 'Minhas taxas', exact: true }),
+  ).toBeVisible();
+  // Stages are marked rows in the Etapas step.
+  await page.getByRole('tab', { name: 'Etapas', exact: true }).click();
   await expect(
     page.getByRole('checkbox', { name: 'Incluir: Impressão / máquina' }),
   ).toBeChecked();
@@ -129,9 +141,10 @@ test('resin preset lands as compact marked rows without punishing errors', async
   await expect(
     page.getByRole('button', { name: /Como funciona/ }).first(),
   ).toBeVisible();
-  // Closing starts collapsed on the empty screen.
+  // Closing is its own step, so margin is hidden on the opening step.
   await expect(page.getByLabel(/Margem %/)).toBeHidden();
 
+  await page.getByRole('tab', { name: 'Etapas', exact: true }).click();
   await page.getByRole('button', { name: 'Montar fluxo de resina' }).click();
 
   const stageCards = page.locator('.budget-stage-card');
@@ -142,20 +155,30 @@ test('resin preset lands as compact marked rows without punishing errors', async
   ).toBeVisible();
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
   await expect(page.getByText('Falta corrigir')).toHaveCount(0);
-  // Stage settings stay folded until asked, one at a time.
+  // Stage settings stay in a modal until asked, one at a time.
   await expect(page.getByLabel('Entra a partir de')).toHaveCount(0);
   await page.getByRole('button', { name: /Ajustes da etapa: Preparo/ }).click();
   await expect(page.getByLabel('Entra a partir de')).toHaveCount(1);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
+  await expect(page.getByLabel('Entra a partir de')).toHaveCount(0);
 
-  // The service level is a shortcut that marks stages in plain sight.
+  // The service level (Trabalho step) is a shortcut that marks stages
+  // in plain sight (Etapas step).
   const painting = page.getByRole('checkbox', {
     name: 'Incluir: Pintura',
     exact: true,
   });
   await expect(painting).toBeChecked();
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
   await page.getByLabel('Nível de serviço').selectOption('raw-clean');
+  await page.getByRole('tab', { name: 'Etapas', exact: true }).click();
   await expect(painting).not.toBeChecked();
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
   await page.getByLabel('Nível de serviço').selectOption('paint-simple');
+  await page.getByRole('tab', { name: 'Etapas', exact: true }).click();
   await expect(painting).toBeChecked();
 
   const overflow = await page.evaluate(

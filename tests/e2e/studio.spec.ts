@@ -154,6 +154,8 @@ test('budget searches and confirms a material in place before creating a PDF', a
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/orcamento');
+  // Materials live in their own free step.
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   const add = page.getByRole('button', {
     name: 'Adicionar insumo',
     exact: true,
@@ -190,11 +192,23 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(
     page.getByRole('group', { name: /Resina Anycubic/ }),
   ).toBeVisible();
+  // Piece count is in the Trabalho step; material totals sit in the
+  // calculation-details modal off the fixed rail.
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
   await page.getByLabel('Quantas peças neste trabalho?').fill('3');
-  await expect(page.locator('#quote-material-totals dd')).toHaveText([
+  await page
+    .getByRole('button', { name: 'Detalhes do cálculo', exact: true })
+    .click();
+  const calcDialog = page.getByRole('dialog', {
+    name: 'Detalhes do cálculo',
+  });
+  await expect(calcDialog.locator('#quote-material-totals dd')).toHaveText([
     /30,00/,
     /10,00/,
   ]);
+  await calcDialog
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
   await page.getByLabel('Quantas peças neste trabalho?').fill('0');
   // No zero/dash rows in the internal reading: the calm note names what
   // is missing instead.
@@ -202,11 +216,16 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(page.getByText(/Falta preencher/)).toBeVisible();
   await page.getByLabel('Quantas peças neste trabalho?').fill('3');
 
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await add.click();
   await search.fill('citadel');
   await dialog
     .getByRole('button', { name: /Selecionar .*Citadel/ })
     .first()
+    .click();
+  // Package unit sits in the editor's Ajustes tab.
+  await dialog
+    .getByRole('tab', { name: 'Ajustes do insumo', exact: true })
     .click();
   await expect(dialog.getByLabel('Unidade da embalagem')).toHaveValue('mL');
   await dialog.getByRole('button', { name: 'Voltar à busca' }).click();
@@ -224,13 +243,21 @@ test('budget searches and confirms a material in place before creating a PDF', a
   ).toHaveCount(0);
 
   await page.reload();
-  await expect(page.locator('#quote-material-totals dd')).toHaveText([
+  await page
+    .getByRole('button', { name: 'Detalhes do cálculo', exact: true })
+    .click();
+  await expect(calcDialog.locator('#quote-material-totals dd')).toHaveText([
     /30,00/,
     /10,00/,
   ]);
+  await calcDialog
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await page
     .getByRole('button', { name: /Salvar Resina Anycubic.* como preset/ })
     .click();
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Dados para o cliente' }),
   ).toBeVisible();
@@ -259,6 +286,7 @@ test('budget searches and confirms a material in place before creating a PDF', a
   await expect(exportButton).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
   await page.reload();
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await expect(
     page.getByRole('group', { name: /Resina Anycubic/ }),
   ).toHaveCount(1);
@@ -281,6 +309,7 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
 }) => {
   const other = await context.newPage();
   await page.goto('/orcamento');
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await page
     .getByRole('button', { name: 'Adicionar insumo', exact: true })
     .click();
@@ -291,8 +320,11 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Preço da embalagem/).fill('1,005');
   await dialog.getByLabel(/Quantidade gasta neste trabalho/).fill('1000');
-  await dialog.getByText('Ajustes do insumo').click();
+  await dialog
+    .getByRole('tab', { name: 'Ajustes do insumo', exact: true })
+    .click();
   await dialog.getByLabel('Unidade da embalagem').selectOption('kg');
+  await dialog.getByRole('tab', { name: 'Material', exact: true }).click();
   // g/mL conversion needs the resin density; without it the package size
   // is cleared instead of inventing 1 g = 1 mL.
   await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue('');
@@ -306,8 +338,11 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
     /1,01/,
   );
   await page.getByRole('button', { name: /Editar Resina Anycubic/ }).click();
-  await dialog.getByText('Ajustes do insumo').click();
+  await dialog
+    .getByRole('tab', { name: 'Ajustes do insumo', exact: true })
+    .click();
   await dialog.getByLabel('Unidade da embalagem').selectOption('mL');
+  await dialog.getByRole('tab', { name: 'Material', exact: true }).click();
   await expect(dialog.getByLabel(/Quantidade na embalagem/)).toHaveValue(
     '1000',
   );
@@ -317,6 +352,8 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
   await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
 
   await other.goto('/orcamento');
+  // Both tabs edit Trabalho-step fields concurrently.
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
   await Promise.all([
     page.getByLabel('Quantas peças neste trabalho?').fill('4'),
     other.getByLabel('Projeto ou serviço').fill('Lote para exposição'),
@@ -328,6 +365,7 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
   await expect(page.getByLabel('Quantas peças neste trabalho?')).toHaveValue(
     '4',
   );
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await page.getByRole('button', { name: /Editar Resina Anycubic/ }).click();
   await dialog.getByRole('button', { name: 'Remover insumo' }).click();
   await expect(
@@ -1293,7 +1331,13 @@ test('atelier reports duplicate imports and keeps both selected recipes', async 
   page,
 }) => {
   await page.goto('/#meu-atelie');
-  await page.getByText('Backup de receitas', { exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Backup de receitas', exact: true })
+    .click();
+  const backupDialog = page.getByRole('dialog', {
+    name: 'Backup de receitas',
+  });
+  await expect(backupDialog).toBeVisible();
   const recipes = ['Azul', 'Verde', 'Violeta'].map((name, i) => ({
     id: String(i),
     name,
@@ -1306,7 +1350,7 @@ test('atelier reports duplicate imports and keeps both selected recipes', async 
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ version: 1, recipes })),
   };
-  const input = page.locator('input[type=file]');
+  const input = backupDialog.locator('input[type=file]');
   await input.setInputFiles(backup);
   await expect(
     page.getByText('Receitas adicionadas: 3. Duplicadas ignoradas: 0.'),
@@ -1315,6 +1359,10 @@ test('atelier reports duplicate imports and keeps both selected recipes', async 
   await expect(
     page.getByText('Receitas adicionadas: 0. Duplicadas ignoradas: 3.'),
   ).toBeVisible();
+  await backupDialog
+    .getByRole('button', { name: 'Pronto', exact: true })
+    .click();
+  await expect(backupDialog).toBeHidden();
   const options = page.getByRole('checkbox', { name: 'Comparar' });
   await options.nth(0).check();
   await options.nth(1).check();

@@ -27,6 +27,7 @@ import { ArrowUpRight, ReceiptText, Search } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
 import type { RecipePaint } from '../domain/color/saved-recipe';
+import type { PieceSize } from '../domain/color/paint-usage';
 import './workspace.css';
 import { publicPages } from './public-pages';
 import { applyPageMetadata } from '../infrastructure/page-metadata';
@@ -221,6 +222,7 @@ function StudioApp() {
     Boolean(sharedInitialMix),
   );
   const [primerRequest, setPrimerRequest] = useState(0);
+  const [initialPiece, setInitialPiece] = useState<PieceSize | undefined>();
   const [initialPrimer, setInitialPrimer] = useState<PrimerSetup | undefined>(
     () => sharedInitialMix?.primer,
   );
@@ -425,6 +427,7 @@ function StudioApp() {
     preparation?: Preparation,
     primer?: PrimerSetup,
     origin?: MixOrigin,
+    piece?: PieceSize,
   ) {
     function apply() {
       try {
@@ -439,6 +442,7 @@ function StudioApp() {
       setInitialPreparation(preparation);
       setInitialPrimer(primer);
       setInitialOrigin(origin);
+      setInitialPiece(piece);
       setPrimerRequest(0);
       setMixVersion((version) => version + 1);
       go('lab', page === 'colors' ? 'color-search-results' : undefined);
@@ -691,6 +695,7 @@ function StudioApp() {
                         initialThinner={initialThinner}
                         initialPreparation={initialPreparation}
                         initialPrimer={initialPrimer}
+                        initialPiece={initialPiece}
                         initialOrigin={initialOrigin}
                         primerRequest={primerRequest}
                       />
@@ -936,6 +941,7 @@ function StudioApp() {
                             recipe.preparation,
                             recipe.primer,
                             (recipe as { origin?: MixOrigin }).origin,
+                            recipe.piece,
                           )
                         }
                         onMix={() => go('lab')}

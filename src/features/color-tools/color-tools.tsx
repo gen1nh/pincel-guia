@@ -66,6 +66,7 @@ import {
   type UnlockRequest,
 } from './paint-calculation';
 import { FilterBar } from '../../ui/filter-bar';
+import { StudioDialog } from '../../ui/studio-dialog';
 import type {
   MixOriginNote,
   RecipePaint,
@@ -478,14 +479,11 @@ function CatalogPaintRow({
           <strong>{paint.name}</strong>
           <small className="muted">
             {paint.brand}
-            {paint.code ? ` · ${paint.code}` : ''} ·{' '}
-            {paintFinishLabel(t, paint)}
-          </small>
-          <small className="color-row-distance">
-            {closenessText(t, distance)} ·{' '}
-            {formatMessage(t.colorSearch.distanceLabel, {
-              distance: formatDistance(distance),
-            })}
+            {paint.code ? ` · ${paint.code}` : ''}
+            {physicalInfo(paint).finish !== 'standard'
+              ? ` · ${paintFinishLabel(t, paint)}`
+              : ''}{' '}
+            · {closenessText(t, distance)}
             {isOwned ? ` · ${t.colorSearch.inStockShort}` : ''}
           </small>
         </span>
@@ -498,12 +496,13 @@ function CatalogPaintRow({
       <div className="color-result-tools">
         <button
           type="button"
-          className={`paint-square-action${isOwned ? ' is-wanted' : ''}`}
+          className={`paint-square-action color-ghost-btn${isOwned ? ' is-wanted' : ''}`}
           aria-pressed={isOwned}
+          title={`${t.colorSearch.markOwned}: ${paint.name}`}
           aria-label={`${t.colorSearch.markOwned}: ${paint.name}`}
           onClick={() => onToggleOwned(paint, !isOwned)}
         >
-          <Check size={12} aria-hidden="true" /> {t.colorSearch.markOwned}
+          <Check size={16} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -641,10 +640,9 @@ export function ColorTools({
   );
   const [test, setTest] = useState<TestState | undefined>(initial.session.test);
   const [mixMessage, setMixMessage] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [buyExpanded, setBuyExpanded] = useState(false);
+  const filtersDialog = useRef<HTMLDialogElement>(null);
+  const [buyLimit, setBuyLimit] = useState(6);
   const sessionOwned = useSessionOwnedPaints();
-  const filterGroup = useRef<HTMLDivElement>(null);
   const mixesListRef = useRef<HTMLUListElement>(null);
 
   const deferredTarget = useDeferredValue(target);
@@ -788,7 +786,7 @@ export function ColorTools({
   }, []);
 
   const updateTarget = useCallback((hex: string, label?: string) => {
-    setBuyExpanded(false);
+    setBuyLimit(6);
     setTarget(hex);
     setTargetChosen(true);
     setContext(label);
@@ -910,6 +908,30 @@ export function ColorTools({
     [paints, range, finish, ownedOnly, owned],
   );
 
+  const filterBrandCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const paint of pool) {
+      counts.set(paint.brand, (counts.get(paint.brand) ?? 0) + 1);
+    }
+    return counts;
+  }, [pool]);
+
+  const filterRangeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const paint of paints) {
+      if (
+        (brand && paint.brand !== brand) ||
+        (finish && physicalInfo(paint).finish !== finish) ||
+        (ownedOnly && !owned.has(paintKey(paint))) ||
+        !paint.range
+      ) {
+        continue;
+      }
+      counts.set(paint.range, (counts.get(paint.range) ?? 0) + 1);
+    }
+    return counts;
+  }, [paints, brand, finish, ownedOnly, owned]);
+
   const catalogGroups = useMemo(() => {
     if (!paints.length || !showPaths) return [];
     if (!showAll) {
@@ -956,7 +978,7 @@ export function ColorTools({
           paintIdentity(item.paint) !== paintIdentity(recommendation.paint),
       )
     : catalogByDistance;
-  const visibleBuyList = buyExpanded ? buyList : buyList.slice(0, 10);
+  const visibleBuyList = buyList.slice(0, buyLimit);
 
   const bestOwnedDistance =
     ownedRecipes[0]?.distance ?? ownedDirectMatches[0]?.distance;
@@ -1258,6 +1280,15 @@ export function ColorTools({
           },
         ]
       : []),
+    ...(!showAll
+      ? [
+          {
+            key: 'closestOnly',
+            label: t.colorSearch.showOnlyClosest,
+            clear: () => setShowAll(true),
+          },
+        ]
+      : []),
   ];
 
   const routePath = normalizeColorPath();
@@ -1525,79 +1556,93 @@ export function ColorTools({
               <button
                 type="button"
                 className="tool-secondary"
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen((open) => !open)}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  filtersDialog.current?.showModal();
+                  requestAnimationFrame(() => {
+                    filtersDialog.current
+                      ?.querySelector<HTMLElement>('select, input, button')
+                      ?.focus();
+                  });
+                }}
               >
                 <SlidersHorizontal size={15} aria-hidden="true" />
                 {t.colorSearch.activeFilters}
                 {activeChips.length > 0 ? ` (${activeChips.length})` : ''}
               </button>
-              {refTab === 'color' && (
+              <span className="reference-input-ghosts">
+                {refTab === 'color' && (
+                  <button
+                    type="button"
+                    className="color-ghost-btn"
+                    title={t.common.reset}
+                    aria-label={t.common.reset}
+                    onClick={resetSearch}
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                  </button>
+                )}
+                {showPaths && (
+                  <>
+                    <button
+                      type="button"
+                      className="color-ghost-btn"
+                      title={t.colorSearch.copyHex}
+                      aria-label={t.colorSearch.copyHex}
+                      onClick={() =>
+                        void copyText(
+                          target.toUpperCase(),
+                          t.colorSearch.hexCopied,
+                        )
+                      }
+                    >
+                      <Copy size={16} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="color-ghost-btn"
+                      title={t.colorSearch.shareResult}
+                      aria-label={t.colorSearch.shareResult}
+                      onClick={() => void shareResult()}
+                    >
+                      <Share2 size={16} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </span>
+              {onSendToAi && photoReady && showPaths && (
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={resetSearch}
+                  onClick={() => {
+                    const snap = photoSnapshotRef.current?.();
+                    if (snap) onSendToAi(snap);
+                  }}
                 >
-                  <RotateCcw size={15} aria-hidden="true" /> {t.common.reset}
+                  <Sparkles size={15} aria-hidden="true" />{' '}
+                  {t.imageExtractor.sendToAiBtn}
                 </button>
-              )}
-              {showPaths && (
-                <>
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={() =>
-                      void copyText(
-                        target.toUpperCase(),
-                        t.colorSearch.hexCopied,
-                      )
-                    }
-                  >
-                    <Copy size={15} aria-hidden="true" />{' '}
-                    {t.colorSearch.copyHex}
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={() => void shareResult()}
-                  >
-                    <Share2 size={15} aria-hidden="true" />{' '}
-                    {t.colorSearch.shareResult}
-                  </button>
-                  {onSendToAi && photoReady && (
-                    <button
-                      type="button"
-                      className="tool-secondary"
-                      onClick={() => {
-                        const snap = photoSnapshotRef.current?.();
-                        if (snap) onSendToAi(snap);
-                      }}
-                    >
-                      <Sparkles size={15} aria-hidden="true" />{' '}
-                      {t.imageExtractor.sendToAiBtn}
-                    </button>
-                  )}
-                </>
               )}
             </div>
 
-            {filtersOpen && (
-              <div
-                ref={filterGroup}
-                className="color-filters-open"
-                role="group"
-                aria-label={t.colorSearch.brandLabel}
-              >
+            <StudioDialog
+              dialogRef={filtersDialog}
+              title={t.colorSearch.activeFilters}
+            >
+              <div className="color-filters-dialog">
                 <FilterBar
                   as="div"
                   variant="inline"
-                  resetLabel={t.common.clearFilters}
+                  ariaLabel={t.colorSearch.activeFilters}
                   selects={[
                     {
                       label: t.colorSearch.brandLabel,
                       value: brand,
-                      emptyLabel: t.colorSearch.allBrands,
-                      options: brands,
+                      emptyLabel: `${t.colorSearch.allBrands} · ${pool.length}`,
+                      options: brands.map((value) => ({
+                        value,
+                        label: `${value} · ${filterBrandCounts.get(value) ?? 0}`,
+                      })),
                       onChange: (next) => {
                         setBrand(next);
                         setRange('');
@@ -1608,7 +1653,10 @@ export function ColorTools({
                       label: t.colorSearch.rangeLabel,
                       value: range,
                       emptyLabel: t.colorSearch.allRanges,
-                      options: ranges,
+                      options: ranges.map((value) => ({
+                        value,
+                        label: `${value} · ${filterRangeCounts.get(value) ?? 0}`,
+                      })),
                       onChange: (next) => {
                         setRange(next);
                         setShowAll(true);
@@ -1642,25 +1690,49 @@ export function ColorTools({
                       checked: advanced,
                       onChange: setAdvanced,
                     },
+                    {
+                      label: t.colorSearch.showMorePaints,
+                      checked: showAll,
+                      onChange: setShowAll,
+                    },
                   ]}
-                  onReset={
-                    activeChips.length
-                      ? () => {
-                          setBrand('');
-                          setRange('');
-                          setFinish('');
-                          setAdvanced(false);
-                          setOwnedOnly(false);
-                          setShowAll(true);
-                          filterGroup.current
-                            ?.querySelector<HTMLSelectElement>('select')
-                            ?.focus();
-                        }
-                      : undefined
-                  }
                 />
+                <div className="studio-dialog-actions">
+                  {activeChips.length > 0 && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={(event) => {
+                        setBrand('');
+                        setRange('');
+                        setFinish('');
+                        setAdvanced(false);
+                        setOwnedOnly(false);
+                        setShowAll(true);
+                        // This button unmounts once no filter is active;
+                        // hand focus to the first filter instead of
+                        // dropping it on <body>.
+                        const dialog = event.currentTarget.closest('dialog');
+                        requestAnimationFrame(() => {
+                          dialog
+                            ?.querySelector<HTMLElement>('select')
+                            ?.focus();
+                        });
+                      }}
+                    >
+                      {t.common.clearFilters}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="tool-primary"
+                    onClick={() => filtersDialog.current?.close()}
+                  >
+                    {t.common.close}
+                  </button>
+                </div>
               </div>
-            )}
+            </StudioDialog>
           </section>
 
           <div className="color-search-results reference-results-col">
@@ -1678,6 +1750,9 @@ export function ColorTools({
                 className="tool-surface reference-recommendation"
                 aria-label={recommendation.paint.name}
               >
+                <h2 className="reference-recommendation-title">
+                  {t.nearestPaint.title}
+                </h2>
                 <button
                   type="button"
                   className="reference-recommendation-main"
@@ -1696,8 +1771,10 @@ export function ColorTools({
                       {recommendation.paint.brand}
                       {recommendation.paint.code
                         ? ` · ${recommendation.paint.code}`
-                        : ''}{' '}
-                      · {paintFinishLabel(t, recommendation.paint)}
+                        : ''}
+                      {physicalInfo(recommendation.paint).finish !== 'standard'
+                        ? ` · ${paintFinishLabel(t, recommendation.paint)}`
+                        : ''}
                     </span>
                     <span>
                       {closenessText(t, recommendation.distance)} ·{' '}
@@ -1848,14 +1925,12 @@ export function ColorTools({
                           <span className="image-match-meta">
                             <strong title={paint.name}>{paint.name}</strong>
                             <small title={formatPaintMeta(paint)}>
-                              {formatPaintMeta(paint)}
-                            </small>
-                            <small className="color-row-distance">
+                              {paint.brand}
+                              {paint.code ? ` · ${paint.code}` : ''} ·{' '}
                               {closenessText(t, distance)} ·{' '}
                               {formatMessage(t.colorSearch.distanceLabel, {
                                 distance: formatDistance(distance),
-                              })}{' '}
-                              · {t.imageExtractor.inStockBadge}
+                              })}
                             </small>
                           </span>
                         </button>
@@ -1976,7 +2051,10 @@ export function ColorTools({
                       </span>
                       <span className="image-match-meta">
                         <strong>{unlock.paint.name}</strong>
-                        <small>{formatPaintMeta(unlock.paint)}</small>
+                        <small title={formatPaintMeta(unlock.paint)}>
+                          {unlock.paint.brand}
+                          {unlock.paint.code ? ` · ${unlock.paint.code}` : ''}
+                        </small>
                         {unlock.distance !== undefined && (
                           <small className="color-row-distance">
                             {formatMessage(t.colorSearch.unlockResultDistance, {
@@ -2081,17 +2159,6 @@ export function ColorTools({
                         ? t.colorSearch.hideMixes
                         : t.colorSearch.showMixes}
                     </button>
-                    {catalogMatchCount > 0 && (
-                      <button
-                        type="button"
-                        className="tool-secondary tool-compact color-more-btn"
-                        onClick={() => setShowAll((current) => !current)}
-                      >
-                        {showAll
-                          ? t.colorSearch.showOnlyClosest
-                          : t.colorSearch.showMorePaints}
-                      </button>
-                    )}
                   </div>
                 </div>
 
@@ -2138,7 +2205,7 @@ export function ColorTools({
                     <button
                       type="button"
                       className="tool-secondary"
-                      onClick={() => setBuyExpanded(true)}
+                      onClick={() => setBuyLimit((current) => current + 12)}
                     >
                       {t.brandCatalog.showMorePrefix} (
                       {buyList.length - visibleBuyList.length}{' '}
@@ -2164,8 +2231,8 @@ export function ColorTools({
                     {t.colorSearch.hideMixes}
                   </button>
                 </div>
-                <details className="studio-disclosure" open={chosen.length > 0}>
-                  <summary>{t.colorSearch.chosenTitle}</summary>
+                <div className="reference-chosen">
+                  <h3>{t.colorSearch.chosenTitle}</h3>
                   <ul className="reference-chosen-list">
                     {chosen.map((paint) => (
                       <li key={paintIdentity(paint)}>
@@ -2174,8 +2241,10 @@ export function ColorTools({
                           style={{ background: paint.hex }}
                           aria-hidden="true"
                         />
-                        {paint.name} · {paint.brand} ·{' '}
-                        {paintFinishLabel(t, paint)}
+                        {paint.name} · {paint.brand}
+                        {physicalInfo(paint).finish !== 'standard'
+                          ? ` · ${paintFinishLabel(t, paint)}`
+                          : ''}
                         <button
                           type="button"
                           className="tool-secondary tool-compact"
@@ -2228,7 +2297,7 @@ export function ColorTools({
                     </p>
                   )}
                   {mixMessage && <p role="status">{mixMessage}</p>}
-                </details>
+                </div>
                 {mixing && (
                   <StudioLoader label={t.colorSearch.calculatingMixes} />
                 )}
@@ -2355,7 +2424,10 @@ export function ColorTools({
                           {paint.brand === 'Personalizada'
                             ? t.colorSearch.sessionCustomBrand
                             : paint.brand}{' '}
-                          {paint.name} · {paintFinishLabel(t, paint)}
+                          {paint.name}
+                          {physicalInfo(paint).finish !== 'standard'
+                            ? ` · ${paintFinishLabel(t, paint)}`
+                            : ''}
                         </span>
                       </li>
                     );

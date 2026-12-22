@@ -132,7 +132,6 @@ export function Corrector({
   const custom = useCustomPaints();
   const ownedOnly = ownedOnlyOverride ?? owned.size > 0;
   const [submitted, setSubmitted] = useState<SubmittedCorrection | null>(null);
-  const [freshOpen, setFreshOpen] = useState(false);
   const [appliedOrigin, setAppliedOrigin] = useState<string | undefined>();
   const [consumedIds, setConsumedIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -150,7 +149,7 @@ export function Corrector({
   const loupeCanvas = useRef<HTMLCanvasElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const adjustmentsRef = useRef<HTMLUListElement>(null);
-  const freshRef = useRef<HTMLDetailsElement>(null);
+  const freshRef = useRef<HTMLElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
   const resultsGridRef = useRef<HTMLUListElement>(null);
   const catalog = useCatalog();
@@ -248,7 +247,6 @@ export function Corrector({
       setHasCalculated(false);
       setLastResults(undefined);
       setSubmitted(null);
-      setFreshOpen(false);
       setAppliedOrigin(request.origin ?? 'local');
     }
   }
@@ -509,7 +507,6 @@ export function Corrector({
     setHasCalculated(false);
     setLastResults(undefined);
     setSubmitted(null);
-    setFreshOpen(false);
     setBasePaints(undefined);
     setBaseHex(undefined);
     setAppliedOrigin(undefined);
@@ -1135,7 +1132,6 @@ export function Corrector({
                   paints: candidatePool,
                 },
               });
-              setFreshOpen(false);
               setHasCalculated(true);
             }}
           >
@@ -1206,7 +1202,6 @@ export function Corrector({
                       type="button"
                       className="tool-primary tool-compact"
                       onClick={() => {
-                        setFreshOpen(true);
                         requestAnimationFrame(() =>
                           freshRef.current?.scrollIntoView({
                             behavior: 'smooth',
@@ -1380,17 +1375,12 @@ export function Corrector({
                 displayResults.adjustments.length === 0) &&
                 (displayResults.freshRecipes.length > 0 ||
                   displayResults.closestPaint) && (
-                  <details
+                  <section
                     ref={freshRef}
-                    className="studio-disclosure"
-                    open={
-                      freshOpen ||
-                      far ||
-                      displayResults.adjustments.length === 0
-                    }
-                    onToggle={(event) => setFreshOpen(event.currentTarget.open)}
+                    className="correction-fresh"
+                    aria-label={t.correctorExtra.cleanRecipesHeading}
                   >
-                    <summary>{t.correctorExtra.cleanRecipesHeading}</summary>
+                    <h3>{t.correctorExtra.cleanRecipesHeading}</h3>
                     <p className="muted">
                       {t.correctorExtra.cleanRecipesSubtitle}
                     </p>
@@ -1559,7 +1549,7 @@ export function Corrector({
                         );
                       })}
                     </ul>
-                  </details>
+                  </section>
                 )}
 
               <p className="muted">{t.correctorExtra.estimateNote}</p>

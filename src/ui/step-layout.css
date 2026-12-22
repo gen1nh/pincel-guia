@@ -1,0 +1,105 @@
+/* StepLayout (ui/step-layout.tsx): etapas livres + resumo fixo. */
+.step-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  grid-template-areas:
+    'nav nav'
+    'main summary';
+  align-items: start;
+  gap: var(--space-4) var(--space-6);
+  min-width: 0;
+}
+.step-layout-nav {
+  grid-area: nav;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.studio .step-layout-step {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.step-layout-step:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.step-layout-step[aria-current='step'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.step-layout-step-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--selection);
+  color: var(--text);
+  font: 700 0.875rem/1 var(--font-code);
+}
+.step-layout-step[aria-current='step'] .step-layout-step-number {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+.step-layout-step[data-done='true'] .step-layout-step-number {
+  background: var(--accent-brand);
+  color: #ffffff;
+}
+.step-layout-main {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.step-layout-summary {
+  grid-area: summary;
+  position: sticky;
+  top: calc(var(--space-12) + var(--space-8));
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+@media (max-width: 900px) {
+  .step-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'nav'
+      'main';
+    /* Espaço para o resumo fixo não cobrir o fim do formulário. */
+    padding-bottom: calc(var(--space-12) * 2 + env(safe-area-inset-bottom));
+  }
+  .step-layout-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+    scrollbar-width: none;
+  }
+  .step-layout-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .step-layout-summary {
+    position: fixed;
+    z-index: 25;
+    inset: auto var(--space-4)
+      calc(var(--space-4) + env(safe-area-inset-bottom)) var(--space-4);
+    max-height: 40dvh;
+    overflow: auto;
+    box-shadow:
+      var(--shadow-floating),
+      inset 0 0 0 1px var(--rim-strong);
+  }
+}

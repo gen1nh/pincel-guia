@@ -414,7 +414,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               <button
                 key={chip}
                 type="button"
-                className="academy-suggestion-chip"
+                className="tool-filter"
                 onClick={() => {
                   update({ q: chip });
                   input.current?.focus();

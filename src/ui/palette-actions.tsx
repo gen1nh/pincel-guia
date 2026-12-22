@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Bookmark, Calculator, ShoppingCart } from 'lucide-react';
 import {
   formatPaintMeta,
@@ -7,11 +7,12 @@ import {
 } from '../domain/color/catalog';
 import { matchPaints } from '../domain/color/match';
 import type { SavedRecipe } from '../domain/color/saved-recipe';
-import { useCatalog } from '../infrastructure/use-catalog';
+import { useCatalogWhenIdle } from '../infrastructure/use-catalog';
 import { setWishlistPaint } from '../infrastructure/use-wishlist-paints';
 import { addPaintsToBudgetDraft } from '../infrastructure/material-cost-draft-store';
 import { updateRecipes } from '../infrastructure/recipe-store';
 import { useStudioNotice } from './studio-notice';
+import { StudioDialog } from './studio-dialog';
 import './palette-actions.css';
 
 export type PaletteTone = { label: string; hex: string };
@@ -100,8 +101,9 @@ export function PaletteActions({
   onOpenWishlist?: () => void;
 }) {
   const notify = useStudioNotice();
-  const { paints: catalog, loading, error } = useCatalog();
+  const { paints: catalog, loading, error } = useCatalogWhenIdle();
   const [busy, setBusy] = useState('');
+  const nearestDialog = useRef<HTMLDialogElement>(null);
   const [done, setDone] = useState('');
   const nearest = useMemo(
     () => nearestPaintsForTones(tones, catalog),
@@ -196,29 +198,51 @@ export function PaletteActions({
         </p>
       )}
       {nearest.length > 0 && (
-        <details className="palette-actions-details">
-          <summary>Tinta próxima de cada tom</summary>
-          <ul>
-            {nearest.map(({ tone, paint, distance }) => (
-              <li key={tone.label + tone.hex}>
-                <span
-                  className="palette-actions-swatch"
-                  style={{ background: tone.hex }}
-                  aria-hidden="true"
-                />
-                <span>
-                  {tone.label} {tone.hex.toUpperCase()} →{' '}
-                  <strong>{paint.name}</strong>
-                  {formatPaintMeta(paint) ? ` · ${formatPaintMeta(paint)}` : ''}
-                  {` · distância ${distance.toFixed(1)}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="palette-actions-note">
-            Aproximação pelo catálogo: confira a tinta seca antes de comprar.
-          </p>
-        </details>
+        <>
+          <button
+            type="button"
+            className="tool-text-action palette-actions-nearest-trigger"
+            onClick={() => nearestDialog.current?.showModal()}
+          >
+            Ver a tinta próxima de cada tom
+          </button>
+          <StudioDialog
+            dialogRef={nearestDialog}
+            title="Tinta próxima de cada tom"
+          >
+            <ul className="palette-actions-nearest-list">
+              {nearest.map(({ tone, paint, distance }) => (
+                <li key={tone.label + tone.hex}>
+                  <span
+                    className="palette-actions-swatch"
+                    style={{ background: tone.hex }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {tone.label} {tone.hex.toUpperCase()} →{' '}
+                    <strong>{paint.name}</strong>
+                    {formatPaintMeta(paint)
+                      ? ` · ${formatPaintMeta(paint)}`
+                      : ''}
+                    {` · distância ${distance.toFixed(1)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="palette-actions-note">
+              Aproximação pelo catálogo: confira a tinta seca antes de comprar.
+            </p>
+            <div className="studio-dialog-actions">
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={() => nearestDialog.current?.close()}
+              >
+                Fechar
+              </button>
+            </div>
+          </StudioDialog>
+        </>
       )}
       {done && (
         <p className="palette-actions-done" role="status">

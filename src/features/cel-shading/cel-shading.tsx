@@ -301,28 +301,24 @@ export function CelShading({
   }
 
   const theaterToggle = (
-            <button
-              type="button"
-              className="cel-theater-toggle"
-              aria-pressed={theaterMode}
-              aria-label={
-                theaterMode
-                  ? t.celShading.exitTheaterBtn
-                  : t.celShading.theaterModeBtn
-              }
-              title={
-                theaterMode
-                  ? t.celShading.exitTheaterBtn
-                  : t.celShading.theaterModeBtn
-              }
-              onClick={() => setTheaterMode((v) => !v)}
-            >
-              {theaterMode ? (
-                <Minimize2 size={16} aria-hidden="true" />
-              ) : (
-                <Maximize2 size={16} aria-hidden="true" />
-              )}
-            </button>
+    <button
+      type="button"
+      className="cel-theater-toggle"
+      aria-pressed={theaterMode}
+      aria-label={
+        theaterMode ? t.celShading.exitTheaterBtn : t.celShading.theaterModeBtn
+      }
+      title={
+        theaterMode ? t.celShading.exitTheaterBtn : t.celShading.theaterModeBtn
+      }
+      onClick={() => setTheaterMode((v) => !v)}
+    >
+      {theaterMode ? (
+        <Minimize2 size={16} aria-hidden="true" />
+      ) : (
+        <Maximize2 size={16} aria-hidden="true" />
+      )}
+    </button>
   );
 
   return (
@@ -404,79 +400,79 @@ export function CelShading({
           </div>
 
           {(visited3d || threeDimensional) && (
-              <div hidden={!threeDimensional}>
-                <Suspense
-                  fallback={
-                    <div className="cel-stage-loading">
-                      <StudioLoader
-                        variant="stage"
-                        label={t.celShading.loadingModel}
-                      />
-                    </div>
-                  }
-                >
-                  <CelModelViewer
+            <div hidden={!threeDimensional}>
+              <Suspense
+                fallback={
+                  <div className="cel-stage-loading">
+                    <StudioLoader
+                      variant="stage"
+                      label={t.celShading.loadingModel}
+                    />
+                  </div>
+                }
+              >
+                <CelModelViewer
                   theaterToggle={theaterToggle}
-                    palettes={palettes}
-                    activePalette={palette.map(({ hex }) => hex)}
-                    activeRegion={active.id}
-                    activeLabel={paint?.name ?? activeLabel}
-                    modelId={modelId}
-                    paintOnClick={paintOnClick}
-                    incomingCustomModel={incomingCustomModel}
-                    onPaintOnClickChange={setPaintOnClick}
-                    onOpenInBudget={onOpenInBudget}
-                    onPickRegion={(picked) => {
-                      if (paintOnClick && picked !== active.id) {
-                        const sourceSetting = settings[active.id];
-                        setSettings((current) => ({
-                          ...current,
-                          [picked]: {
-                            paint: sourceSetting?.paint ?? {
-                              name: activeLabel,
-                              brand: 'Cor selecionada',
-                              hex: displayBase,
-                            },
-                            contrast,
-                            temperature,
+                  palettes={palettes}
+                  activePalette={palette.map(({ hex }) => hex)}
+                  activeRegion={active.id}
+                  activeLabel={paint?.name ?? activeLabel}
+                  modelId={modelId}
+                  paintOnClick={paintOnClick}
+                  incomingCustomModel={incomingCustomModel}
+                  onPaintOnClickChange={setPaintOnClick}
+                  onOpenInBudget={onOpenInBudget}
+                  onPickRegion={(picked) => {
+                    if (paintOnClick && picked !== active.id) {
+                      const sourceSetting = settings[active.id];
+                      setSettings((current) => ({
+                        ...current,
+                        [picked]: {
+                          paint: sourceSetting?.paint ?? {
+                            name: activeLabel,
+                            brand: 'Cor selecionada',
+                            hex: displayBase,
                           },
-                        }));
-                      }
-                      setRegion(picked);
-                    }}
-                    onModelChange={(nextId) => {
-                      setPaintOnClick(false);
-                      setModelId(nextId);
-                      if (readStudioPath().startsWith('cel-shading/3d')) {
-                        navigateStudio(
-                          '/cel-shading/3d/' + nextId,
-                          readStudioHistory(),
-                          true,
-                        );
-                      }
-                    }}
-                  />
-                </Suspense>
-              </div>
-            )}
-            {!threeDimensional && (
-              <CelArtwork
+                          contrast,
+                          temperature,
+                        },
+                      }));
+                    }
+                    setRegion(picked);
+                  }}
+                  onModelChange={(nextId) => {
+                    setPaintOnClick(false);
+                    setModelId(nextId);
+                    if (readStudioPath().startsWith('cel-shading/3d')) {
+                      navigateStudio(
+                        '/cel-shading/3d/' + nextId,
+                        readStudioHistory(),
+                        true,
+                      );
+                    }
+                  }}
+                />
+              </Suspense>
+            </div>
+          )}
+          {!threeDimensional && (
+            <CelArtwork
               theaterToggle={theaterToggle}
-                palettes={palettes}
-                activePalette={palette}
-                activeRegion={active.id}
-                regionLabel={activeLabel}
-                onFindTone={(hex, context) =>
-                  onFind(hex, context, 'cel-artwork-tooltip')
-                }
-                onMixTone={onMixTone}
-                onOpenCourse={
-                  onOpenCourse
-                    ? () => onOpenCourse('/academia/cursos/cel/values')
-                    : undefined
-                }
-              />
-            )}
+              palettes={palettes}
+              activePalette={palette}
+              activeRegion={active.id}
+              regionLabel={activeLabel}
+              onFindTone={(hex, context) =>
+                onFind(hex, context, 'cel-artwork-tooltip')
+              }
+              onMixTone={onMixTone}
+              onOpenCourse={
+                onOpenCourse
+                  ? () => onOpenCourse('/academia/cursos/cel/values')
+                  : undefined
+              }
+            />
+          )}
         </section>
 
         <section className="tool-surface cel-tones">
@@ -487,7 +483,7 @@ export function CelShading({
             <div className="cel-preview-actions">
               <button
                 type="button"
-                className="tool-secondary tool-compact"
+                className="tool-text-action"
                 onClick={async () => {
                   const shareRegions: Record<string, CelShareRegion> = {};
                   for (const [key, entry] of Object.entries(settings)) {
@@ -540,7 +536,7 @@ export function CelShading({
               {onOpenCourse && (
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="tool-text-action"
                   onClick={() =>
                     onOpenCourse(
                       threeDimensional
@@ -593,10 +589,6 @@ export function CelShading({
               </li>
             ))}
           </ul>
-          <p className="muted">
-            Toque em um tom para buscar tintas próximas no catálogo, ou leve os
-            5 tons juntos:
-          </p>
           <PaletteActions
             tones={palette.map(({ role, hex }) => ({ label: role, hex }))}
             paletteName={`5 tons · ${activeLabel}`}

@@ -249,8 +249,12 @@ test('backup com wishlist inválida relata por seção e não importa', async ({
   page,
 }) => {
   await page.goto('/meu-atelie');
-  const backup = page.locator('#backup-completo');
-  await backup.locator('summary').click();
+  // Backup opens as a modal from the atelier, no accordion section.
+  await page
+    .getByRole('button', { name: 'Backup de receitas', exact: true })
+    .click();
+  const backup = page.getByRole('dialog', { name: 'Backup de receitas' });
+  await expect(backup).toBeVisible();
   const payload = JSON.stringify({
     version: 4,
     recipes: [],

@@ -11,7 +11,7 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-6);
   padding: 0;
 }
 .tool-heading-main {
@@ -23,29 +23,27 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-2);
   margin-inline-start: auto;
 }
 .tool-heading h1 {
   width: fit-content;
   max-width: 100%;
-  margin: 6px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 0.98;
   letter-spacing: var(--tracking-heading);
 }
-.tool-help-trigger {
+.studio .tool-help-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--control-height);
-  padding: 6px 14px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -53,32 +51,39 @@
     color var(--motion-ui),
     box-shadow var(--motion-ui);
 }
+.tool-help-trigger {
+  position: relative;
+}
+.tool-help-trigger::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
 .tool-help-trigger:hover {
   background: var(--field);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .module-guide-body {
   display: grid;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 .module-guide-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 .module-guide-section {
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 .module-guide-section strong {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--accent-brand);
 }
 .module-guide-section p {
@@ -88,12 +93,12 @@
   color: var(--text);
 }
 .module-guide-steps {
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 8px;
-  font-size: 0.9rem;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
   line-height: 1.45;
   color: var(--text);
 }
@@ -101,7 +106,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
+  gap: var(--space-2);
 }
 .module-guide-step-badge {
   display: inline-grid;
@@ -112,16 +117,16 @@
   background: var(--surface-raised);
   box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--text);
-  font: 700 0.82rem/1 var(--font-code);
+  font: 700 0.875rem/1 var(--font-code);
 }
 .module-guide-note {
   margin: 0;
-  padding: 11px 14px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--accent-brand) 10%, var(--bg));
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--accent-brand) 30%, var(--rim));
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--text);
 }
@@ -143,7 +148,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 .studio-card-head h2 {
   margin: 0;
@@ -151,13 +156,13 @@
   letter-spacing: -0.01em;
 }
 .studio-tag-pill {
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent-brand) 16%, var(--bg));
   color: var(--text);
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--accent-brand) 40%, transparent);
-  font: 600 0.82rem/1.2 var(--font-code);
+  font: 600 0.875rem/1.2 var(--font-code);
 }
 .studio-tag-pill.is-neutral {
   background: var(--field);
@@ -180,18 +185,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   color: var(--muted);
   font-size: 0.88rem;
 }
 .studio-alert {
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, #e5534b 14%, var(--bg));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #e5534b 44%, transparent);
   color: var(--text);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 .studio-file-btn {
@@ -199,14 +204,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--space-2);
   min-height: var(--control-height);
-  padding: 8px 14px;
+  padding: var(--space-2) var(--button-padding-inline);
   border-radius: var(--radius-pill);
   background: var(--selection);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -223,16 +228,16 @@
 .tool-modes {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 0;
   border-radius: var(--radius-control);
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim);
 }
-/* Sistema de botão único: primário e secundário em pill de 44px,
-   compacto pill de 13px, filtro com raio de controle e ação de texto
-   discreta. Um primário por tela; o resto é secundário, filtro ou texto. */
+/* Sistema de botão único: um primário preenchido por área (pill 44px),
+   secundário de contorno, chip/filtro de 32px visual com alvo de 44px,
+   ghost para apoio. Complemento nunca compete com a ação principal. */
 .tool-primary,
 .tool-secondary,
 .tool-filter,
@@ -241,24 +246,31 @@
   align-items: center;
   justify-content: center;
   min-height: var(--control-height);
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 700;
   text-decoration: none;
 }
 .tool-primary,
 .tool-secondary {
   border-radius: var(--radius-pill);
-  padding: 9px 16px;
+  padding: var(--space-2) var(--button-padding-inline);
   font-size: 1rem;
 }
-.tool-filter {
+.studio .tool-filter {
+  position: relative;
+  min-height: var(--chip-height);
   border-radius: var(--radius-control);
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-3);
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
+}
+.tool-filter::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 .tool-filter:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -272,7 +284,7 @@
 }
 .tool-text-action {
   border-radius: var(--radius-pill);
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   background: transparent;
   color: var(--muted);
   font-size: 0.88rem;
@@ -284,13 +296,20 @@
   background: var(--field);
   color: var(--text);
 }
-.tool-modes button {
-  min-height: 44px;
-  padding: 8px 14px;
-  gap: 8px;
+.studio .tool-modes button {
+  position: relative;
+  min-height: var(--segmented-height);
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  font-size: 0.9375rem;
   border-radius: calc(var(--radius-control) - 2px);
   color: var(--muted);
   font-weight: 700;
+}
+.tool-modes button::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 .tool-modes button:hover {
   color: var(--text);
@@ -349,22 +368,30 @@
 }
 .tool-secondary {
   border-radius: var(--radius-pill);
-  background: var(--selection);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
-.tool-compact {
-  min-height: var(--control-height);
-  padding: 6px 14px;
-  font-size: 0.82rem;
+.studio .tool-compact {
+  position: relative;
+  min-height: var(--control-height-compact);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+}
+.tool-compact::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  border-radius: inherit;
 }
 .tool-secondary:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: var(--field);
 }
 .tool-settings {
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 14px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .tool-settings > label,
@@ -381,40 +408,34 @@
   border-radius: var(--radius-control);
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-
-  padding: 8px 10px;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--field-padding-inline);
   background: var(--field);
   color: var(--text);
 }
+/* Complemento agrupado, não sanfona: o summary é um botão ghost e o
+   conteúdo aberto mora num painel próprio, com respiro de grupo. */
 .studio-disclosure > summary {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  min-height: var(--control-height-compact);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 600;
 }
-.studio-disclosure > summary::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-inline: auto 5px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+.studio-disclosure[open] {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
-.studio-disclosure[open] > summary::after {
-  transform: rotate(225deg);
-}
-.studio-disclosure > summary::after {
-  transition: transform var(--motion-ui);
-}
-.studio-disclosure > summary:hover {
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
+.studio-disclosure[open] > summary {
+  justify-self: start;
 }
 .mix-result-swatch,
 .scale-sample > span,
@@ -432,25 +453,6 @@
   .scale-detail {
     animation: studio-reveal var(--motion-ui) both;
   }
-  @supports selector(details::details-content) and
-    (interpolate-size: allow-keywords) {
-    .studio-disclosure {
-      interpolate-size: allow-keywords;
-    }
-    .studio-disclosure::details-content {
-      block-size: 0;
-      overflow: clip;
-      opacity: 0;
-      transition:
-        block-size 240ms ease,
-        opacity 180ms ease,
-        content-visibility 240ms allow-discrete;
-    }
-    .studio-disclosure[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
-  }
 }
 @keyframes studio-reveal {
   from {
@@ -463,16 +465,14 @@
   }
 }
 .studio-disclosure > :not(summary) {
-  margin-block: 8px;
+  margin-block: 0;
 }
 .inline-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
-.inline-check input {
-  accent-color: var(--accent);
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  cursor: pointer;
 }
 
 .studio-dialog {
@@ -482,7 +482,7 @@
   margin: auto;
   width: min(29rem, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
-  padding: clamp(20px, 3vw, 26px);
+  padding: var(--space-6);
   border: 0;
 
   background:
@@ -503,64 +503,47 @@
 }
 .studio-dialog form {
   display: grid;
-  gap: 16px;
-  margin-block-start: 16px;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
 }
 .studio-dialog label {
   display: grid;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .studio-dialog fieldset {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   border: 0;
 }
 .studio-dialog
-  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not(
+    [type='range']
+  ),
 .studio-dialog textarea,
 .studio-dialog select {
   border-radius: var(--radius-control);
   width: 100%;
   min-width: 0;
   min-height: var(--control-height);
-  padding: 9px 12px;
-
+  padding: var(--space-2) var(--field-padding-inline);
   background: var(--bg);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-dialog input[type='file'] {
   width: 100%;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: 6px 8px;
-  border-radius: var(--radius-control);
   background: var(--bg);
-  color: var(--muted);
-  font-size: 0.84rem;
-  box-shadow: inset 0 0 0 1px var(--rim);
-}
-.studio-dialog input[type='file']::file-selector-button {
-  min-height: 32px;
-  margin-inline-end: 10px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--selection);
-  color: var(--text);
-  font-weight: 600;
-  cursor: pointer;
 }
 .studio-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-block-start: 8px;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 .studio-notice-anchor {
   position: fixed;
@@ -572,8 +555,8 @@
   border-radius: var(--radius-panel);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px 8px 14px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
 
   color: var(--text);
   background: color-mix(in srgb, var(--surface) 88%, var(--selection));
@@ -586,8 +569,10 @@
   flex: none;
 }
 .studio-notice button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
   justify-content: center;
   margin-inline-start: auto;
 }
@@ -595,8 +580,8 @@
 .studio-loader {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -606,59 +591,67 @@
 }
 .a11y-panel-body {
   display: grid;
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 .a11y-top-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 .a11y-toggles-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 6px 14px;
+  gap: var(--space-2) var(--space-4);
 }
 .a11y-section {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border-radius: var(--radius-control);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 .a11y-section h3 {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--accent-brand);
 }
 .a11y-section > p {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .a11y-scale-group {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .a11y-scale-group > span {
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .a11y-pill-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
-.a11y-pill-btn {
-  min-height: var(--control-height);
-  padding: 4px 10px;
+.studio .a11y-pill-btn {
+  min-height: var(--control-height-compact);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--field);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+}
+.a11y-pill-btn {
+  position: relative;
+}
+.a11y-pill-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
 }
 .a11y-pill-btn[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent-brand) 16%, var(--field));
@@ -671,32 +664,30 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  padding: 3px 0;
-  font-size: 0.84rem;
+  padding: var(--space-1) 0;
+  font-size: 0.875rem;
 }
-.a11y-toggle-row input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent-brand);
+.a11y-toggle-row {
+  min-height: var(--touch-target);
 }
 .a11y-toggle-row span {
   display: grid;
-  gap: 1px;
+  gap: var(--space-1);
 }
 .a11y-toggle-row small {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .a11y-shortcuts-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 6px 12px;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
 }
 .a11y-shortcuts-list > div {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .a11y-shortcuts-list dt {
   margin: 0;
@@ -705,10 +696,10 @@
 .a11y-shortcuts-list dd {
   margin: 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .a11y-shortcuts-list kbd {
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 6px;
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim-strong);
@@ -723,7 +714,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
 }
 .studio-loader-pulse {
   width: 10px;
@@ -736,8 +727,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 12px;
-  padding: 20px;
+  gap: var(--space-3);
+  padding: var(--space-6);
   text-align: center;
 }
 .studio-loader-centered.is-fullscreen {
@@ -748,7 +739,7 @@
 }
 .studio-loader-copy {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .studio-loader-copy strong {
   font-size: 0.9rem;
@@ -756,7 +747,7 @@
   color: var(--text);
 }
 .studio-loader-copy small {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .studio-loader-bar {
@@ -804,5 +795,5 @@
 .paint-studio-tabs,
 .academy-bench-tabs {
   justify-self: start;
-  margin-bottom: calc(var(--space-inline) * -0.5);
+  margin-bottom: calc(var(--space-1) * -1);
 }

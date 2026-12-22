@@ -1,6 +1,7 @@
 import { isHexColor } from './hex-color';
 import { isPrimerSetup, type PrimerSetup } from './primer';
 import { isPreparation, type Preparation } from './dilution';
+import { isPieceSize, type PieceSize } from './paint-usage';
 import type { MixConfidence, TestFeedback } from './match';
 
 export type RecipePaint = {
@@ -58,6 +59,12 @@ export type RecipeFormula = {
   preparation?: Preparation;
   primer?: PrimerSetup;
   origin?: MixOriginNote;
+  /**
+   * Piece size behind the drop estimate, when the person informed
+   * one in the mixer. Optional and additive: older recipes, drafts
+   * and backups without it stay valid.
+   */
+  piece?: PieceSize;
 };
 
 export type SavedRecipe = RecipeFormula & {
@@ -127,6 +134,7 @@ export function isRecipeFormula(value: unknown): value is RecipeFormula {
     (r.preparation === undefined || isPreparation(r.preparation)) &&
     (r.primer === undefined || isPrimerSetup(r.primer)) &&
     (r.origin === undefined || isMixOriginNote(r.origin)) &&
+    (r.piece === undefined || isPieceSize(r.piece)) &&
     isHexColor(r.hex) &&
     Number.isSafeInteger(r.thinner) &&
     r.thinner >= 0 &&
@@ -219,6 +227,16 @@ export function recipeKey(r: SavedRecipe) {
         ]
       : null,
     originKey(r.origin),
+    r.piece
+      ? [
+          r.piece.presetId ?? null,
+          r.piece.heightCm ?? null,
+          r.piece.areaCm2,
+          r.piece.coats,
+          r.piece.coverageCm2PerDrop,
+          r.piece.wastePercent,
+        ]
+      : null,
     r.paints.map((p) => [
       p.name,
       p.brand,

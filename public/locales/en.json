@@ -85,7 +85,8 @@
     "presetGray": "Gray",
     "colorPickerLabel": "Color picker: {label}",
     "remove": "Remove",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "moreActions": "More actions"
   },
   "examples": {
     "heading": "Or try right away with a miniature sample:",
@@ -395,7 +396,21 @@
     "tintingStrengthHint": "1 is the default. Raise it if this paint dominates the real test; lower it if it barely shows.",
     "primerCoverageLabel": "Estimated coverage per coat",
     "primerCoverageNote": "Real coverage varies with paint, dilution and hand. Adjust it to simulate; the value is not measured or saved with the recipe.",
-    "shareLinkTooLong": "This mix is too large for a shareable link. Save the recipe in My studio or reduce the number of paints."
+    "shareLinkTooLong": "This mix is too large for a shareable link. Save the recipe in My studio or reduce the number of paints.",
+    "pieceTitle": "How much to prepare for the piece",
+    "pieceSize": "Piece size",
+    "pieceCustom": "Custom",
+    "pieceHeight": "Height (cm)",
+    "pieceArea": "Area to paint (cm²)",
+    "pieceCoats": "Coats",
+    "pieceDiluent": "Thinner",
+    "pieceTotal": "Total to prepare",
+    "pieceBasis": "How it is calculated",
+    "pieceCoverage": "Coverage per drop (cm²)",
+    "pieceWaste": "Palette waste (%)",
+    "pieceNote": "Rough estimate: area × coats ÷ coverage per drop, plus waste, split in the mix proportion. Area comes from height (about 2 × height²) and coverage changes with paint, dilution and hand, so both stay editable. Prepare a little extra and adjust on the next piece.",
+    "pieceClear": "Clear piece size",
+    "pieceDone": "Done"
   },
   "dilution": {
     "sectionAria": "Application & dilution",
@@ -1282,10 +1297,10 @@
     "summaryTitle": "Auto-estimate from .STL or .3MF file",
     "description": "Reads mesh geometry directly in your browser (zero upload) to estimate resin milliliters or filament grams.",
     "pickFile": "Select .STL or .3MF file",
-    "fileHint": "100% local in browser · up to 80 MB",
+    "fileHint": "100% local in browser · up to 160 MB",
     "readingFile": "Measuring 3D mesh volume…",
     "invalidFormat": "Choose a valid .STL or .3MF mesh file.",
-    "fileTooLarge": "Please choose a file up to 80 MB.",
+    "fileTooLarge": "Please choose a file up to 160 MB. For larger files, simplify the mesh and try again.",
     "parseError": "Could not read this 3D file. Ensure it is a valid STL or 3MF mesh.",
     "parseTimeoutError": "File parsing timed out. Try a smaller or simplified mesh.",
     "tooManyTrianglesError": "Mesh exceeds the safe browser limit of 3.5 million triangles.",
@@ -1318,7 +1333,13 @@
     "appliedNotice": "Estimated mesh consumption added to materials.",
     "openIn3dButton": "Preview .STL in 3D",
     "trianglesSuffix": "triangles · 100% local",
-    "changeFile": "Change file"
+    "changeFile": "Change file",
+    "scalePercent": "Scale (%)",
+    "targetHeight": "Final height (mm)",
+    "originalDimensions": "Original dimensions",
+    "scaledDimensions": "Scaled dimensions",
+    "scaleHint": "Estimate from the file: volume follows the cube of the scale. Applying again replaces the previous estimate without duplicating the material.",
+    "readingProgress": "Reading the file… {pct}%"
   },
   "atelier": {
     "recipeSingular": "recipe",
@@ -2224,6 +2245,10 @@
     "warnNoHumanTime": "There are no human hours in this quote, so hourly return cannot be calculated.",
     "warnDepositFull": "The deposit is 100% of the total.",
     "invalidGeneric": "Check the highlighted fields and active stages without hours, rate or amount.",
-    "rateKind": "Rate type"
+    "rateKind": "Rate type",
+    "stepWork": "Job",
+    "stepStages": "Stages",
+    "stepMaterials": "Materials",
+    "stepClosing": "Closing"
   }
 }

@@ -1,4 +1,5 @@
 import type { PrimerSetup } from '../../domain/color/primer';
+import type { PieceSize } from '../../domain/color/paint-usage';
 import { StudioDialog } from '../../ui/studio-dialog';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ export function SaveRecipe({
   thinner,
   preparation,
   primer,
+  piece,
   active,
   onSaved,
   onOpenAtelier,
@@ -33,6 +35,8 @@ export function SaveRecipe({
   thinner: number;
   preparation: Preparation;
   primer?: PrimerSetup;
+  /** Piece size behind the drop estimate, saved with the recipe. */
+  piece?: PieceSize;
   active: boolean;
   onSaved: () => void;
   onOpenAtelier?: () => void;
@@ -119,6 +123,7 @@ export function SaveRecipe({
                   thinner,
                   preparation,
                   primer,
+                  ...(piece ? { piece } : {}),
                   hex,
                   // Target, path, distance, confidence and dry-test
                   // feedback travel with the recipe (SavedRecipe.origin).
@@ -159,6 +164,13 @@ export function SaveRecipe({
               placeholder={s.notePlaceholder}
             />
           </label>
+          {piece && (
+            <small>
+              Tamanho da peça: {piece.areaCm2} cm² · {piece.coats}{' '}
+              {piece.coats === 1 ? 'demão' : 'demãos'} (estimativa de gotas
+              salva junto)
+            </small>
+          )}
           {origin && (
             <small>
               {formatMessage(s.originSummary, {

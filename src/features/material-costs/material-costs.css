@@ -1286,10 +1286,22 @@
 }
 
 .budget-mesh-actions {
+  /* Modal alto: ação principal sempre alcançável, sem rolar até o fim. */
+  position: sticky;
+  bottom: calc(-1 * var(--space-6));
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 4px;
+  padding: var(--space-3) 0 var(--space-2);
+  background: var(--surface);
+}
+.budget-mesh-scale input[type='range'],
+.studio-dialog input[type='range'] {
+  width: 100%;
+  min-width: 0;
+}
+.budget-mesh-scale .studio-range {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 560px) {
@@ -2053,4 +2065,424 @@ body:has(.quote-page) .studio-scroll-dock {
   .quote-seller-row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Compactação 2026-12-21: principal na frente, complemento recolhido.
+   Escala 4/8/12/16/24; texto de formulário nunca abaixo de 14px. */
+.quote-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.budget-flow,
+.material-cost-list,
+.quote-editor,
+.material-cost-total,
+.quote-proposal {
+  gap: 12px;
+}
+
+.budget-flow-grid,
+.quote-expenses,
+.material-cost-fields {
+  gap: 12px 8px;
+}
+
+.budget-flow-field,
+.budget-primary-fields label,
+.material-cost-fields label,
+.quote-editor label,
+.budget-row-info small,
+.budget-catalog > p {
+  font-size: 0.875rem;
+}
+
+.budget-flow-field,
+.budget-primary-fields label,
+.material-cost-fields label,
+.quote-editor label {
+  gap: 4px;
+}
+
+.budget-empty-banner {
+  padding: 8px 12px;
+  font-size: 0.875rem;
+}
+
+.budget-items-stack,
+.budget-stage-stack {
+  gap: 8px;
+}
+
+.budget-material-links {
+  gap: 4px 8px;
+}
+
+.budget-flow-presets {
+  gap: 4px 8px;
+}
+
+.budget-flow-presets .tool-text-action {
+  padding-inline: 8px;
+}
+
+/* Etapa: cabeçalho único nomeia Horas e Taxa/Valor; linha em grade fixa. */
+.budget-stage-head,
+.budget-stage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 104px 80px 44px 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-stage-head {
+  padding-inline: 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.budget-stage-card {
+  padding: 4px 12px;
+}
+
+.budget-stage-include {
+  min-width: 0;
+}
+
+.budget-stage-include input[type='checkbox'],
+.budget-flow-check input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+
+.budget-stage-row .budget-flow-field {
+  min-width: 0;
+}
+
+.budget-stage-row:not(:has(.budget-flow-field + .budget-flow-field))
+  .budget-flow-field {
+  grid-column: 2 / 4;
+}
+
+.budget-stage-cost {
+  min-width: 0;
+  text-align: right;
+}
+
+.budget-stage-adjustments {
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+}
+
+/* Fechamento + taxas + previsto x realizado: um bloco de complemento. */
+.budget-complement-group {
+  display: grid;
+  gap: 0;
+  align-content: start;
+}
+
+.budget-complement-group > section {
+  padding: 12px 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.budget-complement-group > section:first-child {
+  padding-top: 0;
+}
+
+.budget-complement-group > section:last-child {
+  padding-bottom: 0;
+}
+
+.budget-complement-group > section + section {
+  border-top: 1px solid var(--rim);
+}
+
+.budget-complement-group .budget-main-disclosure > summary,
+.budget-complement-group .budget-closing-details > summary {
+  font-size: 1rem;
+}
+
+.budget-subdisclosure {
+  gap: 12px;
+}
+
+.budget-subdisclosure > summary {
+  font-size: 0.9375rem;
+}
+
+.quote-editor textarea {
+  min-height: 64px;
+}
+
+.quote-template-details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quote-template-details > summary:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.quote-template-details .quote-template-controls {
+  padding-top: 8px;
+}
+
+.quote-archive-row {
+  margin-top: 0;
+  padding-top: 8px;
+  justify-items: center;
+}
+
+/* Total sempre alcançável no mobile, sem competir no desktop. */
+.budget-total-bar {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .quote-page {
+    padding-bottom: 96px;
+  }
+
+  .budget-total-bar {
+    position: fixed;
+    inset-inline: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 16px;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow:
+      inset 0 0 0 1px var(--rim-strong),
+      0 12px 32px rgb(0 0 0 / 0.45);
+  }
+
+  .budget-total-bar small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .budget-total-bar strong {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 640px) {
+  .budget-stage-head {
+    grid-template-columns: minmax(0, 1fr) minmax(72px, auto) 44px;
+  }
+
+  .budget-stage-head span:nth-child(2) {
+    grid-column: 1;
+  }
+
+  .budget-stage-head span:nth-child(3) {
+    grid-column: 2;
+  }
+
+  .budget-stage-head span:nth-child(n + 4) {
+    display: none;
+  }
+
+  .budget-stage-row {
+    /* Sem coluna auto: ela era dimensionada pelo input de Taxa e
+       espremia o nome da etapa numa coluna de ~33px (texto vertical). */
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 44px;
+    gap: 4px 8px;
+  }
+
+  .budget-stage-include {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .budget-stage-cost {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .budget-stage-row .budget-icon-btn:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .budget-stage-row .budget-flow-field {
+    grid-row: 2;
+  }
+
+  .budget-stage-row:not(:has(.budget-flow-field + .budget-flow-field))
+    .budget-flow-field {
+    grid-column: 1 / 3;
+  }
+
+  .budget-stage-row .budget-icon-btn:not(:last-child) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+/* Etapas livres + abas segmentadas + modal de complemento (sem sanfona). */
+.budget-step-panel[hidden],
+.budget-workspace [hidden] {
+  display: none !important;
+}
+
+.budget-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.budget-steps-nav {
+  position: sticky;
+  top: 76px;
+  z-index: 20;
+  min-width: 0;
+}
+
+.budget-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-panel);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.budget-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: calc(var(--radius-panel) - 4px);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  /* Rótulo longo (sub-abas do Fechamento) quebra em vez de cortar. */
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+  justify-content: center;
+}
+
+.budget-tabs button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.budget-tabs button.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.budget-dialog-body {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.budget-tab-panel {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.budget-complement-btn {
+  justify-self: start;
+}
+
+.budget-mesh-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--field);
+  overflow: hidden;
+}
+
+.budget-mesh-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent-brand);
+  transition: width var(--motion-ui);
+}
+
+.budget-mesh-scale {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
+  align-items: end;
+}
+
+@media (max-width: 360px) {
+  .budget-tabs {
+    flex-wrap: wrap;
+  }
+
+  .budget-tabs button {
+    flex: 1 1 40%;
+  }
+}
+
+@media (max-width: 640px) {
+  .budget-steps-nav {
+    top: 64px;
+  }
+
+  .budget-tabs button {
+    padding-inline: 2px;
+    font-size: clamp(0.78125rem, 3.9vw, 0.8125rem);
+  }
+}
+
+.budget-mesh-open {
+  justify-self: start;
+}
+
+.budget-mesh-scale label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.budget-mesh-scale input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-mesh-scale input:focus-visible {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: 2px;
 }

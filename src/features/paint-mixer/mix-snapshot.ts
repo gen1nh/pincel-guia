@@ -1,5 +1,6 @@
 import type { Preparation } from '../../domain/color/dilution';
 import type { PrimerSetup } from '../../domain/color/primer';
+import type { PieceSize } from '../../domain/color/paint-usage';
 import { recipePaint, type RecipePaint } from '../../domain/color/saved-recipe';
 
 /**
@@ -50,8 +51,13 @@ export function mixSnapshot(
   preparation: Preparation,
   thinner: number,
   primer: PrimerSetup | undefined,
+  piece?: PieceSize,
 ): string {
-  return JSON.stringify([mixFormula(paints, preparation, thinner), primer]);
+  return JSON.stringify([
+    mixFormula(paints, preparation, thinner),
+    primer,
+    piece ?? null,
+  ]);
 }
 
 /**
