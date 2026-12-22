@@ -3,13 +3,13 @@
   min-height: 200px;
   place-content: center;
   justify-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 .saved-actions {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
-  padding-inline: 6px;
+  gap: 8px;
+  padding-inline: 8px;
 }
 .saved-actions button {
   min-width: 44px;
@@ -24,8 +24,17 @@
 .comparison-swatches section {
   overflow-wrap: anywhere;
 }
-.atelier-backup {
-  padding-block: 8px;
+.atelier-backup-row {
+  display: flex;
+  justify-content: flex-end;
+}
+.atelier-backup-body {
+  display: grid;
+  gap: var(--space-group);
+  justify-items: start;
+}
+.atelier-backup-body p {
+  margin: 0;
 }
 .recipe-application small {
   display: block;
@@ -41,7 +50,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
+  gap: 8px 12px;
 }
 .atelier-summary-row p {
   margin: 0;
@@ -54,7 +63,7 @@
 .atelier-page .atelier-cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
-  gap: 14px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -95,7 +104,7 @@
   display: grid;
   align-content: start;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 12px 12px;
   width: 100%;
 }
 .atelier-card-body strong {
@@ -105,13 +114,13 @@
 .atelier-pigment-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 .atelier-pigment-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: var(--radius-control);
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -139,16 +148,13 @@
 }
 .atelier-compare-toggle {
   min-height: 44px;
-  padding: 0 14px 0 12px;
+  padding: 0 12px 0 12px;
   font-size: 0.82rem;
 }
 .atelier-icon-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.atelier-page .atelier-backup {
-  padding-inline: var(--space-group);
+  gap: 8px;
 }
 
 .atelier-tabs {
@@ -158,6 +164,20 @@
 .atelier-tabs button {
   min-height: 44px;
   font-size: 0.9375rem;
+}
+@media (max-width: 640px) {
+  .atelier-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .atelier-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--space-2);
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
 }
 .atelier-summary-count {
   color: var(--muted);
@@ -174,7 +194,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px 16px;
 }
 .atelier-paints-head h2 {
   margin: 0;
@@ -201,7 +221,7 @@
   align-items: center;
   gap: 8px 12px;
   min-height: 56px;
-  padding: 6px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--rim);
 }
 .atelier-paint-swatch {
@@ -215,7 +235,7 @@
   display: grid;
   flex: 1 1 180px;
   min-width: 0;
-  gap: 1px;
+  gap: 4px;
   font-size: 0.9375rem;
 }
 .atelier-paint-name span {
@@ -224,7 +244,7 @@
 }
 .atelier-paint-remove {
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
   color: var(--muted);

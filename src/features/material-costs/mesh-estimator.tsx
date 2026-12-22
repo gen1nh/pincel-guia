@@ -28,8 +28,43 @@ import {
   type MeshWorkerJob,
 } from '../../infrastructure/mesh-worker-client';
 import { StudioLoader } from '../../ui/studio-loader';
+import { BudgetDialog } from './budget-flow';
+import {
+  factorFromPercent,
+  factorFromTargetHeight,
+  meshFileSizeError,
+  percentFromFactor,
+  targetHeightFromFactor,
+} from './mesh-scale';
 
 const MAX_MESH_BYTES = MESH_LIMITS.maxEstimatorBytes;
+
+/**
+ * Streamed read into one preallocated buffer: progress feedback on
+ * large files without holding chunk copies. Falls back to
+ * arrayBuffer where File.stream is unavailable.
+ */
+async function readFileInChunks(
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<ArrayBuffer> {
+  if (typeof file.stream !== 'function') {
+    const buffer = await file.arrayBuffer();
+    onProgress(1);
+    return buffer;
+  }
+  const target = new Uint8Array(file.size);
+  const reader = file.stream().getReader();
+  let offset = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    target.set(value, offset);
+    offset += value.byteLength;
+    onProgress(file.size > 0 ? offset / file.size : 1);
+  }
+  return target.buffer;
+}
 
 export type IncomingMeshHandoff = {
   id: number;
@@ -128,7 +163,12 @@ export function MeshEstimator({
   const [supportsPct, setSupportsPct] = useState(15);
   const [applied, setApplied] = useState(false);
   const [basis, setBasis] = useState<BudgetBasis>('piece');
-  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const [seenIncomingId, setSeenIncomingId] = useState<number>();
+  const [readProgress, setReadProgress] = useState<number | null>(null);
+  const [scaleFactor, setScaleFactor] = useState(1);
+  const [scalePercentText, setScalePercentText] = useState('100');
+  const [targetHeightText, setTargetHeightText] = useState('');
   const [lastStl, setLastStl] = useState<{
     name: string;
     buffer: ArrayBuffer;
@@ -230,9 +270,13 @@ export function MeshEstimator({
     }
   }
 
+  if (incomingMesh && incomingMesh.id !== seenIncomingId) {
+    setSeenIncomingId(incomingMesh.id);
+    setOpen(true);
+  }
+
   useEffect(() => {
     if (!incomingMesh) return;
-    if (detailsRef.current) detailsRef.current.open = true;
     abortActiveRun();
     const nextRun = runIdRef.current;
     void processMeshBuffer(
@@ -246,10 +290,34 @@ export function MeshEstimator({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incomingMesh?.id]);
 
-  const metrics = useMemo(
+  const originalMetrics = useMemo(
     () => (rawMetrics ? scaleMeshMetrics(rawMetrics, meshUnit) : undefined),
     [rawMetrics, meshUnit],
   );
+  const metrics = useMemo(
+    () =>
+      originalMetrics
+        ? scaleMeshMetrics(originalMetrics, scaleFactor)
+        : undefined,
+    [originalMetrics, scaleFactor],
+  );
+
+  function applyScaleFactor(factor: number) {
+    setScaleFactor(factor);
+    setScalePercentText(
+      String(Math.round(percentFromFactor(factor) * 100) / 100),
+    );
+    setTargetHeightText(
+      originalMetrics
+        ? String(
+            Math.round(
+              targetHeightFromFactor(originalMetrics.heightMm, factor) * 100,
+            ) / 100,
+          )
+        : '',
+    );
+    setApplied(false);
+  }
 
   const estimate = useMemo(() => {
     if (!metrics || !isFiniteMeshMetrics(metrics)) return undefined;
@@ -267,7 +335,7 @@ export function MeshEstimator({
   }, [metrics, technology, hollowResin, infillPct, supportsPct]);
 
   async function readMeshFile(file: File) {
-    if (detailsRef.current) detailsRef.current.open = true;
+    setOpen(true);
     setError('');
     setUnitNotice('');
     setApplied(false);
@@ -282,7 +350,7 @@ export function MeshEstimator({
       setError(me.invalidFormat);
       return;
     }
-    if (file.size === 0 || file.size > MAX_MESH_BYTES) {
+    if (file.size === 0 || meshFileSizeError(file.size, MAX_MESH_BYTES)) {
       playStudioSound('error');
       setError(me.fileTooLarge);
       return;
@@ -290,8 +358,12 @@ export function MeshEstimator({
     abortActiveRun();
     const activeRun = runIdRef.current;
     setLoading(true);
+    setReadProgress(0);
     try {
-      const buffer = await file.arrayBuffer();
+      const buffer = await readFileInChunks(file, (fraction) => {
+        if (runIdRef.current === activeRun) setReadProgress(fraction);
+      });
+      setReadProgress(null);
       if (runIdRef.current !== activeRun) return;
       const rawName = file.name.replace(/\.(stl|3mf)$/i, '');
       await processMeshBuffer(rawName, ext, buffer, activeRun);
@@ -301,6 +373,7 @@ export function MeshEstimator({
       playStudioSound('error');
       setError(me.parseError);
       setLoading(false);
+      setReadProgress(null);
     }
   }
 
@@ -314,87 +387,73 @@ export function MeshEstimator({
     setError('');
     setApplied(false);
     setLastStl(null);
+    setScaleFactor(1);
+    setScalePercentText('100');
+    setTargetHeightText('');
+    setReadProgress(null);
   }
 
   return (
-    <details
-      ref={detailsRef}
-      className="studio-disclosure budget-mesh-disclosure"
-    >
-      <summary>
-        <span>
-          <Box size={16} aria-hidden="true" /> {me.summaryTitle}
-        </span>
-      </summary>
-      <div className="budget-mesh-body">
-        {loading ? (
-          <div className="budget-mesh-loading">
-            <StudioLoader
-              variant="stage"
-              label={me.readingFile}
-              hint={me.fileHint}
-            />
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              onClick={resetMesh}
-            >
-              {t.common.cancel}
-            </button>
-          </div>
-        ) : !metrics || !estimate ? (
-          <>
-            <p className="budget-status-hint">{me.description}</p>
-            <label className="image-upload budget-mesh-drop">
-              <span className="image-upload-badge" aria-hidden="true">
-                <Upload size={22} />
-              </span>
-              <strong>{me.pickFile}</strong>
-              <small>{me.fileHint}</small>
-              <input
-                type="file"
-                accept=".stl,.3mf"
-                disabled={loading}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void readMeshFile(file);
-                  event.target.value = '';
-                }}
-              />
-            </label>
-            {error && (
-              <p className="studio-alert" role="alert">
-                {error}
-              </p>
-            )}
-          </>
-        ) : (
-          <div className="budget-mesh-card">
-            <div className="budget-mesh-filebar">
-              <div className="budget-mesh-filemeta">
-                <span className="budget-mesh-fileicon" aria-hidden="true">
-                  <Box size={16} />
-                </span>
-                <div>
-                  <strong title={fileName}>{fileName}</strong>
-                  <small>
-                    {metrics.triangleCount.toLocaleString(
-                      localeCodeFor(prefs.language),
-                    )}{' '}
-                    {me.trianglesSuffix}
-                  </small>
-                </div>
-              </div>
-              <div className="budget-mesh-fileactions">
-                <label
-                  className="tool-secondary tool-compact studio-file-btn"
-                  aria-label={me.pickFile}
+    <>
+      <button
+        type="button"
+        className="tool-secondary budget-mesh-open"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Box size={16} aria-hidden="true" /> {me.summaryTitle}
+      </button>
+      {open && (
+        <BudgetDialog
+          title={me.summaryTitle}
+          closeLabel={t.common.close}
+          onClose={() => setOpen(false)}
+        >
+          <div className="budget-mesh-body">
+            {loading ? (
+              <div className="budget-mesh-loading">
+                <StudioLoader
+                  variant="stage"
+                  label={
+                    readProgress === null
+                      ? me.readingFile
+                      : formatMessage(me.readingProgress, {
+                          pct: Math.round(readProgress * 100),
+                        })
+                  }
+                  hint={me.fileHint}
+                />
+                {readProgress !== null && (
+                  <div
+                    className="budget-mesh-progress"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(readProgress * 100)}
+                    aria-label={me.readingFile}
+                  >
+                    <span style={{ width: `${readProgress * 100}%` }} />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="tool-secondary tool-compact"
+                  onClick={resetMesh}
                 >
-                  <Upload size={14} aria-hidden="true" />
-                  <span>{me.changeFile}</span>
+                  {t.common.cancel}
+                </button>
+              </div>
+            ) : !metrics || !estimate ? (
+              <>
+                <p className="budget-status-hint">{me.description}</p>
+                <label className="image-upload budget-mesh-drop">
+                  <span className="image-upload-badge" aria-hidden="true">
+                    <Upload size={22} />
+                  </span>
+                  <strong>{me.pickFile}</strong>
+                  <small>{me.fileHint}</small>
                   <input
                     type="file"
-                    className="sr-only"
                     accept=".stl,.3mf"
                     disabled={loading}
                     onChange={(event) => {
@@ -404,215 +463,314 @@ export function MeshEstimator({
                     }}
                   />
                 </label>
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  aria-label={t.common.reset}
-                  title={t.common.reset}
-                  onClick={resetMesh}
-                >
-                  <RotateCcw size={14} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
+                {error && (
+                  <p className="studio-alert" role="alert">
+                    {error}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="budget-mesh-card">
+                <div className="budget-mesh-filebar">
+                  <div className="budget-mesh-filemeta">
+                    <span className="budget-mesh-fileicon" aria-hidden="true">
+                      <Box size={16} />
+                    </span>
+                    <div>
+                      <strong title={fileName}>{fileName}</strong>
+                      <small>
+                        {metrics.triangleCount.toLocaleString(
+                          localeCodeFor(prefs.language),
+                        )}{' '}
+                        {me.trianglesSuffix}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="budget-mesh-fileactions">
+                    <label
+                      className="tool-secondary tool-compact studio-file-btn"
+                      aria-label={me.pickFile}
+                    >
+                      <Upload size={14} aria-hidden="true" />
+                      <span>{me.changeFile}</span>
+                      <input
+                        type="file"
+                        className="sr-only"
+                        accept=".stl,.3mf"
+                        disabled={loading}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void readMeshFile(file);
+                          event.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="tool-secondary tool-compact"
+                      aria-label={t.common.reset}
+                      title={t.common.reset}
+                      onClick={resetMesh}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
 
-            {unitNotice && (
-              <p className="budget-status-hint" role="status">
-                {unitNotice}
-              </p>
-            )}
-            {error && (
-              <p className="studio-alert" role="alert">
-                {error}
-              </p>
-            )}
+                {unitNotice && (
+                  <p className="budget-status-hint" role="status">
+                    {unitNotice}
+                  </p>
+                )}
+                {error && (
+                  <p className="studio-alert" role="alert">
+                    {error}
+                  </p>
+                )}
 
-            <dl className="budget-mesh-metrics">
-              <div>
-                <dt>
-                  <Box size={14} aria-hidden="true" /> {me.dimensions}
-                </dt>
-                <dd>
-                  <strong>
-                    {Math.round(metrics.widthMm)} ×{' '}
-                    {Math.round(metrics.depthMm)} ×{' '}
-                    {Math.round(metrics.heightMm)}
-                  </strong>{' '}
-                  mm
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <Layers size={14} aria-hidden="true" /> {me.meshVolume}
-                </dt>
-                <dd>
-                  <strong>{metrics.volumeCm3.toFixed(1)}</strong> cm³
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <Droplet size={14} aria-hidden="true" /> {me.estimatedConsume}
-                </dt>
-                <dd>
-                  <strong>~{estimate.amount}</strong> {estimate.unit}
-                </dd>
-              </div>
-            </dl>
+                <dl className="budget-mesh-metrics">
+                  <div>
+                    <dt>
+                      <Box size={14} aria-hidden="true" />{' '}
+                      {scaleFactor === 1
+                        ? me.originalDimensions
+                        : me.scaledDimensions}
+                    </dt>
+                    <dd>
+                      <strong>
+                        {Math.round(metrics.widthMm)} ×{' '}
+                        {Math.round(metrics.depthMm)} ×{' '}
+                        {Math.round(metrics.heightMm)}
+                      </strong>{' '}
+                      mm
+                      {scaleFactor !== 1 && originalMetrics && (
+                        <>
+                          {' · '}
+                          {me.originalDimensions}:{' '}
+                          {Math.round(originalMetrics.widthMm)} ×{' '}
+                          {Math.round(originalMetrics.depthMm)} ×{' '}
+                          {Math.round(originalMetrics.heightMm)} mm
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Layers size={14} aria-hidden="true" /> {me.meshVolume}
+                    </dt>
+                    <dd>
+                      <strong>{metrics.volumeCm3.toFixed(1)}</strong> cm³
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Droplet size={14} aria-hidden="true" />{' '}
+                      {me.estimatedConsume}
+                    </dt>
+                    <dd>
+                      <strong>~{estimate.amount}</strong> {estimate.unit}
+                    </dd>
+                  </div>
+                </dl>
 
-            <div className="budget-mesh-controls">
-              <label>
-                {me.unitLabel}
-                <select
-                  value={meshUnit}
-                  onChange={(event) => {
-                    setMeshUnit(event.target.value as MeshUnit);
-                    setUnitNotice('');
-                    setApplied(false);
-                  }}
-                >
-                  <option value="mm">{me.unitOptions.mm}</option>
-                  <option value="cm">{me.unitOptions.cm}</option>
-                  <option value="in">{me.unitOptions.in}</option>
-                  <option value="m">{me.unitOptions.m}</option>
-                  <option value="micron">{me.unitOptions.micron}</option>
-                  <option value="ft">{me.unitOptions.ft}</option>
-                </select>
-              </label>
+                <div className="budget-mesh-scale">
+                  <label>
+                    {me.scalePercent}
+                    <input
+                      inputMode="decimal"
+                      value={scalePercentText}
+                      onChange={(event) => {
+                        setScalePercentText(event.target.value);
+                        const factor = factorFromPercent(
+                          Number(event.target.value.replace(',', '.')),
+                        );
+                        if (factor) applyScaleFactor(factor);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    {me.targetHeight}
+                    <input
+                      inputMode="decimal"
+                      value={
+                        targetHeightText ||
+                        (originalMetrics
+                          ? String(
+                              Math.round(originalMetrics.heightMm * 100) / 100,
+                            )
+                          : '')
+                      }
+                      onChange={(event) => {
+                        setTargetHeightText(event.target.value);
+                        if (!originalMetrics) return;
+                        const factor = factorFromTargetHeight(
+                          originalMetrics.heightMm,
+                          Number(event.target.value.replace(',', '.')),
+                        );
+                        if (factor) applyScaleFactor(factor);
+                      }}
+                    />
+                  </label>
+                </div>
+                <p className="budget-status-hint">{me.scaleHint}</p>
 
-              <label>
-                {me.technology}
-                <select
-                  value={technology}
-                  onChange={(event) => {
-                    setTechnology(event.target.value as PrintTechnology);
-                    setApplied(false);
-                  }}
-                >
-                  <option value="resin">{me.techOptions.resin}</option>
-                  <option value="pla">{me.techOptions.pla}</option>
-                  <option value="petg">{me.techOptions.petg}</option>
-                  <option value="abs">{me.techOptions.abs}</option>
-                </select>
-              </label>
+                <div className="budget-mesh-controls">
+                  <label>
+                    {me.unitLabel}
+                    <select
+                      value={meshUnit}
+                      onChange={(event) => {
+                        setMeshUnit(event.target.value as MeshUnit);
+                        setUnitNotice('');
+                        setApplied(false);
+                      }}
+                    >
+                      <option value="mm">{me.unitOptions.mm}</option>
+                      <option value="cm">{me.unitOptions.cm}</option>
+                      <option value="in">{me.unitOptions.in}</option>
+                      <option value="m">{me.unitOptions.m}</option>
+                      <option value="micron">{me.unitOptions.micron}</option>
+                      <option value="ft">{me.unitOptions.ft}</option>
+                    </select>
+                  </label>
 
-              <label className="studio-range">
-                <span>
-                  {formatMessage(me.supportsLabel, { pct: supportsPct })}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={40}
-                  step={5}
-                  value={supportsPct}
-                  onChange={(event) => {
-                    setSupportsPct(Number(event.target.value));
-                    setApplied(false);
-                  }}
-                />
-              </label>
+                  <label>
+                    {me.technology}
+                    <select
+                      value={technology}
+                      onChange={(event) => {
+                        setTechnology(event.target.value as PrintTechnology);
+                        setApplied(false);
+                      }}
+                    >
+                      <option value="resin">{me.techOptions.resin}</option>
+                      <option value="pla">{me.techOptions.pla}</option>
+                      <option value="petg">{me.techOptions.petg}</option>
+                      <option value="abs">{me.techOptions.abs}</option>
+                    </select>
+                  </label>
 
-              {technology === 'resin' ? (
-                <label className="inline-check budget-mesh-hollow">
-                  <input
-                    type="checkbox"
-                    checked={hollowResin}
-                    onChange={(event) => {
-                      setHollowResin(event.target.checked);
-                      setApplied(false);
+                  <label className="studio-range">
+                    <span>
+                      {formatMessage(me.supportsLabel, { pct: supportsPct })}
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={40}
+                      step={5}
+                      value={supportsPct}
+                      onChange={(event) => {
+                        setSupportsPct(Number(event.target.value));
+                        setApplied(false);
+                      }}
+                    />
+                  </label>
+
+                  {technology === 'resin' ? (
+                    <label className="inline-check budget-mesh-hollow">
+                      <input
+                        type="checkbox"
+                        checked={hollowResin}
+                        onChange={(event) => {
+                          setHollowResin(event.target.checked);
+                          setApplied(false);
+                        }}
+                      />
+                      {me.hollowLabel}
+                    </label>
+                  ) : (
+                    <label className="studio-range">
+                      <span>
+                        {formatMessage(me.infillLabel, { pct: infillPct })}
+                      </span>
+                      <input
+                        type="range"
+                        min={5}
+                        max={100}
+                        step={5}
+                        value={infillPct}
+                        onChange={(event) => {
+                          setInfillPct(Number(event.target.value));
+                          setApplied(false);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <div className="budget-mesh-controls">
+                  <label>
+                    {t.budgetFlow.estimatorBasis}
+                    <select
+                      value={basis}
+                      onChange={(event) => {
+                        setBasis(event.target.value as BudgetBasis);
+                        setApplied(false);
+                      }}
+                    >
+                      <option value="piece">{t.budgetFlow.basisPiece}</option>
+                      <option value="job">{t.budgetFlow.basisJob}</option>
+                    </select>
+                  </label>
+                </div>
+                {(applied ||
+                  estimateLines.includes(
+                    technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
+                  )) && (
+                  <p className="budget-status-hint" role="status">
+                    {t.budgetFlow.estimatorAppliedHint}
+                  </p>
+                )}
+                <div className="budget-mesh-actions">
+                  <button
+                    type="button"
+                    className="tool-primary"
+                    onClick={() => {
+                      if (
+                        !isFiniteMeshMetrics(metrics) ||
+                        !Number.isFinite(estimate.amount)
+                      ) {
+                        setError(me.invalidGeometryError);
+                        return;
+                      }
+                      onApply(estimate, fileName, basis);
+                      setApplied(true);
                     }}
-                  />
-                  {me.hollowLabel}
-                </label>
-              ) : (
-                <label className="studio-range">
-                  <span>
-                    {formatMessage(me.infillLabel, { pct: infillPct })}
-                  </span>
-                  <input
-                    type="range"
-                    min={5}
-                    max={100}
-                    step={5}
-                    value={infillPct}
-                    onChange={(event) => {
-                      setInfillPct(Number(event.target.value));
-                      setApplied(false);
-                    }}
-                  />
-                </label>
-              )}
-            </div>
-
-            <div className="budget-mesh-controls">
-              <label>
-                {t.budgetFlow.estimatorBasis}
-                <select
-                  value={basis}
-                  onChange={(event) => {
-                    setBasis(event.target.value as BudgetBasis);
-                    setApplied(false);
-                  }}
-                >
-                  <option value="piece">{t.budgetFlow.basisPiece}</option>
-                  <option value="job">{t.budgetFlow.basisJob}</option>
-                </select>
-              </label>
-            </div>
-            {(applied ||
-              estimateLines.includes(
-                technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
-              )) && (
-              <p className="budget-status-hint" role="status">
-                {t.budgetFlow.estimatorAppliedHint}
-              </p>
+                  >
+                    {applied && <Check size={16} aria-hidden="true" />}
+                    {applied ||
+                    estimateLines.includes(
+                      technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
+                    )
+                      ? `${t.budgetFlow.estimatorUpdate} (~${estimate.amount} ${estimate.unit})`
+                      : formatMessage(me.applyButton, {
+                          amount: estimate.amount,
+                          unit: estimate.unit,
+                        })}
+                  </button>
+                  {onOpenIn3d && lastStl && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() => {
+                        onOpenIn3d({
+                          name: lastStl.name,
+                          ext: 'stl',
+                          buffer: lastStl.buffer.slice(0),
+                        });
+                      }}
+                    >
+                      <Sparkles size={15} aria-hidden="true" />{' '}
+                      {me.openIn3dButton}
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
-            <div className="budget-mesh-actions">
-              <button
-                type="button"
-                className="tool-primary"
-                onClick={() => {
-                  if (
-                    !isFiniteMeshMetrics(metrics) ||
-                    !Number.isFinite(estimate.amount)
-                  ) {
-                    setError(me.invalidGeometryError);
-                    return;
-                  }
-                  onApply(estimate, fileName, basis);
-                  setApplied(true);
-                }}
-              >
-                {applied && <Check size={16} aria-hidden="true" />}
-                {applied ||
-                estimateLines.includes(
-                  technology === 'resin' ? 'mesh:resin' : 'mesh:filament',
-                )
-                  ? `${t.budgetFlow.estimatorUpdate} (~${estimate.amount} ${estimate.unit})`
-                  : formatMessage(me.applyButton, {
-                      amount: estimate.amount,
-                      unit: estimate.unit,
-                    })}
-              </button>
-              {onOpenIn3d && lastStl && (
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  onClick={() => {
-                    onOpenIn3d({
-                      name: lastStl.name,
-                      ext: 'stl',
-                      buffer: lastStl.buffer.slice(0),
-                    });
-                  }}
-                >
-                  <Sparkles size={15} aria-hidden="true" /> {me.openIn3dButton}
-                </button>
-              )}
-            </div>
           </div>
-        )}
-      </div>
-    </details>
+        </BudgetDialog>
+      )}
+    </>
   );
 }

@@ -85,6 +85,8 @@ import { MeshEstimator, type IncomingMeshHandoff } from './mesh-estimator';
 import type { MaterialChoice } from './material-supplies';
 import {
   ActualsSection,
+  BudgetDialog,
+  BudgetTabs,
   ClosingSection,
   ProfileSection,
   ServiceFlowSection,
@@ -329,6 +331,7 @@ function MaterialEditor({
   const { t } = useStudioPreferences();
   const bf = t.budgetFull;
   const flow = t.budgetFlow;
+  const [tab, setTab] = useState<'main' | 'adjust'>('main');
   const [item, setItem] = useState<MaterialValues | null>(() =>
     initial
       ? {
@@ -360,6 +363,8 @@ function MaterialEditor({
 
   function select(choice: MaterialChoice) {
     focusField.current = choice.name ? 'price' : 'name';
+    // A new pick lands on the main tab, where the focused field lives.
+    setTab('main');
     setItem(materialDefaults(choice));
   }
 
@@ -398,90 +403,102 @@ function MaterialEditor({
             if (item.name.trim()) onSave({ ...item, name: item.name.trim() });
           }}
         >
-          <div className="material-cost-fields">
-            <label className="material-cost-name">
-              {bf.editorMaterial}
-              <input
-                required
-                data-field="name"
-                value={item.name}
-                aria-invalid={!item.name.trim() || undefined}
-                onChange={(event) =>
-                  setItem({ ...item, name: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              {bf.editorPrice}
-              <input
-                data-field="price"
-                inputMode="decimal"
-                value={item.price}
-                aria-invalid={numericInvalid(item.price, true) || undefined}
-                onChange={(event) =>
-                  setItem({
-                    ...item,
-                    price: event.target.value,
-                    // Typing a real price replaces the reference estimate.
-                    priceEstimate: undefined,
-                  })
-                }
-              />
-            </label>
-            <label>
-              {bf.editorPackageSize} ({item.unit})
-              <input
-                data-field="packageSize"
-                inputMode="decimal"
-                value={item.packageSize}
-                aria-invalid={
-                  numericInvalid(item.packageSize, false) || undefined
-                }
-                onChange={(event) =>
-                  setItem({
-                    ...item,
-                    packageSize: event.target.value,
-                    priceEstimate: undefined,
-                  })
-                }
-              />
-            </label>
-            <label>
-              {bf.editorUsed} ({usedUnit})
-              <input
-                data-field="used"
-                inputMode="decimal"
-                value={item.used}
-                aria-invalid={numericInvalid(item.used, true) || undefined}
-                onChange={(event) =>
-                  setItem({ ...item, used: event.target.value })
-                }
-              />
-            </label>
-            {needsDensity && (
-              <label>
-                {flow.density}
-                <input
-                  inputMode="decimal"
-                  value={item.density ?? ''}
-                  aria-invalid={
-                    numericInvalid(item.density ?? '', false) || undefined
-                  }
-                  onChange={(event) =>
-                    setItem({ ...item, density: event.target.value })
-                  }
-                />
-                <small>{flow.densityHint}</small>
-              </label>
-            )}
-          </div>
-          {item.priceEstimate && (
-            <p className="budget-status-hint" role="note">
-              {bf.priceEstimateHint}
-            </p>
+          <BudgetTabs
+            label={initial ? bf.editorEditTitle : bf.editorAddTitle}
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'main', label: bf.editorMaterial },
+              { id: 'adjust', label: flow.materialAdjustments },
+            ]}
+          />
+          {tab === 'main' && (
+            <>
+              <div className="material-cost-fields">
+                <label className="material-cost-name">
+                  {bf.editorMaterial}
+                  <input
+                    required
+                    data-field="name"
+                    value={item.name}
+                    aria-invalid={!item.name.trim() || undefined}
+                    onChange={(event) =>
+                      setItem({ ...item, name: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  {bf.editorPrice}
+                  <input
+                    data-field="price"
+                    inputMode="decimal"
+                    value={item.price}
+                    aria-invalid={numericInvalid(item.price, true) || undefined}
+                    onChange={(event) =>
+                      setItem({
+                        ...item,
+                        price: event.target.value,
+                        // Typing a real price replaces the reference estimate.
+                        priceEstimate: undefined,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  {bf.editorPackageSize} ({item.unit})
+                  <input
+                    data-field="packageSize"
+                    inputMode="decimal"
+                    value={item.packageSize}
+                    aria-invalid={
+                      numericInvalid(item.packageSize, false) || undefined
+                    }
+                    onChange={(event) =>
+                      setItem({
+                        ...item,
+                        packageSize: event.target.value,
+                        priceEstimate: undefined,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  {bf.editorUsed} ({usedUnit})
+                  <input
+                    data-field="used"
+                    inputMode="decimal"
+                    value={item.used}
+                    aria-invalid={numericInvalid(item.used, true) || undefined}
+                    onChange={(event) =>
+                      setItem({ ...item, used: event.target.value })
+                    }
+                  />
+                </label>
+                {needsDensity && (
+                  <label>
+                    {flow.density}
+                    <input
+                      inputMode="decimal"
+                      value={item.density ?? ''}
+                      aria-invalid={
+                        numericInvalid(item.density ?? '', false) || undefined
+                      }
+                      onChange={(event) =>
+                        setItem({ ...item, density: event.target.value })
+                      }
+                    />
+                    <small>{flow.densityHint}</small>
+                  </label>
+                )}
+              </div>
+              {item.priceEstimate && (
+                <p className="budget-status-hint" role="note">
+                  {bf.priceEstimateHint}
+                </p>
+              )}
+            </>
           )}
-          <details className="studio-disclosure budget-advanced">
-            <summary>{flow.materialAdjustments}</summary>
+          {tab === 'adjust' && (
             <div className="material-cost-fields">
               <label className="budget-flow-check">
                 <input
@@ -577,7 +594,7 @@ function MaterialEditor({
                 </select>
               </label>
             </div>
-          </details>
+          )}
           <div className="studio-dialog-actions">
             {initial ? (
               <button
@@ -590,7 +607,7 @@ function MaterialEditor({
             ) : (
               <button
                 type="button"
-                className="tool-secondary"
+                className="tool-text-action"
                 onClick={() => setItem(null)}
               >
                 {bf.editorBackToSearch}
@@ -659,6 +676,25 @@ export function MaterialCosts({
   const [downloadError, setDownloadError] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [step, setStep] = useState<'work' | 'stages' | 'materials' | 'closing'>(
+    // A mesh handed off from the 3D view opens the estimator modal,
+    // which lives in Materiais: land there or the modal would sit
+    // invisible inside the hidden step and block the page.
+    incomingMesh ? 'materials' : 'work',
+  );
+  const [seenIncomingMeshId, setSeenIncomingMeshId] = useState(
+    incomingMesh?.id,
+  );
+  if (incomingMesh && incomingMesh.id !== seenIncomingMeshId) {
+    setSeenIncomingMeshId(incomingMesh.id);
+    setStep('materials');
+  }
+  const [complement, setComplement] = useState<
+    'closing' | 'profile' | 'actuals'
+  >('closing');
+  const [clientComplement, setClientComplement] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [reopenedIssuedAt, setReopenedIssuedAt] = useState<
     string | undefined
   >();
@@ -1242,31 +1278,50 @@ export function MaterialCosts({
         title={t.pages.budget.title}
         description={t.pages.budget.description}
         guide={t.guides.budget}
-      >
-        <button
-          type="button"
-          className="tool-secondary quote-preview-shortcut"
-          onClick={() => quotePreviewHeading.current?.focus()}
-        >
-          {t.budget.previewShortcut}
-        </button>
-      </StudioHeading>
+      />
       {storageError && <p role="status">{bf.storageError}</p>}
       {updatedInAnotherTab && !storageError && (
         <p role="status">{bf.otherTabHint}</p>
       )}
       <div className="material-cost-workbench">
         <div className="budget-workspace">
-          <ServiceFlowSection
-            draft={draft}
-            levels={levels}
-            quote={quote}
-            save={save}
-            currency={currency}
-          />
+          <div className="budget-steps-nav">
+            <BudgetTabs
+              label={flow.flowTitle}
+              active={step}
+              onChange={setStep}
+              tabs={[
+                { id: 'work', label: flow.stepWork },
+                { id: 'stages', label: flow.stepStages },
+                { id: 'materials', label: flow.stepMaterials },
+                { id: 'closing', label: flow.stepClosing },
+              ]}
+            />
+          </div>
+          <div className="budget-step-panel" hidden={step !== 'work'}>
+            <ServiceFlowSection
+              draft={draft}
+              levels={levels}
+              quote={quote}
+              save={save}
+              currency={currency}
+              part="work"
+            />
+          </div>
+          <div className="budget-step-panel" hidden={step !== 'stages'}>
+            <ServiceFlowSection
+              draft={draft}
+              levels={levels}
+              quote={quote}
+              save={save}
+              currency={currency}
+              part="stages"
+            />
+          </div>
 
           <section
-            className="tool-surface material-cost-list"
+            className="tool-surface material-cost-list budget-step-panel"
+            hidden={step !== 'materials'}
             aria-labelledby="material-cost-items"
           >
             <div className="budget-list-header">
@@ -1298,7 +1353,7 @@ export function MaterialCosts({
             <div className="budget-material-links">
               <button
                 type="button"
-                className="tool-secondary"
+                className="tool-text-action"
                 disabled={bringingPaints}
                 onClick={() => void bringMyPaints()}
               >
@@ -1306,6 +1361,7 @@ export function MaterialCosts({
                 {ownedPaintIds.size > 0 ? ` (${ownedPaintIds.size})` : ''}
               </button>
               <a
+                className="tool-text-action"
                 href="/encontrar-cores/minhas-tintas"
                 onClick={(event) => {
                   event.preventDefault();
@@ -1315,6 +1371,7 @@ export function MaterialCosts({
                 {t.shortcuts.inventory.title}
               </a>
               <a
+                className="tool-text-action"
                 href="/meu-atelie"
                 onClick={(event) => {
                   event.preventDefault();
@@ -1448,7 +1505,7 @@ export function MaterialCosts({
                 </label>
                 <button
                   type="button"
-                  className="tool-secondary"
+                  className="tool-secondary tool-compact"
                   disabled={!selectedPreset}
                   onClick={() => {
                     if (!selectedPreset) return;
@@ -1469,8 +1526,10 @@ export function MaterialCosts({
                 </button>
                 <button
                   type="button"
-                  className="tool-secondary"
+                  className="budget-icon-btn is-destructive"
                   disabled={!selectedPreset}
+                  aria-label={flow.removePreset}
+                  title={flow.removePreset}
                   onClick={() => {
                     const id = selectedPreset?.id;
                     save((current) => ({
@@ -1482,7 +1541,7 @@ export function MaterialCosts({
                     setPresetId('');
                   }}
                 >
-                  {flow.removePreset}
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -1537,12 +1596,9 @@ export function MaterialCosts({
                             }
                           >
                             {status.detail}
-                            {' · '}
-                            {roleLabel(t, item.role ?? 'other')}
-                            {' · '}
-                            {item.basis === 'piece'
-                              ? flow.basisPiece
-                              : flow.basisJob}
+                            {(item.role ?? 'other') !== 'other' &&
+                              ` · ${roleLabel(t, item.role ?? 'other')}`}
+                            {item.basis === 'piece' && ` · ${flow.basisPiece}`}
                             {item.priceEstimate && (
                               <span title={bf.priceEstimateHint}>
                                 {' · '}
@@ -1573,7 +1629,7 @@ export function MaterialCosts({
                           <div className="budget-row-btns">
                             <button
                               type="button"
-                              className="budget-edit-btn"
+                              className="tool-text-action"
                               disabled={!item.name.trim()}
                               aria-label={formatMessage(bf.savePresetAria, {
                                 name,
@@ -1612,84 +1668,23 @@ export function MaterialCosts({
           </section>
 
           <section
-            className="tool-surface quote-editor"
+            className="tool-surface quote-editor budget-step-panel"
             aria-labelledby="quote-editor-title"
+            hidden={step !== 'work'}
           >
             <h2 id="quote-editor-title" ref={proposalHeading} tabIndex={-1}>
               {bf.clientCardTitle}
             </h2>
-            {savedQuote && (
-              <p className="budget-status-hint">{bf.savedPreviewHint}</p>
-            )}
+            {/* Principal: who sells, who buys, what it is. Logo, contact,
+                validity and terms are complement, collapsed by name. */}
             <div className="quote-expenses">
-              <div className="quote-seller-row">
-                <label>
-                  {bf.sellerField}
-                  <input
-                    type="text"
-                    value={proposal.seller}
-                    onChange={(event) =>
-                      setProposalField('seller', event.target.value)
-                    }
-                  />
-                </label>
-                <div className="quote-logo-actions">
-                  <span className="quote-logo-preview" aria-hidden="true">
-                    {proposal.quoteLogo ? (
-                      <img src={proposal.quoteLogo} alt="" />
-                    ) : (
-                      studioInitials(proposal.seller.trim() || 'OR')
-                    )}
-                  </span>
-                  <label className="image-upload is-loaded quote-logo-upload">
-                    <span className="image-upload-badge" aria-hidden="true">
-                      <Upload size={15} />
-                    </span>
-                    <strong>
-                      {proposal.quoteLogo ? bf.changeLogo : bf.uploadLogo}
-                    </strong>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      aria-label={
-                        proposal.quoteLogo ? bf.changeLogo : bf.uploadLogo
-                      }
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) void handleLogoUpload(file);
-                        event.target.value = '';
-                      }}
-                    />
-                  </label>
-                  {proposal.quoteLogo && (
-                    <button
-                      type="button"
-                      className="budget-text-btn is-destructive"
-                      onClick={() => setProposalField('quoteLogo', '')}
-                    >
-                      {bf.removeLogo}
-                    </button>
-                  )}
-                </div>
-              </div>
               <label>
-                {bf.subtitleField}
+                {bf.sellerField}
                 <input
                   type="text"
-                  value={proposal.subtitle}
-                  placeholder={bf.defaultSubtitle}
+                  value={proposal.seller}
                   onChange={(event) =>
-                    setProposalField('subtitle', event.target.value)
-                  }
-                />
-              </label>
-              <label>
-                {bf.contactField}
-                <input
-                  type="text"
-                  value={proposal.contact}
-                  onChange={(event) =>
-                    setProposalField('contact', event.target.value)
+                    setProposalField('seller', event.target.value)
                   }
                 />
               </label>
@@ -1700,17 +1695,6 @@ export function MaterialCosts({
                   value={proposal.client}
                   onChange={(event) =>
                     setProposalField('client', event.target.value)
-                  }
-                />
-              </label>
-              <label>
-                {bf.validityField}
-                <input
-                  type="date"
-                  lang={prefs.language === 'pt' ? 'pt-BR' : prefs.language}
-                  value={proposal.validity}
-                  onChange={(event) =>
-                    setProposalField('validity', event.target.value)
                   }
                 />
               </label>
@@ -1725,134 +1709,266 @@ export function MaterialCosts({
                 />
               </label>
             </div>
-            <label>
-              {bf.termsLabel}
-              <textarea
-                value={proposal.terms}
-                onChange={(event) =>
-                  setProposalField('terms', event.target.value)
-                }
-              />
-            </label>
+            <button
+              type="button"
+              className="tool-text-action budget-complement-btn"
+              aria-haspopup="dialog"
+              onClick={() => setClientComplement(true)}
+            >
+              {`${bf.logoLabel} · ${bf.contactField} · ${bf.termsLabel}`}
+            </button>
+            {clientComplement && (
+              <BudgetDialog
+                title={bf.clientCardTitle}
+                closeLabel={t.common.close}
+                onClose={() => setClientComplement(false)}
+              >
+                <div className="quote-expenses">
+                  <div className="quote-logo-actions">
+                    <span className="quote-logo-preview" aria-hidden="true">
+                      {proposal.quoteLogo ? (
+                        <img src={proposal.quoteLogo} alt="" />
+                      ) : (
+                        studioInitials(proposal.seller.trim() || 'OR')
+                      )}
+                    </span>
+                    <label className="image-upload is-loaded quote-logo-upload">
+                      <span className="image-upload-badge" aria-hidden="true">
+                        <Upload size={15} />
+                      </span>
+                      <strong>
+                        {proposal.quoteLogo ? bf.changeLogo : bf.uploadLogo}
+                      </strong>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        aria-label={
+                          proposal.quoteLogo ? bf.changeLogo : bf.uploadLogo
+                        }
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void handleLogoUpload(file);
+                          event.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {proposal.quoteLogo && (
+                      <button
+                        type="button"
+                        className="budget-text-btn is-destructive"
+                        onClick={() => setProposalField('quoteLogo', '')}
+                      >
+                        {bf.removeLogo}
+                      </button>
+                    )}
+                  </div>
+                  <label>
+                    {bf.subtitleField}
+                    <input
+                      type="text"
+                      value={proposal.subtitle}
+                      placeholder={bf.defaultSubtitle}
+                      onChange={(event) =>
+                        setProposalField('subtitle', event.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    {bf.contactField}
+                    <input
+                      type="text"
+                      value={proposal.contact}
+                      onChange={(event) =>
+                        setProposalField('contact', event.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    {bf.validityField}
+                    <input
+                      type="date"
+                      lang={prefs.language === 'pt' ? 'pt-BR' : prefs.language}
+                      value={proposal.validity}
+                      onChange={(event) =>
+                        setProposalField('validity', event.target.value)
+                      }
+                    />
+                  </label>
+                </div>
+                <label>
+                  {bf.termsLabel}
+                  <textarea
+                    value={proposal.terms}
+                    onChange={(event) =>
+                      setProposalField('terms', event.target.value)
+                    }
+                  />
+                </label>
+              </BudgetDialog>
+            )}
             {archive.length > 0 && (
-              <details className="studio-disclosure">
-                <summary>
+              <>
+                <button
+                  type="button"
+                  className="tool-text-action budget-complement-btn"
+                  aria-haspopup="dialog"
+                  onClick={() => setArchiveOpen(true)}
+                >
                   {formatMessage(bf.archiveSummary, { count: archive.length })}
-                </summary>
-                <ul className="quote-archive-list">
-                  {archive.map((entry, index) => {
-                    const actualTotal = parseBudgetNumber(
-                      entry.actuals?.totalCost ?? '',
-                    );
-                    const actualHours = entry.actuals?.hours ?? '';
-                    const hasActual =
-                      Number.isFinite(actualTotal) || actualHours.trim() !== '';
-                    return (
-                      <li key={index}>
-                        <span>
-                          {entry.fields.project || bf.unnamedProject} ·{' '}
-                          {currency.format(roundCents(entry.total))}
-                          {hasActual && (
-                            <small className="budget-archive-actual">
-                              {bf.finalPriceLabel}:{' '}
+                </button>
+                {archiveOpen && (
+                  <BudgetDialog
+                    title={formatMessage(bf.archiveSummary, {
+                      count: archive.length,
+                    })}
+                    closeLabel={t.common.close}
+                    onClose={() => setArchiveOpen(false)}
+                  >
+                    <ul className="quote-archive-list">
+                      {archive.map((entry, index) => {
+                        const actualTotal = parseBudgetNumber(
+                          entry.actuals?.totalCost ?? '',
+                        );
+                        const actualHours = entry.actuals?.hours ?? '';
+                        const hasActual =
+                          Number.isFinite(actualTotal) ||
+                          actualHours.trim() !== '';
+                        return (
+                          <li key={index}>
+                            <span>
+                              {entry.fields.project || bf.unnamedProject} ·{' '}
                               {currency.format(roundCents(entry.total))}
-                              {Number.isFinite(actualTotal) &&
-                                ` · ${flow.actualTotal}: ${currency.format(actualTotal)} · ${flow.variance}: ${currency.format(roundCents(actualTotal - entry.total))}`}
-                              {actualHours.trim() &&
-                                ` · ${flow.actualHoursTotal}: ${actualHours}h`}
-                            </small>
-                          )}
-                        </span>
-                        <div className="quote-archive-actual-fields">
-                          <label>
-                            {flow.actualTotal}
-                            <input
-                              inputMode="decimal"
-                              value={entry.actuals?.totalCost ?? ''}
-                              onChange={(event) => {
-                                const value = event.target.value;
-                                save((current) => ({
-                                  ...current,
-                                  archive: current.archive?.map(
-                                    (item, itemIndex) =>
-                                      itemIndex === index
-                                        ? {
-                                            ...item,
-                                            actuals: {
-                                              ...emptyBudgetActuals,
-                                              ...item.actuals,
-                                              totalCost: value,
-                                            },
-                                          }
-                                        : item,
-                                  ),
-                                }));
-                              }}
-                            />
-                          </label>
-                          <label>
-                            {flow.actualHoursTotal}
-                            <input
-                              inputMode="decimal"
-                              value={actualHours}
-                              onChange={(event) => {
-                                const value = event.target.value;
-                                save((current) => ({
-                                  ...current,
-                                  archive: current.archive?.map(
-                                    (item, itemIndex) =>
-                                      itemIndex === index
-                                        ? {
-                                            ...item,
-                                            actuals: {
-                                              ...emptyBudgetActuals,
-                                              ...item.actuals,
-                                              hours: value,
-                                            },
-                                          }
-                                        : item,
-                                  ),
-                                }));
-                              }}
-                            />
-                          </label>
-                        </div>
-                        <div className="quote-archive-actions">
-                          <button
-                            type="button"
-                            className="tool-secondary"
-                            onClick={() => restoreProposal(index)}
-                          >
-                            {bf.reopenPrefix}{' '}
-                            {entry.fields.project || bf.unnamedProject}
-                          </button>
-                          <button
-                            type="button"
-                            className="tool-secondary"
-                            aria-label={formatMessage(bf.removeArchivedAria, {
-                              name: entry.fields.project || bf.unnamedProposal,
-                            })}
-                            onClick={() => removeArchivedProposal(index)}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
+                              {hasActual && (
+                                <small className="budget-archive-actual">
+                                  {bf.finalPriceLabel}:{' '}
+                                  {currency.format(roundCents(entry.total))}
+                                  {Number.isFinite(actualTotal) &&
+                                    ` · ${flow.actualTotal}: ${currency.format(actualTotal)} · ${flow.variance}: ${currency.format(roundCents(actualTotal - entry.total))}`}
+                                  {actualHours.trim() &&
+                                    ` · ${flow.actualHoursTotal}: ${actualHours}h`}
+                                </small>
+                              )}
+                            </span>
+                            <div className="quote-archive-actual-fields">
+                              <label>
+                                {flow.actualTotal}
+                                <input
+                                  inputMode="decimal"
+                                  value={entry.actuals?.totalCost ?? ''}
+                                  onChange={(event) => {
+                                    const value = event.target.value;
+                                    save((current) => ({
+                                      ...current,
+                                      archive: current.archive?.map(
+                                        (item, itemIndex) =>
+                                          itemIndex === index
+                                            ? {
+                                                ...item,
+                                                actuals: {
+                                                  ...emptyBudgetActuals,
+                                                  ...item.actuals,
+                                                  totalCost: value,
+                                                },
+                                              }
+                                            : item,
+                                      ),
+                                    }));
+                                  }}
+                                />
+                              </label>
+                              <label>
+                                {flow.actualHoursTotal}
+                                <input
+                                  inputMode="decimal"
+                                  value={actualHours}
+                                  onChange={(event) => {
+                                    const value = event.target.value;
+                                    save((current) => ({
+                                      ...current,
+                                      archive: current.archive?.map(
+                                        (item, itemIndex) =>
+                                          itemIndex === index
+                                            ? {
+                                                ...item,
+                                                actuals: {
+                                                  ...emptyBudgetActuals,
+                                                  ...item.actuals,
+                                                  hours: value,
+                                                },
+                                              }
+                                            : item,
+                                      ),
+                                    }));
+                                  }}
+                                />
+                              </label>
+                            </div>
+                            <div className="quote-archive-actions">
+                              <button
+                                type="button"
+                                className="tool-secondary"
+                                onClick={() => restoreProposal(index)}
+                              >
+                                {bf.reopenPrefix}{' '}
+                                {entry.fields.project || bf.unnamedProject}
+                              </button>
+                              <button
+                                type="button"
+                                className="tool-secondary"
+                                aria-label={formatMessage(
+                                  bf.removeArchivedAria,
+                                  {
+                                    name:
+                                      entry.fields.project ||
+                                      bf.unnamedProposal,
+                                  },
+                                )}
+                                onClick={() => removeArchivedProposal(index)}
+                              >
+                                <Trash2 size={14} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </BudgetDialog>
+                )}
+              </>
             )}
           </section>
 
-          <ClosingSection draft={draft} quote={quote} save={save} />
-          <ProfileSection draft={draft} save={save} currency={currency} />
-          <ActualsSection
-            draft={draft}
-            quote={quote}
-            save={save}
-            currency={currency}
-          />
+          <section
+            className="tool-surface budget-flow budget-step-panel"
+            aria-labelledby="budget-closing-step-title"
+            hidden={step !== 'closing'}
+          >
+            <h2 id="budget-closing-step-title">{flow.stepClosing}</h2>
+            <BudgetTabs
+              label={flow.stepClosing}
+              active={complement}
+              onChange={setComplement}
+              tabs={[
+                { id: 'closing', label: flow.closingTitle },
+                { id: 'profile', label: flow.profileTitle },
+                { id: 'actuals', label: flow.actualTitle },
+              ]}
+            />
+            <div hidden={complement !== 'closing'}>
+              <ClosingSection draft={draft} quote={quote} save={save} />
+            </div>
+            <div hidden={complement !== 'profile'}>
+              <ProfileSection draft={draft} save={save} currency={currency} />
+            </div>
+            <div hidden={complement !== 'actuals'}>
+              <ActualsSection
+                draft={draft}
+                quote={quote}
+                save={save}
+                currency={currency}
+              />
+            </div>
+          </section>
         </div>
 
         <aside className="budget-output-rail">
@@ -1951,113 +2067,91 @@ export function MaterialCosts({
               </dl>
             )}
             {hasAnything && !savedQuote && hasCalcDetails && (
-              <details className="studio-disclosure budget-advanced">
-                <summary>{flow.calcDetails}</summary>
-                <div className="budget-breakdown">
-                  <dl id="quote-material-totals">
-                    {quote.activeMaterialCount > 0 &&
-                      validPieces &&
-                      quote.complete &&
-                      materialsTotal > 0 && (
-                        <>
-                          <div>
-                            <dt>{bf.materialsSubtotal}</dt>
-                            <dd>{currency.format(materialsTotal)}</dd>
-                          </div>
-                          {pieces > 1 && (
-                            <div>
-                              <dt>{bf.materialsPerPieceLabel}</dt>
-                              <dd>
-                                {currency.format(materialsTotal / pieces)}
-                              </dd>
-                            </div>
+              <>
+                <button
+                  type="button"
+                  className="tool-text-action budget-complement-btn"
+                  aria-haspopup="dialog"
+                  onClick={() => setCalcOpen(true)}
+                >
+                  {flow.calcDetails}
+                </button>
+                {calcOpen && (
+                  <BudgetDialog
+                    title={flow.calcDetails}
+                    closeLabel={t.common.close}
+                    onClose={() => setCalcOpen(false)}
+                  >
+                    <div className="budget-breakdown">
+                      <dl id="quote-material-totals">
+                        {quote.activeMaterialCount > 0 &&
+                          validPieces &&
+                          quote.complete &&
+                          materialsTotal > 0 && (
+                            <>
+                              <div>
+                                <dt>{bf.materialsSubtotal}</dt>
+                                <dd>{currency.format(materialsTotal)}</dd>
+                              </div>
+                              {pieces > 1 && (
+                                <div>
+                                  <dt>{bf.materialsPerPieceLabel}</dt>
+                                  <dd>
+                                    {currency.format(materialsTotal / pieces)}
+                                  </dd>
+                                </div>
+                              )}
+                            </>
                           )}
-                        </>
-                      )}
-                    {quote.activeStageCount > 0 && stagesTotal > 0 && (
-                      <div>
-                        <dt>{flow.stageSubtotal}</dt>
-                        <dd>{currency.format(stagesTotal)}</dd>
-                      </div>
-                    )}
-                    {extrasTotal > 0 && (
-                      <div>
-                        <dt>{flow.extrasSubtotal}</dt>
-                        <dd>{currency.format(extrasTotal)}</dd>
-                      </div>
-                    )}
-                    {validQuote && feeAndMarginAmount > 0 && (
-                      <div>
-                        <dt>{flow.channelTaxMargin}</dt>
-                        <dd>{currency.format(feeAndMarginAmount)}</dd>
-                      </div>
-                    )}
-                    {quote.minimumAdjustment > 0 && (
-                      <div>
-                        <dt>{flow.minimumAdjustment}</dt>
-                        <dd>{currency.format(quote.minimumAdjustment)}</dd>
-                      </div>
-                    )}
-                    {quote.shippingCharge > 0 && (
-                      <div>
-                        <dt>{flow.shippingCharge}</dt>
-                        <dd>{currency.format(quote.shippingCharge)}</dd>
-                      </div>
-                    )}
-                    {quote.effectiveHumanHourly !== undefined && (
-                      <div>
-                        <dt>{flow.effectiveHourly}</dt>
-                        <dd>{currency.format(quote.effectiveHumanHourly)}</dd>
-                      </div>
-                    )}
-                    {quote.marginPerHumanHour !== undefined && (
-                      <div>
-                        <dt>{flow.marginPerHour}</dt>
-                        <dd>{currency.format(quote.marginPerHumanHour)}</dd>
-                      </div>
-                    )}
-                    {quote.actual.entered && (
-                      <>
-                        <div>
-                          <dt>{flow.plannedCost}</dt>
-                          <dd>{currency.format(productionCost)}</dd>
-                        </div>
-                        <div>
-                          <dt>{flow.actualTotal}</dt>
-                          <dd>{currency.format(quote.actual.totalCost)}</dd>
-                        </div>
-                        <div>
-                          <dt>{flow.variance}</dt>
-                          <dd>
-                            {currency.format(quote.actual.variance)}
-                            {quote.actual.variancePercent !== undefined &&
-                              ` (${quote.actual.variancePercent}%)`}
-                          </dd>
-                        </div>
-                      </>
-                    )}
-                  </dl>
-                </div>
-              </details>
-            )}
-            {work.compareLevels && clientLines.packages && (
-              <div className="budget-packages">
-                <h3>{flow.proposalPackages}</h3>
-                <ul>
-                  {clientLines.packages.map((pkg) => (
-                    <li
-                      key={pkg.label}
-                      data-selected={pkg.selected || undefined}
-                    >
-                      <span>
-                        {pkg.label}
-                        {pkg.selected && ` · ${flow.selectedPackage}`}
-                      </span>
-                      <strong>{currency.format(pkg.total)}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                        {quote.activeStageCount > 0 && stagesTotal > 0 && (
+                          <div>
+                            <dt>{flow.stageSubtotal}</dt>
+                            <dd>{currency.format(stagesTotal)}</dd>
+                          </div>
+                        )}
+                        {extrasTotal > 0 && (
+                          <div>
+                            <dt>{flow.extrasSubtotal}</dt>
+                            <dd>{currency.format(extrasTotal)}</dd>
+                          </div>
+                        )}
+                        {validQuote && feeAndMarginAmount > 0 && (
+                          <div>
+                            <dt>{flow.channelTaxMargin}</dt>
+                            <dd>{currency.format(feeAndMarginAmount)}</dd>
+                          </div>
+                        )}
+                        {quote.minimumAdjustment > 0 && (
+                          <div>
+                            <dt>{flow.minimumAdjustment}</dt>
+                            <dd>{currency.format(quote.minimumAdjustment)}</dd>
+                          </div>
+                        )}
+                        {quote.shippingCharge > 0 && (
+                          <div>
+                            <dt>{flow.shippingCharge}</dt>
+                            <dd>{currency.format(quote.shippingCharge)}</dd>
+                          </div>
+                        )}
+                        {quote.effectiveHumanHourly !== undefined && (
+                          <div>
+                            <dt>{flow.effectiveHourly}</dt>
+                            <dd>
+                              {currency.format(quote.effectiveHumanHourly)}
+                            </dd>
+                          </div>
+                        )}
+                        {quote.marginPerHumanHour !== undefined && (
+                          <div>
+                            <dt>{flow.marginPerHour}</dt>
+                            <dd>{currency.format(quote.marginPerHumanHour)}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </BudgetDialog>
+                )}
+              </>
             )}
             {quote.warnings.length > 0 && (
               <div className="budget-warnings" role="status">
@@ -2292,9 +2386,6 @@ export function MaterialCosts({
                   })}
                 </p>
               )}
-              {exportable && (
-                <p className="budget-status-hint">{bf.exportRecommended}</p>
-              )}
               <div className="quote-export-row">
                 <button
                   type="button"
@@ -2326,20 +2417,34 @@ export function MaterialCosts({
               <div className="quote-archive-row">
                 <button
                   type="button"
-                  className="tool-secondary quote-archive-btn"
+                  className="tool-text-action quote-archive-btn"
                   disabled={proposalTotal === undefined || proposalTotal <= 0}
                   onClick={() => setConfirmArchive(true)}
                 >
                   <Archive size={16} aria-hidden="true" /> {bf.saveProposal}
                 </button>
-                <small className="budget-status-hint">
-                  {bf.archiveHelpHint}
-                </small>
               </div>
             </div>
           </section>
         </aside>
       </div>
+      {(validQuote || savedQuote) && (
+        <div className="budget-total-bar">
+          <span>
+            <small>
+              {savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}
+            </small>
+            <strong>{displayedTotal}</strong>
+          </span>
+          <button
+            type="button"
+            className="tool-primary"
+            onClick={() => quotePreviewHeading.current?.focus()}
+          >
+            {t.budget.previewShortcut}
+          </button>
+        </div>
+      )}
       {active && editor && (
         <MaterialEditor
           initial={editor.initial}

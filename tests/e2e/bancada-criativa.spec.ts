@@ -156,16 +156,17 @@ test('downloads a PDF without the print dialog', async ({ page }) => {
   // A prévia usa o total salvo, mas Resumo e editor dizem que é uma
   // proposta salva — nunca "adicione um insumo" ao lado de R$ 120,50.
   await expect(
-    page.getByText('Preço da proposta salva', { exact: true }),
+    page
+      .locator('.budget-output-rail')
+      .getByText('Preço da proposta salva', { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText('Proposta salva — sem custos neste lote.', {
       exact: false,
     }),
   ).toBeVisible();
-  await expect(
-    page.getByText('A prévia mostra a proposta salva.', { exact: false }),
-  ).toBeVisible();
+  // The preview itself carries the saved total.
+  await expect(page.locator('.quote-doc-total-box')).toContainText(/120,50/);
   await expect(
     page.getByText('Adicione um insumo ou informe horas', { exact: false }),
   ).toBeHidden();
@@ -258,6 +259,7 @@ test('archives the current proposal only after confirmation', async ({
     name: 'Salvar no histórico e começar um novo trabalho?',
   });
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await expect(page.getByRole('group', { name: /Resina/ })).toBeVisible();
   await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await page
@@ -271,7 +273,11 @@ test('archives the current proposal only after confirmation', async ({
   await expect(
     page.getByText('Nenhum material adicionado ainda.'),
   ).toBeVisible();
-  await page.getByText('Propostas anteriores (1)', { exact: true }).click();
+  // Previous proposals open as a modal from the Trabalho step.
+  await page.getByRole('tab', { name: 'Trabalho', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Propostas anteriores (1)', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Reabrir Projeto anterior' }).click();
   await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
   await expect(
@@ -376,7 +382,7 @@ test('restores the complete atelier backup in a new profile', async ({
       }),
     );
   });
-  await page.getByText('Backup de receitas', { exact: true }).click();
+  await page.getByRole('button', { name: 'Backup de receitas', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page
     .getByRole('button', { name: 'Exportar backup', exact: true })
@@ -386,7 +392,7 @@ test('restores the complete atelier backup in a new profile', async ({
   const fresh = await browser.newPage();
   try {
     await fresh.goto(page.url());
-    await fresh.getByText('Backup de receitas', { exact: true }).click();
+    await fresh.getByRole('button', { name: 'Backup de receitas', exact: true }).click();
     await fresh
       .getByLabel('Importar backup (adiciona receitas)')
       .setInputFiles(path!);
@@ -399,6 +405,10 @@ test('restores the complete atelier backup in a new profile', async ({
     expect(restored.budget.presets[0].name).toBe('Resina de bancada');
     expect(restored.budget.archive[0].fields.project).toBe('Proposta antiga');
 
+    await fresh
+      .getByRole('dialog', { name: 'Backup de receitas' })
+      .getByRole('button', { name: 'Pronto', exact: true })
+      .click();
     await fresh.getByRole('button', { name: edit }).click();
     await expect(fresh.getByLabel('Peça testada')).toHaveValue(
       'Busto restaurado',
@@ -464,6 +474,7 @@ test('offers quick supplies and visible client inputs in orcamento', async ({
   await expect(sellerInput).toBeVisible();
   await sellerInput.fill('Estúdio Teste');
   await expect(sellerInput).toHaveValue('Estúdio Teste');
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await page.getByRole('button', { name: 'Adicionar insumo' }).click();
   const dialog = page.getByRole('dialog', { name: 'Adicionar insumo' });
   await expect(
@@ -526,6 +537,10 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
   await checkbox.check();
   await page.getByRole('button', { name: /Filtros ativos/ }).click();
   await expect(page.getByText(/Somente meu estoque \(1\)/)).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
 
   await page.getByRole('button', { name: 'Acessibilidade e idioma' }).click();
   await page.getByRole('button', { name: 'English', exact: true }).click();
@@ -624,18 +639,33 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   await page.goto('/encontrar-cores/marcas');
   await page.getByRole('button', { name: /Filtros ativos/ }).click();
   await page.getByLabel('Acabamento').selectOption('metallic');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
   await expect(page.locator('.paint-row').first()).toContainText('Metálica');
-  await page.getByRole('button', { name: /Equivalentes entre marcas/ }).first().click();
+  // Row complements live in the "Mais ações" menu.
+  await page.getByRole('button', { name: /^Mais ações:/ }).first().click();
+  await page
+    .getByRole('menuitem', { name: 'Equivalentes', exact: true })
+    .click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText(/Alternativas próximas em outros fabricantes/)).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.goto('/orcamento');
-  await page.getByText('Calcular volume por arquivo .STL ou .3MF').click();
-  await expect(page.locator('details.budget-mesh-disclosure')).toHaveAttribute(
-    'open',
-    '',
-  );
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
+  await page
+    .getByRole('button', {
+      name: 'Calcular volume por arquivo .STL ou .3MF',
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole('dialog', {
+      name: 'Calcular volume por arquivo .STL ou .3MF',
+    }),
+  ).toBeVisible();
   await page.getByLabel(/Selecionar arquivo \.STL/).setInputFiles({
     name: 'mini-cube.stl',
     mimeType: 'application/sla',
@@ -645,6 +675,13 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
     timeout: 15000,
   });
   await page.getByRole('button', { name: /Incluir ~9\.2 mL nos materiais/ }).click();
+  // The estimator stays open for scale tweaks; close it to see the row.
+  await page
+    .getByRole('dialog', {
+      name: 'Calcular volume por arquivo .STL ou .3MF',
+    })
+    .getByRole('button', { name: 'Fechar', exact: true })
+    .click();
   await expect(page.getByRole('group', { name: /Resina 3D \(mini-cube\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Limpar orçamento' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -669,6 +706,10 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   await page.getByRole('button', { name: /Girar Z\/Y/ }).click();
   await page.getByRole('button', { name: /Orçar \.STL no Orçamento/ }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
+  // The handoff lands on Materiais with the estimator modal open.
+  await expect(
+    page.getByRole('tab', { name: 'Materiais', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('20 × 20 × 20 mm')).toBeVisible({
     timeout: 15000,
   });
@@ -755,7 +796,9 @@ test('discovery: home sem faixa de ferramentas, hub Suas coisas and footer Estú
   await expect(
     page.getByRole('heading', { name: 'Meu ateliê', level: 1 }),
   ).toBeVisible();
-  await expect(page.locator('#backup-completo')).toHaveAttribute('open', '');
+  await expect(
+    page.getByRole('dialog', { name: 'Backup de receitas' }),
+  ).toBeVisible();
 
   await page.goto('/laboratorio');
   await page
@@ -966,7 +1009,7 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
       }),
     );
   });
-  await page.getByText('Backup de receitas', { exact: true }).click();
+  await page.getByRole('button', { name: 'Backup de receitas', exact: true }).click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar backup', exact: true }).click();
   const path = await (await pending).path();
@@ -974,7 +1017,7 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   const fresh = await browser.newPage();
   try {
     await fresh.goto(page.url());
-    await fresh.getByText('Backup de receitas', { exact: true }).click();
+    await fresh.getByRole('button', { name: 'Backup de receitas', exact: true }).click();
     await fresh.getByLabel('Importar backup (adiciona receitas)').setInputFiles(path!);
     await expect(fresh.getByText('Backup do Ateliê restaurado.')).toBeVisible();
     const restored = await fresh.evaluate(() => ({
@@ -1052,11 +1095,15 @@ test('bloco 6 UX: home sem microtexto, academy groups sem mini título & complet
   // Catálogo fabricante-primeiro (21/12): sem fabricante/busca não há
   // linhas; o Quero continua alcançável abrindo um fabricante.
   await page.getByRole('button', { name: /Acrilex/ }).first().click();
-  await page.getByRole('button', { name: /^Quero:/ }).first().click();
+  await page.getByRole('button', { name: /^Mais ações:/ }).first().click();
+  await page
+    .getByRole('menuitem', { name: 'Quero comprar', exact: true })
+    .click();
   await page.goto('/encontrar-cores/minhas-tintas?lista=quero-comprar');
   await page.getByRole('button', { name: /Quero comprar \(1\)/ }).click();
   await page.getByRole('button', { name: 'Levar ao Orçamento' }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await expect(page.getByRole('group', { name: /·/ }).first()).toBeVisible();
   // Wishlist paint has no catalog price: the reference value must be
   // labeled as an estimate in the budget, never a silent invented price.

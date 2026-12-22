@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import {
   budgetRateKinds,
@@ -27,6 +27,7 @@ import {
 import { formatMessage, type UiDictionary } from '../../domain/i18n';
 import type { MaterialCostDraft } from '../../infrastructure/material-cost-draft-store';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { StudioDialog } from '../../ui/studio-dialog';
 
 export type BudgetSave = (
   change: (current: MaterialCostDraft) => MaterialCostDraft,
@@ -350,6 +351,74 @@ export function buildClientProposalLines({
 }
 
 /* ------------------------------------------------------------------ */
+/* Complement patterns: modal + segmented tabs, never accordion       */
+/* ------------------------------------------------------------------ */
+
+export function BudgetDialog({
+  title,
+  closeLabel,
+  onClose,
+  children,
+}: {
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+  return (
+    <StudioDialog
+      dialogRef={dialog}
+      title={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="budget-dialog-body">{children}</div>
+      <div className="studio-dialog-actions">
+        <button type="button" className="tool-primary" onClick={onClose}>
+          {closeLabel}
+        </button>
+      </div>
+    </StudioDialog>
+  );
+}
+
+export function BudgetTabs<T extends string>({
+  tabs,
+  active,
+  onChange,
+  label,
+}: {
+  tabs: readonly { id: T; label: string }[];
+  active: T;
+  onChange: (id: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="budget-tabs" role="tablist" aria-label={label}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={active === tab.id}
+          className={active === tab.id ? 'is-active' : undefined}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Field primitives                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -374,6 +443,7 @@ function NumField({
   suffix,
   hint,
   ariaLabel,
+  hideLabel,
 }: {
   label: string;
   value: string;
@@ -382,11 +452,13 @@ function NumField({
   suffix?: string;
   hint?: string;
   ariaLabel?: string;
+  /** Column header already names the field; keep the label for AT only. */
+  hideLabel?: boolean;
 }) {
   const { show, markTouched } = useShowInvalid(invalid, value);
   return (
     <label className="budget-flow-field">
-      <span>{label}</span>
+      <span className={hideLabel ? 'sr-only' : undefined}>{label}</span>
       <span className="budget-flow-input">
         <input
           inputMode="decimal"
@@ -524,19 +596,21 @@ export function ServiceFlowSection({
   quote,
   save,
   currency,
+  part,
 }: {
   draft: MaterialCostDraft;
   levels: readonly ServiceLevelDefinition[];
   quote: BudgetQuote;
   save: BudgetSave;
   currency: Intl.NumberFormat;
+  /** Free steps: 'work' = pieces + service level, 'stages' = stage rows. */
+  part: 'work' | 'stages';
 }) {
   const { t } = useStudioPreferences();
   const bf = t.budgetFlow;
   const { work, stages, profile, batch } = draft;
   const [newKind, setNewKind] = useState<BudgetStageKind>('manual');
   const [openStageId, setOpenStageId] = useState<string | null>(null);
-  const [advancedOpen, setAdvancedOpen] = useState(work.compareLevels);
   const invalid = new Set(quote.invalidFields);
 
   const selectableLevels = levels.some(
@@ -663,339 +737,359 @@ export function ServiceFlowSection({
       className="tool-surface budget-flow"
       aria-labelledby="budget-flow-title"
     >
-      <h2 id="budget-flow-title">{bf.flowTitle}</h2>
-      <div className="budget-flow-top">
-        <NumField
-          label={t.budgetFull.pieceCount}
-          value={batch}
-          invalid={invalid.has('pieces')}
-          suffix={t.budgetFull.unitPieceShort}
-          onChange={(value) =>
-            save((current) => ({ ...current, batch: value }))
-          }
-        />
-        <SelectField
-          label={bf.serviceLevel}
-          value={work.selectedLevelId}
-          onChange={(id) => {
-            const level = selectableLevels.find((item) => item.id === id);
-            if (level) applyLevel(level);
-          }}
-        >
-          {selectableLevels.map((level) => (
-            <option key={level.id} value={level.id}>
-              {levelLabel(t, level)}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      {!quote.validPieces && (
-        <p className="budget-status-hint is-pending">
-          {t.budgetFull.invalidPiecesHint}
-        </p>
+      <h2 id="budget-flow-title">
+        {part === 'work' ? bf.stepWork : bf.stepStages}
+      </h2>
+      {part === 'work' && (
+        <>
+          <div className="budget-flow-top">
+            <NumField
+              label={t.budgetFull.pieceCount}
+              value={batch}
+              invalid={invalid.has('pieces')}
+              suffix={t.budgetFull.unitPieceShort}
+              onChange={(value) =>
+                save((current) => ({ ...current, batch: value }))
+              }
+            />
+            <SelectField
+              label={bf.serviceLevel}
+              value={work.selectedLevelId}
+              onChange={(id) => {
+                const level = selectableLevels.find((item) => item.id === id);
+                if (level) applyLevel(level);
+              }}
+            >
+              {selectableLevels.map((level) => (
+                <option key={level.id} value={level.id}>
+                  {levelLabel(t, level)}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          {!quote.validPieces && (
+            <p className="budget-status-hint is-pending">
+              {t.budgetFull.invalidPiecesHint}
+            </p>
+          )}
+        </>
       )}
-      <div
-        className="budget-flow-presets"
-        role="group"
-        aria-label={bf.presetLabel}
-      >
-        <span className="budget-flow-presets-label" aria-hidden="true">
-          {bf.presetLabel}
-        </span>
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-label={bf.presetResin}
-          onClick={() => applyPreset('resin')}
-        >
-          {bf.presetResinShort}
-        </button>
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-label={bf.presetPrint}
-          onClick={() => applyPreset('print')}
-        >
-          {bf.presetPrintShort}
-        </button>
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-label={bf.presetPaint}
-          onClick={() => applyPreset('paint')}
-        >
-          {bf.presetPaintShort}
-        </button>
-      </div>
+      {part === 'stages' && (
+        <>
+          <div
+            className="budget-flow-presets"
+            role="group"
+            aria-label={bf.presetLabel}
+          >
+            <span className="budget-flow-presets-label" aria-hidden="true">
+              {bf.presetLabel}
+            </span>
+            <button
+              type="button"
+              className="tool-text-action"
+              aria-label={bf.presetResin}
+              onClick={() => applyPreset('resin')}
+            >
+              {bf.presetResinShort}
+            </button>
+            <button
+              type="button"
+              className="tool-text-action"
+              aria-label={bf.presetPrint}
+              onClick={() => applyPreset('print')}
+            >
+              {bf.presetPrintShort}
+            </button>
+            <button
+              type="button"
+              className="tool-text-action"
+              aria-label={bf.presetPaint}
+              onClick={() => applyPreset('paint')}
+            >
+              {bf.presetPaintShort}
+            </button>
+          </div>
 
-      {pendingNote && (
-        <p className="budget-calm-note" role="status">
-          {pendingNote}
-        </p>
-      )}
+          {pendingNote && (
+            <p className="budget-calm-note" role="status">
+              {pendingNote}
+            </p>
+          )}
 
-      {stages.length === 0 ? (
-        <p className="budget-empty-banner">{bf.noStages}</p>
-      ) : (
-        <div className="budget-stage-stack">
-          {stages.map((stage, index) => {
-            const cost = quote.stageCosts[index];
-            const included =
-              stage.enabled && stage.levelRank <= work.selectedLevelRank;
-            const open = openStageId === stage.id;
+          {stages.length === 0 ? (
+            <p className="budget-empty-banner">{bf.noStages}</p>
+          ) : (
+            <div className="budget-stage-stack">
+              <div className="budget-stage-head" aria-hidden="true">
+                <span />
+                <span>{bf.hours}</span>
+                <span>{`${bf.rateShort} / ${bf.fixed}`}</span>
+                <span />
+                <span />
+                <span />
+              </div>
+              {stages.map((stage, index) => {
+                const cost = quote.stageCosts[index];
+                const included =
+                  stage.enabled && stage.levelRank <= work.selectedLevelRank;
+                const name = stageLabel(t, stage);
+                return (
+                  <article
+                    key={stage.id}
+                    className="budget-stage-card"
+                    data-inactive={!included || undefined}
+                    aria-label={name}
+                  >
+                    <div className="budget-stage-row">
+                      <label className="budget-stage-include">
+                        <input
+                          type="checkbox"
+                          checked={included}
+                          aria-label={`${bf.stageEnabled}: ${name}`}
+                          onChange={(event) =>
+                            toggleStage(stage, event.target.checked)
+                          }
+                        />
+                        <span className="budget-stage-name">{name}</span>
+                      </label>
+                      {stage.billing === 'hourly' ? (
+                        <>
+                          <NumField
+                            hideLabel
+                            label={bf.hours}
+                            ariaLabel={`${bf.hours}: ${name}`}
+                            value={stage.hours}
+                            suffix="h"
+                            invalid={invalid.has(`stage:${stage.id}:hours`)}
+                            onChange={(value) =>
+                              patchStage(stage.id, { hours: value })
+                            }
+                          />
+                          <NumField
+                            hideLabel
+                            label={bf.rateShort}
+                            ariaLabel={`${bf.rate}: ${name}`}
+                            value={stage.rate}
+                            invalid={invalid.has(`stage:${stage.id}:rate`)}
+                            onChange={(value) =>
+                              patchStage(stage.id, { rate: value })
+                            }
+                          />
+                        </>
+                      ) : (
+                        <NumField
+                          hideLabel
+                          label={bf.fixed}
+                          ariaLabel={`${bf.fixed}: ${name}`}
+                          value={stage.fixed}
+                          invalid={invalid.has(`stage:${stage.id}:fixed`)}
+                          onChange={(value) =>
+                            patchStage(stage.id, { fixed: value })
+                          }
+                        />
+                      )}
+                      <span className="budget-stage-cost">
+                        {included && cost !== undefined && cost > 0
+                          ? currency.format(cost)
+                          : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="budget-icon-btn"
+                        aria-haspopup="dialog"
+                        aria-label={`${bf.stageAdjustments}: ${name}`}
+                        title={bf.stageAdjustmentsShort}
+                        onClick={() => setOpenStageId(stage.id)}
+                      >
+                        <SlidersHorizontal size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="budget-icon-btn is-destructive"
+                        aria-label={`${bf.removeStage}: ${name}`}
+                        onClick={() =>
+                          save((current) => ({
+                            ...current,
+                            stages: current.stages.filter(
+                              (item) => item.id !== stage.id,
+                            ),
+                          }))
+                        }
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          {(() => {
+            const stage = stages.find((item) => item.id === openStageId);
+            if (!stage) return null;
             const fixedMaterialKind = [
               'primer',
               'varnish',
               'packaging',
             ].includes(stage.kind);
-            const name = stageLabel(t, stage);
             return (
-              <article
-                key={stage.id}
-                className="budget-stage-card"
-                data-inactive={!included || undefined}
-                aria-label={name}
+              <BudgetDialog
+                title={`${bf.stageAdjustments}: ${stageLabel(t, stage)}`}
+                closeLabel={t.common.close}
+                onClose={() => setOpenStageId(null)}
               >
-                <div className="budget-stage-row">
-                  <label className="budget-stage-include">
-                    <input
-                      type="checkbox"
-                      checked={included}
-                      aria-label={`${bf.stageEnabled}: ${name}`}
-                      onChange={(event) =>
-                        toggleStage(stage, event.target.checked)
-                      }
-                    />
-                    <span className="budget-stage-name">{name}</span>
-                  </label>
-                  {stage.billing === 'hourly' ? (
-                    <>
-                      <NumField
-                        label={bf.hours}
-                        ariaLabel={`${bf.hours}: ${name}`}
-                        value={stage.hours}
-                        suffix="h"
-                        invalid={invalid.has(`stage:${stage.id}:hours`)}
-                        onChange={(value) =>
-                          patchStage(stage.id, { hours: value })
-                        }
-                      />
-                      <NumField
-                        label={bf.rateShort}
-                        ariaLabel={`${bf.rate}: ${name}`}
-                        value={stage.rate}
-                        invalid={invalid.has(`stage:${stage.id}:rate`)}
-                        onChange={(value) =>
-                          patchStage(stage.id, { rate: value })
-                        }
-                      />
-                    </>
-                  ) : (
-                    <NumField
-                      label={bf.fixed}
-                      ariaLabel={`${bf.fixed}: ${name}`}
-                      value={stage.fixed}
-                      invalid={invalid.has(`stage:${stage.id}:fixed`)}
+                <div className="budget-stage-adjustments">
+                  <div className="budget-flow-grid">
+                    <TextField
+                      label={bf.stageName}
+                      value={stage.label}
+                      placeholder={stageKindLabel(t, stage.kind)}
+                      invalid={invalid.has(`stage:${stage.id}:label`)}
                       onChange={(value) =>
-                        patchStage(stage.id, { fixed: value })
+                        patchStage(stage.id, { label: value })
                       }
                     />
-                  )}
-                  <span className="budget-stage-cost">
-                    {included && cost !== undefined && cost > 0
-                      ? currency.format(cost)
-                      : '—'}
-                  </span>
-                  <button
-                    type="button"
-                    className="tool-secondary budget-stage-adjust-btn"
-                    aria-expanded={open}
-                    aria-label={`${bf.stageAdjustments}: ${name}`}
-                    onClick={() => setOpenStageId(open ? null : stage.id)}
-                  >
-                    <SlidersHorizontal size={15} aria-hidden="true" />
-                    <span>{bf.stageAdjustmentsShort}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="budget-icon-btn is-destructive"
-                    aria-label={`${bf.removeStage}: ${name}`}
-                    onClick={() =>
-                      save((current) => ({
-                        ...current,
-                        stages: current.stages.filter(
-                          (item) => item.id !== stage.id,
-                        ),
-                      }))
-                    }
-                  >
-                    <Trash2 size={15} aria-hidden="true" />
-                  </button>
-                </div>
-                {open && (
-                  <div className="budget-stage-adjustments">
-                    <div className="budget-flow-grid">
-                      <TextField
-                        label={bf.stageName}
-                        value={stage.label}
-                        placeholder={stageKindLabel(t, stage.kind)}
-                        invalid={invalid.has(`stage:${stage.id}:label`)}
-                        onChange={(value) =>
-                          patchStage(stage.id, { label: value })
-                        }
-                      />
+                    <SelectField
+                      label={bf.stageKind}
+                      value={stage.kind}
+                      onChange={(kind) => {
+                        const nextKind = kind as BudgetStageKind;
+                        const probe = createBudgetStage(nextKind, profile);
+                        patchStage(stage.id, {
+                          kind: nextKind,
+                          rateKind: probe.rateKind,
+                          rate:
+                            stage.billing === 'hourly'
+                              ? rateForKind(profile, probe.rateKind) ||
+                                stage.rate
+                              : stage.rate,
+                        });
+                      }}
+                    >
+                      {budgetStageKinds.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {stageKindLabel(t, kind)}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      label={bf.basis}
+                      value={stage.basis}
+                      onChange={(basis) =>
+                        patchStage(stage.id, {
+                          basis: basis as BudgetStage['basis'],
+                        })
+                      }
+                    >
+                      <option value="job">{bf.basisJob}</option>
+                      <option value="piece">{bf.basisPiece}</option>
+                    </SelectField>
+                    <SelectField
+                      label={bf.billing}
+                      value={stage.billing}
+                      onChange={(billing) =>
+                        patchStage(stage.id, {
+                          billing: billing as BudgetStage['billing'],
+                        })
+                      }
+                    >
+                      <option value="hourly">{bf.billingHourly}</option>
+                      <option value="fixed">{bf.billingFixed}</option>
+                    </SelectField>
+                    {stage.billing === 'hourly' && (
                       <SelectField
-                        label={bf.stageKind}
-                        value={stage.kind}
+                        label={bf.rateKind}
+                        value={stage.rateKind}
                         onChange={(kind) => {
-                          const nextKind = kind as BudgetStageKind;
-                          const probe = createBudgetStage(nextKind, profile);
+                          const rateKind = kind as BudgetRateKind;
                           patchStage(stage.id, {
-                            kind: nextKind,
-                            rateKind: probe.rateKind,
-                            rate:
-                              stage.billing === 'hourly'
-                                ? rateForKind(profile, probe.rateKind) ||
-                                  stage.rate
-                                : stage.rate,
+                            rateKind,
+                            rate: rateForKind(profile, rateKind) || stage.rate,
                           });
                         }}
                       >
-                        {budgetStageKinds.map((kind) => (
-                          <option key={kind} value={kind}>
-                            {stageKindLabel(t, kind)}
-                          </option>
-                        ))}
+                        {budgetRateKinds
+                          .filter((kind) => kind !== 'fixed')
+                          .map((kind) => (
+                            <option key={kind} value={kind}>
+                              {rateLabel(
+                                t,
+                                kind as Exclude<BudgetRateKind, 'fixed'>,
+                              )}
+                            </option>
+                          ))}
                       </SelectField>
-                      <SelectField
-                        label={bf.basis}
-                        value={stage.basis}
-                        onChange={(basis) =>
-                          patchStage(stage.id, {
-                            basis: basis as BudgetStage['basis'],
-                          })
-                        }
-                      >
-                        <option value="job">{bf.basisJob}</option>
-                        <option value="piece">{bf.basisPiece}</option>
-                      </SelectField>
-                      <SelectField
-                        label={bf.billing}
-                        value={stage.billing}
-                        onChange={(billing) =>
-                          patchStage(stage.id, {
-                            billing: billing as BudgetStage['billing'],
-                          })
-                        }
-                      >
-                        <option value="hourly">{bf.billingHourly}</option>
-                        <option value="fixed">{bf.billingFixed}</option>
-                      </SelectField>
-                      {stage.billing === 'hourly' && (
-                        <SelectField
-                          label={bf.rateKind}
-                          value={stage.rateKind}
-                          onChange={(kind) => {
-                            const rateKind = kind as BudgetRateKind;
-                            patchStage(stage.id, {
-                              rateKind,
-                              rate:
-                                rateForKind(profile, rateKind) || stage.rate,
-                            });
-                          }}
-                        >
-                          {budgetRateKinds
-                            .filter((kind) => kind !== 'fixed')
-                            .map((kind) => (
-                              <option key={kind} value={kind}>
-                                {rateLabel(
-                                  t,
-                                  kind as Exclude<BudgetRateKind, 'fixed'>,
-                                )}
-                              </option>
-                            ))}
-                        </SelectField>
-                      )}
-                      <SelectField
-                        label={bf.fromLevel}
-                        value={String(stage.levelRank)}
-                        onChange={(rank) =>
-                          patchStage(stage.id, { levelRank: Number(rank) })
-                        }
-                      >
-                        <option value="0">{bf.alwaysIncluded}</option>
-                        {selectableLevels.map((level) => (
-                          <option key={level.id} value={level.rank}>
-                            {levelLabel(t, level)}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-                    {stage.billing === 'fixed' && fixedMaterialKind && (
-                      <>
-                        <CheckField
-                          label={bf.includesMaterial}
-                          checked={Boolean(stage.includesMaterial)}
-                          onChange={(checked) =>
-                            patchStage(stage.id, {
-                              includesMaterial: checked,
-                            })
-                          }
-                        />
-                        {!stage.includesMaterial && (
-                          <p className="budget-status-hint">
-                            {bf.laborOnlyHint}
-                          </p>
-                        )}
-                      </>
                     )}
+                    <SelectField
+                      label={bf.fromLevel}
+                      value={String(stage.levelRank)}
+                      onChange={(rank) =>
+                        patchStage(stage.id, { levelRank: Number(rank) })
+                      }
+                    >
+                      <option value="0">{bf.alwaysIncluded}</option>
+                      {selectableLevels.map((level) => (
+                        <option key={level.id} value={level.rank}>
+                          {levelLabel(t, level)}
+                        </option>
+                      ))}
+                    </SelectField>
                   </div>
-                )}
-              </article>
+                  {stage.billing === 'fixed' && fixedMaterialKind && (
+                    <>
+                      <CheckField
+                        label={bf.includesMaterial}
+                        checked={Boolean(stage.includesMaterial)}
+                        onChange={(checked) =>
+                          patchStage(stage.id, {
+                            includesMaterial: checked,
+                          })
+                        }
+                      />
+                      {!stage.includesMaterial && (
+                        <p className="budget-status-hint">{bf.laborOnlyHint}</p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </BudgetDialog>
             );
-          })}
-        </div>
+          })()}
+          <div className="budget-flow-add">
+            <SelectField
+              label={bf.stageKind}
+              value={newKind}
+              onChange={(kind) => setNewKind(kind as BudgetStageKind)}
+            >
+              {budgetStageKinds.map((kind) => (
+                <option key={kind} value={kind}>
+                  {stageKindLabel(t, kind)}
+                </option>
+              ))}
+            </SelectField>
+            <button
+              type="button"
+              className="tool-primary"
+              onClick={() =>
+                save((current) => ({
+                  ...current,
+                  stages: [
+                    ...current.stages,
+                    createBudgetStage(newKind, current.profile, 0),
+                  ],
+                }))
+              }
+            >
+              <Plus size={16} aria-hidden="true" /> {bf.addStage}
+            </button>
+          </div>
+          <CheckField
+            label={bf.compareLevels}
+            checked={work.compareLevels}
+            onChange={(checked) => patchWork({ compareLevels: checked })}
+          />
+        </>
       )}
-      <div className="budget-flow-add">
-        <SelectField
-          label={bf.stageKind}
-          value={newKind}
-          onChange={(kind) => setNewKind(kind as BudgetStageKind)}
-        >
-          {budgetStageKinds.map((kind) => (
-            <option key={kind} value={kind}>
-              {stageKindLabel(t, kind)}
-            </option>
-          ))}
-        </SelectField>
-        <button
-          type="button"
-          className="tool-secondary"
-          onClick={() =>
-            save((current) => ({
-              ...current,
-              stages: [
-                ...current.stages,
-                createBudgetStage(newKind, current.profile, 0),
-              ],
-            }))
-          }
-        >
-          <Plus size={16} aria-hidden="true" /> {bf.addStage}
-        </button>
-      </div>
-      <details
-        className="studio-disclosure budget-advanced"
-        open={advancedOpen}
-        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-      >
-        <summary>{bf.advancedOptions}</summary>
-        <CheckField
-          label={bf.compareLevels}
-          checked={work.compareLevels}
-          onChange={(checked) => patchWork({ compareLevels: checked })}
-        />
-      </details>
     </section>
   );
 }
@@ -1018,7 +1112,6 @@ export function ClosingSection({
   const { work, profile } = draft;
   const invalid = new Set(quote.invalidFields);
   const grossUpInvalid = invalid.has('grossUp');
-  const [open, setOpen] = useState(false);
 
   // Collapsed by default: the summary line says what is already set, so
   // nobody has to open 26 fields to know the closing exists.
@@ -1053,282 +1146,267 @@ export function ClosingSection({
   }
 
   return (
-    <section
-      className="tool-surface budget-flow budget-closing"
-      aria-labelledby="budget-closing-title"
-    >
-      <details
-        className="studio-disclosure budget-closing-details"
-        open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-      >
-        <summary>
-          <span id="budget-closing-title">{bf.closingTitle}</span>
-          <span className="budget-closing-summary">{summary}</span>
-        </summary>
-        <div className="budget-flow-grid">
+    <div className="budget-flow budget-closing">
+      <p className="budget-status-hint">{summary}</p>
+      {/* Essential closing first; the rest is complement, collapsed
+            under a summary that names its contents. */}
+      <div className="budget-flow-grid">
+        <NumField
+          label={bf.marginPercent}
+          value={work.margin}
+          suffix="%"
+          invalid={invalid.has('margin') || grossUpInvalid}
+          onChange={(value) => patch({ margin: value })}
+        />
+        <NumField
+          label={bf.setup}
+          value={work.setup}
+          invalid={invalid.has('setup')}
+          onChange={(value) => patch({ setup: value })}
+        />
+        <NumField
+          label={bf.minimum}
+          value={work.minimum}
+          invalid={invalid.has('minimum')}
+          onChange={(value) => patch({ minimum: value })}
+        />
+        <SelectField
+          label={bf.shippingMode}
+          value={work.shippingMode}
+          onChange={(mode) =>
+            patch({ shippingMode: mode as BudgetWork['shippingMode'] })
+          }
+        >
+          <option value="separate">{bf.shippingSeparate}</option>
+          <option value="embedded">{bf.shippingEmbedded}</option>
+          <option value="freeAbove">{bf.shippingFreeAbove}</option>
+          <option value="external">{bf.shippingExternal}</option>
+        </SelectField>
+        {work.shippingMode !== 'external' && (
           <NumField
-            label={bf.setup}
-            value={work.setup}
-            invalid={invalid.has('setup')}
-            onChange={(value) => patch({ setup: value })}
+            label={bf.shippingCost}
+            value={work.shipping}
+            invalid={invalid.has('shipping')}
+            onChange={(value) => patch({ shipping: value })}
           />
-          <SelectField
-            label={bf.basis}
-            value={work.setupBasis}
-            onChange={(basis) =>
-              patch({ setupBasis: basis as BudgetWork['setupBasis'] })
-            }
-          >
-            <option value="job">{bf.basisJob}</option>
-            <option value="piece">{bf.basisPiece}</option>
-          </SelectField>
-          <NumField
-            label={bf.minimum}
-            value={work.minimum}
-            invalid={invalid.has('minimum')}
-            onChange={(value) => patch({ minimum: value })}
-          />
-          <SelectField
-            label={bf.minimumScope}
-            value={work.minimumScope}
-            onChange={(scope) =>
-              patch({ minimumScope: scope as BudgetWork['minimumScope'] })
-            }
-          >
-            <option value="order">{bf.minimumOrder}</option>
-            <option value="service">{bf.minimumService}</option>
-          </SelectField>
-          <NumField
-            label={bf.failure}
-            value={work.failurePercent}
-            suffix="%"
-            invalid={invalid.has('failurePercent')}
-            onChange={(value) => patch({ failurePercent: value })}
-          />
-          <SelectField
-            label={bf.packagingMode}
-            value={work.packagingMode}
-            onChange={(mode) =>
-              patch({ packagingMode: mode as BudgetWork['packagingMode'] })
-            }
-          >
-            <option value="separate">{bf.packagingSeparate}</option>
-            <option value="materials">{bf.packagingMaterials}</option>
-            <option value="included">{bf.packagingIncluded}</option>
-            <option value="none">{bf.packagingNone}</option>
-          </SelectField>
-          {work.packagingMode === 'separate' && (
-            <NumField
-              label={bf.packagingCost}
-              value={work.packaging}
-              invalid={invalid.has('packaging')}
-              onChange={(value) => patch({ packaging: value })}
-            />
-          )}
-          <NumField
-            label={bf.overhead}
-            value={work.overhead}
-            invalid={invalid.has('overhead')}
-            onChange={(value) => patch({ overhead: value })}
-          />
-        </div>
-
-        <div className="budget-flow-grid">
-          <SelectField
-            label={bf.shippingMode}
-            value={work.shippingMode}
-            onChange={(mode) =>
-              patch({ shippingMode: mode as BudgetWork['shippingMode'] })
-            }
-          >
-            <option value="separate">{bf.shippingSeparate}</option>
-            <option value="embedded">{bf.shippingEmbedded}</option>
-            <option value="freeAbove">{bf.shippingFreeAbove}</option>
-            <option value="external">{bf.shippingExternal}</option>
-          </SelectField>
-          {work.shippingMode !== 'external' && (
-            <NumField
-              label={bf.shippingCost}
-              value={work.shipping}
-              invalid={invalid.has('shipping')}
-              onChange={(value) => patch({ shipping: value })}
-            />
-          )}
-          {work.shippingMode === 'freeAbove' && (
-            <NumField
-              label={bf.freeAbove}
-              value={work.freeShippingAbove}
-              invalid={invalid.has('freeShippingAbove')}
-              onChange={(value) => patch({ freeShippingAbove: value })}
-            />
-          )}
-          <TextField
-            label={bf.shippingPlatform}
-            value={work.shippingPlatform}
-            onChange={(value) => patch({ shippingPlatform: value })}
-          />
-          <TextField
-            label={bf.shippingDestination}
-            value={work.shippingDestination}
-            onChange={(value) => patch({ shippingDestination: value })}
-          />
-        </div>
-        {(work.shippingMode === 'external' ||
-          work.shippingMode === 'freeAbove') && (
-          <p className="budget-status-hint">{bf.shippingRuleHint}</p>
         )}
-
-        <div className="budget-flow-grid">
-          <CheckField
-            label={bf.urgencyEnabled}
-            checked={work.urgencyEnabled}
-            onChange={(checked) => patch({ urgencyEnabled: checked })}
-          />
-          {work.urgencyEnabled && (
-            <>
-              <NumField
-                label={bf.urgencyPercent}
-                value={work.urgencyPercent}
-                suffix="%"
-                invalid={
-                  invalid.has('urgency') || invalid.has('urgencyPercent')
-                }
-                onChange={(value) => patch({ urgencyPercent: value })}
-              />
-              <NumField
-                label={bf.urgencyFixed}
-                value={work.urgencyFixed}
-                invalid={invalid.has('urgency') || invalid.has('urgencyFixed')}
-                onChange={(value) => patch({ urgencyFixed: value })}
-              />
-            </>
-          )}
-          <CheckField
-            label={bf.depositEnabled}
-            checked={work.depositEnabled}
-            onChange={(checked) => patch({ depositEnabled: checked })}
-          />
-          {work.depositEnabled && (
-            <>
-              <NumField
-                label={bf.depositPercent}
-                value={work.depositPercent}
-                suffix="%"
-                invalid={invalid.has('depositPercent')}
-                onChange={(value) => patch({ depositPercent: value })}
-              />
-              <TextField
-                label={bf.balanceTerms}
-                value={work.balanceTerms}
-                onChange={(value) => patch({ balanceTerms: value })}
-              />
-            </>
-          )}
-        </div>
-
-        <div className="budget-flow-grid">
-          <SelectField
-            label={bf.channel}
-            value={work.channelId}
-            onChange={(id) => {
-              const channel = profile.channels.find((item) => item.id === id);
-              if (!channel) {
-                patch({ channelId: '' });
-                return;
-              }
-              patch({
-                channelId: channel.id,
-                channelName: channel.name,
-                channelPercent: channel.percent,
-                channelFixed: channel.fixed,
-                channelFeeOnShipping: channel.feeOnShipping,
-              });
-            }}
-          >
-            <option value="">{bf.channelCustom}</option>
-            {profile.channels.map((channel) => (
-              <option key={channel.id} value={channel.id}>
-                {channel.name || bf.channelCustom}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label={bf.channelName}
-            value={work.channelName}
-            onChange={(value) => patchChannelField({ channelName: value })}
-          />
+        {work.shippingMode === 'freeAbove' && (
           <NumField
-            label={bf.channelPercent}
-            value={work.channelPercent}
-            suffix="%"
-            invalid={invalid.has('channelPercent') || grossUpInvalid}
-            onChange={(value) => patchChannelField({ channelPercent: value })}
+            label={bf.freeAbove}
+            value={work.freeShippingAbove}
+            invalid={invalid.has('freeShippingAbove')}
+            onChange={(value) => patch({ freeShippingAbove: value })}
           />
-          <NumField
-            label={bf.channelFixed}
-            value={work.channelFixed}
-            invalid={invalid.has('channelFixed')}
-            onChange={(value) => patchChannelField({ channelFixed: value })}
-          />
-          <CheckField
-            label={bf.channelFeeOnShipping}
-            checked={work.channelFeeOnShipping}
-            onChange={(checked) =>
-              patchChannelField({ channelFeeOnShipping: checked })
-            }
-          />
-          <NumField
-            label={bf.taxPercent}
-            value={work.taxPercent}
-            suffix="%"
-            invalid={invalid.has('taxPercent') || grossUpInvalid}
-            onChange={(value) => patch({ taxPercent: value })}
-          />
-          <NumField
-            label={bf.marginPercent}
-            value={work.margin}
-            suffix="%"
-            invalid={invalid.has('margin') || grossUpInvalid}
-            onChange={(value) => patch({ margin: value })}
-          />
-        </div>
-        {grossUpInvalid && (
-          <p className="budget-status-hint is-pending" role="alert">
-            {t.budgetFull.excessiveFeeMarginError}
-          </p>
         )}
+        <CheckField
+          label={bf.depositEnabled}
+          checked={work.depositEnabled}
+          onChange={(checked) => patch({ depositEnabled: checked })}
+        />
+        {work.depositEnabled && (
+          <>
+            <NumField
+              label={bf.depositPercent}
+              value={work.depositPercent}
+              suffix="%"
+              invalid={invalid.has('depositPercent')}
+              onChange={(value) => patch({ depositPercent: value })}
+            />
+            <TextField
+              label={bf.balanceTerms}
+              value={work.balanceTerms}
+              onChange={(value) => patch({ balanceTerms: value })}
+            />
+          </>
+        )}
+        <CheckField
+          label={bf.urgencyEnabled}
+          checked={work.urgencyEnabled}
+          onChange={(checked) => patch({ urgencyEnabled: checked })}
+        />
+        {work.urgencyEnabled && (
+          <>
+            <NumField
+              label={bf.urgencyPercent}
+              value={work.urgencyPercent}
+              suffix="%"
+              invalid={invalid.has('urgency') || invalid.has('urgencyPercent')}
+              onChange={(value) => patch({ urgencyPercent: value })}
+            />
+            <NumField
+              label={bf.urgencyFixed}
+              value={work.urgencyFixed}
+              invalid={invalid.has('urgency') || invalid.has('urgencyFixed')}
+              onChange={(value) => patch({ urgencyFixed: value })}
+            />
+          </>
+        )}
+      </div>
+      {(work.shippingMode === 'external' ||
+        work.shippingMode === 'freeAbove') && (
+        <p className="budget-status-hint">{bf.shippingRuleHint}</p>
+      )}
+      {grossUpInvalid && (
+        <p className="budget-status-hint is-pending" role="alert">
+          {t.budgetFull.excessiveFeeMarginError}
+        </p>
+      )}
 
-        <h3 className="budget-flow-subtitle">{bf.conditionsTitle}</h3>
-        <div className="budget-flow-grid">
-          <TextField
-            label={bf.productionTime}
-            value={work.productionTime}
-            onChange={(value) => patch({ productionTime: value })}
+      <h3 className="budget-flow-subtitle">
+        {`${bf.channel} · ${bf.packagingMode} · ${bf.failure}`}
+      </h3>
+      <div className="budget-flow-grid">
+        <SelectField
+          label={bf.channel}
+          value={work.channelId}
+          onChange={(id) => {
+            const channel = profile.channels.find((item) => item.id === id);
+            if (!channel) {
+              patch({ channelId: '' });
+              return;
+            }
+            patch({
+              channelId: channel.id,
+              channelName: channel.name,
+              channelPercent: channel.percent,
+              channelFixed: channel.fixed,
+              channelFeeOnShipping: channel.feeOnShipping,
+            });
+          }}
+        >
+          <option value="">{bf.channelCustom}</option>
+          {profile.channels.map((channel) => (
+            <option key={channel.id} value={channel.id}>
+              {channel.name || bf.channelCustom}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label={bf.channelName}
+          value={work.channelName}
+          onChange={(value) => patchChannelField({ channelName: value })}
+        />
+        <NumField
+          label={bf.channelPercent}
+          value={work.channelPercent}
+          suffix="%"
+          invalid={invalid.has('channelPercent') || grossUpInvalid}
+          onChange={(value) => patchChannelField({ channelPercent: value })}
+        />
+        <NumField
+          label={bf.channelFixed}
+          value={work.channelFixed}
+          invalid={invalid.has('channelFixed')}
+          onChange={(value) => patchChannelField({ channelFixed: value })}
+        />
+        <CheckField
+          label={bf.channelFeeOnShipping}
+          checked={work.channelFeeOnShipping}
+          onChange={(checked) =>
+            patchChannelField({ channelFeeOnShipping: checked })
+          }
+        />
+        <NumField
+          label={bf.taxPercent}
+          value={work.taxPercent}
+          suffix="%"
+          invalid={invalid.has('taxPercent') || grossUpInvalid}
+          onChange={(value) => patch({ taxPercent: value })}
+        />
+        <SelectField
+          label={bf.basis}
+          value={work.setupBasis}
+          onChange={(basis) =>
+            patch({ setupBasis: basis as BudgetWork['setupBasis'] })
+          }
+        >
+          <option value="job">{bf.basisJob}</option>
+          <option value="piece">{bf.basisPiece}</option>
+        </SelectField>
+        <SelectField
+          label={bf.minimumScope}
+          value={work.minimumScope}
+          onChange={(scope) =>
+            patch({ minimumScope: scope as BudgetWork['minimumScope'] })
+          }
+        >
+          <option value="order">{bf.minimumOrder}</option>
+          <option value="service">{bf.minimumService}</option>
+        </SelectField>
+        <NumField
+          label={bf.failure}
+          value={work.failurePercent}
+          suffix="%"
+          invalid={invalid.has('failurePercent')}
+          onChange={(value) => patch({ failurePercent: value })}
+        />
+        <SelectField
+          label={bf.packagingMode}
+          value={work.packagingMode}
+          onChange={(mode) =>
+            patch({ packagingMode: mode as BudgetWork['packagingMode'] })
+          }
+        >
+          <option value="separate">{bf.packagingSeparate}</option>
+          <option value="materials">{bf.packagingMaterials}</option>
+          <option value="included">{bf.packagingIncluded}</option>
+          <option value="none">{bf.packagingNone}</option>
+        </SelectField>
+        {work.packagingMode === 'separate' && (
+          <NumField
+            label={bf.packagingCost}
+            value={work.packaging}
+            invalid={invalid.has('packaging')}
+            onChange={(value) => patch({ packaging: value })}
           />
-          <TextField
-            label={bf.revisions}
-            value={work.revisions}
-            onChange={(value) => patch({ revisions: value })}
-          />
-          <CheckField
-            label={bf.photoApproval}
-            checked={work.photoApproval}
-            onChange={(checked) => patch({ photoApproval: checked })}
-          />
-          <AreaField
-            label={bf.cancellation}
-            value={work.cancellationTerms}
-            onChange={(value) => patch({ cancellationTerms: value })}
-          />
-          <AreaField
-            label={bf.licenseNote}
-            value={work.licenseNote}
-            onChange={(value) => patch({ licenseNote: value })}
-          />
-        </div>
-      </details>
-    </section>
+        )}
+        <NumField
+          label={bf.overhead}
+          value={work.overhead}
+          invalid={invalid.has('overhead')}
+          onChange={(value) => patch({ overhead: value })}
+        />
+        <TextField
+          label={bf.shippingPlatform}
+          value={work.shippingPlatform}
+          onChange={(value) => patch({ shippingPlatform: value })}
+        />
+        <TextField
+          label={bf.shippingDestination}
+          value={work.shippingDestination}
+          onChange={(value) => patch({ shippingDestination: value })}
+        />
+      </div>
+
+      <h3 className="budget-flow-subtitle">{bf.conditionsTitle}</h3>
+      <div className="budget-flow-grid">
+        <TextField
+          label={bf.productionTime}
+          value={work.productionTime}
+          onChange={(value) => patch({ productionTime: value })}
+        />
+        <TextField
+          label={bf.revisions}
+          value={work.revisions}
+          onChange={(value) => patch({ revisions: value })}
+        />
+        <CheckField
+          label={bf.photoApproval}
+          checked={work.photoApproval}
+          onChange={(checked) => patch({ photoApproval: checked })}
+        />
+        <AreaField
+          label={bf.cancellation}
+          value={work.cancellationTerms}
+          onChange={(value) => patch({ cancellationTerms: value })}
+        />
+        <AreaField
+          label={bf.licenseNote}
+          value={work.licenseNote}
+          onChange={(value) => patch({ licenseNote: value })}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -1348,6 +1426,7 @@ export function ProfileSection({
   const { t } = useStudioPreferences();
   const bf = t.budgetFlow;
   const { profile } = draft;
+  const [tab, setTab] = useState<'rates' | 'channels' | 'levels'>('rates');
   const [customName, setCustomName] = useState('');
   const [customInclusions, setCustomInclusions] = useState('');
 
@@ -1430,18 +1509,20 @@ export function ProfileSection({
   const levels = allServiceLevels(profile);
 
   return (
-    <section
-      className="tool-surface budget-flow"
-      aria-labelledby="budget-profile-title"
-    >
-      <details className="studio-disclosure budget-main-disclosure">
-        <summary>
-          <span id="budget-profile-title">{bf.profileTitle}</span>
-        </summary>
-        <p className="budget-status-hint">{bf.profileHint}</p>
-
-        <details className="studio-disclosure budget-subdisclosure">
-          <summary>{bf.ratesTitle}</summary>
+    <div className="budget-flow">
+      <p className="budget-status-hint">{bf.profileHint}</p>
+      <BudgetTabs
+        label={bf.profileTitle}
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'rates', label: bf.ratesTitle },
+          { id: 'channels', label: bf.channelsTitle },
+          { id: 'levels', label: bf.levelsTitle },
+        ]}
+      />
+      {tab === 'rates' && (
+        <div className="budget-tab-panel">
           <div className="budget-flow-grid">
             <NumField
               label={bf.machineRate}
@@ -1491,6 +1572,40 @@ export function ProfileSection({
               ))}
             </div>
           </fieldset>
+          <div className="budget-flow-grid">
+            <NumField
+              label={bf.profileSetup}
+              value={profile.setup}
+              onChange={(value) => patch({ setup: value })}
+            />
+            <NumField
+              label={bf.profileMinimum}
+              value={profile.minimum}
+              onChange={(value) => patch({ minimum: value })}
+            />
+            <NumField
+              label={bf.profileDeposit}
+              value={profile.depositPercent}
+              suffix="%"
+              onChange={(value) => patch({ depositPercent: value })}
+            />
+            <NumField
+              label={bf.profileUrgency}
+              value={profile.urgencyPercent}
+              suffix="%"
+              onChange={(value) => patch({ urgencyPercent: value })}
+            />
+            <TextField
+              label={bf.profileRevisions}
+              value={profile.revisions}
+              onChange={(value) => patch({ revisions: value })}
+            />
+            <AreaField
+              label={bf.defaultConditions}
+              value={profile.defaultConditions}
+              onChange={(value) => patch({ defaultConditions: value })}
+            />
+          </div>
           <h3 className="budget-flow-subtitle">{bf.beginnerTitle}</h3>
           <p className="budget-status-hint">{bf.beginnerHint}</p>
           <div className="budget-flow-grid">
@@ -1550,48 +1665,10 @@ export function ProfileSection({
               </button>
             </div>
           )}
-        </details>
-
-        <details className="studio-disclosure budget-subdisclosure">
-          <summary>{bf.defaultsTitle}</summary>
-          <div className="budget-flow-grid">
-            <NumField
-              label={bf.profileSetup}
-              value={profile.setup}
-              onChange={(value) => patch({ setup: value })}
-            />
-            <NumField
-              label={bf.profileMinimum}
-              value={profile.minimum}
-              onChange={(value) => patch({ minimum: value })}
-            />
-            <NumField
-              label={bf.profileDeposit}
-              value={profile.depositPercent}
-              suffix="%"
-              onChange={(value) => patch({ depositPercent: value })}
-            />
-            <NumField
-              label={bf.profileUrgency}
-              value={profile.urgencyPercent}
-              suffix="%"
-              onChange={(value) => patch({ urgencyPercent: value })}
-            />
-            <TextField
-              label={bf.profileRevisions}
-              value={profile.revisions}
-              onChange={(value) => patch({ revisions: value })}
-            />
-            <AreaField
-              label={bf.defaultConditions}
-              value={profile.defaultConditions}
-              onChange={(value) => patch({ defaultConditions: value })}
-            />
-          </div>
-        </details>
-
-        <details className="studio-disclosure budget-subdisclosure">
-          <summary>{bf.channelsTitle}</summary>
+        </div>
+      )}
+      {tab === 'channels' && (
+        <div className="budget-tab-panel">
           {profile.channels.length > 0 && (
             <div className="budget-stage-stack">
               {profile.channels.map((channel) => (
@@ -1633,8 +1710,9 @@ export function ProfileSection({
                   </div>
                   <button
                     type="button"
-                    className="budget-text-btn is-destructive"
+                    className="budget-icon-btn is-destructive"
                     aria-label={`${bf.removeChannel}: ${channel.name || bf.channelCustom}`}
+                    title={bf.removeChannel}
                     onClick={() =>
                       patch({
                         channels: profile.channels.filter(
@@ -1643,7 +1721,7 @@ export function ProfileSection({
                       })
                     }
                   >
-                    <Trash2 size={15} aria-hidden="true" /> {bf.removeChannel}
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </article>
               ))}
@@ -1669,10 +1747,10 @@ export function ProfileSection({
           >
             <Plus size={16} aria-hidden="true" /> {bf.addChannel}
           </button>
-        </details>
-
-        <details className="studio-disclosure budget-subdisclosure">
-          <summary>{bf.levelsTitle}</summary>
+        </div>
+      )}
+      {tab === 'levels' && (
+        <div className="budget-tab-panel">
           <p className="budget-status-hint">{bf.levelsHint}</p>
           <div className="budget-level-list">
             {levels.map((level) => (
@@ -1722,8 +1800,9 @@ export function ProfileSection({
                     </div>
                     <button
                       type="button"
-                      className="budget-text-btn is-destructive"
+                      className="budget-icon-btn is-destructive"
                       aria-label={`${bf.removeLevel}: ${levelLabel(t, level)}`}
+                      title={bf.removeLevel}
                       onClick={() =>
                         patch({
                           customLevels: profile.customLevels.filter(
@@ -1735,7 +1814,7 @@ export function ProfileSection({
                         })
                       }
                     >
-                      <Trash2 size={15} aria-hidden="true" /> {bf.removeLevel}
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </>
                 )}
@@ -1781,16 +1860,16 @@ export function ProfileSection({
           >
             <Plus size={16} aria-hidden="true" /> {bf.addCustomLevel}
           </button>
-        </details>
-
-        <div className="budget-flow-inline">
-          <button type="button" className="tool-primary" onClick={applyProfile}>
-            {bf.applyProfile}
-          </button>
-          <p className="budget-status-hint">{bf.applyProfileHint}</p>
         </div>
-      </details>
-    </section>
+      )}
+
+      <div className="budget-flow-inline">
+        <button type="button" className="tool-primary" onClick={applyProfile}>
+          {bf.applyProfile}
+        </button>
+        <p className="budget-status-hint">{bf.applyProfileHint}</p>
+      </div>
+    </div>
   );
 }
 
@@ -1821,76 +1900,68 @@ export function ActualsSection({
   }
 
   return (
-    <section
-      className="tool-surface budget-flow"
-      aria-labelledby="budget-actual-title"
-    >
-      <details className="studio-disclosure budget-main-disclosure">
-        <summary>
-          <span id="budget-actual-title">{bf.actualTitle}</span>
-        </summary>
-        <p className="budget-status-hint">{bf.actualHint}</p>
-        <div className="budget-flow-grid">
-          <NumField
-            label={bf.actualMaterials}
-            value={actuals.materials}
-            onChange={(value) => patch({ materials: value })}
-          />
-          <NumField
-            label={bf.actualStages}
-            value={actuals.stages}
-            onChange={(value) => patch({ stages: value })}
-          />
-          <NumField
-            label={bf.actualExtras}
-            value={actuals.extras}
-            onChange={(value) => patch({ extras: value })}
-          />
-          <NumField
-            label={bf.actualShipping}
-            value={actuals.shipping}
-            onChange={(value) => patch({ shipping: value })}
-          />
-          <NumField
-            label={bf.actualTotal}
-            value={actuals.totalCost}
-            onChange={(value) => patch({ totalCost: value })}
-          />
-          <NumField
-            label={bf.actualHoursTotal}
-            value={actuals.hours}
-            suffix="h"
-            onChange={(value) => patch({ hours: value })}
-          />
-        </div>
-        {quote.actual.entered && (
-          <dl className="budget-breakdown-list">
-            <div>
-              <dt>{bf.plannedCost}</dt>
-              <dd>{currency.format(quote.productionCost)}</dd>
-            </div>
-            <div>
-              <dt>{bf.actualTotal}</dt>
-              <dd>{currency.format(quote.actual.totalCost)}</dd>
-            </div>
-            <div>
-              <dt>{bf.variance}</dt>
-              <dd>
-                {currency.format(quote.actual.variance)}
-                {quote.actual.variancePercent !== undefined &&
-                  ` (${quote.actual.variancePercent}%)`}
-              </dd>
-            </div>
-            <div>
-              <dt>{bf.humanHours}</dt>
-              <dd>
-                {quote.humanHours + quote.machineHours}h → {quote.actual.hours}h
-              </dd>
-            </div>
-          </dl>
-        )}
-      </details>
-    </section>
+    <div className="budget-flow">
+      <p className="budget-status-hint">{bf.actualHint}</p>
+      <div className="budget-flow-grid">
+        <NumField
+          label={bf.actualMaterials}
+          value={actuals.materials}
+          onChange={(value) => patch({ materials: value })}
+        />
+        <NumField
+          label={bf.actualStages}
+          value={actuals.stages}
+          onChange={(value) => patch({ stages: value })}
+        />
+        <NumField
+          label={bf.actualExtras}
+          value={actuals.extras}
+          onChange={(value) => patch({ extras: value })}
+        />
+        <NumField
+          label={bf.actualShipping}
+          value={actuals.shipping}
+          onChange={(value) => patch({ shipping: value })}
+        />
+        <NumField
+          label={bf.actualTotal}
+          value={actuals.totalCost}
+          onChange={(value) => patch({ totalCost: value })}
+        />
+        <NumField
+          label={bf.actualHoursTotal}
+          value={actuals.hours}
+          suffix="h"
+          onChange={(value) => patch({ hours: value })}
+        />
+      </div>
+      {quote.actual.entered && (
+        <dl className="budget-breakdown-list">
+          <div>
+            <dt>{bf.plannedCost}</dt>
+            <dd>{currency.format(quote.productionCost)}</dd>
+          </div>
+          <div>
+            <dt>{bf.actualTotal}</dt>
+            <dd>{currency.format(quote.actual.totalCost)}</dd>
+          </div>
+          <div>
+            <dt>{bf.variance}</dt>
+            <dd>
+              {currency.format(quote.actual.variance)}
+              {quote.actual.variancePercent !== undefined &&
+                ` (${quote.actual.variancePercent}%)`}
+            </dd>
+          </div>
+          <div>
+            <dt>{bf.humanHours}</dt>
+            <dd>
+              {quote.humanHours + quote.machineHours}h → {quote.actual.hours}h
+            </dd>
+          </div>
+        </dl>
+      )}
+    </div>
   );
 }
 

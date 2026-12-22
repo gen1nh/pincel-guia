@@ -154,6 +154,12 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
             : t.primerPreview.simulatedStatus}
         </small>
       )}
+      {recipe.piece && (
+        <small>
+          Peça de {recipe.piece.areaCm2} cm² · {recipe.piece.coats}{' '}
+          {recipe.piece.coats === 1 ? 'demão' : 'demãos'}
+        </small>
+      )}
       {recipe.applicationNote && (
         <small className="recipe-note">{recipe.applicationNote}</small>
       )}
@@ -252,6 +258,7 @@ export function RecipeLibrary({
     entries: AtelierBackupSectionReport[];
   }>();
   const noteDialog = useRef<HTMLDialogElement>(null);
+  const backupDialog = useRef<HTMLDialogElement>(null);
   const [noteRecipe, setNoteRecipe] = useState<SavedRecipe>();
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
@@ -275,13 +282,8 @@ export function RecipeLibrary({
     function openBackupFromUrl() {
       if (new URLSearchParams(location.search).get('secao') !== 'backup')
         return;
-      const details = document.getElementById(
-        'backup-completo',
-      ) as HTMLDetailsElement | null;
-      if (!details) return;
-      details.open = true;
-      details.scrollIntoView({ block: 'start' });
-      details.querySelector('summary')?.focus({ preventScroll: true });
+      const dialog = backupDialog.current;
+      if (dialog && !dialog.open) dialog.showModal();
     }
     openBackupFromUrl();
     window.addEventListener('studio-navigate', openBackupFromUrl);
@@ -1005,93 +1007,111 @@ export function RecipeLibrary({
           </div>
         </section>
       )}
-      <details
-        className="studio-disclosure atelier-backup"
-        id="backup-completo"
-      >
-        <summary>
-          <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
-        </summary>
-        <p>{t.atelier.backupSubtitle}</p>
-        {readPersistenceDenied() && (
-          <p className="muted">
-            <small>{t.common.storageEvictWarning}</small>
-          </p>
-        )}
-        <button className="tool-secondary" onClick={() => void exportBackup()}>
-          {t.atelier.exportFull}
-        </button>
+      <div className="atelier-backup-row">
         <button
+          type="button"
           className="tool-secondary"
-          disabled={!saved.length}
-          onClick={() => {
-            try {
-              const fresh = readRecipes();
-              setSaved(fresh);
-              downloadBackup(
-                JSON.stringify({ version: 1, recipes: fresh }),
-                'minipaint-receitas.json',
-              );
-            } catch {
-              notify(t.atelier.exportError, true);
-            }
-          }}
+          aria-haspopup="dialog"
+          onClick={() => backupDialog.current?.showModal()}
         >
-          {t.atelier.exportRecipesOnly}
+          <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
         </button>
-        <label className="tool-secondary studio-file-btn">
-          <Upload size={14} aria-hidden="true" />
-          <span>{t.atelier.importBackup}</span>
-          <input
-            type="file"
-            className="sr-only"
-            accept=".json,application/json"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void importBackup(file);
-              event.target.value = '';
-            }}
-          />
-        </label>
-        {importReport && (
-          <section aria-live="polite" className="atelier-import-report">
-            <h3>{t.atelier.importReportTitle}</h3>
-            {importReport.aborted && (
-              <p role="alert">{t.atelier.importReportAborted}</p>
-            )}
-            <ul>
-              {importReport.entries.map((entry) => {
-                const sectionLabel = {
-                  recipes: t.atelier.sectionRecipes,
-                  bench: t.atelier.sectionBench,
-                  owned: t.atelier.sectionOwned,
-                  wishlist: t.atelier.sectionWishlist,
-                  custom: t.atelier.sectionCustom,
-                  budget: t.atelier.sectionBudget,
-                  academy: t.atelier.sectionAcademy,
-                  preferences: t.atelier.sectionPreferences,
-                }[entry.section];
-                return (
-                  <li key={entry.section}>
-                    {entry.status === 'restored'
-                      ? formatMessage(t.atelier.importReportRestored, {
-                          section: sectionLabel,
-                          count: entry.count,
-                        })
-                      : entry.status === 'absent'
-                        ? formatMessage(t.atelier.importReportAbsent, {
-                            section: sectionLabel,
-                          })
-                        : formatMessage(t.atelier.importReportInvalid, {
-                            section: sectionLabel,
-                          })}
-                  </li>
+      </div>
+      <StudioDialog dialogRef={backupDialog} title={t.atelier.backupTitle}>
+        <div className="atelier-backup-body">
+          <p>{t.atelier.backupSubtitle}</p>
+          {readPersistenceDenied() && (
+            <p className="muted">
+              <small>{t.common.storageEvictWarning}</small>
+            </p>
+          )}
+          <button
+            className="tool-secondary"
+            onClick={() => void exportBackup()}
+          >
+            {t.atelier.exportFull}
+          </button>
+          <button
+            className="tool-secondary"
+            disabled={!saved.length}
+            onClick={() => {
+              try {
+                const fresh = readRecipes();
+                setSaved(fresh);
+                downloadBackup(
+                  JSON.stringify({ version: 1, recipes: fresh }),
+                  'minipaint-receitas.json',
                 );
-              })}
-            </ul>
-          </section>
-        )}
-      </details>
+              } catch {
+                notify(t.atelier.exportError, true);
+              }
+            }}
+          >
+            {t.atelier.exportRecipesOnly}
+          </button>
+          <label className="tool-secondary studio-file-btn">
+            <Upload size={14} aria-hidden="true" />
+            <span>{t.atelier.importBackup}</span>
+            <input
+              type="file"
+              className="sr-only"
+              accept=".json,application/json"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importBackup(file);
+                event.target.value = '';
+              }}
+            />
+          </label>
+          {importReport && (
+            <section aria-live="polite" className="atelier-import-report">
+              <h3>{t.atelier.importReportTitle}</h3>
+              {importReport.aborted && (
+                <p role="alert">{t.atelier.importReportAborted}</p>
+              )}
+              <ul>
+                {importReport.entries.map((entry) => {
+                  const sectionLabel = {
+                    recipes: t.atelier.sectionRecipes,
+                    bench: t.atelier.sectionBench,
+                    owned: t.atelier.sectionOwned,
+                    wishlist: t.atelier.sectionWishlist,
+                    custom: t.atelier.sectionCustom,
+                    budget: t.atelier.sectionBudget,
+                    academy: t.atelier.sectionAcademy,
+                    preferences: t.atelier.sectionPreferences,
+                  }[entry.section];
+                  return (
+                    <li key={entry.section}>
+                      {entry.status === 'restored'
+                        ? formatMessage(t.atelier.importReportRestored, {
+                            section: sectionLabel,
+                            count: entry.count,
+                          })
+                        : entry.status === 'absent'
+                          ? formatMessage(t.atelier.importReportAbsent, {
+                              section: sectionLabel,
+                            })
+                          : formatMessage(t.atelier.importReportInvalid, {
+                              section: sectionLabel,
+                            })}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          <div className="studio-dialog-actions">
+            <button
+              type="button"
+              className="tool-primary"
+              onClick={() => backupDialog.current?.close()}
+            >
+              Pronto
+            </button>
+          </div>
+        </div>
+      </StudioDialog>
       <StudioDialog
         dialogRef={noteDialog}
         title={t.atelier.editNotesTitle}

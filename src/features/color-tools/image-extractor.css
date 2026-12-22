@@ -570,3 +570,121 @@
   gap: 8px;
   width: auto;
 }
+
+/* Compactação 2026-12-21: foto manda; trocar/recortar/isolar/zoom
+   são complemento fantasma agrupado, sem pills competindo. */
+.image-stage {
+  gap: 12px;
+}
+.image-stage-bar {
+  gap: 4px;
+}
+.image-stage-bar > .image-upload.is-loaded {
+  padding: 0 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.image-stage-bar > .image-upload.is-loaded:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.image-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.image-tool-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.image-tool-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.image-crop-actions {
+  gap: 4px;
+}
+.image-reset-btn {
+  margin-inline-start: auto;
+  padding: 0;
+}
+.image-sampling {
+  width: 100%;
+  padding: 8px;
+}
+.image-zoom-viewport {
+  display: grid;
+  justify-items: center;
+}
+.image-canvas {
+  max-height: 56vh;
+}
+.image-sample-controls {
+  gap: 8px;
+}
+.image-sample-controls .tool-modes button {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+}
+.image-zoom-controls {
+  gap: 4px;
+}
+.image-zoom-controls button {
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.image-zoom-controls button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.image-zoom-controls span {
+  min-width: 48px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.image-live-strip {
+  padding-top: 8px;
+}
+.image-palette-section {
+  gap: 8px;
+  padding-top: 8px;
+}
+.image-palette-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.image-palette-card {
+  grid-template-columns: 48px minmax(0, 1fr);
+  min-height: 64px;
+  gap: 8px;
+}
+.image-card-chips {
+  grid-template-columns: repeat(2, 24px);
+  width: 48px;
+  height: 48px;
+}
+@media (max-width: 640px) {
+  .image-canvas {
+    max-height: 48vh;
+  }
+  .image-palette-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

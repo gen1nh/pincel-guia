@@ -53,6 +53,7 @@ import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft
 import { formatWishlistExportText } from '../../infrastructure/use-wishlist-paints';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { FilterBar } from '../../ui/filter-bar';
+import { StudioDialog } from '../../ui/studio-dialog';
 import type {
   MixOriginNote,
   RecipePaint,
@@ -163,6 +164,7 @@ export function PaintInventory({
     };
   }, []);
   const filterRef = useRef<HTMLDivElement>(null);
+  const customDialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState(initialUi.query ?? '');
   const [selectedBrand, setSelectedBrand] = useState(initialUi.brand ?? '');
   const [selectedRange, setSelectedRange] = useState(initialUi.range ?? '');
@@ -1178,8 +1180,19 @@ export function PaintInventory({
         )}
 
         {listMode === 'owned' && (
-          <details className="inventory-section-block">
-            <summary>{t.inventory.customTitle}</summary>
+          <>
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-haspopup="dialog"
+              onClick={() => customDialogRef.current?.showModal()}
+            >
+              <Plus size={15} aria-hidden="true" /> {t.inventory.customTitle}
+            </button>
+            <StudioDialog
+              dialogRef={customDialogRef}
+              title={t.inventory.customTitle}
+            >
             <div className="inventory-section-block">
               <small className="muted">{t.inventory.customHint}</small>
               <label>
@@ -1269,7 +1282,8 @@ export function PaintInventory({
                 <Plus size={15} aria-hidden="true" /> {t.inventory.customAddBtn}
               </button>
             </div>
-          </details>
+            </StudioDialog>
+          </>
         )}
       </section>
 

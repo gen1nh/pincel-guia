@@ -37,6 +37,24 @@
   --radius-control: 10px;
   --radius-panel: 18px;
   --radius-pill: 999px;
+  /* Sistema único: escala fechada de espaçamento (só estes valores em
+     gap/padding/margem de componente) e alturas padronizadas.
+     8 = dentro do grupo, 16 = entre grupos, 24 = entre seções. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --control-height: 44px;
+  --control-height-compact: 40px;
+  --chip-height: 32px;
+  --segmented-height: 40px;
+  --search-height: 48px;
+  --touch-target: 44px;
+  --field-padding-inline: 12px;
+  --button-padding-inline: 16px;
   --font-code:
     'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --tracking-heading: -0.045em;
@@ -78,11 +96,10 @@ body {
     var(--space-gutter),
     calc((100% - var(--workspace-width)) / 2 + var(--space-gutter))
   );
-  --space-section: 24px;
-  --space-panel: 24px;
-  --space-group: 16px;
-  --space-inline: 8px;
-  --control-height: 44px;
+  --space-section: var(--space-6);
+  --space-panel: var(--space-4);
+  --space-group: var(--space-4);
+  --space-inline: var(--space-2);
   --search-width: 32rem;
   --surface-hover: #1e1e22;
   --surface-raised: #1e1e22;
@@ -129,14 +146,14 @@ body {
 button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 .studio-navigation a,
 button {
   cursor: pointer;
   border: 0;
 
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   color: inherit;
   background: transparent;
   text-align: left;
@@ -269,11 +286,11 @@ textarea::placeholder {
 }
 label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 input[type='color'] {
   width: 100%;
-  height: 42px;
+  height: var(--control-height);
   min-width: 80px;
   cursor: pointer;
 }
@@ -282,7 +299,7 @@ input[type='color'] {
   width: 100%;
   min-width: 0;
   min-height: var(--control-height);
-  padding: 8px 38px 8px 12px;
+  padding: var(--space-2) 38px var(--space-2) var(--field-padding-inline);
   border: 0;
 
   background:
@@ -316,7 +333,7 @@ input[type='color'] {
   .studio select {
     align-items: center;
     background: var(--field);
-    padding-inline: 12px;
+    padding-inline: var(--field-padding-inline);
   }
   .studio select::picker-icon {
     color: var(--muted);
@@ -332,22 +349,13 @@ input[type='color'] {
     box-shadow: var(--shadow-popover);
   }
   .studio select option {
-    min-height: 42px;
-    padding: 8px 10px;
+    min-height: var(--control-height-compact);
+    padding: var(--space-2) var(--space-3);
   }
   .studio select option:is(:checked, :hover, :focus-visible) {
     background: var(--selection);
     color: var(--text);
   }
-}
-.studio input[type='file']::file-selector-button {
-  margin-inline-end: 8px;
-  padding: 6px 10px;
-  border: 0;
-
-  background: var(--selection);
-  color: var(--text);
-  cursor: pointer;
 }
 /* Slider único do site: trilha de 8px com o trecho percorrido em
    vermelho da marca (--range-fill sincronizado em ui/range-fill.ts),
@@ -356,7 +364,7 @@ input[type='color'] {
 .studio input[type='range'] {
   appearance: none;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--touch-target);
   background: transparent;
   cursor: pointer;
 }
@@ -430,9 +438,9 @@ input[type='color'] {
 }
 @media (max-width: 800px) {
   .studio {
-    --space-gutter: 16px;
-    --space-section: 16px;
-    --space-panel: 16px;
+    --space-gutter: var(--space-4);
+    /* Entre seções: 24 no desktop, 16 no mobile (DESIGN.md). */
+    --space-section: var(--space-4);
   }
 }
 
@@ -454,7 +462,11 @@ input[type='color'] {
 }
 .studio input[type='checkbox'] {
   appearance: none;
-  border-radius: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-ui),
+    border-color var(--motion-ui);
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -485,17 +497,318 @@ input[type='color'] {
   }
 }
 
+/* Controles nativos no sistema visual: nada com cara de navegador.
+   Semântica, teclado e foco nativos ficam; só a pintura muda.
+   :where() mantém a especificidade baixa: classe de feature que
+   estiliza o próprio campo continua vencendo esta base. */
+:where(.studio)
+  :where(
+    input[type='text'],
+    input[type='number'],
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'],
+    input[type='month'],
+    input[type='week'],
+    input[type='email'],
+    input[type='tel'],
+    input[type='url'],
+    input[type='password'],
+    input[type='search'],
+    input:not([type]),
+    textarea
+  ) {
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--field-padding-inline);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--text);
+  color-scheme: dark;
+}
+:where(.studio) :where(textarea) {
+  min-height: calc(var(--control-height) * 2);
+  padding: var(--space-3) var(--field-padding-inline);
+  line-height: 1.5;
+  resize: vertical;
+}
+:where(.studio)
+  :where(input, textarea, select):hover:not(:disabled):not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+:where(.studio) :where(input, textarea, select):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:where(.studio) :where(input, textarea)[readonly] {
+  color: var(--muted);
+}
+:where(.studio) :where(input, textarea, select)[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent-brand);
+}
+/* Número: sem stepper nativo (cara de navegador); setas do teclado
+   continuam funcionando e o stepper de gotas é o controle principal
+   onde a quantidade importa. */
+:where(.studio) input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+:where(.studio) input[type='number']::-webkit-inner-spin-button,
+:where(.studio) input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+/* Data/hora: indicador no tom do sistema, sem ícone claro do navegador. */
+:where(.studio)
+  :where(
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'],
+    input[type='month'],
+    input[type='week']
+  )::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+:where(.studio)
+  :where(
+    input[type='date'],
+    input[type='time']
+  ):hover::-webkit-calendar-picker-indicator {
+  opacity: 1;
+}
+/* Busca solta (fora do SearchField): limpar desenhado, não o X nativo. */
+:where(.studio) input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  background:
+    linear-gradient(
+        45deg,
+        transparent 44%,
+        var(--muted) 46% 54%,
+        transparent 56%
+      )
+      center / 12px 12px no-repeat,
+    linear-gradient(
+        -45deg,
+        transparent 44%,
+        var(--muted) 46% 54%,
+        transparent 56%
+      )
+      center / 12px 12px no-repeat;
+}
+/* Arquivo: campo do sistema com botão secundário em pill. */
+:where(.studio) input[type='file'] {
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.studio input[type='file']::file-selector-button {
+  min-height: var(--chip-height);
+  margin-inline-end: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--selection);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-ui);
+}
+.studio input[type='file']::file-selector-button:hover {
+  background: var(--surface-hover);
+}
+/* Cor: amostra dentro de campo do sistema, sem moldura nativa. */
+:where(.studio) input[type='color'] {
+  appearance: none;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+.studio input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.studio input[type='color']::-webkit-color-swatch,
+.studio input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-control) - 4px);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+/* Radio desenhado, par do checkbox: branco é o estado ativo. */
+.studio input[type='radio'] {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--motion-ui);
+}
+.studio input[type='radio']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform var(--motion-ui);
+}
+.studio input[type='radio']:checked {
+  border-color: var(--accent);
+}
+.studio input[type='radio']:checked::before {
+  transform: scale(1);
+}
+.studio input[type='radio']::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.studio input[type='checkbox']:indeterminate {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.studio input[type='checkbox']:indeterminate::before {
+  content: '';
+  width: 0.62rem;
+  height: 2px;
+  background: var(--on-accent);
+}
+.studio
+  :where(input[type='checkbox'], input[type='radio']):hover:not(:disabled) {
+  border-color: var(--text);
+}
+.studio :where(input[type='checkbox'], input[type='radio']):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .studio input[type='radio'] {
+    appearance: auto;
+  }
+  .studio input[type='radio']::before,
+  .studio input[type='radio']::after {
+    display: none;
+  }
+}
+/* Summary sem cara de sanfona: complemento vira botão ghost em pill,
+   sem setinha de acordeão. Quem precisa mostrar complemento usa
+   modal, aba/segmentado ou agrupamento, não linha expansível. */
+:where(.studio) summary {
+  list-style: none;
+  cursor: pointer;
+}
+:where(.studio) summary::-webkit-details-marker {
+  display: none;
+}
+:where(.studio) details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-compact);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-weight: 600;
+  transition:
+    background-color var(--motion-ui),
+    color var(--motion-ui);
+}
+:where(.studio) details > summary:hover {
+  background: var(--field);
+  color: var(--text);
+}
+:where(.studio) details[open] > summary {
+  background: var(--field);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+/* Progresso e scrollbar no mesmo sistema escuro. */
+:where(.studio) progress {
+  appearance: none;
+  width: 100%;
+  height: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  overflow: hidden;
+}
+.studio progress::-webkit-progress-bar {
+  background: var(--field);
+}
+.studio progress::-webkit-progress-value {
+  background: var(--accent-brand);
+}
+.studio progress::-moz-progress-bar {
+  background: var(--accent-brand);
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--selection, #242428) transparent;
+}
+.studio {
+  scrollbar-width: thin;
+  scrollbar-color: var(--selection) transparent;
+}
+.studio ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.studio ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio ::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--selection);
+}
+.studio ::-webkit-scrollbar-thumb:hover {
+  background: var(--rim-strong);
+}
+.studio ::selection {
+  background: var(--accent-brand);
+  color: #ffffff;
+}
+@media (forced-colors: active) {
+  html,
+  .studio {
+    scrollbar-color: auto;
+  }
+}
+
 .search-field {
   display: flex;
   align-items: center;
-  gap: var(--space-inline);
+  gap: var(--space-2);
   width: 100%;
   max-width: var(--search-width);
   min-width: 0;
-  block-size: var(--control-height);
-  padding-inline: 12px 0;
+  block-size: var(--search-height);
+  padding-inline: var(--space-4) var(--space-1);
   border-radius: var(--radius-control);
   background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--muted);
 }
 .search-field :is(svg, button) {
   flex: none;
@@ -503,9 +816,16 @@ input[type='color'] {
 .search-field input {
   flex: 1;
   min-width: 0;
-  min-height: var(--control-height);
-  padding-inline: 0 12px;
+  min-height: var(--search-height);
+  padding: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 1rem;
+}
+.search-field input:hover:not(:disabled):not(:focus-visible) {
+  box-shadow: none;
 }
 .search-field:focus-within {
   outline: 3px solid var(--accent-brand);
@@ -519,15 +839,23 @@ input[type='color'] {
 }
 .search-field button {
   justify-content: center;
-  min-width: var(--control-height);
-  min-height: var(--control-height);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+}
+.search-field button:hover {
+  color: var(--text);
 }
 
 .media-card {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 0;
+  text-align: left;
   align-items: stretch;
   min-width: 0;
   overflow: hidden;
@@ -562,7 +890,10 @@ input[type='color'] {
   box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .media-card-cover {
+  position: relative;
   display: block;
+  min-width: 0;
+  min-height: 0;
   aspect-ratio: var(--cover-ratio);
   overflow: hidden;
   background: linear-gradient(
@@ -573,6 +904,8 @@ input[type='color'] {
   );
 }
 .media-card-cover img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -597,7 +930,7 @@ input[type='color'] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--space-section);
+  gap: var(--space-group);
 }
 @media (max-width: 610px) {
   .media-grid {
@@ -618,13 +951,15 @@ input[type='color'] {
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
   }
+  /* Sem aspect-ratio aqui: com height:100% ele alargava a caixa da
+     imagem além da coluna e cobria as primeiras letras do texto. */
   .media-grid[data-layout='compact'] .media-card-cover {
-    height: 100%;
-    aspect-ratio: 16 / 10;
+    height: auto;
+    aspect-ratio: auto;
   }
   .media-grid[data-layout='compact'] .media-card-copy {
     align-content: center;
-    padding: 16px 20px;
+    padding: var(--space-4);
   }
 }
 .section-callout {
@@ -633,7 +968,7 @@ input[type='color'] {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-group);
-  padding: clamp(20px, 3vw, 32px);
+  padding: var(--space-6);
   border-radius: var(--radius-panel);
   background:
     radial-gradient(90% 140% at 100% 0%, var(--accent-tint), transparent 65%),
@@ -648,10 +983,13 @@ input[type='color'] {
   margin-block-start: var(--space-inline);
 }
 .media-card-copy {
+  position: relative;
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--space-1);
+  min-width: 0;
   padding: var(--space-panel);
+  overflow-wrap: break-word;
 }
 .media-card-copy strong {
   font-size: 1.05rem;
@@ -808,20 +1146,22 @@ html[data-motion='reduce'] *::after {
       .paint-square-action,
       .quote-accent-dots button
     )
-  ),
-.studio summary {
-  min-height: 44px;
+  ) {
+  min-height: var(--touch-target);
 }
 .studio summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+}
+.studio summary::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
 }
 .studio nav a,
 .studio-footer nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .studio
   input:not(
@@ -831,13 +1171,13 @@ html[data-motion='reduce'] *::after {
     [type='color'],
     [type='file']
   ) {
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .studio input[type='color'] {
-  height: 44px;
+  height: var(--control-height);
 }
 .studio input[type='range'] {
-  min-height: 44px;
+  min-height: var(--touch-target);
 }
 .studio input[type='checkbox'] {
   position: relative;
@@ -849,8 +1189,9 @@ html[data-motion='reduce'] *::after {
   position: absolute;
   inset: -12px;
 }
-.studio label:has(> input[type='checkbox']) {
-  min-height: 44px;
+.studio label:has(> input[type='checkbox']),
+.studio label:has(> input[type='radio']) {
+  min-height: var(--touch-target);
   align-content: center;
 }
 /* .cel-hotspot NÃO entra aqui: o pin é position:absolute sobre a

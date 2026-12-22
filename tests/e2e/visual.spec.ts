@@ -80,7 +80,8 @@ test('all sections share the workspace gutters without horizontal overflow', asy
       for (const field of await workspace
         .locator('.search-field:visible')
         .all()) {
-        await expect(field).toHaveCSS('height', '44px');
+        // Standardized search height (--search-height).
+        await expect(field).toHaveCSS('height', '48px');
       }
     }
   }

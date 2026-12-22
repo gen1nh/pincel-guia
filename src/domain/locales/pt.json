@@ -85,7 +85,8 @@
     "presetGray": "Cinza",
     "colorPickerLabel": "Seletor de cor: {label}",
     "remove": "Remover",
-    "confirm": "Confirmar"
+    "confirm": "Confirmar",
+    "moreActions": "Mais ações"
   },
   "examples": {
     "heading": "Ou teste agora com um exemplo de miniatura:",
@@ -395,7 +396,21 @@
     "tintingStrengthHint": "1 é o padrão. Aumente se esta tinta domina a mistura no teste real; diminua se ela quase não aparece.",
     "primerCoverageLabel": "Cobertura estimada por demão",
     "primerCoverageNote": "A cobertura real varia com a tinta, a diluição e a mão. Ajuste para simular; o valor não é medido nem salvo na receita.",
-    "shareLinkTooLong": "A mistura é grande demais para um link compartilhável. Salve a receita no Meu ateliê ou reduza o número de tintas."
+    "shareLinkTooLong": "A mistura é grande demais para um link compartilhável. Salve a receita no Meu ateliê ou reduza o número de tintas.",
+    "pieceTitle": "Quanto preparar para a peça",
+    "pieceSize": "Tamanho da peça",
+    "pieceCustom": "Personalizado",
+    "pieceHeight": "Altura (cm)",
+    "pieceArea": "Área a pintar (cm²)",
+    "pieceCoats": "Demãos",
+    "pieceDiluent": "Diluente",
+    "pieceTotal": "Total para preparar",
+    "pieceBasis": "Base da conta",
+    "pieceCoverage": "Cobertura por gota (cm²)",
+    "pieceWaste": "Sobra na paleta (%)",
+    "pieceNote": "Estimativa aproximada: área × demãos ÷ cobertura por gota, mais a sobra, dividida na proporção da mistura. A área vem da altura (cerca de 2 × altura²) e a cobertura muda com a tinta, a diluição e a mão, por isso os dois ficam editáveis. Prepare um pouco a mais e ajuste na próxima peça.",
+    "pieceClear": "Limpar tamanho da peça",
+    "pieceDone": "Pronto"
   },
   "dilution": {
     "sectionAria": "Aplicação e diluição",
@@ -1282,10 +1297,10 @@
     "summaryTitle": "Calcular volume por arquivo .STL ou .3MF",
     "description": "Analisa a malha 3D localmente no navegador (sem upload) para estimar mililitros de resina ou gramas de filamento.",
     "pickFile": "Selecionar arquivo .STL ou .3MF",
-    "fileHint": "Processado 100% no navegador · até 80 MB",
+    "fileHint": "Processado 100% no navegador · até 160 MB",
     "readingFile": "Medindo volume da malha 3D…",
     "invalidFormat": "Use um arquivo .STL ou .3MF válido.",
-    "fileTooLarge": "Escolha um arquivo de até 80 MB.",
+    "fileTooLarge": "Escolha um arquivo de até 160 MB. Para arquivos maiores, simplifique a malha e tente de novo.",
     "parseError": "Não foi possível ler este arquivo 3D. Confira se é um STL ou 3MF válido.",
     "parseTimeoutError": "A leitura do arquivo demorou demais. Tente um arquivo menor ou simplificado.",
     "tooManyTrianglesError": "A malha excede o limite seguro de 3,5 milhões de polígonos no navegador.",
@@ -1318,7 +1333,13 @@
     "appliedNotice": "Consumo estimado pela malha 3D incluído nos materiais.",
     "openIn3dButton": "Testar .STL no 3D",
     "trianglesSuffix": "polígonos · 100% local",
-    "changeFile": "Trocar arquivo"
+    "changeFile": "Trocar arquivo",
+    "scalePercent": "Escala (%)",
+    "targetHeight": "Altura final (mm)",
+    "originalDimensions": "Dimensões originais",
+    "scaledDimensions": "Dimensões na escala",
+    "scaleHint": "Estimativa a partir do arquivo: o volume acompanha o cubo da escala. Aplicar de novo substitui a estimativa anterior, sem duplicar o material.",
+    "readingProgress": "Lendo o arquivo… {pct}%"
   },
   "atelier": {
     "recipeSingular": "receita",
@@ -2224,6 +2245,10 @@
     "warnNoHumanTime": "Não há horas humanas neste orçamento, então não dá para calcular retorno por hora.",
     "warnDepositFull": "A entrada está em 100% do total.",
     "invalidGeneric": "Confira os campos destacados e as etapas ativas sem horas, taxa ou valor.",
-    "rateKind": "Tipo de taxa"
+    "rateKind": "Tipo de taxa",
+    "stepWork": "Trabalho",
+    "stepStages": "Etapas",
+    "stepMaterials": "Materiais",
+    "stepClosing": "Fechamento"
   }
 }

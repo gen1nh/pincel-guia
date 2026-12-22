@@ -3,7 +3,7 @@
 .color-field {
   min-width: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .color-field-sample {
   position: relative;
@@ -12,7 +12,7 @@
   min-height: clamp(8rem, 22vw, 19rem);
   justify-items: end;
   align-items: end;
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: var(--radius-panel);
   background: var(--swatch);
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
@@ -44,21 +44,21 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: var(--space-1) var(--space-2);
   font-size: 0.875rem;
 }
 .color-field-hex-input {
   width: 9.5ch;
   min-width: 0;
-  min-height: 28px;
-  padding: 2px 8px;
+  min-height: var(--chip-height);
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--text);
   font-family: var(--font-code);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   text-transform: lowercase;
 }
 .color-field-hex-input:focus-visible {
@@ -69,9 +69,9 @@
   position: fixed;
   z-index: 80;
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
   width: min(276px, calc(100vw - 24px));
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: var(--radius-panel);
   background: var(--surface, #141417);
   box-shadow:
@@ -82,23 +82,23 @@
 .color-popover-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .color-popover-preview {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: calc(var(--radius-control) - 4px);
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
   flex: none;
 }
 .color-popover-head code {
   font-family: var(--font-code);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   color: var(--text);
 }
 .color-popover-actions {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
   margin-left: auto;
 }
 .color-popover-btn {
@@ -107,7 +107,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--field);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -203,12 +203,12 @@
 .color-popover-presets {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
+  gap: var(--space-1);
 }
 .color-popover-presets button {
   height: 24px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: calc(var(--radius-control) - 4px);
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
 .color-popover-presets button[aria-pressed='true'] {
@@ -216,9 +216,9 @@
   outline-offset: 1px;
 }
 .tool-settings .color-field-sample {
-  min-height: 54px;
-  height: 54px;
-  padding: 6px;
+  min-height: 56px;
+  height: 56px;
+  padding: var(--space-2);
 }
 .tool-settings .color-field-caption {
   flex-wrap: wrap;

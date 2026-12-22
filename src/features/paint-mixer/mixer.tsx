@@ -49,6 +49,8 @@ import { mixPigments } from '../../domain/color/spectral-mix';
 import { SaveRecipe } from './save-recipe';
 import { NearestPaint } from './nearest-paint';
 import { PrimerPreview } from './primer-preview';
+import { PieceEstimate } from './piece-estimate';
+import type { PieceSize } from '../../domain/color/paint-usage';
 import {
   paintBrandLabel,
   type RecipePaint,
@@ -79,6 +81,7 @@ export function Mixer({
   initialThinner = 0,
   initialPreparation,
   initialPrimer,
+  initialPiece,
   initialOrigin,
   primerRequest = 0,
   active = true,
@@ -97,6 +100,8 @@ export function Mixer({
   initialThinner?: number;
   initialPreparation?: Preparation;
   initialPrimer?: PrimerSetup;
+  /** Piece size saved with a recipe reopened in the mixer. */
+  initialPiece?: PieceSize;
   initialOrigin?: MixOrigin;
   primerRequest?: number;
   active?: boolean;
@@ -149,6 +154,9 @@ export function Mixer({
     restoredDraft?.thinner ?? initialThinner,
   );
   const [primer, setPrimer] = useState(restoredDraft?.primer ?? initialPrimer);
+  const [piece, setPiece] = useState<PieceSize | undefined>(
+    restoredDraft?.piece ?? initialPiece,
+  );
   // A shared link must not silently overwrite a different local draft:
   // keep showing (and persisting) the draft until the user chooses.
   const [pendingSharedLink, setPendingSharedLink] = useState(() => {
@@ -199,6 +207,7 @@ export function Mixer({
         ({ application: initialThinner ? 'brush' : 'color' } as Preparation),
     );
     setPrimer(initialPrimer);
+    setPiece(undefined);
     setOrigin(initialOrigin);
     setOriginDismissed(false);
     setScaleStartId(undefined);
@@ -224,7 +233,7 @@ export function Mixer({
       );
     }
   }, [formula]);
-  const snapshot = mixSnapshot(paints, preparation, thinner, primer);
+  const snapshot = mixSnapshot(paints, preparation, thinner, primer, piece);
   const baseline = useRef(restoredDraft ? null : snapshot);
   useLayoutEffect(() => {
     onDirtyChange?.(baseline.current !== snapshot);
@@ -256,6 +265,7 @@ export function Mixer({
           thinner,
           preparation,
           primer,
+          ...(piece ? { piece } : {}),
           hex: spectralHex,
           ...(origin ? { origin } : {}),
         }
@@ -279,6 +289,7 @@ export function Mixer({
     thinner,
     preparation,
     primer,
+    piece,
     spectralHex,
     origin,
     onDraftChange,
@@ -388,6 +399,7 @@ export function Mixer({
     setPreparation({ application: 'color' });
     setThinner(0);
     setPrimer(undefined);
+    setPiece(undefined);
     setOrigin(undefined);
     setOriginDismissed(false);
     setSelectedStep(null);
@@ -536,6 +548,21 @@ export function Mixer({
           </aside>
         )}
         <div className="mix-workbench">
+          {/* Fixed summary on narrow layouts: the result stays visible
+              while editing ingredients below. Visual duplicate of the
+              preview output, so it is hidden from assistive tech. */}
+          <div className="mix-mobile-summary" aria-hidden="true">
+            <span
+              className="mix-mobile-summary-swatch"
+              style={{ background: spectralHex }}
+            />
+            <strong>{spectralHex}</strong>
+            <span>
+              {result.paint} {t.mixer.paintDropsLabel.toLowerCase()}
+              {thinner > 0 &&
+                ` · ${thinner} ${t.mixer.diluentDropsLabel.toLowerCase()}`}
+            </span>
+          </div>
           <div className="mix-editor">
             <section className="tool-surface">
               <div className="studio-card-head">
@@ -869,6 +896,22 @@ export function Mixer({
                 />
               </div>
             </div>
+            <PieceEstimate
+              paints={paints}
+              thinner={thinner}
+              diluentName={
+                preparation.diluent === 'water'
+                  ? t.dilution.waterOption
+                  : preparation.diluent === 'medium'
+                    ? t.dilution.mediumOption
+                    : preparation.diluent === 'airbrush-thinner'
+                      ? t.dilution.airbrushThinnerOption
+                      : undefined
+              }
+              piece={piece}
+              defaultCoats={primer?.layers}
+              onChange={setPiece}
+            />
             <section className="mix-dry-test" aria-label={t.mixer.dryTestTitle}>
               <h3>{t.mixer.dryTestTitle}</h3>
               <p className="muted">{t.mixer.dryTestHint}</p>
@@ -1053,6 +1096,7 @@ export function Mixer({
                 thinner={thinner}
                 preparation={preparation}
                 primer={primer}
+                piece={piece}
                 active={active}
                 onOpenAtelier={onOpenAtelier}
                 onSaved={() => {

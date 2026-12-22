@@ -3,6 +3,7 @@ import { useStaggerEntrance } from '../../ui/studio-motion';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import {
   Camera,
+  Crop,
   ImagePlus,
   Maximize,
   RotateCcw,
@@ -620,9 +621,18 @@ export function ImageExtractor({
             }}
           />
         </label>
-        <label className="tool-secondary tool-compact image-camera-btn">
+        <label
+          className={
+            ready
+              ? 'image-tool-btn image-camera-btn'
+              : 'tool-secondary tool-compact image-camera-btn'
+          }
+          title={t.imageExtractor.cameraBtn}
+        >
           <Camera size={15} aria-hidden="true" />
-          <span>{t.imageExtractor.cameraBtn}</span>
+          <span className={ready ? 'sr-only' : undefined}>
+            {t.imageExtractor.cameraBtn}
+          </span>
           <input
             type="file"
             className="sr-only"
@@ -666,7 +676,7 @@ export function ImageExtractor({
                 </button>
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="image-tool-btn"
                   onClick={closeCrop}
                 >
                   {t.imageExtractor.cancelCropBtn}
@@ -677,7 +687,7 @@ export function ImageExtractor({
                 <button
                   type="button"
                   ref={cropTrigger}
-                  className="tool-secondary tool-compact"
+                  className="image-tool-btn"
                   onClick={() => {
                     setHover(null);
                     setZoomIndex(0);
@@ -701,12 +711,13 @@ export function ImageExtractor({
                     });
                   }}
                 >
+                  <Crop size={15} aria-hidden="true" />{' '}
                   {t.imageExtractor.cropBtn}
                 </button>
                 {region && (
                   <button
                     type="button"
-                    className="tool-secondary tool-compact"
+                    className="image-tool-btn"
                     onClick={() => extractRegion()}
                   >
                     {t.imageExtractor.wholeImageBtn}
@@ -714,7 +725,7 @@ export function ImageExtractor({
                 )}
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="image-tool-btn"
                   disabled={isolating}
                   onClick={() => void isolateMiniature()}
                 >
@@ -725,10 +736,12 @@ export function ImageExtractor({
                 </button>
                 <button
                   type="button"
-                  className="tool-secondary tool-compact image-reset-btn"
+                  className="image-tool-btn image-reset-btn"
+                  title={t.common.reset}
+                  aria-label={t.common.reset}
                   onClick={resetExtractor}
                 >
-                  <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
+                  <RotateCcw size={15} aria-hidden="true" />
                 </button>
               </>
             )}
@@ -736,9 +749,11 @@ export function ImageExtractor({
         )}
       </div>
 
-      <small className="muted image-drop-hint" role="status">
-        {dragActive ? t.imageExtractor.dropActive : t.imageExtractor.dropHint}
-      </small>
+      {dragActive && (
+        <small className="muted image-drop-hint" role="status">
+          {t.imageExtractor.dropActive}
+        </small>
+      )}
       {catalogLoading && (
         <p role="status" className="muted">
           {t.inventory.catalogLoading}
@@ -764,69 +779,6 @@ export function ImageExtractor({
             count: rejectedCount,
           })}
         </p>
-      )}
-
-      {ready && !cropping && (
-        <div className="image-sample-controls">
-          <div
-            className="tool-modes"
-            role="group"
-            aria-label={t.imageExtractor.sampleModeLabel}
-          >
-            <button
-              type="button"
-              aria-pressed={sampleMode === 'area'}
-              onClick={() => setSampleMode('area')}
-            >
-              {t.imageExtractor.sampleArea}
-            </button>
-            <button
-              type="button"
-              aria-pressed={sampleMode === 'point'}
-              onClick={() => setSampleMode('point')}
-            >
-              {t.imageExtractor.samplePoint}
-            </button>
-          </div>
-          <div
-            className="image-zoom-controls"
-            role="group"
-            aria-label={t.imageExtractor.zoomLabel}
-          >
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              aria-label={t.imageExtractor.zoomOut}
-              disabled={zoomIndex === 0}
-              onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
-            >
-              <ZoomOut size={15} aria-hidden="true" />
-            </button>
-            <span aria-live="off">{Math.round(zoom * 100)}%</span>
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              aria-label={t.imageExtractor.zoomIn}
-              disabled={zoomIndex >= zoomSteps.length - 1}
-              onClick={() =>
-                setZoomIndex((index) =>
-                  Math.min(zoomSteps.length - 1, index + 1),
-                )
-              }
-            >
-              <ZoomIn size={15} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              aria-label={t.imageExtractor.zoomReset}
-              disabled={zoomIndex === 0}
-              onClick={() => setZoomIndex(0)}
-            >
-              <Maximize size={15} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
       )}
 
       <div className="image-sampling" hidden={!ready}>
@@ -1017,10 +969,73 @@ export function ImageExtractor({
             </div>
           </ReactCrop>
         </div>
-        <p id="image-canvas-instructions" className="muted image-canvas-hint">
+        <p id="image-canvas-instructions" className="sr-only">
           {t.imageExtractor.canvasInstructions}
         </p>
       </div>
+
+      {ready && !cropping && (
+        <div className="image-sample-controls">
+          <div
+            className="tool-modes"
+            role="group"
+            aria-label={t.imageExtractor.sampleModeLabel}
+          >
+            <button
+              type="button"
+              aria-pressed={sampleMode === 'area'}
+              onClick={() => setSampleMode('area')}
+            >
+              {t.imageExtractor.sampleArea}
+            </button>
+            <button
+              type="button"
+              aria-pressed={sampleMode === 'point'}
+              onClick={() => setSampleMode('point')}
+            >
+              {t.imageExtractor.samplePoint}
+            </button>
+          </div>
+          <div
+            className="image-zoom-controls"
+            role="group"
+            aria-label={t.imageExtractor.zoomLabel}
+          >
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomOut}
+              disabled={zoomIndex === 0}
+              onClick={() => setZoomIndex((index) => Math.max(0, index - 1))}
+            >
+              <ZoomOut size={15} aria-hidden="true" />
+            </button>
+            <span aria-live="off">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomIn}
+              disabled={zoomIndex >= zoomSteps.length - 1}
+              onClick={() =>
+                setZoomIndex((index) =>
+                  Math.min(zoomSteps.length - 1, index + 1),
+                )
+              }
+            >
+              <ZoomIn size={15} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="tool-secondary tool-compact"
+              aria-label={t.imageExtractor.zoomReset}
+              disabled={zoomIndex === 0}
+              onClick={() => setZoomIndex(0)}
+            >
+              <Maximize size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {ready && (
         <div className="image-live-strip">
@@ -1038,11 +1053,6 @@ export function ImageExtractor({
                     : t.imageExtractor.selectedPointLabel}{' '}
                   · <code>{hover.hex.toUpperCase()}</code>
                 </strong>
-                <small>
-                  {hover.pointerType === 'mouse'
-                    ? t.imageExtractor.clickToLock
-                    : t.imageExtractor.tapToLock}
-                </small>
               </div>
             </div>
           ) : picked ? (
@@ -1057,7 +1067,6 @@ export function ImageExtractor({
                   {t.imageExtractor.selectedPointLabel} ·{' '}
                   <code>{picked.toUpperCase()}</code>
                 </strong>
-                <small>{t.imageExtractor.hoverHintTouch}</small>
               </div>
             </div>
           ) : (
@@ -1136,11 +1145,9 @@ export function ImageExtractor({
                       {best ? best.paint.name : entry.hex.toUpperCase()}
                     </strong>
                     <small title={best ? formatPaintMeta(best.paint) : role}>
-                      {isOwnedClose
-                        ? `${t.imageExtractor.inStockBadge} · ${best!.paint.brand}`
-                        : best
-                          ? formatPaintMeta(best.paint)
-                          : role}
+                      {best
+                        ? `${best.paint.brand}${best.paint.code ? ` · ${best.paint.code}` : ''}`
+                        : role}
                     </small>
                   </span>
                 </button>

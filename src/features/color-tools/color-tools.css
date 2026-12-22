@@ -1583,13 +1583,15 @@
   font-size: 0.875rem;
   white-space: nowrap;
 }
+/* Segmentado como o do Orçamento: painel, não oval — no mobile as
+   abas quebram em 2 linhas e o raio pill virava uma elipse. */
 .color-tool .tool-modes {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-panel);
 }
 .color-tool .tool-modes button {
   min-height: 44px;
   padding: 0 16px;
-  border-radius: var(--radius-pill);
+  border-radius: calc(var(--radius-panel) - 4px);
   font-size: 0.875rem;
   white-space: nowrap;
 }
@@ -2059,13 +2061,15 @@ span.paint-row-swatch {
 }
 @media (max-width: 640px) {
   .color-tool .tool-modes.color-mode-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    grid-template-columns: none;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow: visible;
   }
   .color-tool .tool-modes.color-mode-tabs button {
-    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: var(--space-2);
+    font-size: clamp(0.8125rem, 3.9vw, 0.875rem);
   }
 }
 .correction-filters .studio-filter-select select {
@@ -2078,4 +2082,339 @@ span.paint-row-swatch {
   .brand-catalog-section .brand-row-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Compactação 2026-12-21: principal primeiro, complemento agrupado
+   ou em modal, sem sanfona. Escala 4/8/12/16/24, controle 44px. */
+.color-tool {
+  gap: var(--space-group);
+}
+.color-tool .tool-heading h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+.color-tool .tool-heading p {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.color-mode-tabs {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+@media (max-width: 640px) {
+  .color-tool .tool-modes.color-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow-x: visible;
+  }
+  .color-tool .tool-modes.color-mode-tabs button {
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* Buscar tinta: cor desejada manda; o resto é fantasma ou modal. */
+.reference-workbench {
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: var(--space-group);
+}
+@media (max-width: 980px) {
+  .reference-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.reference-input-panel {
+  gap: 12px;
+  padding: var(--space-group);
+}
+.reference-color-controls {
+  gap: 12px;
+}
+.reference-color-controls .color-field-sample,
+.reference-input-panel > .color-field .color-field-sample {
+  min-height: 88px;
+  height: 88px;
+}
+.reference-input-actions {
+  align-items: center;
+  justify-content: space-between;
+}
+.reference-input-ghosts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.color-ghost-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+.color-ghost-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.color-result-tools .color-ghost-btn {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.color-result-tools .color-ghost-btn.is-wanted {
+  background: color-mix(in srgb, var(--accent-brand) 16%, var(--field));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent-brand);
+}
+.color-filters-dialog {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.color-filters-dialog .studio-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.color-filters-dialog .studio-filter-select {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.color-filters-dialog .studio-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.color-filters-dialog .studio-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Recomendação separada da lista: swatch maior, título próprio. */
+.reference-recommendation {
+  gap: 12px;
+  padding: var(--space-group);
+  box-shadow: inset 0 0 0 1px var(--rim-strong);
+}
+.reference-recommendation-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+}
+.reference-recommendation-main {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+.reference-recommendation-swatch {
+  width: 112px;
+  height: 112px;
+}
+.reference-results-col {
+  gap: var(--space-group);
+}
+.reference-owned-card,
+.color-catalog-results,
+.color-mixes-card,
+.reference-unlock-card {
+  padding: var(--space-group);
+}
+.reference-owned-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.reference-owned-empty p {
+  flex: 1 1 16rem;
+}
+.reference-chosen {
+  display: grid;
+  gap: 8px;
+}
+.reference-chosen h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.color-catalog-list {
+  gap: 8px;
+}
+.color-result-item {
+  padding: 8px;
+}
+.color-swatch-row {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+}
+@media (max-width: 640px) {
+  .reference-recommendation-main {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .reference-recommendation-swatch {
+    width: 88px;
+    height: 88px;
+  }
+  .color-result-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .color-result-item .color-result-tools {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Catálogo: busca, níveis marca/linha com contagem, grupos por linha. */
+.brand-catalog-section {
+  gap: 12px;
+  padding: var(--space-group);
+}
+.catalog-levels .studio-filter-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.catalog-levels .studio-filter-select {
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+}
+.catalog-levels .studio-filter-select select {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+.catalog-range-group {
+  display: grid;
+  gap: 8px;
+}
+.catalog-range-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+.catalog-range-head h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.catalog-range-group .paint-row-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .catalog-range-group .paint-row-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brand-catalog-section .brand-row-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+}
+.paint-row {
+  position: relative;
+}
+.paint-row-actions {
+  gap: 4px;
+}
+.paint-row-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.paint-row-actions .paint-row-menu-trigger {
+  background: transparent;
+  box-shadow: none;
+}
+.paint-row-actions .paint-row-menu-trigger:hover,
+.paint-row-actions .paint-row-menu-trigger[aria-expanded='true'] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.paint-row-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 224px;
+  padding: 4px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-strong),
+    0 16px 40px rgb(0 0 0 / 45%);
+}
+.paint-row-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.paint-row-menu button:hover {
+  background: var(--surface-hover);
+}
+@media (max-width: 640px) {
+  .catalog-levels .studio-filter-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paint-row-list.is-compact .paint-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    min-height: 64px;
+    gap: 8px;
+  }
+  .paint-row-list.is-compact .paint-row-swatch {
+    width: 48px;
+    height: 48px;
+  }
+  .paint-row-list.is-compact .paint-row-actions {
+    grid-column: auto;
+    flex-wrap: nowrap;
+  }
+  .paint-row-list.is-compact .paint-square-owned {
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+.catalog-toolbar {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 761px) {
+  .catalog-toolbar {
+    position: sticky;
+    top: 88px;
+    z-index: 6;
+    padding-block: 8px;
+    background: var(--surface);
+  }
+}
+
+/* Receitas limpas do corretor: bloco direto, sem sanfona. */
+.correction-fresh {
+  display: grid;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-4, 16px);
+}
+.correction-fresh > h3 {
+  margin: 0;
+  font-size: 1rem;
 }

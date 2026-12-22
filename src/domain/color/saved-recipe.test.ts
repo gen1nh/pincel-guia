@@ -111,3 +111,34 @@ describe('recipe origin and paint identity', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('recipe piece size', () => {
+  const piece = {
+    presetId: 'busto' as const,
+    heightCm: 10,
+    areaCm2: 200,
+    coats: 2,
+    coverageCm2PerDrop: 6,
+    wastePercent: 20,
+  };
+
+  it('accepts a recipe with an informed piece and rejects a broken one', () => {
+    expect(isSavedRecipe({ ...recipe, piece })).toBe(true);
+    expect(isSavedRecipe({ ...recipe, piece: { ...piece, areaCm2: 0 } })).toBe(
+      false,
+    );
+    // Older recipes without the field stay valid.
+    expect(isSavedRecipe(recipe)).toBe(true);
+  });
+
+  it('treats the piece as recipe content in key and merge', () => {
+    expect(recipeKey({ ...recipe, piece })).not.toBe(recipeKey(recipe));
+    const merged = mergeRecipeBackup(
+      [recipe],
+      [{ ...recipe, id: 'incoming', piece }],
+      () => 'new-id',
+    );
+    expect(merged).toHaveLength(2);
+    expect(merged[1]?.piece).toEqual(piece);
+  });
+});

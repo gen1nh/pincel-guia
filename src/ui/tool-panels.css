@@ -2,11 +2,11 @@
    importam; antes ia no CSS global de toda rota. */
 .tool-results {
   display: grid;
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 .tool-results h2 {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .color-more-btn {
   width: fit-content;
@@ -15,7 +15,7 @@
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   padding: 0;
   list-style: none;
 }
@@ -25,8 +25,8 @@
 .swatch-action {
   display: grid;
   width: 100%;
-  gap: 4px;
-  padding: 6px;
+  gap: var(--space-1);
+  padding: var(--space-2);
   align-items: start;
   text-align: left;
   overflow-wrap: anywhere;
@@ -37,15 +37,15 @@
   height: clamp(72px, 10vw, 150px);
 }
 .swatch-action strong {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 .swatch-action small,
 .swatch-link {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .swatch-link {
   font-size: 0.875rem;
@@ -54,8 +54,8 @@
   display: grid;
   grid-template-columns: clamp(52px, 9vw, 110px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
 }
 .formula-list .swatch-block {
   height: 66px;
@@ -75,7 +75,7 @@
 .studio-range > span {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .image-upload svg {
   color: var(--accent);
@@ -86,9 +86,9 @@
   width: 100%;
   place-items: center;
   text-align: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 120px;
-  padding: 16px;
+  padding: var(--space-4);
   border-radius: var(--radius-panel);
   border: 1.5px dashed var(--rim-strong);
   background: color-mix(in srgb, var(--surface-raised) 55%, var(--bg));
@@ -106,8 +106,8 @@
   justify-self: start;
   width: auto;
   min-height: var(--control-height);
-  padding: 8px 14px;
-  gap: 8px;
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--selection);
@@ -118,7 +118,7 @@
   background: var(--surface-hover);
 }
 .image-upload.is-loaded strong {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .image-upload-badge {
@@ -164,9 +164,9 @@
 .studio-stat-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-6);
   margin: 0;
-  padding-top: 12px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--rim);
 }
 .studio-stat-grid > div {
@@ -175,14 +175,14 @@
 .studio-stat-grid dt {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .studio-stat-grid dd {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .studio-stat-grid strong {
@@ -191,7 +191,7 @@
 }
 @media (max-width: 600px) {
   .tool-modes:not(.cel-regions) {
-    gap: 4px;
+    gap: var(--space-1);
   }
   .tool-modes:not(.cel-regions) button {
     flex: 1 1 auto;
