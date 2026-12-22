@@ -108,14 +108,19 @@ export function useCatalog(enabled = true): CatalogSnapshot {
  * the fetch and parse of ~4,700 paints wait for browser idle so they
  * never compete with the tool's main action during first paint.
  * Primary catalog screens keep using useCatalog() directly.
+ *
+ * `immediate` is reactive: pass true once the catalog becomes the
+ * person's actual task (a catalog-first tab, a chosen color, a name
+ * search) and the load starts right away instead of waiting for idle.
  */
-export function useCatalogWhenIdle(): CatalogSnapshot {
-  const [enabled, setEnabled] = useState(false);
+export function useCatalogWhenIdle(immediate = false): CatalogSnapshot {
+  const [idleEnabled, setIdleEnabled] = useState(false);
+  const enabled = immediate || idleEnabled;
   useEffect(() => {
     if (enabled) return;
     let idleId: number | undefined;
     let timer: number | undefined;
-    const enable = () => setEnabled(true);
+    const enable = () => setIdleEnabled(true);
     if (typeof window.requestIdleCallback === 'function') {
       idleId = window.requestIdleCallback(enable, { timeout: 1500 });
     } else {

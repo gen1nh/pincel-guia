@@ -43,7 +43,7 @@ import {
   paintFinishLabel,
 } from '../../ui/equivalents-dialog';
 import type { ImageHandoffPayload } from './image-extractor';
-import { useCatalog } from '../../infrastructure/use-catalog';
+import { useCatalogWhenIdle } from '../../infrastructure/use-catalog';
 import { matchPaints } from '../../domain/color/match';
 import { paintFinishOrder } from '../../domain/color/finish';
 import { StudioLoader } from '../../ui/studio-loader';
@@ -72,14 +72,11 @@ import type {
   MixOriginNote,
   RecipePaint,
 } from '../../domain/color/saved-recipe';
-import { CatalogPicker } from '../../ui/catalog-picker';
 import {
   formatPaintMeta,
   searchCatalog,
   type CatalogPaint,
 } from '../../domain/color/catalog';
-import { PaintInventory } from './paint-inventory';
-import { BrandCatalog } from './brand-catalog';
 import {
   addCustomPaint,
   paintKey,
@@ -104,6 +101,12 @@ import './color-tools.css';
 const loadImageExtractor = () =>
   importWithChunkReload(() => import('./image-extractor'));
 const loadCorrector = () => importWithChunkReload(() => import('./corrector'));
+const loadBrandCatalog = () =>
+  importWithChunkReload(() => import('./brand-catalog'));
+const loadPaintInventory = () =>
+  importWithChunkReload(() => import('./paint-inventory'));
+const loadCatalogPicker = () =>
+  importWithChunkReload(() => import('../../ui/catalog-picker'));
 
 const ImageExtractor = lazyWithRetry(() =>
   loadImageExtractor().then(({ ImageExtractor }) => ({
@@ -112,6 +115,23 @@ const ImageExtractor = lazyWithRetry(() =>
 );
 const Corrector = lazyWithRetry(() =>
   loadCorrector().then(({ Corrector }) => ({ default: Corrector })),
+);
+// Sub-tools load on demand: the Buscar tinta entry must not download
+// Marcas, Minhas tintas or the mixes catalog picker before first paint.
+const BrandCatalog = lazyWithRetry(() =>
+  loadBrandCatalog().then(({ BrandCatalog }) => ({
+    default: BrandCatalog,
+  })),
+);
+const PaintInventory = lazyWithRetry(() =>
+  loadPaintInventory().then(({ PaintInventory }) => ({
+    default: PaintInventory,
+  })),
+);
+const CatalogPicker = lazyWithRetry(() =>
+  loadCatalogPicker().then(({ CatalogPicker }) => ({
+    default: CatalogPicker,
+  })),
 );
 
 /**
@@ -553,15 +573,6 @@ export function ColorTools({
   onOpenBudget?: () => void;
 }) {
   const { t } = useStudioPreferences();
-  const {
-    paints,
-    status,
-    brands,
-    retry,
-    loading: catalogLoading,
-    error: catalogError,
-    rejectedCount,
-  } = useCatalog();
   const customPaints = useCustomPaints();
   const wishlist = useWishlistPaints();
   const owned = useOwnedPaints();
@@ -656,10 +667,35 @@ export function ColorTools({
   const filtersDialog = useRef<HTMLDialogElement>(null);
   const [buyLimit, setBuyLimit] = useState(6);
   const [nameQuery, setNameQuery] = useState('');
+  // The image extractor (chunk + crop canvas DOM) mounts only after
+  // the photo tab is first opened, then stays mounted hidden so an
+  // uploaded photo survives tab switches exactly as before.
+  const [photoOpened, setPhotoOpened] = useState(
+    () => initial.refTab === 'photo' || Boolean(incomingExtractorImage),
+  );
+  // Filter selects (brand/range option lists) render on first open of
+  // the filters dialog instead of inflating the initial DOM.
+  const [filtersOpened, setFiltersOpened] = useState(false);
   const sessionOwned = useSessionOwnedPaints();
   const mixesListRef = useRef<HTMLUListElement>(null);
 
   const deferredTarget = useDeferredValue(target);
+
+  // The catalog fetch/parse (~4,700 paints) waits for browser idle on
+  // the reference entry so it never competes with first paint; it
+  // starts immediately when it becomes the actual task: a
+  // catalog-first tab, a chosen target color, or a name search.
+  const {
+    paints,
+    status,
+    brands,
+    retry,
+    loading: catalogLoading,
+    error: catalogError,
+    rejectedCount,
+  } = useCatalogWhenIdle(
+    mode !== 'reference' || targetChosen || nameQuery.trim().length >= 2,
+  );
 
   const setMode = useCallback(
     (next: Mode, syncUrl = true, nextRefTab?: ReferenceTab) => {
@@ -1345,6 +1381,12 @@ export function ColorTools({
 
   const activeIntent: IntentTab = mode === 'reference' ? refTab : mode;
 
+  const [prevRefTab, setPrevRefTab] = useState(refTab);
+  if (refTab !== prevRefTab) {
+    setPrevRefTab(refTab);
+    if (refTab === 'photo') setPhotoOpened(true);
+  }
+
   useEffect(() => {
     modeTabsRef.current
       ?.querySelector('[aria-selected="true"]')
@@ -1431,10 +1473,14 @@ export function ColorTools({
               onPointerEnter={() => {
                 if (id === 'photo') void loadImageExtractor();
                 if (id === 'correct') void loadCorrector();
+                if (id === 'brands') void loadBrandCatalog();
+                if (id === 'inventory') void loadPaintInventory();
               }}
               onFocus={() => {
                 if (id === 'photo') void loadImageExtractor();
                 if (id === 'correct') void loadCorrector();
+                if (id === 'brands') void loadBrandCatalog();
+                if (id === 'inventory') void loadPaintInventory();
               }}
               onClick={() => openIntent(id)}
             >
@@ -1463,15 +1509,25 @@ export function ColorTools({
           aria-labelledby="color-intent-tab-brands"
           hidden={mode !== 'brands'}
         >
-          <BrandCatalog
-            paints={paints}
-            brands={brands}
-            owned={owned}
-            status={status}
-            retry={retry}
-            onMix={onMix}
-            onFindSimilar={findNearby}
-          />
+          <Suspense
+            fallback={
+              <section className="tool-surface">
+                <p role="status" className="muted">
+                  {t.loadingTool}
+                </p>
+              </section>
+            }
+          >
+            <BrandCatalog
+              paints={paints}
+              brands={brands}
+              owned={owned}
+              status={status}
+              retry={retry}
+              onMix={onMix}
+              onFindSimilar={findNearby}
+            />
+          </Suspense>
         </section>
       )}
 
@@ -1483,22 +1539,32 @@ export function ColorTools({
           className="color-inventory-stack"
           hidden={mode !== 'inventory'}
         >
-          <PaintInventory
-            paints={paints}
-            brands={brands}
-            status={status}
-            retry={retry}
-            catalogLoading={catalogLoading}
-            catalogError={Boolean(catalogError)}
-            rejectedCount={rejectedCount}
-            onRetryCatalog={retry}
-            onMix={onMix}
-            onFindSimilar={findNearby}
-            onEquivalents={openEquivalents}
-            onExtractImage={() => setMode('reference', true, 'photo')}
-            onOpenColorPicker={() => setMode('reference', true, 'color')}
-            onOpenBudget={onOpenBudget}
-          />
+          <Suspense
+            fallback={
+              <section className="tool-surface">
+                <p role="status" className="muted">
+                  {t.loadingTool}
+                </p>
+              </section>
+            }
+          >
+            <PaintInventory
+              paints={paints}
+              brands={brands}
+              status={status}
+              retry={retry}
+              catalogLoading={catalogLoading}
+              catalogError={Boolean(catalogError)}
+              rejectedCount={rejectedCount}
+              onRetryCatalog={retry}
+              onMix={onMix}
+              onFindSimilar={findNearby}
+              onEquivalents={openEquivalents}
+              onExtractImage={() => setMode('reference', true, 'photo')}
+              onOpenColorPicker={() => setMode('reference', true, 'color')}
+              onOpenBudget={onOpenBudget}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1511,44 +1577,46 @@ export function ColorTools({
           hidden={mode !== 'reference'}
         >
           <section className="tool-surface reference-input-panel">
-            <div hidden={refTab !== 'photo'}>
-              <Suspense
-                fallback={
-                  <div className="reference-loader">
-                    <p role="status" className="muted">
-                      {t.imageExtractor.extractorLoading}
-                    </p>
-                  </div>
-                }
-              >
-                <ImageExtractor
-                  stageOnly
-                  paints={paints}
-                  owned={EMPTY_OWNED}
-                  incomingImage={incomingExtractorImage}
-                  target={targetChosen ? target : null}
-                  catalogLoading={catalogLoading}
-                  catalogError={Boolean(catalogError)}
-                  rejectedCount={rejectedCount}
-                  onRetryCatalog={retry}
-                  onOpenInventory={() => setMode('inventory')}
-                  onLivePick={(hex) => {
-                    if (hex) updateTarget(hex, undefined);
-                    else {
+            {(photoOpened || refTab === 'photo') && (
+              <div hidden={refTab !== 'photo'}>
+                <Suspense
+                  fallback={
+                    <div className="reference-loader">
+                      <p role="status" className="muted">
+                        {t.imageExtractor.extractorLoading}
+                      </p>
+                    </div>
+                  }
+                >
+                  <ImageExtractor
+                    stageOnly
+                    paints={paints}
+                    owned={EMPTY_OWNED}
+                    incomingImage={incomingExtractorImage}
+                    target={targetChosen ? target : null}
+                    catalogLoading={catalogLoading}
+                    catalogError={Boolean(catalogError)}
+                    rejectedCount={rejectedCount}
+                    onRetryCatalog={retry}
+                    onOpenInventory={() => setMode('inventory')}
+                    onLivePick={(hex) => {
+                      if (hex) updateTarget(hex, undefined);
+                      else {
+                        setTargetChosen(false);
+                        setPhotoReady(false);
+                      }
+                    }}
+                    onNoTarget={() => {
                       setTargetChosen(false);
                       setPhotoReady(false);
-                    }
-                  }}
-                  onNoTarget={() => {
-                    setTargetChosen(false);
-                    setPhotoReady(false);
-                  }}
-                  onReadyChange={handlePhotoReadyChange}
-                  onPick={(hex) => updateTarget(hex, undefined)}
-                  onMix={onMix}
-                />
-              </Suspense>
-            </div>
+                    }}
+                    onReadyChange={handlePhotoReadyChange}
+                    onPick={(hex) => updateTarget(hex, undefined)}
+                    onMix={onMix}
+                  />
+                </Suspense>
+              </div>
+            )}
 
             {refTab === 'photo' && showPaths && (
               <ColorField
@@ -1631,8 +1699,11 @@ export function ColorTools({
                 className="tool-secondary"
                 aria-haspopup="dialog"
                 onClick={() => {
-                  filtersDialog.current?.showModal();
+                  // First open renders the filter controls, then the
+                  // dialog opens on the next frame with focus inside.
+                  setFiltersOpened(true);
                   requestAnimationFrame(() => {
+                    filtersDialog.current?.showModal();
                     filtersDialog.current
                       ?.querySelector<HTMLElement>('select, input, button')
                       ?.focus();
@@ -1702,107 +1773,111 @@ export function ColorTools({
               dialogRef={filtersDialog}
               title={t.colorSearch.activeFilters}
             >
-              <div className="color-filters-dialog">
-                <FilterBar
-                  as="div"
-                  variant="inline"
-                  ariaLabel={t.colorSearch.activeFilters}
-                  selects={[
-                    {
-                      label: t.colorSearch.brandLabel,
-                      value: brand,
-                      emptyLabel: `${t.colorSearch.allBrands} · ${pool.length}`,
-                      options: brands.map((value) => ({
-                        value,
-                        label: `${value} · ${filterBrandCounts.get(value) ?? 0}`,
-                      })),
-                      onChange: (next) => {
-                        setBrand(next);
-                        setRange('');
-                        setShowAll(true);
+              {filtersOpened && (
+                <div className="color-filters-dialog">
+                  <FilterBar
+                    as="div"
+                    variant="inline"
+                    ariaLabel={t.colorSearch.activeFilters}
+                    selects={[
+                      {
+                        label: t.colorSearch.brandLabel,
+                        value: brand,
+                        emptyLabel: `${t.colorSearch.allBrands} · ${pool.length}`,
+                        options: brands.map((value) => ({
+                          value,
+                          label: `${value} · ${filterBrandCounts.get(value) ?? 0}`,
+                        })),
+                        onChange: (next) => {
+                          setBrand(next);
+                          setRange('');
+                          setShowAll(true);
+                        },
                       },
-                    },
-                    {
-                      label: t.colorSearch.rangeLabel,
-                      value: range,
-                      emptyLabel: t.colorSearch.allRanges,
-                      options: ranges.map((value) => ({
-                        value,
-                        label: `${value} · ${filterRangeCounts.get(value) ?? 0}`,
-                      })),
-                      onChange: (next) => {
-                        setRange(next);
-                        setShowAll(true);
+                      {
+                        label: t.colorSearch.rangeLabel,
+                        value: range,
+                        emptyLabel: t.colorSearch.allRanges,
+                        options: ranges.map((value) => ({
+                          value,
+                          label: `${value} · ${filterRangeCounts.get(value) ?? 0}`,
+                        })),
+                        onChange: (next) => {
+                          setRange(next);
+                          setShowAll(true);
+                        },
                       },
-                    },
-                    {
-                      label: t.brandCatalog.finishLabel,
-                      value: finish,
-                      emptyLabel: t.brandCatalog.allFinishes,
-                      options: paintFinishOrder.map((value) => ({
-                        value,
-                        label: t.brandCatalog.finishes[value],
-                      })),
-                      onChange: (next) => {
-                        setFinish(next);
-                        setShowAll(true);
+                      {
+                        label: t.brandCatalog.finishLabel,
+                        value: finish,
+                        emptyLabel: t.brandCatalog.allFinishes,
+                        options: paintFinishOrder.map((value) => ({
+                          value,
+                          label: t.brandCatalog.finishes[value],
+                        })),
+                        onChange: (next) => {
+                          setFinish(next);
+                          setShowAll(true);
+                        },
                       },
-                    },
-                  ]}
-                  toggles={[
-                    {
-                      label: t.colorSearch.onlyOwned,
-                      checked: ownedOnly,
-                      onChange: (checked) => {
-                        setOwnedOnly(checked);
-                        setShowAll(true);
+                    ]}
+                    toggles={[
+                      {
+                        label: t.colorSearch.onlyOwned,
+                        checked: ownedOnly,
+                        onChange: (checked) => {
+                          setOwnedOnly(checked);
+                          setShowAll(true);
+                        },
                       },
-                    },
-                    {
-                      label: t.colorSearch.includeThree,
-                      checked: advanced,
-                      onChange: setAdvanced,
-                    },
-                    {
-                      label: t.colorSearch.showMorePaints,
-                      checked: showAll,
-                      onChange: setShowAll,
-                    },
-                  ]}
-                />
-                <div className="studio-dialog-actions">
-                  {activeChips.length > 0 && (
+                      {
+                        label: t.colorSearch.includeThree,
+                        checked: advanced,
+                        onChange: setAdvanced,
+                      },
+                      {
+                        label: t.colorSearch.showMorePaints,
+                        checked: showAll,
+                        onChange: setShowAll,
+                      },
+                    ]}
+                  />
+                  <div className="studio-dialog-actions">
+                    {activeChips.length > 0 && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={(event) => {
+                          setBrand('');
+                          setRange('');
+                          setFinish('');
+                          setAdvanced(false);
+                          setOwnedOnly(false);
+                          setShowAll(true);
+                          // This button unmounts once no filter is active;
+                          // hand focus to the first filter instead of
+                          // dropping it on <body>.
+                          const dialog = event.currentTarget.closest('dialog');
+                          requestAnimationFrame(() => {
+                            dialog
+                              ?.querySelector<HTMLElement>('select')
+                              ?.focus();
+                          });
+                        }}
+                      >
+                        {t.common.clearFilters}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="tool-secondary"
-                      onClick={(event) => {
-                        setBrand('');
-                        setRange('');
-                        setFinish('');
-                        setAdvanced(false);
-                        setOwnedOnly(false);
-                        setShowAll(true);
-                        // This button unmounts once no filter is active;
-                        // hand focus to the first filter instead of
-                        // dropping it on <body>.
-                        const dialog = event.currentTarget.closest('dialog');
-                        requestAnimationFrame(() => {
-                          dialog?.querySelector<HTMLElement>('select')?.focus();
-                        });
-                      }}
+                      className="tool-primary"
+                      onClick={() => filtersDialog.current?.close()}
                     >
-                      {t.common.clearFilters}
+                      {t.common.close}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tool-primary"
-                    onClick={() => filtersDialog.current?.close()}
-                  >
-                    {t.common.close}
-                  </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </StudioDialog>
           </section>
 
@@ -1979,31 +2054,40 @@ export function ColorTools({
                         ))}
                       </ul>
                       {chosen.length < 4 ? (
-                        <CatalogPicker
-                          selected={{
-                            name: t.colorSearch.chosenSelect,
-                            hex: '#808080',
-                            brand: '',
-                          }}
-                          action={t.colorSearch.chosenAdd}
-                          onSelect={(paint) => {
-                            if (
-                              chosen.some(
-                                (item) =>
-                                  paintIdentity(item) === paintIdentity(paint),
-                              )
-                            ) {
-                              setMixMessage(t.colorSearch.chosenDuplicate);
-                              return;
-                            }
-                            setChosen((current) =>
-                              current.length >= 4
-                                ? current
-                                : [...current, paint],
-                            );
-                            setMixMessage('');
-                          }}
-                        />
+                        <Suspense
+                          fallback={
+                            <p role="status" className="muted">
+                              {t.loadingTool}
+                            </p>
+                          }
+                        >
+                          <CatalogPicker
+                            selected={{
+                              name: t.colorSearch.chosenSelect,
+                              hex: '#808080',
+                              brand: '',
+                            }}
+                            action={t.colorSearch.chosenAdd}
+                            onSelect={(paint) => {
+                              if (
+                                chosen.some(
+                                  (item) =>
+                                    paintIdentity(item) ===
+                                    paintIdentity(paint),
+                                )
+                              ) {
+                                setMixMessage(t.colorSearch.chosenDuplicate);
+                                return;
+                              }
+                              setChosen((current) =>
+                                current.length >= 4
+                                  ? current
+                                  : [...current, paint],
+                              );
+                              setMixMessage('');
+                            }}
+                          />
+                        </Suspense>
                       ) : (
                         <p className="muted" role="status">
                           {t.colorSearch.chosenMax}
