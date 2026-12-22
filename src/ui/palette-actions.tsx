@@ -7,7 +7,7 @@ import {
 } from '../domain/color/catalog';
 import { matchPaints } from '../domain/color/match';
 import type { SavedRecipe } from '../domain/color/saved-recipe';
-import { useCatalog } from '../infrastructure/use-catalog';
+import { useCatalogWhenIdle } from '../infrastructure/use-catalog';
 import { setWishlistPaint } from '../infrastructure/use-wishlist-paints';
 import { addPaintsToBudgetDraft } from '../infrastructure/material-cost-draft-store';
 import { updateRecipes } from '../infrastructure/recipe-store';
@@ -101,7 +101,7 @@ export function PaletteActions({
   onOpenWishlist?: () => void;
 }) {
   const notify = useStudioNotice();
-  const { paints: catalog, loading, error } = useCatalog();
+  const { paints: catalog, loading, error } = useCatalogWhenIdle();
   const [busy, setBusy] = useState('');
   const nearestDialog = useRef<HTMLDialogElement>(null);
   const [done, setDone] = useState('');

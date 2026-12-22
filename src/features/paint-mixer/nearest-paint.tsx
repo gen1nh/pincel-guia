@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo } from 'react';
 import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
 import { matchPaints } from '../../domain/color/match';
-import { useCatalog } from '../../infrastructure/use-catalog';
+import { useCatalogWhenIdle } from '../../infrastructure/use-catalog';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { CatalogStatus } from '../../ui/catalog-status';
 
@@ -15,7 +15,7 @@ export function NearestPaint({
   const { t } = useStudioPreferences();
   const np = t.nearestPaint;
   const target = useDeferredValue(hex);
-  const { paints, status, retry } = useCatalog();
+  const { paints, status, retry } = useCatalogWhenIdle();
   const closest = useMemo(
     () =>
       paints.length ? matchPaints(target, paints, 1)[0]?.paint : undefined,

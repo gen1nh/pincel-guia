@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { CatalogPaint } from '../domain/color/catalog';
 import { loadCatalog, resetCatalogCache } from './catalog-loader';
 import { migrateAllPaintSelections } from './use-owned-paints';
@@ -101,4 +101,30 @@ export function useCatalog(enabled = true): CatalogSnapshot {
     if (enabled && !getSnapshot().ready && !getSnapshot().error) request();
   }, [enabled]);
   return state;
+}
+
+/**
+ * Catalog for secondary complements (nearest paint, palette actions):
+ * the fetch and parse of ~4,700 paints wait for browser idle so they
+ * never compete with the tool's main action during first paint.
+ * Primary catalog screens keep using useCatalog() directly.
+ */
+export function useCatalogWhenIdle(): CatalogSnapshot {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (enabled) return;
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const enable = () => setEnabled(true);
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(enable, { timeout: 1500 });
+    } else {
+      timer = window.setTimeout(enable, 250);
+    }
+    return () => {
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [enabled]);
+  return useCatalog(enabled);
 }
