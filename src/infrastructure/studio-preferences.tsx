@@ -32,7 +32,7 @@ const defaultPreferences: StudioPreferences = {
   highContrast: false,
   wideSpacing: false,
   reducedMotion: 'system',
-  soundEnabled: true,
+  soundEnabled: false,
 };
 
 export const preferencesStorageKey = 'minipaint:preferences:v1';
@@ -54,7 +54,7 @@ function sanitizePreferences(raw: unknown): StudioPreferences | undefined {
     highContrast: Boolean(parsed.highContrast),
     wideSpacing: Boolean(parsed.wideSpacing),
     reducedMotion: parsed.reducedMotion === 'reduce' ? 'reduce' : 'system',
-    soundEnabled: parsed.soundEnabled !== false,
+    soundEnabled: parsed.soundEnabled === true,
   };
 }
 
@@ -146,7 +146,7 @@ function readStoredPreferences(): StudioPreferences {
       highContrast: Boolean(parsed.highContrast),
       wideSpacing: Boolean(parsed.wideSpacing),
       reducedMotion: parsed.reducedMotion === 'reduce' ? 'reduce' : 'system',
-      soundEnabled: parsed.soundEnabled !== false,
+      soundEnabled: parsed.soundEnabled === true,
     };
   } catch {
     return defaultPreferences;

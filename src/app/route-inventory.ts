@@ -98,6 +98,11 @@ export const canonicalAliases: Readonly<Record<string, string>> = {
   '/academia/dicas/todos': '/academia/dicas',
   '/academia/projetos/todos': '/academia/projetos',
   '/academia/primeira-miniatura': '/academia/cursos/fundamentos',
+  // Biblioteca/Treinos left the product in the closed Figma file: PDFs
+  // live as "Manuais em PDF" inside Dicas práticas and practice lives in
+  // Projetos por estilo, so old links land on the absorbing screen.
+  '/academia/biblioteca': '/academia/dicas',
+  '/academia/treinos': '/academia/projetos',
 };
 
 /**

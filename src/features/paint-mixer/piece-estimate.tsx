@@ -10,6 +10,7 @@ import {
 } from '../../domain/color/paint-usage';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioDialog } from '../../ui/studio-dialog';
+import { AnimatedIcon } from '../../ui/animated-icon';
 
 type EstimatePaint = { name: string; hex: string; drops: number };
 
@@ -53,7 +54,7 @@ export function PieceEstimate({
     <>
       <button
         type="button"
-        className="tool-secondary tool-compact mix-piece-open"
+        className="tool-secondary mix-piece-open"
         aria-haspopup="dialog"
         onClick={() => {
           // Opening the complement starts from the miniature preset
@@ -67,7 +68,7 @@ export function PieceEstimate({
           dialog.current?.showModal();
         }}
       >
-        <Ruler size={15} aria-hidden="true" />
+        <AnimatedIcon icon={Ruler} size={16} anim="tilt" />
         {t.mixer.pieceTitle}
         {estimate && (
           <span className="mix-piece-summary-total">
@@ -97,7 +98,9 @@ export function PieceEstimate({
                     }
                   }}
                 >
-                  {!piece.presetId && <option value="">{t.mixer.pieceCustom}</option>}
+                  {!piece.presetId && (
+                    <option value="">{t.mixer.pieceCustom}</option>
+                  )}
                   {piecePresets.map((preset) => (
                     <option key={preset.id} value={preset.id}>
                       {preset.label}
@@ -197,10 +200,10 @@ export function PieceEstimate({
               </div>
               <p className="muted">{t.mixer.pieceNote}</p>
             </div>
-            <div className="studio-dialog-actions">
+            <div className="studio-dialog-actions pg-actions pg-actions--pair">
               <button
                 type="button"
-                className="tool-text-action"
+                className="tool-secondary"
                 onClick={() => {
                   onChange(undefined);
                   dialog.current?.close();

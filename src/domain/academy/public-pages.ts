@@ -20,14 +20,6 @@ const academyPages = {
     'Dicas práticas',
     'Consulte técnicas práticas e referências.',
   ),
-  '/academia/biblioteca': academyPage(
-    'Biblioteca de PDFs',
-    'Acesse manuais e guias em suas fontes originais.',
-  ),
-  '/academia/treinos': academyPage(
-    'Treinos de pintura',
-    'Pratique técnicas em projetos guiados.',
-  ),
   '/academia/primeira-miniatura': academyPage(
     'Pinte sua primeira miniatura',
     'Comece pelas aulas de fundamentos.',

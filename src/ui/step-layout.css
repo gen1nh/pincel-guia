@@ -21,7 +21,6 @@
   padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -68,10 +67,9 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4);
+  padding: var(--space-panel);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 @media (max-width: 900px) {
   .step-layout {
@@ -98,8 +96,6 @@
       calc(var(--space-4) + env(safe-area-inset-bottom)) var(--space-4);
     max-height: 40dvh;
     overflow: auto;
-    box-shadow:
-      var(--shadow-floating),
-      inset 0 0 0 1px var(--rim-strong);
+    box-shadow: var(--shadow-floating);
   }
 }

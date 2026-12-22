@@ -25,9 +25,9 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useFlipGrid } from '../../ui/studio-motion';
 import { searchTerms, searchText } from '../../domain/search-text';
-import { courses } from '../../domain/academy/courses';
 import { projectGroups } from '../../domain/academy/projects';
-import { benchGuides, practiceVideoIds } from '../../domain/academy/workshop';
+import { benchGuides } from '../../domain/academy/workshop';
+import { academyLibrary } from '../../domain/academy/courses';
 
 type MediaVideo = {
   id: string;
@@ -100,12 +100,13 @@ const tipIcons: Record<string, LucideIcon> = {
 
 function readTipTopic() {
   const slug = readStudioPath().split('?')[0]?.split('/')[2];
-  return slug === 'todos' || benchGuides.some((item) => item.id === slug)
-    ? slug
-    : benchGuides[0]!.id;
+  // "Todos" is the plain /academia/dicas state, with no URL of its own.
+  return benchGuides.some((item) => item.id === slug) ? slug! : 'todos';
 }
 
 export function BenchGuides() {
+  const { t } = useStudioPreferences();
+  const ax = t.academyExtra;
   const [topic, setTopic] = useState(readTipTopic);
   useEffect(() => {
     const restore = () => setTopic(readTipTopic());
@@ -121,7 +122,7 @@ export function BenchGuides() {
         as="div"
         variant="inline"
         role="group"
-        ariaLabel="Assuntos de dicas"
+        ariaLabel={ax.tipsTopicsLabel}
         pills={[...benchGuides, { id: 'todos', title: 'Todos' }].map(
           (guide) => ({
             id: guide.id,
@@ -130,7 +131,9 @@ export function BenchGuides() {
             pressed: topic === guide.id,
             onSelect: () => {
               navigateStudio(
-                '/academia/dicas/' + guide.id,
+                guide.id === 'todos'
+                  ? '/academia/dicas'
+                  : '/academia/dicas/' + guide.id,
                 readStudioHistory(),
                 true,
               );
@@ -153,11 +156,35 @@ export function BenchGuides() {
               <FileText size={16} aria-hidden="true" />
               {guide.pdf.title} · PDF{' '}
               <ArrowUpRight size={16} aria-hidden="true" />
-              <span className="sr-only"> (abre em nova aba)</span>
+              <span className="sr-only"> {t.common.opensInNewTab}</span>
             </a>
           )}
         </section>
       ))}
+      <section aria-labelledby="academy-pdf-title">
+        <h2 id="academy-pdf-title">{ax.pdfManualsTitle}</h2>
+        <ul className="academy-resources">
+          {academyLibrary.map((resource) => (
+            <li key={resource.url}>
+              <a href={resource.url} target="_blank" rel="noreferrer">
+                <FileText
+                  className="academy-pdf-icon"
+                  size={22}
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong>{resource.title}</strong>
+                  <small>
+                    {resource.creator} · {resource.format} · {resource.language}
+                  </small>
+                </span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="sr-only"> {t.common.opensInNewTab}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -166,10 +193,6 @@ export const workshopSections = {
   projects: {
     title: 'Projetos por estilo',
     description: 'Anime, realismo e fantasia.',
-  },
-  practice: {
-    title: 'Treinos de pintura',
-    description: 'Demonstrações para praticar.',
   },
 } as const;
 
@@ -199,9 +222,14 @@ function readProjectFilters() {
   const [, fragmentQuery] = location.hash.split('?');
   const search = new URLSearchParams(fragmentQuery ?? location.search);
   const slug = readStudioPath().split('?')[0]?.split('/')[2];
+  const ordem = search.get('ordem');
   return {
     groupId: projectGroups.find((item) => item.id === slug)?.id ?? 'todos',
-    sortByLikes: search.get('ordem') === 'curtidas',
+    sort: (ordem === 'curtidas'
+      ? 'likes'
+      : ordem === 'vistos'
+        ? 'views'
+        : 'curation') as 'curation' | 'views' | 'likes',
     query: search.get('q') ?? '',
     portuguese: search.get('idioma') === 'pt',
   };
@@ -211,7 +239,7 @@ function Projects() {
   const { t } = useStudioPreferences();
   const ax = t.academyExtra;
   const [filters, setFilters] = useState(readProjectFilters);
-  const { groupId, sortByLikes, query, portuguese } = filters;
+  const { groupId, sort, query, portuguese } = filters;
   const searchInput = useRef<HTMLInputElement>(null);
   const group = projectGroups.find((item) => item.id === groupId);
   const youtubeQuery = [
@@ -235,7 +263,8 @@ function Projects() {
     const next = { ...filters, ...change };
     const params = new URLSearchParams();
     if (next.query) params.set('q', next.query);
-    if (next.sortByLikes) params.set('ordem', 'curtidas');
+    if (next.sort === 'likes') params.set('ordem', 'curtidas');
+    if (next.sort === 'views') params.set('ordem', 'vistos');
     if (next.portuguese) params.set('idioma', 'pt');
     const suffix = params.size ? '?' + params.toString() : '';
     navigateStudio(
@@ -262,11 +291,10 @@ function Projects() {
         matches.every((ids) => ids.has(video.id)),
     )
     .sort((left, right) => {
-      if (sortByLikes) {
-        const difference = (right.likes ?? -1) - (left.likes ?? -1);
-        if (difference) return difference;
-      }
-      return right.views - left.views;
+      // Default order is the curated selection, not an invisible count.
+      if (sort === 'likes') return (right.likes ?? -1) - (left.likes ?? -1);
+      if (sort === 'views') return right.views - left.views;
+      return 0;
     });
   return (
     <div className="academy-workshop-groups">
@@ -284,13 +312,16 @@ function Projects() {
         selects={[
           {
             label: ax.workshopSortLabel,
-            value: sortByLikes ? 'likes' : 'views',
+            value: sort,
             options: [
+              { value: 'curation', label: ax.workshopSortDefault },
               { value: 'views', label: ax.workshopSortViews },
               { value: 'likes', label: ax.workshopSortLikes },
             ],
             onChange: (value) =>
-              updateFilters({ sortByLikes: value === 'likes' }),
+              updateFilters({
+                sort: value as 'curation' | 'views' | 'likes',
+              }),
           },
         ]}
         toggles={[
@@ -311,13 +342,13 @@ function Projects() {
           onSelect: () => updateFilters({ groupId: item.id }),
         }))}
         onReset={
-          group || query || portuguese || sortByLikes
+          group || query || portuguese || sort !== 'curation'
             ? () => {
                 updateFilters({
                   groupId: 'todos',
                   query: '',
                   portuguese: false,
-                  sortByLikes: false,
+                  sort: 'curation',
                 });
                 searchInput.current?.focus();
               }
@@ -326,52 +357,46 @@ function Projects() {
       />
       <div className="academy-project-results-bar">
         <p aria-live="polite" className="academy-project-count">
-          {group?.title ?? 'Todos os estilos'} · {videos.length}{' '}
-          {videos.length === 1 ? 'vídeo na seleção' : 'vídeos na seleção'}
+          {group?.title ?? ax.allStyles} · {videos.length}{' '}
+          {videos.length === 1 ? ax.videoInSelection : ax.videosInSelection}
         </p>
-        <a
-          className="academy-video-link"
-          href={youtubeSearchUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Buscar no YouTube <ArrowUpRight size={16} aria-hidden="true" />
-          <span className="sr-only"> (abre em nova aba)</span>
-        </a>
       </div>
       {videos.length ? (
         <VideoGrid videos={videos} />
       ) : (
-        <p>Nenhum vídeo encontrado na seleção.</p>
+        <div className="academy-empty-state">
+          <p>{ax.noVideosInSelection}</p>
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => {
+              updateFilters({
+                groupId: 'todos',
+                query: '',
+                portuguese: false,
+                sort: 'curation',
+              });
+              searchInput.current?.focus();
+            }}
+          >
+            {ax.workshopAllStyles}
+          </button>
+        </div>
       )}
+      <a
+        className="tool-text-action academy-youtube-link"
+        href={youtubeSearchUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {ax.searchYoutube} <ArrowUpRight size={16} aria-hidden="true" />
+        <span className="sr-only"> {t.common.opensInNewTab}</span>
+      </a>
     </div>
   );
 }
 
 export function WorkshopContent({ section }: { section: WorkshopSection }) {
-  if (section === 'projects') return <Projects />;
-  const videos = [
-    ...new Map(
-      courses
-        .flatMap((course) =>
-          course.lessons.flatMap((lesson) =>
-            lesson.video && practiceVideoIds.includes(lesson.video.id)
-              ? [
-                  {
-                    id: lesson.video.id,
-                    title: lesson.title,
-                    creator: lesson.video.creator,
-                    language:
-                      lesson.video.language === 'pt-BR'
-                        ? 'Português'
-                        : 'Inglês',
-                  },
-                ]
-              : [],
-          ),
-        )
-        .map((video) => [video.id, video]),
-    ).values(),
-  ];
-  return <VideoGrid videos={videos} />;
+  void section;
+  return <Projects />;
 }

@@ -26,7 +26,11 @@ import {
   readCompletedCourseLessons,
   subscribeAcademyProgress,
   toggleAcademyCourseLesson,
+  toggleRoadmapSkillCompletion,
 } from '../../infrastructure/academy-progress-store';
+import { allSkillNodes } from '../../domain/academy/skill-tree';
+import { AnimatedIcon } from '../../ui/animated-icon';
+import { DatabaseBackup } from 'lucide-react';
 import { academyPublicPages } from '../../domain/academy/public-pages';
 import { benchGuides } from '../../domain/academy/workshop';
 import { applyPageMetadata } from '../../infrastructure/page-metadata';
@@ -66,7 +70,6 @@ type AcademyView =
   | 'courses'
   | 'tips'
   | 'course'
-  | 'library'
   | 'bench'
   | WorkshopSection;
 
@@ -77,10 +80,15 @@ const segments = {
   tips: 'dicas',
   bench: 'bancada',
   course: 'cursos',
-  library: 'biblioteca',
   projects: 'projetos',
-  practice: 'treinos',
 } as const;
+
+// Legacy destinations removed in the closed Figma file land on the
+// screen that absorbed them, never on a dead end.
+const legacySegments: Record<string, AcademyView> = {
+  biblioteca: 'tips',
+  treinos: 'projects',
+};
 
 function readRoute() {
   const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
@@ -90,6 +98,7 @@ function readRoute() {
   );
   const legacyMaterials = section === 'materiais';
   const view: AcademyView =
+    legacySegments[section ?? ''] ??
     workshop ??
     (section === segments.roadmap
       ? 'roadmap'
@@ -101,11 +110,9 @@ function readRoute() {
             : 'courses'
           : section === segments.tips
             ? 'tips'
-            : section === segments.library
-              ? 'library'
-              : section === 'primeira-miniatura' || legacyMaterials
-                ? 'course'
-                : 'home');
+            : section === 'primeira-miniatura' || legacyMaterials
+              ? 'course'
+              : 'home');
   const resolvedCourseId = legacyMaterials ? 'materiais' : courseId;
   const resolvedLessonSlug = legacyMaterials ? courseId : lessonId;
   const course =
@@ -117,9 +124,13 @@ function readRoute() {
       course.lessons.some((item) => item.id === resolvedLessonSlug),
     ),
     available:
-      ['/academia', '/academia/projetos', '/academia/materiais'].includes(
-        path,
-      ) || Object.hasOwn(academyPublicPages, path),
+      [
+        '/academia',
+        '/academia/projetos',
+        '/academia/materiais',
+        '/academia/biblioteca',
+        '/academia/treinos',
+      ].includes(path) || Object.hasOwn(academyPublicPages, path),
     view,
     courseId: course.id,
     lessonIndex: Math.max(
@@ -135,21 +146,18 @@ const moduleGroups = [
     items: [
       { view: 'roadmap', image: '/artwork/academia/trilhas/cel.webp' },
       { view: 'courses', image: '/artwork/academia/cursos.webp' },
+      { view: 'kit', image: '/artwork/academia/materiais.webp' },
     ],
   },
   {
     group: 'practice',
-    items: [
-      { view: 'projects', image: '/artwork/academia/projetos.webp' },
-      { view: 'practice', image: '/artwork/academia/trilhas/realismo.webp' },
-    ],
+    items: [{ view: 'projects', image: '/artwork/academia/projetos.webp' }],
   },
   {
     group: 'consult',
     items: [
       { view: 'tips', image: '/artwork/academia/dicas.webp' },
       { view: 'bench', image: '/artwork/academia/etapas.webp' },
-      { view: 'library', image: '/artwork/academia/materiais.webp' },
     ],
   },
 ] as const;
@@ -274,8 +282,16 @@ export function Academy({
     function syncMetadata() {
       const path = '/' + readStudioPath().split('?')[0]!.replace(/\/+$/, '');
       if (!path.startsWith('/academia/')) return;
-      const entry = academyPublicPages[path];
-      if (entry) applyPageMetadata(entry.title, entry.description, path);
+      // Legacy Biblioteca/Treinos paths show the absorbing screen, so
+      // their metadata is that screen's canonical entry.
+      const legacyCanonical: Record<string, string> = {
+        '/academia/biblioteca': '/academia/dicas',
+        '/academia/treinos': '/academia/projetos',
+      };
+      const canonical = legacyCanonical[path] ?? path;
+      const entry = academyPublicPages[canonical];
+      if (entry)
+        applyPageMetadata(entry.title, entry.description, canonical);
       else if (!readRoute().available)
         applyPageMetadata('Página indisponível | Pincel Guia');
     }
@@ -320,32 +336,27 @@ export function Academy({
                   title: course.title,
                   description: course.description,
                 }
-            : view === 'library'
-              ? {
-                  title: t.academy.libraryTitle,
-                  description: t.academy.libraryDesc,
-                }
-              : view === 'tips'
-                ? (() => {
-                    const guide = benchGuides.find(
-                      (item) => item.id === sectionId,
-                    );
-                    return guide
-                      ? {
-                          title: guide.title,
-                          description: t.academy.tipsDesc,
-                        }
-                      : {
-                          title: t.academy.tipsTitle,
-                          description: t.academy.tipsDesc,
-                        };
-                  })()
-                : view === 'bench'
-                  ? {
-                      title: t.academy.benchTitle,
-                      description: t.academy.benchDesc,
-                    }
-                  : workshopSections[view];
+            : view === 'tips'
+              ? (() => {
+                  const guide = benchGuides.find(
+                    (item) => item.id === sectionId,
+                  );
+                  return guide
+                    ? {
+                        title: guide.title,
+                        description: t.academy.tipsDesc,
+                      }
+                    : {
+                        title: t.academy.tipsTitle,
+                        description: t.academy.tipsDesc,
+                      };
+                })()
+              : view === 'bench'
+                ? {
+                    title: t.academy.benchTitle,
+                    description: t.academy.benchDesc,
+                  }
+                : workshopSections[view];
 
   function navigate(
     next: AcademyView,
@@ -449,6 +460,10 @@ export function Academy({
     let updated: string[] = [];
     try {
       updated = await toggleAcademyCourseLesson(id, mark);
+      const linkedNode = allSkillNodes.find(
+        (node) => node.lessonPath === `/academia/cursos/${id}`,
+      );
+      if (linkedNode) await toggleRoadmapSkillCompletion(linkedNode, mark);
       setDone(updated);
     } catch {
       updated = apply(done);
@@ -510,17 +525,7 @@ export function Academy({
         headingRef={view === 'home' ? undefined : sectionHeading}
         title={heading.title}
         description={heading.description}
-        guide={
-          view === 'roadmap'
-            ? t.guides.academyRoadmap
-            : view === 'courses' || view === 'course'
-              ? t.guides.academyCourses
-              : view === 'bench' || view === 'tips' || view === 'library'
-                ? t.guides.academyBench
-                : view === 'projects' || view === 'practice'
-                  ? t.guides.academyProjects
-                  : t.guides.academyHome
-        }
+        guide={view === 'roadmap' ? t.guides.academyRoadmap : undefined}
       >
         {view === 'course' && (
           <div className="academy-course-topbar">
@@ -551,17 +556,8 @@ export function Academy({
             )}
           </div>
         )}
-        {view === 'projects' && (
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={() => navigate('practice')}
-          >
-            {t.academyExtra.trainingBtn}
-          </button>
-        )}
       </StudioHeading>
-      {(view === 'tips' || view === 'bench' || view === 'library') && (
+      {(view === 'tips' || view === 'bench') && (
         <div
           className="tool-modes academy-bench-tabs"
           role="group"
@@ -580,13 +576,6 @@ export function Academy({
             onClick={() => navigate('bench')}
           >
             {t.academyExtra.cardsBtn}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'library'}
-            onClick={() => navigate('library')}
-          >
-            {t.academyExtra.pdfLibraryBtn}
           </button>
         </div>
       )}
@@ -639,11 +628,25 @@ export function Academy({
             <section
               key={group}
               className="academy-hub-group"
-              aria-label={t.academyExtra.groups[group]}
+              aria-labelledby={`academy-group-${group}`}
             >
+              <h2
+                id={`academy-group-${group}`}
+                className="academy-hub-group-title"
+              >
+                {t.academyExtra.groups[group]}
+              </h2>
               <MediaGrid compact>
                 {items.map(({ view: destination, image }, itemIndex) => {
-                  const copy = t.academyExtra.modules[destination];
+                  const copy =
+                    destination === 'kit'
+                      ? {
+                          title: t.academyExtra.seeEssentialKit,
+                          description:
+                            courses.find((item) => item.id === 'materiais')
+                              ?.description ?? '',
+                        }
+                      : t.academyExtra.modules[destination];
                   return (
                     <MediaCard
                       key={destination}
@@ -654,7 +657,11 @@ export function Academy({
                           : undefined
                       }
                       data-module={destination}
-                      onClick={() => navigate(destination)}
+                      onClick={() =>
+                        destination === 'kit'
+                          ? navigate('course', 'materiais', 1)
+                          : navigate(destination)
+                      }
                       image={image}
                       priority={groupIndex === 0 && itemIndex === 0}
                       title={copy.title}
@@ -665,6 +672,17 @@ export function Academy({
               </MediaGrid>
             </section>
           ))}
+          <a
+            className="tool-secondary academy-backup-link"
+            href="/meu-atelie?secao=backup"
+            onClick={(event) => {
+              event.preventDefault();
+              navigateStudio('/meu-atelie?secao=backup');
+            }}
+          >
+            <AnimatedIcon icon={DatabaseBackup} size={16} />{' '}
+            {t.shortcuts.backup.title}
+          </a>
         </div>
       )}
       {view === 'roadmap' && (
@@ -692,6 +710,14 @@ export function Academy({
       )}
       {view === 'courses' && (
         <section className="tool-surface academy-roadmap">
+          <button
+            type="button"
+            className="tool-secondary academy-courses-kit"
+            onClick={() => navigate('course', 'materiais', 1)}
+          >
+            {t.academyExtra.seeEssentialKit}{' '}
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </button>
           <ol className="academy-course-grid">
             {courses.map((item) => {
               const finished = item.lessons.filter((tip) =>
@@ -764,12 +790,7 @@ export function Academy({
           </ol>
         </section>
       )}
-      {view === 'library' && (
-        <section className="tool-surface academy-library">
-          <ResourceLinks resources={academyLibrary} />
-        </section>
-      )}
-      {(view === 'projects' || view === 'practice') && (
+      {view === 'projects' && (
         <section className="tool-surface academy-workshop">
           <WorkshopContent section={view} />
         </section>
@@ -836,7 +857,7 @@ export function Academy({
                   </div>
                 )}
               </div>
-              <div className="academy-lesson-actions">
+              <div className="academy-lesson-actions pg-actions pg-actions--pair">
                 <button
                   ref={completeButtonRef}
                   className={
@@ -889,20 +910,6 @@ export function Academy({
               <div className="academy-lesson-block">
                 <strong className="academy-block-label">Prática guiada</strong>
                 <p>{lesson.drill}</p>
-                <div className="academy-practice-kit">
-                  <strong>Separe para praticar</strong>
-                  <ul>
-                    <li>Uma peça de teste ou uma sobra com relevo.</li>
-                    <li>
-                      As tintas da paleta da aula ou cores próximas do seu
-                      estoque.
-                    </li>
-                    <li>
-                      Pincel, água, paleta e papel para testar a carga antes de
-                      pintar.
-                    </li>
-                  </ul>
-                </div>
               </div>
             </div>
             {(lesson.colors ||
@@ -1015,10 +1022,10 @@ export function Academy({
                         );
                       })}
                     </ul>
-                    <div className="academy-kit-actions">
+                    <div className="academy-kit-actions pg-actions">
                       <button
                         type="button"
-                        className="tool-secondary tool-compact"
+                        className="tool-primary"
                         disabled={starterKitChecklist.every((entry) =>
                           kitChecks.includes(entry),
                         )}
@@ -1035,13 +1042,13 @@ export function Academy({
                             );
                             notify(
                               result.added
-                                ? 'Itens que faltam nos materiais do Orçamento (preço estimado, confira).'
-                                : 'Esses itens já estão no Orçamento.',
+                                ? t.academyExtra.kitItemsAddedToBudget
+                                : t.academyExtra.kitItemsAlreadyInBudget,
                             );
                             onOpenBudget?.();
                           } catch {
                             notify(
-                              'Não foi possível atualizar o Orçamento.',
+                              t.common.budgetUpdateError,
                               true,
                             );
                           }
@@ -1050,22 +1057,22 @@ export function Academy({
                         Levar o que falta ao Orçamento
                       </button>
                       {onOpenInventory && (
-                        <>
+                        <div className="pg-actions pg-actions--pair">
                           <button
                             type="button"
-                            className="tool-secondary tool-compact"
+                            className="tool-text-action"
                             onClick={() => onOpenInventory('tintas')}
                           >
                             Minhas tintas
                           </button>
                           <button
                             type="button"
-                            className="tool-secondary tool-compact"
+                            className="tool-text-action"
                             onClick={() => onOpenInventory('quero-comprar')}
                           >
                             Quero comprar
                           </button>
-                        </>
+                        </div>
                       )}
                     </div>
                     <p className="muted academy-kit-note">

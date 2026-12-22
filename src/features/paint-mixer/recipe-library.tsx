@@ -51,6 +51,7 @@ import {
   ArrowUpRight,
   Calculator,
   Link2,
+  MoreHorizontal,
   Paintbrush,
   Pencil,
   Pipette,
@@ -58,8 +59,8 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { AtelierPaints, type AtelierTab } from './atelier-paints';
-import { navigateStudio } from '../../infrastructure/studio-navigation';
+import { AnimatedIcon } from '../../ui/animated-icon';
+import type { BenchPhotosHandle } from './bench-photos';
 import { encodeMixShareParam } from '../../domain/color/share-link';
 import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
 import {
@@ -138,9 +139,9 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
     primers.find((item) => item.hex === primer?.hex)?.name;
   return (
     <div className="recipe-application">
-      {application && <small>{application}</small>}
+      {application && <span className="recipe-meta-line">{application}</span>}
       {primer && (
-        <small>
+        <span className="recipe-meta-line">
           {formatMessage(t.primerPreview.primerPrefix, {
             name: primerName?.toLowerCase() ?? '',
           })}{' '}
@@ -152,16 +153,18 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
           {primer.tested
             ? t.primerPreview.testedStatus
             : t.primerPreview.simulatedStatus}
-        </small>
+        </span>
       )}
       {recipe.piece && (
-        <small>
+        <span className="recipe-meta-line">
           Peça de {recipe.piece.areaCm2} cm² · {recipe.piece.coats}{' '}
           {recipe.piece.coats === 1 ? 'demão' : 'demãos'}
-        </small>
+        </span>
       )}
       {recipe.applicationNote && (
-        <small className="recipe-note">{recipe.applicationNote}</small>
+        <span className="recipe-meta-line recipe-note">
+          {recipe.applicationNote}
+        </span>
       )}
       {(() => {
         const origin = (recipe as { origin?: MixOrigin }).origin;
@@ -178,7 +181,7 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
             }[origin.path]
           : undefined;
         return (
-          <small className="recipe-origin">
+          <span className="recipe-meta-line recipe-origin">
             {formatMessage(t.atelier.originTarget, {
               target: origin.targetName
                 ? `${origin.targetName} (${origin.targetHex.toUpperCase()})`
@@ -190,16 +193,11 @@ function RecipeApplication({ recipe }: { recipe: SavedRecipe }) {
                   distance: origin.distance.toFixed(1),
                 })}`
               : ''}
-          </small>
+          </span>
         );
       })()}
     </div>
   );
-}
-
-function readAtelierTab(): AtelierTab {
-  const aba = new URLSearchParams(location.search).get('aba');
-  return aba === 'tintas' || aba === 'quero-comprar' ? aba : 'receitas';
 }
 
 export function RecipeLibrary({
@@ -213,28 +211,10 @@ export function RecipeLibrary({
   onLoad: (recipe: SavedRecipe) => void;
   onMix: () => void;
   onCorrect?: (hex: string, drops: number, paints: RecipePaint[]) => void;
-  onOpenInventory?: (tab: Exclude<AtelierTab, 'receitas'>) => void;
+  onOpenInventory?: (tab: 'tintas' | 'quero-comprar') => void;
   onOpenBudget?: () => void;
   onOpenCel?: (hex: string, name?: string) => void;
 }) {
-  const [tab, setTab] = useState<AtelierTab>(readAtelierTab);
-  useEffect(() => {
-    const syncTab = () => setTab(readAtelierTab());
-    window.addEventListener('studio-navigate', syncTab);
-    window.addEventListener('popstate', syncTab);
-    return () => {
-      window.removeEventListener('studio-navigate', syncTab);
-      window.removeEventListener('popstate', syncTab);
-    };
-  }, []);
-  function selectTab(next: AtelierTab) {
-    setTab(next);
-    navigateStudio(
-      next === 'receitas' ? '/meu-atelie' : `/meu-atelie?aba=${next}`,
-      null,
-      true,
-    );
-  }
   const { t } = useStudioPreferences();
   const [initial] = useState(() => {
     try {
@@ -262,6 +242,10 @@ export function RecipeLibrary({
   const [noteRecipe, setNoteRecipe] = useState<SavedRecipe>();
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [exportScope, setExportScope] = useState<'all' | 'recipes'>('all');
+  const [openMenuId, setOpenMenuId] = useState<string>();
+  const benchPhotos = useRef<BenchPhotosHandle>(null);
+  const menuButton = useRef<HTMLButtonElement | null>(null);
   const terms = searchTerms(query);
   const visibleRecipes = saved.filter((recipe) => {
     const text = searchText(
@@ -293,6 +277,17 @@ export function RecipeLibrary({
       window.removeEventListener('popstate', openBackupFromUrl);
     };
   }, []);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    function closeOnOutside(event: MouseEvent) {
+      if (!(event.target as HTMLElement).closest('.atelier-menu-wrap')) {
+        setOpenMenuId(undefined);
+      }
+    }
+    document.addEventListener('mousedown', closeOnOutside);
+    return () => document.removeEventListener('mousedown', closeOnOutside);
+  }, [openMenuId]);
 
   useEffect(() => {
     function sync(event: StorageEvent) {
@@ -663,84 +658,102 @@ export function RecipeLibrary({
       <StudioHeading
         title={t.pages.atelier.title}
         description={t.pages.atelier.description}
-        guide={t.guides.atelier}
       >
         {saved.length > 0 && (
           <button className="tool-primary" onClick={onMix}>
-            <Plus size={18} aria-hidden="true" /> {t.atelier.newMix}
+            <AnimatedIcon icon={Plus} /> {t.atelier.newMix}
           </button>
         )}
       </StudioHeading>
-      <div
-        className="tool-modes atelier-tabs"
-        role="group"
-        aria-label="Seções do Meu ateliê"
+      <section
+        className="pg-panel atelier-bridge"
+        aria-label={t.atelier.stockBridge}
       >
-        {(
-          [
-            ['receitas', 'Receitas'],
-            ['tintas', t.shortcuts.inventory.title],
-            ['quero-comprar', t.shortcuts.wishlist.title],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => selectTab(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab !== 'receitas' && (
-        <AtelierPaints
-          tab={tab}
-          onOpenInventory={onOpenInventory}
-          onOpenBudget={onOpenBudget}
-        />
-      )}
-      {tab === 'receitas' && !saved.length && !storageError && (
-        <section className="tool-surface atelier-empty">
+        <p>{t.atelier.stockBridge}</p>
+        {onOpenInventory && (
+          <div className="pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => onOpenInventory('tintas')}
+            >
+              {t.atelier.openOwnedPaints}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => onOpenInventory('quero-comprar')}
+            >
+              {t.atelier.openWishlist}
+            </button>
+          </div>
+        )}
+      </section>
+      <section className="pg-panel atelier-backup-panel">
+        <div>
+          <h2>{t.atelier.backupTitle}</h2>
+          <p className="muted">{t.atelier.backupSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="tool-secondary"
+          aria-haspopup="dialog"
+          onClick={() => backupDialog.current?.showModal()}
+        >
+          <AnimatedIcon icon={Archive} anim="tilt" /> {t.atelier.backupTitle}
+        </button>
+      </section>
+      {!saved.length && !storageError && (
+        <section className="pg-panel atelier-empty">
           <h2>{t.atelier.empty}</h2>
-          <p className="muted">
-            Receitas salvas ficam aqui. Suas tintas e a lista Quero comprar
-            estão nas abas acima.
-          </p>
-          <button className="tool-primary" onClick={onMix}>
-            <Plus size={18} aria-hidden="true" /> {t.atelier.newMix}
-          </button>
+          <p className="muted">{t.atelier.emptyHint}</p>
+          <div className="pg-actions pg-actions--pair">
+            <button className="tool-primary" onClick={onMix}>
+              <AnimatedIcon icon={Plus} /> {t.atelier.newMix}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
+              aria-haspopup="dialog"
+              onClick={() => backupDialog.current?.showModal()}
+            >
+              <AnimatedIcon icon={Upload} anim="lift" />{' '}
+              {t.atelier.importBackup}
+            </button>
+          </div>
         </section>
       )}
-      {tab === 'receitas' && storageError && (
-        <section className="tool-surface">
+      {storageError && (
+        <section className="pg-panel atelier-storage-error">
           <p role="alert">{t.atelier.storageUnavailable}</p>
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={() => {
-              try {
-                const raw = readRawRecipes();
-                if (raw === null) notify(t.atelier.noOriginalData, true);
-                else downloadBackup(raw, 'minipaint-dados-originais.json');
-              } catch {
-                notify(t.atelier.readOriginalError, true);
-              }
-            }}
-          >
-            {t.atelier.downloadOriginal}
-          </button>
-          <button
-            type="button"
-            className="tool-secondary"
-            disabled={recovering}
-            onClick={() => setConfirmRecovery(true)}
-          >
-            {t.atelier.recoverValid}
-          </button>
+          <div className="pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => {
+                try {
+                  const raw = readRawRecipes();
+                  if (raw === null) notify(t.atelier.noOriginalData, true);
+                  else downloadBackup(raw, 'minipaint-dados-originais.json');
+                } catch {
+                  notify(t.atelier.readOriginalError, true);
+                }
+              }}
+            >
+              {t.atelier.downloadOriginal}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
+              disabled={recovering}
+              onClick={() => setConfirmRecovery(true)}
+            >
+              {t.atelier.recoverValid}
+            </button>
+          </div>
         </section>
       )}
-      {tab === 'receitas' && !!saved.length && (
+      {!!saved.length && (
         <FilterBar
           variant="panel"
           ariaLabel={t.atelier.searchLabel}
@@ -756,8 +769,8 @@ export function RecipeLibrary({
           }}
         />
       )}
-      {tab === 'receitas' && !!saved.length && !visibleRecipes.length && (
-        <div className="atelier-empty-search">
+      {!!saved.length && !visibleRecipes.length && (
+        <div className="pg-panel atelier-empty-search">
           <p role="status">{t.atelier.emptySearch}</p>
           <button
             type="button"
@@ -768,13 +781,24 @@ export function RecipeLibrary({
           </button>
         </div>
       )}
-      {tab === 'receitas' && !!saved.length && (
+      {!!saved.length && (
         <div className="atelier-summary-row">
           <p className="muted" role="status">
             {compare.length === 2
               ? t.atelier.compareActive
-              : t.atelier.compareHint}
+              : compare.length === 1
+                ? formatMessage(t.atelier.compareSelection, { count: 1 })
+                : t.atelier.compareHint}
           </p>
+          {compare.length > 0 && (
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => setCompare([])}
+            >
+              {t.atelier.clearCompare}
+            </button>
+          )}
           <span className="atelier-summary-count">
             {query.trim()
               ? formatMessage(t.atelier.savedSummaryFiltered, {
@@ -791,7 +815,7 @@ export function RecipeLibrary({
           </span>
         </div>
       )}
-      {tab === 'receitas' && !!visibleRecipes.length && (
+      {!!visibleRecipes.length && (
         <ul
           ref={listRef}
           className="atelier-cards-grid saved-swatches"
@@ -812,36 +836,24 @@ export function RecipeLibrary({
                     className="atelier-card-swatch"
                     style={{ background: recipe.hex }}
                     aria-hidden="true"
-                  >
-                    <span className="paint-square-hex">
-                      {recipe.hex.toUpperCase()} · {totalDrops}{' '}
-                      {totalDrops === 1
-                        ? t.common.dropSingular
-                        : t.common.dropsPlural}
-                    </span>
-                  </div>
+                  ></div>
                   <div className="atelier-card-body">
                     <strong>
                       {recipe.name}
                       <span className="sr-only"> · </span>
                     </strong>
-                    <div className="atelier-pigment-strip" aria-hidden="true">
-                      {recipe.paints.slice(0, 5).map((paint, idx) => (
-                        <span
-                          key={idx}
-                          className="atelier-pigment-chip"
-                          title={`${paint.drops}× ${paint.name}`}
-                        >
-                          <i style={{ background: paint.hex }} />
-                          {paint.drops}× {paint.name}
-                        </span>
-                      ))}
-                    </div>
-                    <RecipeApplication recipe={recipe} />
-                    <span className="swatch-link">
-                      {t.atelier.openInMixer}{' '}
-                      <ArrowUpRight size={15} aria-hidden="true" />
+                    <span className="atelier-card-meta">
+                      {recipe.hex.toUpperCase()} · {totalDrops}{' '}
+                      {totalDrops === 1
+                        ? t.common.dropSingular
+                        : t.common.dropsPlural}
                     </span>
+                    <span className="atelier-card-meta">
+                      {recipe.paints
+                        .map((paint) => `${paint.drops}× ${paint.name}`)
+                        .join(' · ')}
+                    </span>
+                    <RecipeApplication recipe={recipe} />
                   </div>
                 </button>
                 <div className="saved-actions">
@@ -862,110 +874,219 @@ export function RecipeLibrary({
                     />{' '}
                     {t.atelier.compareToggle}
                   </label>
-                  <div className="atelier-icon-actions">
-                    {onCorrect && (
-                      <button
-                        type="button"
-                        className="paint-square-action"
-                        aria-label={`${t.mixer.correctThisMix}: ${recipe.name}`}
-                        title={t.mixer.correctThisMix}
-                        onClick={() =>
-                          onCorrect(
-                            recipe.hex,
-                            Math.max(1, totalDrops),
-                            recipe.paints,
-                          )
-                        }
-                      >
-                        <Pipette size={15} aria-hidden="true" />
-                      </button>
-                    )}
-                    {onOpenCel && (
-                      <button
-                        type="button"
-                        className="paint-square-action"
-                        aria-label={`Ver ${recipe.name} em Pintura 2D e 3D`}
-                        title="Pintura 2D & 3D"
-                        onClick={() => onOpenCel(recipe.hex, recipe.name)}
-                      >
-                        <Paintbrush size={15} aria-hidden="true" />
-                      </button>
-                    )}
+                  <button
+                    type="button"
+                    className="tool-secondary atelier-open-recipe"
+                    onClick={() => onLoad(recipe)}
+                  >
+                    {t.atelier.openRecipe}
+                    <AnimatedIcon icon={ArrowUpRight} size={16} anim="slide" />
+                  </button>
+                  <div className="atelier-menu-wrap">
                     <button
                       type="button"
-                      className="paint-square-action"
-                      aria-label={`Compartilhar ${recipe.name}`}
-                      title="Copiar link da receita"
-                      onClick={async () => {
-                        try {
-                          const url = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(recipe)}`;
-                          await copyTextToClipboard(url);
-                          notify('Link da receita copiado.');
-                        } catch {
-                          notify('Não foi possível copiar o link.', true);
-                        }
-                      }}
-                    >
-                      <Link2 size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="paint-square-action"
-                      aria-label={`Levar tintas de ${recipe.name} ao Orçamento`}
-                      title="Levar tintas ao Orçamento"
-                      onClick={async () => {
-                        try {
-                          const result = await addPaintsToBudgetDraft(
-                            recipe.paints.map((paint) => ({
-                              brand: paint.brand || recipe.name,
-                              name: paint.name,
-                              code: paint.code,
-                              range: paint.range,
-                            })),
-                          );
-                          notify(
-                            result.added
-                              ? 'Tintas da receita nos materiais do Orçamento.'
-                              : 'Essas tintas já estão no Orçamento.',
-                          );
-                          onOpenBudget?.();
-                        } catch {
-                          notify(
-                            'Não foi possível atualizar o Orçamento.',
-                            true,
-                          );
-                        }
-                      }}
-                    >
-                      <Calculator size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="paint-square-action"
-                      aria-haspopup="dialog"
-                      aria-label={formatMessage(t.atelier.editNotesAria, {
+                      className="tool-secondary"
+                      aria-haspopup="menu"
+                      aria-expanded={openMenuId === recipe.id}
+                      aria-label={formatMessage(t.atelier.moreActionsFor, {
                         name: recipe.name,
                       })}
-                      title={formatMessage(t.atelier.editNotesAria, {
-                        name: recipe.name,
-                      })}
-                      onClick={() => {
-                        setNoteRecipe(recipe);
-                        setNote(recipe.applicationNote ?? '');
-                        noteDialog.current?.showModal();
+                      onClick={(event) => {
+                        menuButton.current = event.currentTarget;
+                        setOpenMenuId((current) =>
+                          current === recipe.id ? undefined : recipe.id,
+                        );
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'ArrowDown') {
+                          event.preventDefault();
+                          menuButton.current = event.currentTarget;
+                          setOpenMenuId(recipe.id);
+                          requestAnimationFrame(() => {
+                            event.currentTarget
+                              .closest('.atelier-menu-wrap')
+                              ?.querySelector<HTMLButtonElement>(
+                                '[role="menuitem"]:not(:disabled)',
+                              )
+                              ?.focus();
+                          });
+                        }
                       }}
                     >
-                      <Pencil size={15} aria-hidden="true" />
+                      <AnimatedIcon icon={MoreHorizontal} size={16} />
+                      {t.common.moreActions}
                     </button>
-                    <button
-                      type="button"
-                      className="paint-square-action"
-                      aria-label={t.atelier.deleteRecipeAria}
-                      title={`${t.atelier.deleteTitle}: ${recipe.name}`}
-                      onClick={() => setPendingDelete(recipe)}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
+                    {openMenuId === recipe.id && (
+                      <div
+                        className="atelier-menu"
+                        role="menu"
+                        aria-label={formatMessage(t.atelier.moreActionsFor, {
+                          name: recipe.name,
+                        })}
+                        onKeyDown={(event) => {
+                          const items = Array.from(
+                            event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                              '[role="menuitem"]:not(:disabled)',
+                            ),
+                          );
+                          const index = items.indexOf(
+                            document.activeElement as HTMLButtonElement,
+                          );
+                          if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setOpenMenuId(undefined);
+                            menuButton.current?.focus();
+                          } else if (event.key === 'ArrowDown') {
+                            event.preventDefault();
+                            items[(index + 1) % items.length]?.focus();
+                          } else if (event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            items[
+                              (index - 1 + items.length) % items.length
+                            ]?.focus();
+                          } else if (event.key === 'Home') {
+                            event.preventDefault();
+                            items[0]?.focus();
+                          } else if (event.key === 'End') {
+                            event.preventDefault();
+                            items[items.length - 1]?.focus();
+                          }
+                        }}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuId(undefined);
+                            onLoad(recipe);
+                          }}
+                        >
+                          <ArrowUpRight size={16} aria-hidden="true" />
+                          {t.atelier.openRecipe}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setOpenMenuId(undefined);
+                            setNoteRecipe(recipe);
+                            setNote(recipe.applicationNote ?? '');
+                            noteDialog.current?.showModal();
+                          }}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                          {t.atelier.notesAndPhotos}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={
+                            compare.length >= 2 && !compare.includes(recipe.id)
+                          }
+                          onClick={() => {
+                            setOpenMenuId(undefined);
+                            setCompare((old) =>
+                              old.includes(recipe.id)
+                                ? old.filter((id) => id !== recipe.id)
+                                : [...old, recipe.id],
+                            );
+                          }}
+                        >
+                          {t.atelier.compareWithAnother}
+                        </button>
+                        {onCorrect && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(undefined);
+                              onCorrect(
+                                recipe.hex,
+                                Math.max(1, totalDrops),
+                                recipe.paints,
+                              );
+                            }}
+                          >
+                            <Pipette size={16} aria-hidden="true" />
+                            {t.mixer.correctThisMix}
+                          </button>
+                        )}
+                        {onOpenCel && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenMenuId(undefined);
+                              onOpenCel(recipe.hex, recipe.name);
+                            }}
+                          >
+                            <Paintbrush size={16} aria-hidden="true" />
+                            Pintura 2D &amp; 3D
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={async () => {
+                            setOpenMenuId(undefined);
+                            try {
+                              const url = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(recipe)}`;
+                              await copyTextToClipboard(url);
+                              notify(t.atelier.recipeLinkCopied);
+                            } catch {
+                              notify(t.common.copyLinkError, true);
+                            }
+                          }}
+                        >
+                          <Link2 size={16} aria-hidden="true" />
+                          {t.atelier.copyRecipeLink}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={async () => {
+                            setOpenMenuId(undefined);
+                            try {
+                              const result = await addPaintsToBudgetDraft(
+                                recipe.paints.map((paint) => ({
+                                  brand: paint.brand || recipe.name,
+                                  name: paint.name,
+                                  code: paint.code,
+                                  range: paint.range,
+                                })),
+                              );
+                              notify(
+                                result.added
+                                  ? t.atelier.recipePaintsAddedToBudget
+                                  : t.common.budgetPaintsAlready,
+                              );
+                              onOpenBudget?.();
+                            } catch {
+                              notify(
+                                t.common.budgetUpdateError,
+                                true,
+                              );
+                            }
+                          }}
+                        >
+                          <Calculator size={16} aria-hidden="true" />
+                          {t.common.takeToBudget}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="atelier-menu-danger"
+                          onClick={() => {
+                            setOpenMenuId(undefined);
+                            setPendingDelete(recipe);
+                          }}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                          {t.atelier.deleteRecipe}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>
@@ -973,96 +1094,130 @@ export function RecipeLibrary({
           })}
         </ul>
       )}
-      {tab === 'receitas' && !!compare.length && (
-        <section className="tool-results">
-          <h2>{t.atelier.compareTitle}</h2>
+      {compare.length === 2 && (
+        <section
+          className="pg-panel atelier-compare"
+          aria-label={t.atelier.compareTitle}
+        >
+          <div className="atelier-compare-head">
+            <div>
+              <h2>{t.atelier.compareTitle}</h2>
+              <p className="muted">{t.atelier.compareReadOnly}</p>
+            </div>
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => setCompare([])}
+            >
+              {t.atelier.clearCompare}
+            </button>
+          </div>
           <div className="comparison-swatches">
-            {saved
-              .filter((recipe) => compare.includes(recipe.id))
-              .map((recipe) => (
-                <section key={recipe.id}>
-                  <div
-                    className="swatch-block"
-                    style={{ background: recipe.hex }}
-                    aria-hidden="true"
-                  />
-                  <h3>{recipe.name}</h3>
-                  <ul>
-                    {recipe.paints.map((paint, index) => (
-                      <li key={index}>
-                        {paint.drops}{' '}
-                        {paint.drops === 1
-                          ? t.common.dropSingular
-                          : t.common.dropsPlural}{' '}
-                        ·{' '}
-                        {[paintBrandLabel(paint.brand), paint.name]
-                          .filter(Boolean)
-                          .join(' ')}
-                      </li>
-                    ))}
-                  </ul>
-                  <RecipeApplication recipe={recipe} />
-                </section>
-              ))}
+            {compare
+              .map((id) => saved.find((recipe) => recipe.id === id))
+              .filter((recipe) => recipe !== undefined)
+              .map((recipe) => {
+                const totalDrops = recipe.paints.reduce(
+                  (sum, paint) => sum + paint.drops,
+                  0,
+                );
+                return (
+                  <section key={recipe.id} className="atelier-compare-card">
+                    <div
+                      className="swatch-block"
+                      style={{ background: recipe.hex }}
+                      aria-hidden="true"
+                    />
+                    <h3>{recipe.name}</h3>
+                    <p className="atelier-card-meta">
+                      {recipe.hex.toUpperCase()} · {totalDrops}{' '}
+                      {totalDrops === 1
+                        ? t.common.dropSingular
+                        : t.common.dropsPlural}
+                    </p>
+                    <ul>
+                      {recipe.paints.map((paint, index) => (
+                        <li key={index}>
+                          <span
+                            className="atelier-compare-swatch pg-swatch-fill"
+                            style={{ background: paint.hex }}
+                            aria-hidden="true"
+                          />
+                          {paint.drops}{' '}
+                          {paint.drops === 1
+                            ? t.common.dropSingular
+                            : t.common.dropsPlural}{' '}
+                          ·{' '}
+                          {[paintBrandLabel(paint.brand), paint.name]
+                            .filter(Boolean)
+                            .join(' ')}
+                        </li>
+                      ))}
+                    </ul>
+                    <RecipeApplication recipe={recipe} />
+                  </section>
+                );
+              })}
           </div>
         </section>
       )}
-      <div className="atelier-backup-row">
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-haspopup="dialog"
-          onClick={() => backupDialog.current?.showModal()}
-        >
-          <Archive size={18} aria-hidden="true" /> {t.atelier.backupTitle}
-        </button>
-      </div>
       <StudioDialog dialogRef={backupDialog} title={t.atelier.backupTitle}>
         <div className="atelier-backup-body">
           <p>{t.atelier.backupSubtitle}</p>
           {readPersistenceDenied() && (
-            <p className="muted">
-              <small>{t.common.storageEvictWarning}</small>
-            </p>
+            <p className="muted">{t.common.storageEvictWarning}</p>
           )}
-          <button
-            className="tool-secondary"
-            onClick={() => void exportBackup()}
-          >
-            {t.atelier.exportFull}
-          </button>
-          <button
-            className="tool-secondary"
-            disabled={!saved.length}
-            onClick={() => {
-              try {
-                const fresh = readRecipes();
-                setSaved(fresh);
-                downloadBackup(
-                  JSON.stringify({ version: 1, recipes: fresh }),
-                  'minipaint-receitas.json',
-                );
-              } catch {
-                notify(t.atelier.exportError, true);
+          <label className="atelier-backup-scope">
+            {t.atelier.exportScopeLabel}
+            <select
+              value={exportScope}
+              onChange={(event) =>
+                setExportScope(event.target.value as 'all' | 'recipes')
               }
-            }}
-          >
-            {t.atelier.exportRecipesOnly}
-          </button>
-          <label className="tool-secondary studio-file-btn">
-            <Upload size={14} aria-hidden="true" />
-            <span>{t.atelier.importBackup}</span>
-            <input
-              type="file"
-              className="sr-only"
-              accept=".json,application/json"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void importBackup(file);
-                event.target.value = '';
-              }}
-            />
+            >
+              <option value="all">{t.atelier.exportScopeAll}</option>
+              <option value="recipes">{t.atelier.exportScopeRecipes}</option>
+            </select>
           </label>
+          <div className="pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-primary"
+              disabled={exportScope === 'recipes' && !saved.length}
+              onClick={() => {
+                if (exportScope === 'all') {
+                  void exportBackup();
+                  return;
+                }
+                try {
+                  const fresh = readRecipes();
+                  setSaved(fresh);
+                  downloadBackup(
+                    JSON.stringify({ version: 1, recipes: fresh }),
+                    'minipaint-receitas.json',
+                  );
+                } catch {
+                  notify(t.atelier.exportError, true);
+                }
+              }}
+            >
+              {t.atelier.exportButton}
+            </button>
+            <label className="tool-secondary studio-file-btn">
+              <AnimatedIcon icon={Upload} size={16} anim="lift" />
+              <span>{t.atelier.importBackup}</span>
+              <input
+                type="file"
+                className="sr-only"
+                accept=".json,application/json"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void importBackup(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          </div>
           {importReport && (
             <section aria-live="polite" className="atelier-import-report">
               <h3>{t.atelier.importReportTitle}</h3>
@@ -1101,13 +1256,13 @@ export function RecipeLibrary({
               </ul>
             </section>
           )}
-          <div className="studio-dialog-actions">
+          <div className="pg-actions">
             <button
               type="button"
               className="tool-primary"
               onClick={() => backupDialog.current?.close()}
             >
-              Pronto
+              {t.mixer.pieceDone}
             </button>
           </div>
         </div>
@@ -1134,8 +1289,11 @@ export function RecipeLibrary({
                   : recipe,
               );
             });
+            const benchSaved = result
+              ? await (benchPhotos.current?.save() ?? Promise.resolve(true))
+              : false;
             setSavingNote(false);
-            if (result) noteDialog.current?.close();
+            if (result && benchSaved) noteDialog.current?.close();
           }}
         >
           <label>
@@ -1149,10 +1307,14 @@ export function RecipeLibrary({
           </label>
           {noteRecipe && (
             <Suspense fallback={<p role="status">{t.loadingTool}</p>}>
-              <BenchPhotos key={noteRecipe.id} recipeId={noteRecipe.id} />
+              <BenchPhotos
+                ref={benchPhotos}
+                key={noteRecipe.id}
+                recipeId={noteRecipe.id}
+              />
             </Suspense>
           )}
-          <div className="studio-dialog-actions">
+          <div className="studio-dialog-actions pg-actions pg-actions--pair">
             <button
               type="button"
               className="tool-secondary"

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
   Check,
   Copy,
   Download,
@@ -44,7 +43,6 @@ type ViewMode = 'compare' | 'result' | 'original';
 type ActiveSource = 'local' | 'ai';
 
 export function AiStyles({
-  onCel,
   incomingImage,
   onExtractPalette,
   onOpenAtelier,
@@ -78,6 +76,7 @@ export function AiStyles({
   const [viewMode, setViewMode] = useState<ViewMode>('compare');
   const [workerUrl, setWorkerUrl] = useState(readAiWorkerUrl);
   const [step2Tab, setStep2Tab] = useState<'style' | 'prompt'>('style');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [busyLocal, setBusyLocal] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [busyAi, setBusyAi] = useState(false);
@@ -439,7 +438,7 @@ export function AiStyles({
                     </small>
                   </div>
                 </div>
-                <div className="ai-styles-photo-actions">
+                <div className="pg-actions pg-actions--pair ai-styles-photo-actions">
                   <button
                     type="button"
                     className="tool-secondary"
@@ -493,7 +492,7 @@ export function AiStyles({
                 </label>
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="tool-secondary"
                   disabled={busyPhoto}
                   onClick={() => {
                     void loadSamplePhotoFile(
@@ -581,6 +580,7 @@ export function AiStyles({
                         />
                         <span className="ai-style-preset-head">
                           <strong>{localized.label}</strong>
+                          <small>{localized.subtitle}</small>
                         </span>
                       </button>
                     );
@@ -633,34 +633,43 @@ export function AiStyles({
                 <p className="ai-styles-note">{t.aiStyles.aiLimitNote}</p>
 
                 <div className="ai-worker-advanced">
-                  <strong>{t.aiStyles.advancedShow}</strong>
-                  <div className="ai-worker-advanced-fields">
-                    <label className="ai-styles-field">
-                      <span>{t.aiStyles.workerUrlLabel}</span>
-                      <input
-                        type="url"
-                        placeholder={defaultAiWorkerUrl}
-                        value={workerUrl}
-                        onChange={(event) => {
-                          const next = event.target.value;
-                          setWorkerUrl(next);
-                          saveAiWorkerUrl(next);
-                        }}
-                      />
-                    </label>
-                    {isCustomWorker && (
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() => {
-                          setWorkerUrl(defaultAiWorkerUrl);
-                          saveAiWorkerUrl('');
-                        }}
-                      >
-                        {t.aiStyles.restoreWorker}
-                      </button>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    aria-expanded={advancedOpen}
+                    onClick={() => setAdvancedOpen((open) => !open)}
+                  >
+                    {t.aiStyles.advancedShow}
+                  </button>
+                  {advancedOpen && (
+                    <div className="ai-worker-advanced-fields">
+                      <label className="ai-styles-field">
+                        <span>{t.aiStyles.workerUrlLabel}</span>
+                        <input
+                          type="url"
+                          placeholder={defaultAiWorkerUrl}
+                          value={workerUrl}
+                          onChange={(event) => {
+                            const next = event.target.value;
+                            setWorkerUrl(next);
+                            saveAiWorkerUrl(next);
+                          }}
+                        />
+                      </label>
+                      {isCustomWorker && (
+                        <button
+                          type="button"
+                          className="tool-secondary"
+                          onClick={() => {
+                            setWorkerUrl(defaultAiWorkerUrl);
+                            saveAiWorkerUrl('');
+                          }}
+                        >
+                          {t.aiStyles.restoreWorker}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -718,7 +727,9 @@ export function AiStyles({
             )}
             <div
               className={
-                busyAi ? 'ai-style-actions' : 'ai-style-actions is-single'
+                busyAi
+                  ? 'pg-actions pg-actions--pair ai-style-actions'
+                  : 'pg-actions ai-style-actions'
               }
             >
               <button
@@ -756,20 +767,6 @@ export function AiStyles({
               {t.aiStyles.autoPreviewHint}{' '}
               {isCustomWorker ? workerUrl : 'Cloudflare Workers AI'}.
             </p>
-          </section>
-
-          <section
-            className="ai-styles-bridge"
-            aria-label={t.aiStyles.bridgeBtn}
-          >
-            <div className="ai-styles-bridge-copy">
-              <strong>{t.aiStyles.bridgeTitle}</strong>
-              <span>{t.aiStyles.bridgeDesc}</span>
-            </div>
-            <button type="button" className="tool-text-action" onClick={onCel}>
-              {t.aiStyles.bridgeBtn}{' '}
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
           </section>
         </div>
 
@@ -944,7 +941,7 @@ export function AiStyles({
                 <p className="ai-styles-disclaimer">
                   {t.aiStyles.footerDisclaimer}
                 </p>
-                <div className="ai-styles-footer-actions">
+                <div className="pg-actions pg-actions--row ai-styles-footer-actions">
                   {(displayedResultUrl || source.previewUrl) &&
                     !isGenerating && (
                       <button
@@ -996,18 +993,21 @@ export function AiStyles({
                   <div className="ai-study-tones">
                     {studyTones.tones.length ? (
                       <>
-                        <div
+                        <ul
                           className="ai-study-tone-strip"
                           aria-label="Cores principais do estudo"
                         >
                           {studyTones.tones.map((tone) => (
-                            <span
-                              key={tone.label + tone.hex}
-                              style={{ background: tone.hex }}
-                              title={`${tone.label} · ${tone.hex}`}
-                            />
+                            <li key={tone.label + tone.hex}>
+                              <span
+                                style={{ background: tone.hex }}
+                                aria-hidden="true"
+                              />
+                              <strong>{tone.label}</strong>
+                              <small>{tone.hex.toUpperCase()}</small>
+                            </li>
                           ))}
-                        </div>
+                        </ul>
                         <PaletteActions
                           tones={studyTones.tones}
                           paletteName={`Estudo IA · ${presetLabel}`}

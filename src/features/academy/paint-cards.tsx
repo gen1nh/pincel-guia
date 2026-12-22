@@ -146,10 +146,18 @@ export function PaintCards({
               )}
             </div>
             <p>{card.note}</p>
+            {paints.length > 0 && card.resolvedTones.length < 3 && (
+              <p className="studio-alert" role="status">
+                {t.paintCards.missingToneNotice}
+              </p>
+            )}
             <ul className="catalog-results">
               {card.resolvedTones.map((tone) => (
                 <li key={tone.role}>
-                  <button type="button" onClick={() => onRecipe(tone.ingredients)}>
+                  <button
+                    type="button"
+                    onClick={() => onRecipe(tone.ingredients)}
+                  >
                     <span
                       className="catalog-swatch"
                       style={{ background: tone.hex }}

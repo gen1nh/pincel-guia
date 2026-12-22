@@ -54,7 +54,9 @@ test('all sections share the workspace gutters without horizontal overflow', asy
           scrollWidth: document.documentElement.scrollWidth,
         };
       });
-      expect(layout.width, route).toBeLessThanOrEqual(1312);
+      // Container único do Figma: 90rem incluindo gutters (32–1408 no
+      // 1440); a largura do main nunca passa disso.
+      expect(layout.width, route).toBeLessThanOrEqual(1440);
       expect(layout.brandLeft, route).toBeCloseTo(layout.leftEdge, 0);
       if (layout.headingPadding !== null) {
         expect(layout.headingPadding, route).toBe(0);
@@ -236,16 +238,16 @@ test('the editorial gallery supports keyboard navigation with reduced motion', a
     gallery.getByRole('link', { name: /Ver no YouTube: Pincel seco/ }),
   ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=lhIJQlVcwsc');
   await expect(gallery.locator('.studio-study')).toHaveCount(6);
-  const previous = gallery.getByRole('button', { name: 'Vídeo anterior' });
-  const next = gallery.getByRole('button', { name: 'Próximo vídeo' });
-  await expect(previous).toBeDisabled();
-  await expect(next).toBeEnabled();
-  await next.focus();
-  await page.keyboard.press('Enter');
-  await expect(previous).toBeEnabled();
-  await previous.focus();
-  await page.keyboard.press('Enter');
-  await expect(previous).toBeDisabled();
+  // Sem filtros nem Anterior/Próximo: um caminho só, Ver na Academia.
+  await expect(
+    gallery.getByRole('button', { name: 'Vídeo anterior' }),
+  ).toHaveCount(0);
+  await expect(
+    gallery.getByRole('button', { name: 'Próximo vídeo' }),
+  ).toHaveCount(0);
+  await expect(
+    gallery.getByRole('button', { name: /Ver na Academia/ }),
+  ).toBeVisible();
   const photo = page.locator('.studio-hero-photo img');
   await expect(photo).toHaveCSS('transform', 'none');
   await page.route('https://www.youtube-nocookie.com/embed/**', (route) =>

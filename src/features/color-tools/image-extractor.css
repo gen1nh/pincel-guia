@@ -58,7 +58,6 @@
   padding: 6px;
   border-radius: var(--radius-panel);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .image-sample-marker {
   position: absolute;
@@ -88,7 +87,6 @@
   align-items: center;
   gap: 12px;
   padding: 12px 0 0;
-  border-top: 1px solid var(--rim);
 }
 .image-live-readout {
   display: grid;
@@ -116,13 +114,13 @@
 }
 .image-live-readout code {
   font-family: var(--font-code);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--accent-brand);
 }
 .image-live-readout small,
 .image-live-hint small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,7 +132,6 @@
   border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   flex: none;
 }
 .image-loupe-canvas {
@@ -158,13 +155,11 @@
   display: grid;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid var(--rim);
 }
 .image-picked-matches {
   display: grid;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid var(--rim);
 }
 .image-picked-matches h3,
 .image-palette-section h3 {
@@ -186,7 +181,6 @@
   padding: 8px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
   transition:
     background-color var(--motion-ui),
@@ -194,15 +188,12 @@
 }
 .image-palette-card:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .image-palette-card[aria-pressed='true'] {
   background: var(--selection);
   box-shadow: inset 0 0 0 1.5px var(--accent-brand);
 }
 .image-palette-card.is-owned-hit {
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--accent-sky) 60%, var(--rim));
 }
 .image-palette-card.is-owned-hit[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px var(--accent-brand);
@@ -221,14 +212,14 @@
   min-width: 0;
 }
 .image-card-info strong {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .image-card-info small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -236,7 +227,7 @@
 .image-card-hex {
   color: var(--muted);
   font-family: var(--font-code);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .image-match-list {
   display: grid;
@@ -253,7 +244,6 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .image-match-swatches {
   display: grid;
@@ -276,7 +266,7 @@
 }
 .image-match-meta small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -300,14 +290,13 @@
   min-height: 44px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
 }
 .image-match-actions .paint-square-action {
   background: var(--field);
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .image-match-actions .paint-square-action.is-wanted {
   background: color-mix(in srgb, var(--accent-brand) 16%, var(--field));
@@ -414,7 +403,7 @@
   border-radius: 999px;
   background: var(--studio-surface-raised, Canvas);
   border: 1px solid var(--studio-line-strong, GrayText);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .image-live-strip {
@@ -525,7 +514,7 @@
   font-size: 0.9375rem;
 }
 .image-card-info small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .image-live-swatch {
   width: 48px;
@@ -538,7 +527,7 @@
   font-size: 0.9375rem;
 }
 .image-live-readout small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .image-match-list > li {
   padding: 8px;
@@ -551,7 +540,7 @@
   font-size: 0.9375rem;
 }
 .image-match-meta small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .inventory-swatch {
   width: 48px;
@@ -687,4 +676,54 @@
   .image-palette-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Redesign Figma fechado (frente C): amostragem compacta, hex sob
+   cada cor da paleta, sem fileira sem nome. */
+.image-sample-modes {
+  width: min(100%, 32.5rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.image-sample-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.image-palette-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .image-palette-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.image-palette-card {
+  display: grid;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.image-palette-card:hover {
+  background: var(--surface-hover);
+}
+.image-palette-card[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent-brand);
+}
+.image-card-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.image-card-info small {
+  color: var(--muted);
+  font-size: 0.875rem;
 }

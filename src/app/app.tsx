@@ -13,7 +13,7 @@ import {
 import type { PrimerSetup } from '../domain/color/primer';
 import { ConfirmDialog } from '../ui/studio-dialog';
 import { StudioNoticeProvider } from '../ui/studio-notice';
-import { StudioIcon } from '../ui/studio-icon';
+import { AnimatedIcon } from '../ui/animated-icon';
 import {
   type MouseEvent,
   Suspense,
@@ -23,7 +23,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowUpRight, ReceiptText, Search } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  Home,
+  Palette,
+  ReceiptText,
+  Search,
+} from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
 import type { RecipePaint } from '../domain/color/saved-recipe';
@@ -35,8 +42,6 @@ import { StudioShortcuts, type LabTool } from './studio-shortcuts';
 import { StudioHome } from './studio-home';
 import { StudioLoader } from '../ui/studio-loader';
 import { PageBackButton } from '../ui/page-back';
-import { ScrollControls } from '../ui/scroll-controls';
-import { StudioCursor } from '../ui/studio-cursor';
 import { StudioErrorBoundary } from '../ui/error-boundary';
 import { lazyWithRetry } from '../ui/lazy-retry';
 import { StudioHeading } from '../ui/studio-heading';
@@ -46,6 +51,7 @@ import {
   StudioPreferencesProvider,
   useStudioPreferences,
 } from '../infrastructure/studio-preferences';
+import { languageOptions } from '../domain/i18n';
 import { moduleGuides } from '../domain/module-guides';
 import { decodeMixShareParam } from '../domain/color/share-link';
 import {
@@ -121,11 +127,12 @@ const MaterialCosts = lazyWithRetry(() =>
 const pages: Record<Page, string> = studioPages;
 const routeHref = (target: Page) => '/' + pages[target];
 const footerDestinations = [
+  { page: 'home' },
   { page: 'academy' },
   { page: 'laboratory' },
-  { page: 'ai' },
   { page: 'costs' },
   { page: 'search' },
+  { page: 'atelier' },
 ] as const;
 
 function readSharedMixFromSearch() {
@@ -180,8 +187,9 @@ export function App() {
 }
 
 function StudioApp() {
-  const { prefs, t } = useStudioPreferences();
+  const { prefs, t, updatePrefs } = useStudioPreferences();
   const [page, setPage] = useState(readPage);
+  const [barHidden, setBarHidden] = useState(false);
   const pageRef = useRef(page);
   useEffect(() => {
     pageRef.current = page;
@@ -295,6 +303,7 @@ function StudioApp() {
   useEffect(() => {
     const restore = () => {
       setPendingMix(null);
+      setBarHidden(false);
       const next = readPage();
       if (next !== pageRef.current) focusHeading.current = true;
       setVisited((current) => new Set([...current, next]));
@@ -340,6 +349,7 @@ function StudioApp() {
     destination?: string,
     contextual = true,
   ) {
+    setBarHidden(false);
     if (next === page) {
       // Same tool, different sub-route (e.g. reference -> inventory, or
       // a new ?cor= target): navigate so the URL stays the source of
@@ -386,11 +396,15 @@ function StudioApp() {
   }
   function openLabTarget(tool: LabTool) {
     if (tool === 'inventory') {
-      go('atelier', undefined, 'meu-atelie?aba=tintas');
+      go('colors', undefined, 'encontrar-cores/minhas-tintas');
       return;
     }
     if (tool === 'wishlist') {
-      go('atelier', undefined, 'meu-atelie?aba=quero-comprar');
+      go(
+        'colors',
+        undefined,
+        'encontrar-cores/minhas-tintas?lista=quero-comprar',
+      );
       return;
     }
     if (tool === 'backup') {
@@ -400,7 +414,7 @@ function StudioApp() {
     go(tool);
   }
   const openAtelierTab = (tab: 'tintas' | 'quero-comprar') =>
-    go('atelier', undefined, `meu-atelie?aba=${tab}`);
+    openInventory(tab);
   const openInventory = (tab: 'tintas' | 'quero-comprar') =>
     go(
       'colors',
@@ -469,7 +483,9 @@ function StudioApp() {
       label: t.nav.home,
       content: (
         <>
-          <StudioIcon name="home" size={18} /> <span>{t.nav.home}</span>
+          <AnimatedIcon icon={Home} anim="lift" />{' '}
+          <span className="nav-label-full">{t.nav.home}</span>
+          <span className="nav-label-short">{t.nav.home}</span>
         </>
       ),
     },
@@ -480,8 +496,9 @@ function StudioApp() {
       label: t.nav.academy,
       content: (
         <>
-          <StudioIcon name="book" size={18} />
-          <span>{t.nav.academy}</span>
+          <AnimatedIcon icon={BookOpen} anim="tilt" />
+          <span className="nav-label-full">{t.nav.academy}</span>
+          <span className="nav-label-short">{t.nav.academy}</span>
         </>
       ),
     },
@@ -494,11 +511,12 @@ function StudioApp() {
           : inLabTool
             ? ('location' as const)
             : undefined,
-      label: t.nav.laboratoryFull,
+      label: `${t.nav.laboratoryLead} · ${t.nav.laboratoryFull}`,
       content: (
         <>
-          <StudioIcon name="palette" size={18} />
-          <span>{t.nav.laboratoryFull}</span>
+          <AnimatedIcon icon={Palette} anim="tilt" />
+          <span className="nav-label-full">{t.nav.laboratoryFull}</span>
+          <span className="nav-label-short">{t.nav.laboratoryLead}</span>
         </>
       ),
     },
@@ -509,8 +527,9 @@ function StudioApp() {
       label: t.nav.costs,
       content: (
         <>
-          <ReceiptText size={18} aria-hidden="true" />{' '}
-          <span>{t.nav.costs}</span>
+          <AnimatedIcon icon={ReceiptText} anim="lift" />{' '}
+          <span className="nav-label-full">{t.nav.costs}</span>
+          <span className="nav-label-short">{t.nav.costs}</span>
         </>
       ),
     },
@@ -521,12 +540,42 @@ function StudioApp() {
       label: t.nav.search,
       content: (
         <>
-          <Search size={18} aria-hidden="true" /> <span>{t.nav.search}</span>
+          <AnimatedIcon icon={Search} anim="zoom" />{' '}
+          <span className="nav-label-full">{t.nav.search}</span>
+          <span className="nav-label-short">{t.nav.searchShort}</span>
         </>
       ),
     },
   ];
   const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Nav mobile no topo em duas fileiras: some ao rolar para baixo,
+    // volta ao rolar para cima, no topo ou quando recebe foco.
+    let lastY = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const mobile = window.matchMedia('(max-width: 760px)').matches;
+        if (!mobile || y < 80) setBarHidden(false);
+        else if (y > lastY + 8) setBarHidden(true);
+        else if (y < lastY - 8) setBarHidden(false);
+        lastY = y;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+  useEffect(() => {
+    // Destino ativo inteiro à vista na fileira rolável do mobile.
+    const active = navRef.current?.querySelector('[aria-current]');
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [page]);
 
   return (
     <MotionConfig
@@ -534,7 +583,6 @@ function StudioApp() {
     >
       <div className="studio workspace">
         <StudioAmbientBg />
-        <StudioCursor />
         <StudioNoticeProvider>
           <a
             className="skip-to-content"
@@ -558,7 +606,10 @@ function StudioApp() {
           >
             {t.skipToNav}
           </a>
-          <header className="studio-bar">
+          <header
+            className={barHidden ? 'studio-bar is-hidden' : 'studio-bar'}
+            onFocus={() => setBarHidden(false)}
+          >
             <div className="workspace-brand">
               <a
                 className="brand"
@@ -617,7 +668,12 @@ function StudioApp() {
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
               >
-                {draft ? t.ctaResumeMix : t.ctaMix}
+                <span className="cta-label-full">
+                  {draft ? t.ctaResumeMix : t.ctaMix}
+                </span>
+                <span className="cta-label-short">
+                  {draft ? t.ctaResumeShort : t.ctaMixShort}
+                </span>
               </motion.button>
             </div>
           </header>
@@ -887,7 +943,6 @@ function StudioApp() {
                       <StudioHeading
                         title={t.pages.search.title}
                         description={t.pages.search.description}
-                        guide={moduleGuides.search}
                       />
                       <AcademySearch
                         onOpen={(path) => {
@@ -911,7 +966,10 @@ function StudioApp() {
                         description={t.pages.laboratory.description}
                         guide={moduleGuides.laboratory}
                       />
-                      <StudioShortcuts onOpen={openLabTarget} />
+                      <StudioShortcuts
+                        hasDraft={Boolean(draft)}
+                        onOpen={openLabTarget}
+                      />
                     </motion.div>
                   ) : ['lab', 'colors', 'ai', 'cel', 'costs'].includes(
                       page,
@@ -996,6 +1054,12 @@ function StudioApp() {
                   href={routeHref('home')}
                   onClick={(event) => followPage(event, 'home')}
                 >
+                  <img
+                    src="/minipaint-mark.svg"
+                    alt=""
+                    width="28"
+                    height="28"
+                  />{' '}
                   Pincel <em>Guia</em>
                 </a>
                 <p>{t.footer.about}</p>
@@ -1005,15 +1069,17 @@ function StudioApp() {
                 <nav aria-label={t.navFooterLabel}>
                   {footerDestinations.map(({ page: target }) => {
                     const navText =
-                      target === 'academy'
-                        ? t.nav.academy
-                        : target === 'laboratory'
-                          ? t.nav.laboratoryFull
-                          : target === 'ai'
-                            ? t.shortcuts.ai.title
+                      target === 'home'
+                        ? t.nav.home
+                        : target === 'academy'
+                          ? t.nav.academy
+                          : target === 'laboratory'
+                            ? t.nav.laboratoryFull
                             : target === 'costs'
                               ? t.nav.costs
-                              : t.nav.search;
+                              : target === 'atelier'
+                                ? t.shortcuts.atelier.title
+                                : t.nav.search;
                     return (
                       <a
                         key={target}
@@ -1025,6 +1091,31 @@ function StudioApp() {
                     );
                   })}
                 </nav>
+                <div className="studio-footer-language">
+                  <span>
+                    {t.a11y.languageHeading}:{' '}
+                    {
+                      languageOptions.find((item) => item.id === prefs.language)
+                        ?.label
+                    }
+                  </span>
+                  <div
+                    className="studio-footer-language-row"
+                    role="group"
+                    aria-label={t.a11y.languageHeading}
+                  >
+                    {languageOptions.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={prefs.language === item.id}
+                        onClick={() => updatePrefs({ language: item.id })}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
               <div className="studio-footer-column">
                 <h2>{t.footer.communityTitle}</h2>
@@ -1037,7 +1128,11 @@ function StudioApp() {
                     <li key={href}>
                       <a href={href} target="_blank" rel="noreferrer">
                         {label}
-                        <ArrowUpRight size={15} aria-hidden="true" />
+                        <AnimatedIcon
+                          icon={ArrowUpRight}
+                          size={15}
+                          anim="slide"
+                        />
                         <span className="sr-only">{t.footer.newTabHint}</span>
                       </a>
                     </li>
@@ -1057,7 +1152,6 @@ function StudioApp() {
               setPendingMix(null);
             }}
           />
-          <ScrollControls />
         </StudioNoticeProvider>
       </div>
     </MotionConfig>

@@ -12,6 +12,8 @@ import { setWishlistPaint } from '../infrastructure/use-wishlist-paints';
 import { addPaintsToBudgetDraft } from '../infrastructure/material-cost-draft-store';
 import { updateRecipes } from '../infrastructure/recipe-store';
 import { useStudioNotice } from './studio-notice';
+import { useStudioPreferences } from '../infrastructure/studio-preferences';
+import { formatMessage } from '../domain/i18n';
 import { StudioDialog } from './studio-dialog';
 import './palette-actions.css';
 
@@ -101,6 +103,8 @@ export function PaletteActions({
   onOpenWishlist?: () => void;
 }) {
   const notify = useStudioNotice();
+  const { t } = useStudioPreferences();
+  const cs = t.celShading;
   const { paints: catalog, loading, error } = useCatalogWhenIdle();
   const [busy, setBusy] = useState('');
   const nearestDialog = useRef<HTMLDialogElement>(null);
@@ -122,10 +126,10 @@ export function PaletteActions({
         crypto.randomUUID(),
       );
       await updateRecipes((current) => [...current, recipe]);
-      setDone(`Paleta salva no Meu ateliê: ${paletteName}`);
-      notify('Paleta salva no Meu ateliê.');
+      setDone(formatMessage(cs.paletteSavedNamed, { name: paletteName }));
+      notify(cs.paletteSaved);
     } catch {
-      notify('Não foi possível salvar a paleta neste navegador.', true);
+      notify(cs.paletteSaveError, true);
     } finally {
       setBusy('');
     }
@@ -137,13 +141,18 @@ export function PaletteActions({
       if (!setWishlistPaint(paint, true).ok) failed = true;
     }
     if (failed) {
-      notify('Não foi possível atualizar a lista Quero comprar.', true);
+      notify(cs.wishlistUpdateError, true);
       return;
     }
     setDone(
-      `${unique.length} ${unique.length === 1 ? 'tinta próxima entrou' : 'tintas próximas entraram'} na lista Quero comprar.`,
+      formatMessage(
+        unique.length === 1
+          ? cs.wishlistAddedSingular
+          : cs.wishlistAddedPlural,
+        { count: unique.length },
+      ),
     );
-    notify('Lista Quero comprar atualizada.');
+    notify(cs.wishlistUpdated);
   }
 
   async function addToBudget() {
@@ -152,12 +161,18 @@ export function PaletteActions({
       const result = await addPaintsToBudgetDraft(unique);
       setDone(
         result.added
-          ? `${result.added} ${result.added === 1 ? 'tinta entrou' : 'tintas entraram'} nos materiais do Orçamento${result.estimated ? ' (preço estimado, confira)' : ''}.`
-          : 'Essas tintas já estão nos materiais do Orçamento.',
+          ? formatMessage(
+              result.added === 1 ? cs.budgetAddedSingular : cs.budgetAddedPlural,
+              {
+                count: result.added,
+                estimated: result.estimated ? cs.budgetEstimatedSuffix : '',
+              },
+            )
+          : cs.budgetAlreadyPalette,
       );
-      notify('Orçamento atualizado com as tintas da paleta.');
+      notify(cs.budgetUpdatedPalette);
     } catch {
-      notify('Não foi possível atualizar o Orçamento.', true);
+      notify(t.common.budgetUpdateError, true);
     } finally {
       setBusy('');
     }
@@ -165,56 +180,60 @@ export function PaletteActions({
 
   return (
     <div className="palette-actions">
-      <div className="palette-actions-row">
+      <div className="pg-actions">
         <button
           type="button"
-          className="tool-secondary tool-compact"
+          className="tool-primary"
           disabled={!ready}
           onClick={() => void savePalette()}
         >
-          <Bookmark size={15} aria-hidden="true" /> Salvar paleta no ateliê
+          <Bookmark size={16} aria-hidden="true" /> {cs.savePalette}
         </button>
+      </div>
+      <div className="pg-actions pg-actions--pair">
         <button
           type="button"
-          className="tool-secondary tool-compact"
+          className="tool-secondary"
           disabled={!ready}
           onClick={addToWishlist}
         >
-          <ShoppingCart size={15} aria-hidden="true" /> Quero comprar os tons
+          <ShoppingCart size={16} aria-hidden="true" /> {cs.buyTones}
         </button>
         <button
           type="button"
-          className="tool-secondary tool-compact"
+          className="tool-secondary"
           disabled={!ready}
           onClick={() => void addToBudget()}
         >
-          <Calculator size={15} aria-hidden="true" /> Tons no Orçamento
+          <Calculator size={16} aria-hidden="true" /> {cs.tonesInBudget}
         </button>
       </div>
-      {loading && <p className="palette-actions-note">Carregando catálogo…</p>}
+      {loading && (
+        <p className="palette-actions-note">{t.common.catalogLoading}</p>
+      )}
       {error && (
         <p className="palette-actions-note" role="alert">
-          Catálogo indisponível agora; as tintas próximas não foram calculadas.
+          {cs.catalogUnavailablePalette}
         </p>
       )}
       {nearest.length > 0 && (
         <>
           <button
             type="button"
-            className="tool-text-action palette-actions-nearest-trigger"
+            className="tool-secondary palette-actions-nearest-trigger"
             onClick={() => nearestDialog.current?.showModal()}
           >
-            Ver a tinta próxima de cada tom
+            {cs.nearestPerTone}
           </button>
           <StudioDialog
             dialogRef={nearestDialog}
-            title="Tinta próxima de cada tom"
+            title={cs.nearestPerToneTitle}
           >
             <ul className="palette-actions-nearest-list">
               {nearest.map(({ tone, paint, distance }) => (
                 <li key={tone.label + tone.hex}>
                   <span
-                    className="palette-actions-swatch"
+                    className="palette-actions-swatch pg-swatch-fill"
                     style={{ background: tone.hex }}
                     aria-hidden="true"
                   />
@@ -224,13 +243,13 @@ export function PaletteActions({
                     {formatPaintMeta(paint)
                       ? ` · ${formatPaintMeta(paint)}`
                       : ''}
-                    {` · distância ${distance.toFixed(1)}`}
+                    {` · ${formatMessage(cs.distanceLabel, { distance: distance.toFixed(1) })}`}
                   </span>
                 </li>
               ))}
             </ul>
             <p className="palette-actions-note">
-              Aproximação pelo catálogo: confira a tinta seca antes de comprar.
+              {cs.nearestApproxNote}
             </p>
             <div className="studio-dialog-actions">
               <button
@@ -238,7 +257,7 @@ export function PaletteActions({
                 className="tool-secondary"
                 onClick={() => nearestDialog.current?.close()}
               >
-                Fechar
+                {t.common.close}
               </button>
             </div>
           </StudioDialog>
@@ -249,17 +268,17 @@ export function PaletteActions({
           <span>{done}</span>
           {onOpenAtelier && (
             <button type="button" onClick={onOpenAtelier}>
-              Ver no ateliê
+              {cs.viewInAtelier}
             </button>
           )}
           {onOpenWishlist && (
             <button type="button" onClick={onOpenWishlist}>
-              Ver Quero comprar
+              {cs.viewWishlist}
             </button>
           )}
           {onOpenBudget && (
             <button type="button" onClick={onOpenBudget}>
-              Abrir Orçamento
+              {cs.openBudget}
             </button>
           )}
         </p>

@@ -1,15 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-// Direção 21/12: "Como funciona" exposto sai de todas as telas fora de
-// Orçamento/Encontrar cores; fica só o botão que abre o diálogo.
+// Figma fechado: "Como funciona" só nas ferramentas complexas; fora de
+// Buscar, 404, carregando e acessibilidade.
 test('sem guia exposto: só o botão Como funciona', async ({ page }) => {
-  for (const path of [
-    '/laboratorio',
-    '/buscar',
-    '/misturar-tintas',
-    '/estilos-ia',
-    '/meu-atelie',
-  ]) {
+  await page.goto('/buscar');
+  await expect(
+    page.getByRole('button', { name: 'Como funciona', exact: true }),
+  ).toHaveCount(0);
+  // Meu ateliê também não é ferramenta complexa: sem guia.
+  await page.goto('/meu-atelie');
+  await expect(
+    page.getByRole('button', { name: 'Como funciona', exact: true }),
+  ).toHaveCount(0);
+  for (const path of ['/laboratorio', '/misturar-tintas', '/estilos-ia']) {
     await page.goto(path);
     await expect(page.locator('.empty-guide-steps')).toHaveCount(0);
     await expect(

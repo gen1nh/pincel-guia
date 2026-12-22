@@ -105,7 +105,7 @@ test('configurable budget shows packages and conditions without internal costs',
   ).toBeEnabled();
   // Closing lives in its own step: margin stays out of Trabalho and
   // only appears after opening Fechamento, whose inner tabs separate
-  // conditions from rates.
+  // conditions from actuals; rates are a global action.
   await expect(page.getByLabel(/Margem %/)).toBeHidden();
   await page.getByRole('tab', { name: 'Fechamento', exact: true }).click();
   await expect(
@@ -113,7 +113,7 @@ test('configurable budget shows packages and conditions without internal costs',
   ).toBeVisible();
   await expect(page.getByLabel(/Margem %/)).toBeVisible();
   await expect(
-    page.getByRole('tab', { name: 'Minhas taxas', exact: true }),
+    page.getByRole('button', { name: 'Minhas taxas', exact: true }),
   ).toBeVisible();
   // Stages are marked rows in the Etapas step.
   await page.getByRole('tab', { name: 'Etapas', exact: true }).click();

@@ -7,19 +7,25 @@ import type { RecipePaint } from '../../domain/color/saved-recipe';
 import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { DropStepper } from './drop-stepper';
+import { primers, type PrimerSetup } from '../../domain/color/primer';
 
 export function DilutionControls({
   paints,
   totalDrops,
   preparation,
   thinner,
+  primer,
   onChange,
+  onPrimerChange,
 }: {
   paints: RecipePaint[];
   totalDrops: number;
   preparation: Preparation;
   thinner: number;
+  /** Current primer setup; the single segmented control lives here. */
+  primer: PrimerSetup;
   onChange: (preparation: Preparation, drops: number) => void;
+  onPrimerChange: (next: PrimerSetup) => void;
 }) {
   const { t } = useStudioPreferences();
   const d = t.dilution;
@@ -97,7 +103,7 @@ export function DilutionControls({
                 <button
                   type="button"
                   disabled={totalDrops < tip.parts}
-                  className="tool-secondary"
+                  className="tool-secondary mix-dilution-apply"
                   onClick={() =>
                     onChange(
                       { application, diluent: 'airbrush-thinner' },
@@ -130,6 +136,43 @@ export function DilutionControls({
             )}
           </>
         )}
+        <div className="mix-primer-field">
+          <span id="mix-primer-label">{t.primerPreview.ariaLabel}</span>
+          <div
+            className="primer-options"
+            role="group"
+            aria-labelledby="mix-primer-label"
+          >
+            {primers.map((option) => {
+              const name =
+                t.primerPreview.names[
+                  option.hex as keyof typeof t.primerPreview.names
+                ] ?? option.name;
+              return (
+                <button
+                  type="button"
+                  key={option.hex}
+                  aria-pressed={primer.hex === option.hex}
+                  onClick={() => {
+                    if (option.hex !== primer.hex)
+                      onPrimerChange({
+                        ...primer,
+                        hex: option.hex,
+                        tested: false,
+                      });
+                  }}
+                >
+                  <span
+                    className="paint-chip"
+                    style={{ background: option.hex }}
+                    aria-hidden="true"
+                  />
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );

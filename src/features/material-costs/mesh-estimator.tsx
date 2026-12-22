@@ -722,7 +722,7 @@ export function MeshEstimator({
                     {t.budgetFlow.estimatorAppliedHint}
                   </p>
                 )}
-                <div className="budget-mesh-actions">
+                <div className="budget-mesh-actions pg-actions">
                   <button
                     type="button"
                     className="tool-primary"
@@ -752,7 +752,7 @@ export function MeshEstimator({
                   {onOpenIn3d && lastStl && (
                     <button
                       type="button"
-                      className="tool-secondary"
+                      className="tool-text-action"
                       onClick={() => {
                         onOpenIn3d({
                           name: lastStl.name,

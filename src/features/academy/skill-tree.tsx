@@ -37,7 +37,10 @@ import {
   youtubeEmbedUrl,
   youtubeWatchUrl,
 } from '../../ui/media-card';
-import { animateCourseCelebration, useStaggerEntrance } from '../../ui/studio-motion';
+import {
+  animateCourseCelebration,
+  useStaggerEntrance,
+} from '../../ui/studio-motion';
 import { useStudioNotice } from '../../ui/studio-notice';
 
 export function SkillTree({
@@ -54,12 +57,12 @@ export function SkillTree({
   const notify = useStudioNotice();
   const [completed, setCompleted] = useState<string[]>(readCompletedSkillIds);
   const [doneSteps, setDoneSteps] = useState<string[]>(readCompletedSkillSteps);
-  const [branchFilter, setBranchFilter] = useState<'all' | SkillBranchId>('all');
+  const [branchFilter, setBranchFilter] = useState<'all' | SkillBranchId>(
+    'all',
+  );
   const [selectedId, setSelectedId] = useState<string>(() => {
     const saved = new Set(readCompletedSkillIds());
-    return (
-      allSkillNodes.find((node) => !saved.has(node.id))?.id ?? 'preparo'
-    );
+    return allSkillNodes.find((node) => !saved.has(node.id))?.id ?? 'preparo';
   });
 
   useEffect(() => {
@@ -69,6 +72,7 @@ export function SkillTree({
     });
   }, []);
   const [playingVideoKey, setPlayingVideoKey] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const treeRef = useRef<HTMLDivElement>(null);
   const completeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -151,6 +155,7 @@ export function SkillTree({
   }
 
   async function resetAll() {
+    setConfirmReset(false);
     try {
       await resetRoadmapProgress();
     } catch {
@@ -178,13 +183,21 @@ export function SkillTree({
       id: 'all',
       label: st.branchAll,
       pressed: branchFilter === 'all',
-      onSelect: () => setBranchFilter('all'),
+      onSelect: () => {
+        setBranchFilter('all');
+        setSelectedId(skillTrunkNodes[0]!.id);
+      },
     },
     ...skillBranchOrder.map((branch) => ({
       id: branch,
       label: st.branchNames[branch],
       pressed: branchFilter === branch,
-      onSelect: () => setBranchFilter(branch),
+      onSelect: () => {
+        setBranchFilter(branch);
+        const first =
+          branch === 'trunk' ? skillTrunkNodes[0] : skillBranchNodes[branch][0];
+        if (first) setSelectedId(first.id);
+      },
     })),
   ];
 
@@ -211,7 +224,7 @@ export function SkillTree({
             <button
               type="button"
               className="tool-secondary tool-compact"
-              onClick={resetAll}
+              onClick={() => setConfirmReset(true)}
             >
               <RotateCcw size={14} aria-hidden="true" />
               {st.resetProgress}
@@ -301,11 +314,16 @@ export function SkillTree({
                           const copy =
                             st.nodes[node.id as keyof typeof st.nodes];
                           const isDone = completedSet.has(node.id);
-                          const isUnlocked = isSkillUnlocked(node, completedSet);
+                          const isUnlocked = isSkillUnlocked(
+                            node,
+                            completedSet,
+                          );
                           const isSelected = selectedNode.id === node.id;
                           const globalIndex = 4 + bIdx * 3 + nIdx + 1;
                           const stepCount = node.checkpoints.filter((_, i) =>
-                            doneStepsSet.has(skillCheckpointStorageKey(node, i)),
+                            doneStepsSet.has(
+                              skillCheckpointStorageKey(node, i),
+                            ),
                           ).length;
                           return (
                             <li key={node.id} className="skill-node-row">
@@ -313,7 +331,9 @@ export function SkillTree({
                                 node={node}
                                 stepNum={String(globalIndex).padStart(2, '0')}
                                 title={copy.title}
-                                stepFraction={stepCount / node.checkpoints.length}
+                                stepFraction={
+                                  stepCount / node.checkpoints.length
+                                }
                                 isDone={isDone}
                                 isNext={isUnlocked && !isDone}
                                 isSelected={isSelected}
@@ -361,7 +381,8 @@ export function SkillTree({
 
           <div className="skill-video-box">
             <div className="academy-video skill-video-player">
-              {playingVideoKey === `${selectedNode.id}:${selectedNode.video.id}` ? (
+              {playingVideoKey ===
+              `${selectedNode.id}:${selectedNode.video.id}` ? (
                 <iframe
                   title={selectedNode.video.title}
                   src={youtubeEmbedUrl(selectedNode.video.id)}
@@ -373,7 +394,9 @@ export function SkillTree({
                 <button
                   type="button"
                   onClick={() =>
-                    setPlayingVideoKey(`${selectedNode.id}:${selectedNode.video.id}`)
+                    setPlayingVideoKey(
+                      `${selectedNode.id}:${selectedNode.video.id}`,
+                    )
                   }
                 >
                   <VideoCover id={selectedNode.video.id} />
@@ -405,8 +428,7 @@ export function SkillTree({
             <strong className="skill-section-label">{st.drillLabel}</strong>
             <ul className="skill-checklist">
               {selectedNode.checkpoints.map((stepText, idx) => {
-                const stepId =
-                  selectedNode.checkpointIds[idx] ?? String(idx);
+                const stepId = selectedNode.checkpointIds[idx] ?? String(idx);
                 const stepKey = skillCheckpointStorageKey(selectedNode, idx);
                 const checked = doneStepsSet.has(stepKey);
                 return (
@@ -430,7 +452,7 @@ export function SkillTree({
           {selectedNode.colors && selectedNode.colors.length > 0 && (
             <div className="skill-palette-row">
               <span className="skill-section-label">
-                {t.academyExtra.coursePaletteLabel}
+                {t.academyExtra.searchPaintAria}
               </span>
               <div className="skill-palette-dots">
                 {selectedNode.colors.map((hex) => (
@@ -438,17 +460,22 @@ export function SkillTree({
                     key={hex}
                     type="button"
                     className="skill-color-dot"
-                    style={{ background: hex }}
                     aria-label={`${t.academyExtra.searchPaintAria}: ${hex}`}
-                    title={`${t.academyExtra.searchPaintAria}: ${hex.toUpperCase()}`}
                     onClick={() => onFindColor?.(hex)}
-                  />
+                  >
+                    <span
+                      className="skill-color-swatch"
+                      style={{ background: hex }}
+                      aria-hidden="true"
+                    />
+                    <small>{hex.toUpperCase()}</small>
+                  </button>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="skill-inspector-actions">
+          <div className="skill-inspector-actions pg-actions pg-actions--pair">
             <button
               type="button"
               className="tool-primary"
@@ -485,6 +512,33 @@ export function SkillTree({
           )}
         </motion.section>
       </div>
+      {confirmReset && (
+        <div
+          className="skill-reset-confirm pg-panel"
+          role="alertdialog"
+          aria-label={st.resetProgress}
+        >
+          <p>
+            {st.resetProgress}: {completedCount}/{allSkillNodes.length}
+          </p>
+          <div className="pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => setConfirmReset(false)}
+            >
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              className="tool-danger"
+              onClick={() => void resetAll()}
+            >
+              {st.resetProgress}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

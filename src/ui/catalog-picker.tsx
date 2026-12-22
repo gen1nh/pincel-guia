@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { searchCatalog, type CatalogPaint } from '../domain/color/catalog';
 import { useCatalog } from '../infrastructure/use-catalog';
@@ -6,6 +6,7 @@ import { paintKey, useOwnedPaints } from '../infrastructure/use-owned-paints';
 import { SearchField } from './search-field';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { CatalogStatus } from './catalog-status';
+import { StudioDialog } from './studio-dialog';
 import './catalog-picker.css';
 
 type PaintChoice = {
@@ -44,7 +45,7 @@ export function CatalogPicker({
     [selected.brand, selected.code, selected.range]
       .filter(Boolean)
       .join(' · ') || fallbackDetails;
-  const panelId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const fullResults = useMemo(() => {
@@ -60,11 +61,23 @@ export function CatalogPicker({
   );
   const options = useRef<HTMLUListElement>(null);
 
+  // Figma fechado: o picker é modal (PickerCatalogo), com o Fechar
+  // dentro do card; o gatilho continua sendo a linha da tinta.
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) element.showModal();
+    else if (!open && element.open) element.close();
+  }, [open]);
+
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
 
   function close() {
+    // Close the native dialog first: its focus restore would otherwise
+    // override the focus we return to the trigger/onDismiss target.
+    if (dialog.current?.open) dialog.current.close();
     setOpen(false);
     setQuery('');
     setVisibleCount(120);
@@ -76,10 +89,6 @@ export function CatalogPicker({
     <div
       className="catalog-picker"
       onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
-          event.stopPropagation();
-          close();
-        }
         if (open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
           const buttons = Array.from(
             options.current?.querySelectorAll('button') ?? [],
@@ -118,9 +127,9 @@ export function CatalogPicker({
         className="catalog-selected"
         type="button"
         ref={trigger}
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => setOpen(true)}
       >
         <span
           className="catalog-swatch"
@@ -137,7 +146,15 @@ export function CatalogPicker({
           {resolvedAction} <ChevronDown size={16} aria-hidden="true" />
         </span>
       </button>
-      <div id={panelId} hidden={!open} className="catalog-search">
+      <StudioDialog
+        dialogRef={dialog}
+        title={cp.title}
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
+      >
+        <div className="catalog-search">
         <label>
           <span className="sr-only">{cp.searchLabel}</span>
           <SearchField
@@ -215,7 +232,13 @@ export function CatalogPicker({
         {open && !status && (query.trim() || ownedOnly) && !results.length && (
           <p role="status">{cp.noResults}</p>
         )}
-      </div>
+        </div>
+        <div className="studio-dialog-actions">
+          <button type="button" className="tool-secondary" onClick={close}>
+            {t.common.close}
+          </button>
+        </div>
+      </StudioDialog>
     </div>
   );
 }

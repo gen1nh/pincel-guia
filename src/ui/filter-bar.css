@@ -7,7 +7,6 @@
   padding: var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-filter-bar--inline {
   display: grid;
@@ -45,7 +44,6 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -76,7 +74,6 @@
   font-weight: 600;
 }
 .studio-filter-select:hover {
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .studio-filter-select:focus-within {
   outline: 3px solid var(--accent-brand);
@@ -94,7 +91,6 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -135,7 +131,6 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
