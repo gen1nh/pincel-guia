@@ -18,7 +18,10 @@ module.exports = {
         'http://127.0.0.1:4185/buscar',
         'http://127.0.0.1:4185/orcamento',
       ],
-      numberOfRuns: 1,
+      // Mediana de 3 rodadas por rota: uma rodada só oscila mais que a
+      // margem do limiar (CI mediu 0,79 contra 0,8 em /encontrar-cores
+      // mesmo após otimização real da rota). Limiar intacto em 0,8.
+      numberOfRuns: 3,
       settings: {
         onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
         chromeFlags: '--headless --no-sandbox',
