@@ -10,7 +10,7 @@ export const moduleGuides = {
   laboratory: {
     title: 'Como funciona o Laboratório',
     purpose:
-      'Centraliza as ferramentas práticas de pintura: Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo.',
+      'Centraliza as ferramentas práticas de pintura: Misturar tintas, Encontrar cores, Estúdio IA e Pintura 2D & 3D, com Meu ateliê e Backup completo logo abaixo.',
     whenToUse:
       'Quando você já vai para a bancada preparar cores, comparar receitas ou planejar luz e acabamentos.',
     steps: [
@@ -151,7 +151,7 @@ export const moduleGuides = {
       'Quando você sabe o nome de uma técnica (ex.: zenital, glaze, wet palette, verniz) e quer ir direto à aula ou ficha certa.',
     steps: [
       'Digite o termo desejado na busca.',
-      'Use os botões de filtro para restringir entre cursos, projetos, fichas ou biblioteca.',
+      'Use os botões de filtro para restringir entre cursos, projetos, fichas ou manuais em PDF.',
       'Clique em qualquer resultado para abrir direto no ponto indicado e voltar mantendo o termo buscado.',
     ],
   },
@@ -188,13 +188,13 @@ export const moduleGuides = {
     steps: [
       'Compare as quatro etapas visuais do primer às luzes finais para entender a ordem de aplicação.',
       'Clique em qualquer cor das Fichas de pintura abaixo para abrir os ingredientes direto em Misturar tintas.',
-      'Acesse Dicas práticas ou Biblioteca de PDFs para checklists e referências externas creditadas.',
+      'Consulte os Manuais em PDF no fim de Dicas práticas para checklists e referências externas creditadas.',
     ],
   },
   academyProjects: {
-    title: 'Como funcionam Projetos e Treinos',
+    title: 'Como funcionam os Projetos por estilo',
     purpose:
-      'Galeria curada de pinturas completas e treinos curtos organizados por estilo (cel shading, grimdark, NMM, anime, velocidade) com créditos aos autores originais.',
+      'Galeria curada de pinturas completas organizadas por estilo (cel shading, grimdark, NMM, anime, velocidade) com créditos aos autores originais.',
     whenToUse:
       'Para buscar inspiração em um estilo específico ou encontrar estudos em português filtrando por visualizações e curtidas.',
     steps: [

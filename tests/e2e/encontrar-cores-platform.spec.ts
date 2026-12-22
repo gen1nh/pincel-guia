@@ -9,7 +9,9 @@ import { expect, test, type Page } from '@playwright/test';
  * writing 0 drops, and backup import reporting per section.
  */
 
-const findColorsHeading = /encontrar cores|find colors|encontrar colores/i;
+// Figma fechado: Encontrar cores abre em Buscar tinta (H1 da tarefa).
+const findColorsHeading =
+  /buscar tinta|encontrar cores|find (a )?paint|find colors|buscar pintura|encontrar colores/i;
 const referenceText =
   /refer[êe]ncia|reference|foto|photo|imagem|image|cor\s*\/\s*hex|color\s*\/\s*hex/i;
 
@@ -251,9 +253,9 @@ test('backup com wishlist inválida relata por seção e não importa', async ({
   await page.goto('/meu-atelie');
   // Backup opens as a modal from the atelier, no accordion section.
   await page
-    .getByRole('button', { name: 'Backup de receitas', exact: true })
+    .getByRole('button', { name: 'Backup', exact: true })
     .click();
-  const backup = page.getByRole('dialog', { name: 'Backup de receitas' });
+  const backup = page.getByRole('dialog', { name: 'Backup' });
   await expect(backup).toBeVisible();
   const payload = JSON.stringify({
     version: 4,

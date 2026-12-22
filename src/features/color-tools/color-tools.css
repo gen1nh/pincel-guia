@@ -15,7 +15,7 @@
   height: 20px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--text) 10%, transparent);
-  font: 700 0.8125rem/1 var(--font-code);
+  font: 700 0.875rem/1 var(--font-code);
   flex: none;
 }
 .color-mode-tabs button[aria-pressed='true'] .color-step-num {
@@ -27,7 +27,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent-brand) 18%, var(--bg));
   color: var(--accent-brand);
-  font: 700 0.8125rem/1.35 var(--font-code);
+  font: 700 0.875rem/1.35 var(--font-code);
 }
 .color-bench-badge {
   display: inline-flex;
@@ -38,7 +38,6 @@
   border-radius: var(--radius-pill);
   background: var(--field);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -48,7 +47,6 @@
 }
 .color-bench-badge:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 
 .inventory-filter-block {
@@ -70,7 +68,6 @@
   display: grid;
   gap: 12px;
   padding-top: 8px;
-  border-top: 1px solid var(--rim);
 }
 .inventory-section-block h3 {
   margin: 0;
@@ -230,7 +227,6 @@
 }
 .color-filters-open {
   padding-top: 14px;
-  border-top: 1px solid var(--rim);
 }
 .color-filters-open .studio-filter-controls {
   display: grid;
@@ -326,7 +322,6 @@
   padding: 12px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .color-catalog-group-head {
   display: flex;
@@ -341,7 +336,7 @@
 }
 .color-catalog-group-head span {
   color: var(--muted);
-  font: 600 0.8125rem/1.2 var(--font-code);
+  font: 600 0.875rem/1.2 var(--font-code);
 }
 .color-result-item {
   display: grid;
@@ -397,7 +392,7 @@
   text-overflow: ellipsis;
 }
 .color-swatch-meta small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -463,7 +458,6 @@
   padding: 16px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .inventory-bench-rail {
   position: sticky;
@@ -492,7 +486,6 @@
   display: grid;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--rim);
 }
 .inventory-rail-actions > button {
   width: 100%;
@@ -554,7 +547,6 @@
   border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
   cursor: pointer;
   transition:
@@ -563,7 +555,6 @@
 }
 .brand-summary-card:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .brand-summary-card[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent-brand) 14%, var(--bg));
@@ -584,7 +575,7 @@
   text-overflow: ellipsis;
 }
 .brand-summary-head span {
-  font: 600 0.8125rem/1 var(--font-code);
+  font: 600 0.875rem/1 var(--font-code);
   color: var(--muted);
   flex: none;
 }
@@ -614,11 +605,9 @@
   overflow: hidden;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
   transition: box-shadow var(--motion-ui);
 }
 .paint-square-card:hover {
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .paint-square-swatch {
   position: relative;
@@ -634,7 +623,7 @@
   border-radius: 6px;
   background: rgb(11 11 12 / 78%);
   color: #f3efe6;
-  font: 600 0.8125rem/1.3 var(--font-code);
+  font: 600 0.875rem/1.3 var(--font-code);
   letter-spacing: 0.02em;
 }
 .paint-finish-pill {
@@ -645,7 +634,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   backdrop-filter: blur(4px);
@@ -666,7 +655,7 @@
   -webkit-box-orient: vertical;
 }
 .paint-square-body small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.3;
   color: var(--muted);
   overflow: hidden;
@@ -679,14 +668,13 @@
   justify-content: space-between;
   gap: 6px;
   padding: 6px 8px 8px;
-  border-top: 1px solid var(--rim);
 }
 .paint-square-owned {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
@@ -710,7 +698,6 @@
   border-radius: var(--radius-control);
   background: var(--field);
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
   cursor: pointer;
 }
 .color-result-tools .paint-square-action {
@@ -722,8 +709,7 @@
   border-radius: var(--radius-control);
   background: var(--field);
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -813,7 +799,6 @@
   padding: 12px;
   border-radius: var(--radius-panel);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .correction-photo-bar {
   display: flex;
@@ -829,8 +814,7 @@
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .correction-hover-dot {
   width: 14px;
@@ -860,7 +844,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: #ffffff;
   background: #0b0b0c;
@@ -887,7 +871,6 @@
   border-radius: 50%;
   background: var(--bg);
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .correction-step-card {
   display: grid;
@@ -898,7 +881,6 @@
   padding: 14px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .correction-step-head {
   display: flex;
@@ -907,7 +889,7 @@
   gap: 8px;
 }
 .correction-step-pill {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--accent-brand);
   letter-spacing: 0.01em;
@@ -928,7 +910,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px solid var(--rim);
 }
 .correction-drops-inline {
   display: inline-flex;
@@ -939,7 +920,6 @@
   padding: 0 4px 0 12px;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
@@ -955,7 +935,6 @@
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: transparent;
   color: var(--text);
-  border-left: 1px solid var(--rim);
   text-align: center;
   font-weight: 700;
 }
@@ -996,7 +975,6 @@
   padding: 14px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .correction-card-paint {
   display: flex;
@@ -1036,7 +1014,7 @@
 }
 .correction-total-hint {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .correction-drop-badge {
   flex: 0 0 auto;
@@ -1044,21 +1022,14 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);
-  font: 700 0.8125rem/1.35 var(--font-code);
+  font: 700 0.875rem/1.35 var(--font-code);
   white-space: nowrap;
-}
-.correction-card-meta-row .studio-tag-pill {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent-brand) 16%, transparent);
-  color: var(--accent-brand);
-  font: 700 0.8125rem/1.3 var(--font-code);
 }
 .correction-comparison {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .correction-comparison > span {
@@ -1072,11 +1043,11 @@
 }
 .correction-comparison small {
   font-family: var(--font-code);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .correction-paint-meta {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 .correction-open-mix {
@@ -1096,7 +1067,6 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .equivalents-source-card strong,
 .equivalents-source-card small {
@@ -1122,7 +1092,6 @@
   padding: 10px 12px;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .equivalents-row-info {
   display: grid;
@@ -1194,7 +1163,7 @@
     gap: 6px;
     min-height: 44px;
     padding: 8px 10px;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 }
 @media (max-width: 420px) {
@@ -1247,7 +1216,6 @@
   border-radius: var(--radius-pill);
   background: var(--field);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -1320,7 +1288,6 @@
   padding: 12px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .reference-recipe-meta {
   display: grid;
@@ -1355,11 +1322,6 @@
   background: color-mix(in srgb, var(--accent-brand) 14%, var(--field));
   font-size: 0.875rem;
   font-weight: 600;
-}
-.studio-tag-pill.is-warning {
-  background: color-mix(in srgb, var(--accent-brand) 22%, var(--field));
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--accent-brand);
 }
 .reference-unlock-body {
   display: grid;
@@ -1419,7 +1381,6 @@
   border-radius: var(--radius-control);
   background: var(--field);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .session-paints-color {
   display: inline-flex;
@@ -1475,7 +1436,6 @@
   border-radius: var(--radius-control);
   background: var(--field);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .paint-dialog-head-actions {
   display: flex;
@@ -1490,7 +1450,6 @@
 .paint-detail-swatch {
   min-height: 64px;
   border-radius: var(--radius-control);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .paint-detail-meta {
   display: grid;
@@ -1510,7 +1469,7 @@
 }
 .paint-detail-facts dt {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .paint-detail-facts dd {
@@ -1630,7 +1589,6 @@
   display: grid;
   gap: var(--space-group);
   padding-top: var(--space-group);
-  border-top: 1px solid var(--rim);
 }
 .color-filters-panel .studio-filter-controls {
   display: grid;
@@ -1707,7 +1665,7 @@
 }
 .reference-recipe-confidence,
 .color-row-distance {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .reference-recipe-card {
@@ -1728,7 +1686,6 @@
   padding: 8px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .color-swatch-row {
   grid-template-columns: 56px minmax(0, 1fr);
@@ -1749,7 +1706,7 @@
   font-size: 0.9375rem;
 }
 .color-swatch-meta small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .color-result-item .color-result-tools {
   flex-wrap: nowrap;
@@ -1777,7 +1734,6 @@
   padding: 8px;
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .paint-row-swatch {
   width: 56px;
@@ -1804,7 +1760,7 @@ span.paint-row-swatch {
   text-overflow: ellipsis;
 }
 .paint-row-body small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1825,7 +1781,6 @@ span.paint-row-swatch {
   border-radius: var(--radius-pill);
   background: var(--field);
   color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
   cursor: pointer;
 }
 .paint-row-actions .paint-square-action.is-wanted {
@@ -1838,7 +1793,6 @@ span.paint-row-swatch {
   padding: 0 14px;
   border-radius: var(--radius-pill);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   font-size: 0.875rem;
   color: var(--text);
   white-space: nowrap;
@@ -1863,7 +1817,6 @@ span.paint-row-swatch {
   border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
   cursor: pointer;
 }
@@ -1985,7 +1938,7 @@ span.paint-row-swatch {
 }
 .color-tool .studio-stat-grid dt,
 .color-tool .studio-stat-grid dd {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 @media (min-width: 900px) {
   .correction-grid {
@@ -2054,9 +2007,6 @@ span.paint-row-swatch {
     top: auto;
     bottom: 12px;
     z-index: 20;
-    box-shadow:
-      inset 0 0 0 1px var(--rim-strong),
-      0 16px 40px rgb(0 0 0 / 45%);
   }
 }
 @media (max-width: 640px) {
@@ -2112,7 +2062,7 @@ span.paint-row-swatch {
     gap: 4px;
     min-height: 44px;
     padding: 0 8px;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -2211,7 +2161,6 @@ span.paint-row-swatch {
 .reference-recommendation {
   gap: 12px;
   padding: var(--space-group);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .reference-recommendation-title {
   margin: 0;
@@ -2351,9 +2300,6 @@ span.paint-row-swatch {
   padding: 4px;
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--rim-strong),
-    0 16px 40px rgb(0 0 0 / 45%);
 }
 .paint-row-menu button {
   display: flex;
@@ -2417,4 +2363,338 @@ span.paint-row-swatch {
 .correction-fresh > h3 {
   margin: 0;
   font-size: 1rem;
+}
+
+/* ---- Redesign Figma fechado (frente C): cor ----------------------
+   Chips de ferramenta 44px no tamanho do texto (rolagem no mobile
+   com o ativo visível), destaque por fill sem borda laranja,
+   botões empilhados/pares na mesma largura (.pg-actions), swatch
+   encostando topo/base (.pg-swatch-fill), sem tag/microtexto. */
+.color-tool .tool-modes.color-mode-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.color-tool .tool-modes.color-mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+.color-tool .tool-modes.color-mode-tabs button {
+  flex: 0 0 auto;
+  min-height: var(--chip-height);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.color-tool .tool-modes.color-mode-tabs button[aria-selected='true'] {
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent-brand);
+}
+.reference-name-search {
+  display: grid;
+  gap: var(--space-2);
+}
+.reference-name-search > label {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.reference-name-search .search-field,
+.inventory-search-row .search-field,
+.catalog-search-row .search-field {
+  width: 100%;
+  max-width: none;
+}
+.reference-name-results {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reference-name-results button {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.reference-name-results button:hover {
+  background: var(--surface-hover);
+}
+.reference-name-results .catalog-swatch {
+  width: 56px;
+  min-height: 56px;
+}
+.reference-name-results span:last-child {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.reference-name-results small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Recomendação protagonista: fill elevado, sem borda laranja. */
+.reference-recommendation {
+  background: var(--surface-raised);
+}
+.reference-recommendation-title {
+  margin: 0;
+  color: var(--accent-brand);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.reference-recommendation-main {
+  align-items: stretch;
+}
+.reference-recommendation-swatch {
+  height: auto;
+  min-height: 96px;
+}
+.reference-recommendation-meta {
+  align-content: center;
+}
+.color-catalog-results.is-highlighted {
+  box-shadow: none;
+  background: var(--surface-raised);
+}
+.reference-unlock-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+}
+.reference-unlock-card h3 {
+  margin: 0;
+}
+.reference-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.color-result-item .color-result-tools {
+  min-width: min(100%, 17rem);
+}
+/* Minhas tintas reorganizada. */
+.inventory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.inventory-controls .inventory-tabs,
+.inventory-persistence .tool-modes {
+  flex: 0 1 auto;
+}
+.inventory-persistence {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: end;
+  margin-inline-start: auto;
+}
+.inventory-persistence-note {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 0.875rem;
+  text-align: right;
+}
+.inventory-scan-actions {
+  width: 100%;
+}
+.inventory-scan-actions > :is(button, label) {
+  min-height: var(--touch-target);
+}
+.inventory-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.inventory-search-row > .studio-filter-bar {
+  width: 100%;
+}
+.inventory-search-row .color-filters-toggle {
+  justify-self: start;
+}
+.inventory-ocr-check {
+  display: grid;
+  gap: var(--space-3);
+  background: var(--surface-raised);
+}
+.inventory-ocr-check h3,
+.inventory-ocr-check p {
+  margin: 0;
+}
+.inventory-ocr-actions {
+  grid-column: 1 / -1;
+}
+.inventory-ocr-retry {
+  position: relative;
+  cursor: pointer;
+}
+.inventory-ocr-retry:has(:focus-visible) {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.inventory-empty-box {
+  width: 100%;
+  justify-items: stretch;
+}
+.inventory-empty-box .pg-actions {
+  width: 100%;
+}
+@media (min-width: 1100px) {
+  .inventory-stage .paint-row-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .inventory-controls {
+    display: grid;
+  }
+  .inventory-controls .tool-modes {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inventory-persistence {
+    justify-items: stretch;
+    margin-inline-start: 0;
+  }
+  .inventory-persistence-note {
+    text-align: left;
+  }
+}
+/* Tenho 44px nomeado, sem checkbox nativo. */
+.paint-owned-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--selection);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.paint-owned-toggle:hover {
+  background: var(--surface-hover);
+}
+.paint-owned-toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent-brand) 18%, var(--field));
+  box-shadow: inset 0 0 0 1px var(--accent-brand);
+}
+.paint-row {
+  align-items: stretch;
+}
+.paint-row-swatch {
+  min-height: 56px;
+}
+.paint-row-body {
+  align-self: center;
+}
+.paint-row-actions {
+  align-self: center;
+}
+.brand-catalog-more > button {
+  width: 100%;
+  min-height: var(--touch-target);
+}
+.catalog-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.catalog-search-row > .studio-filter-bar {
+  width: 100%;
+}
+.catalog-search-row .color-filters-toggle {
+  justify-self: start;
+}
+/* Detalhe: terços iguais sem borda decorativa. */
+.paint-detail-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.paint-detail-thirds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 560px) {
+  .paint-detail-thirds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paint-detail-thirds > :last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+.equivalents-row-meta {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.equivalents-actions > :is(button, a) {
+  min-height: var(--touch-target);
+}
+/* Corrigir: foto de cada cor no seu painel, largura total. */
+.correction-panel-photo {
+  position: relative;
+  width: 100%;
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+.correction-panel-photo:has(:focus-visible) {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.correction-step-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.inventory-upload.tool-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  justify-content: center;
+}
+.inventory-upload.tool-primary .image-upload-badge {
+  background: transparent;
+  color: var(--on-accent);
+}
+.inventory-upload.tool-primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--accent-brand));
+}
+@media (min-width: 1100px) {
+  .inventory-stage .brand-row-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.inventory-controls .tool-modes button {
+  min-width: 0;
+  padding-inline: var(--space-2);
+  white-space: normal;
+  text-align: center;
+}
+.inventory-scan-actions > :is(button, label) {
+  flex: 1 1 10rem;
+  width: auto;
+  justify-content: center;
 }

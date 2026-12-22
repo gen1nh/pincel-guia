@@ -4,7 +4,6 @@ import {
   Calculator,
   Camera,
   Copy,
-  Download,
   Palette,
   Plus,
   SlidersHorizontal,
@@ -25,7 +24,6 @@ import {
 import { IMAGE_LIMITS } from '../../domain/site-config';
 import {
   copyTextToClipboard,
-  downloadBlob,
   downscaleImageFile,
   loadSamplePhotoFile,
 } from '../../infrastructure/file-io';
@@ -33,7 +31,6 @@ import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
 import {
   customPaintKinds,
-  customPaintToCatalogPaint,
   migrateAllPaintSelections,
   paintKey,
   replacePaintSelectionId,
@@ -390,7 +387,6 @@ export function PaintInventory({
     () => paints.filter((paint) => ids.has(paintKey(paint))),
     [paints, ids],
   );
-  const activeShelf = listMode === 'wishlist' ? wishlistItems : ownedItems;
 
   const filteredCatalog = useMemo(() => {
     const source = listMode === 'wishlist' ? wishlistItems : paints;
@@ -511,14 +507,6 @@ export function PaintInventory({
     query,
   ]);
 
-  const previewPaints = useMemo(() => {
-    if (listMode !== 'owned') return activeShelf.slice(0, 18);
-    const customPreview = selection.customPaints
-      .filter((custom) => ids.has(custom.id))
-      .map(customPaintToCatalogPaint);
-    return [...customPreview, ...activeShelf].slice(0, 18);
-  }, [listMode, selection.customPaints, ids, activeShelf]);
-
   function handleBrandSelect(next: string) {
     setSelectedBrand(next);
     setSelectedRange('');
@@ -633,7 +621,7 @@ export function PaintInventory({
   return (
     <div className="inventory-workbench">
       <section className="tool-surface inventory-stage">
-        <div className="color-results-head">
+        <div className="inventory-controls">
           <div
             className="tool-modes inventory-tabs"
             role="group"
@@ -654,31 +642,81 @@ export function PaintInventory({
               {t.wishlist.tabWishlist} ({wantedIds.size})
             </button>
           </div>
-          {listMode === 'owned' && (
-            <div className="inventory-scan-actions">
-              <label className="image-upload is-loaded tool-compact inventory-upload">
-                <span className="image-upload-badge" aria-hidden="true">
-                  <Camera size={15} />
-                </span>
-                <strong>
-                  {reading ? t.inventory.readingLabel : t.inventory.readLabel}
-                </strong>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  aria-label={t.inventory.readLabel}
-                  disabled={reading}
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    if (file) void readLabel(file);
-                    event.currentTarget.value = '';
-                  }}
-                />
-              </label>
+          <div className="inventory-persistence">
+            <div
+              className="tool-modes"
+              role="group"
+              aria-label={t.inventory.selectionModeLabel}
+            >
+              <button
+                type="button"
+                aria-pressed={selection.mode === 'session'}
+                onClick={() => changeMode('session')}
+              >
+                {t.inventory.modeSession}
+              </button>
+              <button
+                type="button"
+                aria-pressed={selection.mode === 'saved'}
+                onClick={() => changeMode('saved')}
+              >
+                {t.inventory.modeSaved}
+              </button>
+            </div>
+            <p className="muted inventory-persistence-note">
+              {selection.mode === 'session'
+                ? t.inventory.modeSessionHint
+                : t.inventory.modeSavedHint}
+              {sessionOnlyCount > 0
+                ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
+                : ''}
+            </p>
+            {sessionOnlyCount > 0 && (
               <button
                 type="button"
                 className="tool-secondary tool-compact"
+                onClick={saveSession}
+              >
+                {t.inventory.saveSessionBtn}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {listMode === 'owned' && (
+          <div className="pg-actions pg-actions--row inventory-scan-actions">
+            <label className="image-upload is-loaded inventory-upload tool-primary">
+              <span className="image-upload-badge" aria-hidden="true">
+                <Camera size={15} />
+              </span>
+              <strong>
+                {reading ? t.inventory.readingLabel : t.inventory.readLabel}
+              </strong>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                aria-label={t.inventory.readLabel}
+                disabled={reading}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file) void readLabel(file);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="tool-secondary"
+              aria-haspopup="dialog"
+              onClick={() => customDialogRef.current?.showModal()}
+            >
+              <Plus size={15} aria-hidden="true" /> {t.inventory.customTitle}
+            </button>
+            {ids.size === 0 && (
+              <button
+                type="button"
+                className="tool-secondary"
                 disabled={reading}
                 onClick={() => {
                   void loadSamplePhotoFile(
@@ -692,18 +730,18 @@ export function PaintInventory({
                 <Sparkles size={14} aria-hidden="true" />{' '}
                 {t.common.trySamplePhoto}
               </button>
-              {reading && (
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  onClick={cancelOcr}
-                >
-                  {t.inventory.ocrCancel}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+            {reading && (
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={cancelOcr}
+              >
+                {t.inventory.ocrCancel}
+              </button>
+            )}
+          </div>
+        )}
 
         {listMode === 'owned' && !reading && !message && (
           <small className="muted">{t.inventory.privacyBeforeUpload}</small>
@@ -780,12 +818,14 @@ export function PaintInventory({
           </div>
         )}
 
-        <div className="color-search-first">
+        <div className="color-search-first inventory-search-row">
           <FilterBar
             as="div"
             variant="inline"
             ariaLabel={t.inventory.searchLabel}
             search={{
+              id: 'inventory-search',
+              label: t.inventory.searchLabel,
               ariaLabel: t.inventory.searchLabel,
               placeholder: t.inventory.searchPlaceholder,
               value: query,
@@ -883,45 +923,6 @@ export function PaintInventory({
                   : undefined
               }
             />
-            <div className="inventory-section-block">
-              <div
-                className="tool-modes"
-                role="group"
-                aria-label={t.inventory.selectionModeLabel}
-              >
-                <button
-                  type="button"
-                  aria-pressed={selection.mode === 'session'}
-                  onClick={() => changeMode('session')}
-                >
-                  {t.inventory.modeSession}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={selection.mode === 'saved'}
-                  onClick={() => changeMode('saved')}
-                >
-                  {t.inventory.modeSaved}
-                </button>
-              </div>
-              <small className="muted">
-                {selection.mode === 'session'
-                  ? t.inventory.modeSessionHint
-                  : t.inventory.modeSavedHint}
-                {sessionOnlyCount > 0
-                  ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
-                  : ''}
-              </small>
-              {sessionOnlyCount > 0 && (
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  onClick={saveSession}
-                >
-                  {t.inventory.saveSessionBtn}
-                </button>
-              )}
-            </div>
           </div>
         )}
 
@@ -950,15 +951,22 @@ export function PaintInventory({
         )}
         {storageMessage && <p role="alert">{storageMessage}</p>}
         {ocrCandidates.length > 0 && (
-          <div className="inventory-section-block">
+          <div className="pg-panel inventory-ocr-check">
             <h3>{t.inventory.ocrCandidatesTitle}</h3>
+            {ocrText && (
+              <p className="muted">
+                {formatMessage(t.inventory.ocrReadText, {
+                  text: ocrText.slice(0, 120),
+                })}
+              </p>
+            )}
             <ul className="inventory-list">
               {ocrCandidates.map((paint) => {
                 const alreadyOwned = ids.has(paintKey(paint));
                 return (
                   <li key={paintKey(paint)}>
                     <span
-                      className="inventory-swatch"
+                      className="inventory-swatch pg-swatch-fill"
                       style={{ background: paint.hex }}
                       aria-hidden="true"
                     />
@@ -969,26 +977,34 @@ export function PaintInventory({
                         <code>{paint.hex.toUpperCase()}</code>
                       </small>
                     </span>
-                    <button
-                      type="button"
-                      className="tool-primary tool-compact"
-                      disabled={alreadyOwned}
-                      onClick={() => toggleOwned(paint, true)}
-                    >
-                      {alreadyOwned
-                        ? t.imageExtractor.inStockBadge
-                        : t.inventory.ocrConfirmOwned}
-                    </button>
-                    <button
-                      type="button"
-                      className="tool-secondary tool-compact"
-                      onClick={() => {
-                        setQuery(paint.code || paint.name);
-                        setLimit(24);
-                      }}
-                    >
-                      {t.inventory.ocrUseSearch}
-                    </button>
+                    <span className="pg-actions pg-actions--pair inventory-ocr-actions">
+                      <button
+                        type="button"
+                        className="tool-primary"
+                        disabled={alreadyOwned}
+                        onClick={() => toggleOwned(paint, true)}
+                      >
+                        {alreadyOwned
+                          ? t.imageExtractor.inStockBadge
+                          : t.inventory.ocrConfirmRead}
+                      </button>
+                      <label className="tool-secondary inventory-ocr-retry">
+                        {t.inventory.ocrRetryPhoto}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="sr-only"
+                          aria-label={t.inventory.ocrRetryPhoto}
+                          disabled={reading}
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0];
+                            if (file) void readLabel(file);
+                            event.currentTarget.value = '';
+                          }}
+                        />
+                      </label>
+                    </span>
                   </li>
                 );
               })}
@@ -1034,10 +1050,10 @@ export function PaintInventory({
                     ? t.wishlist.emptyWishlist
                     : t.inventory.emptyOwned}
               </p>
-              {hasFilters && (
+              {hasFilters ? (
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="tool-secondary"
                   onClick={() => {
                     setQuery('');
                     setSelectedBrand('');
@@ -1048,6 +1064,23 @@ export function PaintInventory({
                 >
                   {t.common.clearFilters}
                 </button>
+              ) : (
+                <span className="pg-actions pg-actions--pair">
+                  <button
+                    type="button"
+                    className="tool-primary"
+                    onClick={onOpenColorPicker}
+                  >
+                    {t.colorModes.search}
+                  </button>
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    onClick={() => navigateStudio('/encontrar-cores/marcas')}
+                  >
+                    {t.colorModes.brands}
+                  </button>
+                </span>
               )}
             </div>
           )}
@@ -1181,107 +1214,102 @@ export function PaintInventory({
 
         {listMode === 'owned' && (
           <>
-            <button
-              type="button"
-              className="tool-secondary tool-compact"
-              aria-haspopup="dialog"
-              onClick={() => customDialogRef.current?.showModal()}
-            >
-              <Plus size={15} aria-hidden="true" /> {t.inventory.customTitle}
-            </button>
             <StudioDialog
               dialogRef={customDialogRef}
               title={t.inventory.customTitle}
             >
-            <div className="inventory-section-block">
-              <small className="muted">{t.inventory.customHint}</small>
-              <label>
-                {t.inventory.customNameLabel}
-                <input
-                  type="text"
-                  value={customName}
-                  maxLength={80}
-                  placeholder={t.inventory.customNamePlaceholder}
-                  onChange={(event) => setCustomName(event.target.value)}
-                />
-              </label>
-              <label>
-                {t.inventory.customHexLabel}
-                <span className="inventory-scan-actions">
-                  <input
-                    type="color"
-                    aria-label={t.inventory.customHexLabel}
-                    value={
-                      /^#[0-9a-f]{6}$/i.test(customHex) ? customHex : '#3366aa'
-                    }
-                    onChange={(event) => setCustomHex(event.target.value)}
-                  />
+              <div className="inventory-section-block">
+                <small className="muted">{t.inventory.customHint}</small>
+                <label>
+                  {t.inventory.customNameLabel}
                   <input
                     type="text"
-                    value={customHex}
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    onChange={(event) => setCustomHex(event.target.value)}
+                    value={customName}
+                    maxLength={80}
+                    placeholder={t.inventory.customNamePlaceholder}
+                    onChange={(event) => setCustomName(event.target.value)}
                   />
-                </span>
-              </label>
-              <label>
-                {t.inventory.customKindLabel}
-                <select
-                  value={customKind}
-                  onChange={(event) =>
-                    setCustomKind(event.target.value as CustomPaintKind)
-                  }
+                </label>
+                <label>
+                  {t.inventory.customHexLabel}
+                  <span className="inventory-scan-actions">
+                    <input
+                      type="color"
+                      aria-label={t.inventory.customHexLabel}
+                      value={
+                        /^#[0-9a-f]{6}$/i.test(customHex)
+                          ? customHex
+                          : '#3366aa'
+                      }
+                      onChange={(event) => setCustomHex(event.target.value)}
+                    />
+                    <input
+                      type="text"
+                      value={customHex}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      onChange={(event) => setCustomHex(event.target.value)}
+                    />
+                  </span>
+                </label>
+                <label>
+                  {t.inventory.customKindLabel}
+                  <select
+                    value={customKind}
+                    onChange={(event) =>
+                      setCustomKind(event.target.value as CustomPaintKind)
+                    }
+                  >
+                    {customPaintKinds.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {kindLabel(kind)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.inventory.customStrengthLabel}
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={customStrength}
+                    placeholder="1"
+                    onChange={(event) => setCustomStrength(event.target.value)}
+                  />
+                  <small className="muted">
+                    {t.inventory.customStrengthHint}
+                  </small>
+                </label>
+                <div
+                  className="tool-modes"
+                  role="group"
+                  aria-label={t.inventory.selectionModeLabel}
                 >
-                  {customPaintKinds.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {kindLabel(kind)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t.inventory.customStrengthLabel}
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={customStrength}
-                  placeholder="1"
-                  onChange={(event) => setCustomStrength(event.target.value)}
-                />
-                <small className="muted">
-                  {t.inventory.customStrengthHint}
-                </small>
-              </label>
-              <div
-                className="tool-modes"
-                role="group"
-                aria-label={t.inventory.selectionModeLabel}
-              >
+                  <button
+                    type="button"
+                    aria-pressed={!customPersistValue}
+                    onClick={() => setCustomPersist(false)}
+                  >
+                    {t.inventory.modeSession}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={customPersistValue}
+                    onClick={() => setCustomPersist(true)}
+                  >
+                    {t.inventory.modeSaved}
+                  </button>
+                </div>
                 <button
                   type="button"
-                  aria-pressed={!customPersistValue}
-                  onClick={() => setCustomPersist(false)}
+                  className="tool-primary tool-compact"
+                  onClick={submitCustom}
                 >
-                  {t.inventory.modeSession}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={customPersistValue}
-                  onClick={() => setCustomPersist(true)}
-                >
-                  {t.inventory.modeSaved}
+                  <Plus size={15} aria-hidden="true" />{' '}
+                  {t.inventory.customAddBtn}
                 </button>
               </div>
-              <button
-                type="button"
-                className="tool-primary tool-compact"
-                onClick={submitCustom}
-              >
-                <Plus size={15} aria-hidden="true" /> {t.inventory.customAddBtn}
-              </button>
-            </div>
             </StudioDialog>
           </>
         )}
@@ -1305,20 +1333,8 @@ export function PaintInventory({
           </span>
         </div>
 
-        {previewPaints.length > 0 && (
-          <div className="inventory-swatch-preview" aria-hidden="true">
-            {previewPaints.map((paint) => (
-              <span
-                key={`${paintKey(paint)}-${paint.name}`}
-                style={{ background: paint.hex }}
-                title={`${paint.name} (${paint.brand})`}
-              />
-            ))}
-          </div>
-        )}
-
         {listMode === 'owned' ? (
-          <div className="inventory-rail-actions">
+          <div className="pg-actions inventory-rail-actions">
             {onExtractImage && (
               <button
                 type="button"
@@ -1341,7 +1357,7 @@ export function PaintInventory({
             )}
           </div>
         ) : (
-          <div className="inventory-rail-actions">
+          <div className="pg-actions inventory-rail-actions">
             {onOpenBudget && wishlistItems.length > 0 && (
               <button
                 type="button"
@@ -1369,10 +1385,10 @@ export function PaintInventory({
               </button>
             )}
             {wishlistItems.length > 0 && (
-              <div className="wishlist-actions">
+              <div className="pg-actions wishlist-actions">
                 <button
                   type="button"
-                  className="tool-secondary tool-compact"
+                  className="tool-secondary"
                   onClick={async () => {
                     try {
                       await copyTextToClipboard(
@@ -1385,21 +1401,6 @@ export function PaintInventory({
                   }}
                 >
                   <Copy size={14} aria-hidden="true" /> {t.wishlist.copyListBtn}
-                </button>
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  onClick={() => {
-                    downloadBlob(
-                      new Blob([formatWishlistExportText(wishlistItems)], {
-                        type: 'text/plain;charset=utf-8',
-                      }),
-                      'lista-tintas-pincel-guia.txt',
-                    );
-                  }}
-                >
-                  <Download size={14} aria-hidden="true" />{' '}
-                  {t.wishlist.downloadListBtn}
                 </button>
               </div>
             )}

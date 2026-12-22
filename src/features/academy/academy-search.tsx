@@ -267,6 +267,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
   const [level, setLevel] = useState(() => readFilter('nivel'));
   const [kind, setKind] = useState(() => readFilter('tipo'));
   const [limit, setLimit] = useState(16);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
     input.current?.focus();
   }, []);
@@ -307,12 +308,18 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
       : entries;
   useStaggerEntrance(resultList, 'li', `${term}:${kind}:${technique}:${level}`);
   const results = showResults
-    ? ranked.filter(
-        (item) =>
-          (!kind || item.kind === kind) &&
-          (!level || item.level === level) &&
-          (!technique || item.techniques.some((value) => value === technique)),
-      )
+    ? ranked
+        .filter(
+          (item, index, all) =>
+            all.findIndex((entry) => entry.url === item.url) === index,
+        )
+        .filter(
+          (item) =>
+            (!kind || item.kind === kind) &&
+            (!level || item.level === level) &&
+            (!technique ||
+              item.techniques.some((value) => value === technique)),
+        )
     : [];
 
   function update(values: Record<string, string>) {
@@ -356,7 +363,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
           },
         }}
         selects={
-          showResults
+          showResults && filtersOpen
             ? [
                 {
                   label: t.academy.typeLabel,
@@ -406,6 +413,57 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
             : undefined
         }
       />
+      {showResults && (
+        <div className="academy-search-filter-row">
+          <button
+            type="button"
+            className="tool-secondary"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            {t.academy.typeLabel} · {t.academy.techniqueLabel} ·{' '}
+            {t.academy.levelLabel}
+            {hasFilters
+              ? ` (${[kind, technique, level].filter(Boolean).length})`
+              : ''}
+          </button>
+          {kind && (
+            <button
+              type="button"
+              className="tool-filter"
+              onClick={() => update({ tipo: '' })}
+            >
+              {t.academy.typeLabel}:{' '}
+              {t.academy.kinds[kind as keyof typeof t.academy.kinds]} ×
+            </button>
+          )}
+          {technique && (
+            <button
+              type="button"
+              className="tool-filter"
+              onClick={() => update({ tecnica: '' })}
+            >
+              {t.academy.techniqueLabel}:{' '}
+              {
+                t.academy.techniques[
+                  technique as keyof typeof t.academy.techniques
+                ]
+              }{' '}
+              ×
+            </button>
+          )}
+          {level && (
+            <button
+              type="button"
+              className="tool-filter"
+              onClick={() => update({ nivel: '' })}
+            >
+              {t.academy.levelLabel}:{' '}
+              {t.academy.levels[level as keyof typeof t.academy.levels]} ×
+            </button>
+          )}
+        </div>
+      )}
       {!showResults && (
         <div className="academy-search-suggestions">
           <p className="muted">{t.academy.searchEmptyHint}</p>
@@ -436,6 +494,18 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                 })
               : t.academy.noResults}
           </p>
+          {!results.length && (
+            <button
+              type="button"
+              className="tool-secondary academy-search-clear"
+              onClick={() => {
+                update({ q: '', tipo: '', tecnica: '', nivel: '' });
+                input.current?.focus();
+              }}
+            >
+              {t.academy.clearSearchLabel}
+            </button>
+          )}
           <ul className="academy-search-results" ref={resultList}>
             {results.slice(0, limit).map((item, position) => {
               const Icon = kinds[item.kind];
@@ -511,7 +581,7 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
           {limit < results.length && (
             <button
               type="button"
-              className="tool-secondary"
+              className="tool-secondary academy-search-more"
               onClick={() => setLimit((current) => current + 16)}
             >
               {t.academy.showMore}

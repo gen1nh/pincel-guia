@@ -1,4 +1,5 @@
-import { ArrowUpRight, Bookmark, Heart, Package } from 'lucide-react';
+import { ArrowUpRight, Bookmark, DatabaseBackup } from 'lucide-react';
+import { AnimatedIcon } from '../ui/animated-icon';
 import { MediaCard, MediaGrid } from '../ui/media-card';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
@@ -20,14 +21,15 @@ export type LabTool =
   | 'academy';
 
 export function StudioShortcuts({
+  hasDraft,
   onOpen,
 }: {
+  hasDraft: boolean;
   onOpen: (tool: LabTool) => void;
 }) {
   const { t } = useStudioPreferences();
-  // Suas coisas é atalho, não card: Orçamento já está no topo e o
-  // Backup mora no Meu ateliê, então sobram os três destinos pessoais
-  // numa fileira compacta.
+  // Suas coisas: só Meu ateliê (receitas) e Backup promovido. Estoque e
+  // lista de compra moram em Encontrar cores, sem duplicar aqui.
   const yourThings = [
     {
       id: 'atelier' as const,
@@ -35,18 +37,25 @@ export function StudioShortcuts({
       title: t.shortcuts.atelier.title,
     },
     {
-      id: 'inventory' as const,
-      Icon: Package,
-      title: t.shortcuts.inventory.title,
-    },
-    {
-      id: 'wishlist' as const,
-      Icon: Heart,
-      title: t.shortcuts.wishlist.title,
+      id: 'backup' as const,
+      Icon: DatabaseBackup,
+      title: t.shortcuts.backup.title,
     },
   ];
   return (
     <div className="laboratory-hub">
+      {hasDraft && (
+        <div className="lab-draft-line">
+          <p>{t.shortcuts.draftInProgress}</p>
+          <button
+            type="button"
+            className="tool-primary"
+            onClick={() => onOpen('lab')}
+          >
+            {t.home.ctaResumeMix}
+          </button>
+        </div>
+      )}
       <MediaGrid compact data-location="lab">
         {shortcuts.map(({ id, image }, index) => (
           <MediaCard
@@ -73,12 +82,13 @@ export function StudioShortcuts({
               className="lab-thing-shortcut"
               onClick={() => onOpen(id)}
             >
-              <Icon size={18} aria-hidden="true" />
+              <AnimatedIcon icon={Icon} anim="lift" />
               {title}
-              <ArrowUpRight
+              <AnimatedIcon
+                icon={ArrowUpRight}
                 size={16}
+                anim="slide"
                 className="lab-thing-arrow"
-                aria-hidden="true"
               />
             </button>
           ))}

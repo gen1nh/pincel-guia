@@ -1,7 +1,7 @@
 export type StudioSoundKind = 'success' | 'complete' | 'error';
 
 let audioCtx: AudioContext | null = null;
-let soundEnabled = true;
+let soundEnabled = false;
 
 export function setStudioSoundEnabled(enabled: boolean) {
   soundEnabled = enabled;

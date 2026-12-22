@@ -24,19 +24,15 @@
 .comparison-swatches section {
   overflow-wrap: anywhere;
 }
-.atelier-backup-row {
-  display: flex;
-  justify-content: flex-end;
-}
 .atelier-backup-body {
   display: grid;
   gap: var(--space-group);
-  justify-items: start;
+  justify-items: stretch;
 }
 .atelier-backup-body p {
   margin: 0;
 }
-.recipe-application small {
+.recipe-meta-line {
   display: block;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -57,7 +53,7 @@
 }
 .atelier-summary-count {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .atelier-page .atelier-cards-grid {
@@ -71,14 +67,9 @@
 .atelier-recipe-card {
   display: grid;
   grid-template-rows: 1fr auto;
-  overflow: hidden;
+  position: relative;
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  transition: box-shadow var(--motion-ui);
-}
-.atelier-recipe-card:hover {
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .atelier-card-hero {
   display: grid;
@@ -98,44 +89,18 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 7;
-  box-shadow: inset 0 -1px 0 var(--rim);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
 .atelier-card-body {
   display: grid;
   align-content: start;
   gap: 8px;
-  padding: 12px 12px;
+  padding: var(--space-group);
   width: 100%;
 }
 .atelier-card-body strong {
   font-size: 0.98rem;
   line-height: 1.25;
-}
-.atelier-pigment-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.atelier-pigment-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  font-size: 0.82rem;
-  color: var(--muted);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.atelier-pigment-chip i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
 }
 .atelier-page .saved-actions {
   display: flex;
@@ -143,115 +108,188 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 1px solid var(--rim);
   background: var(--bg);
 }
 .atelier-compare-toggle {
   min-height: 44px;
   padding: 0 12px 0 12px;
-  font-size: 0.82rem;
-}
-.atelier-icon-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 0.875rem;
 }
 
-.atelier-tabs {
-  width: fit-content;
-  max-width: 100%;
+/* ---- Figma fechado: Meu ateliê (só receitas) ---- */
+.atelier-bridge,
+.atelier-backup-panel,
+.atelier-storage-error,
+.atelier-empty-search {
+  display: grid;
+  gap: var(--space-group);
 }
-.atelier-tabs button {
+.atelier-bridge p,
+.atelier-backup-panel p,
+.atelier-storage-error p,
+.atelier-empty-search p {
+  margin: 0;
+}
+.atelier-backup-panel {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.atelier-backup-panel h2 {
+  margin: 0 0 4px;
+}
+.atelier-backup-panel > button {
   min-height: 44px;
-  font-size: 0.9375rem;
 }
-@media (max-width: 640px) {
-  .atelier-tabs {
-    display: flex;
-    width: 100%;
-  }
-  .atelier-tabs button {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: var(--space-2);
-    white-space: normal;
-    line-height: 1.2;
-    text-align: center;
-  }
+.atelier-empty {
+  justify-items: stretch;
+  text-align: left;
+  place-content: stretch;
 }
-.atelier-summary-count {
+.atelier-empty h2,
+.atelier-empty p {
+  margin: 0;
+}
+.atelier-card-meta {
   color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.recipe-meta-line {
+  font-size: 0.875rem;
+}
+.atelier-page .saved-actions {
+  flex-wrap: wrap;
+  padding: var(--space-inline) var(--space-group) var(--space-group);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+.atelier-open-recipe {
+  flex: 1 1 auto;
+}
+.atelier-menu-wrap {
+  position: relative;
+}
+.atelier-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  min-width: min(18rem, 80vw);
+  padding: var(--space-inline);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised, var(--surface));
+  box-shadow: var(--shadow-panel, 0 16px 40px rgb(0 0 0 / 45%));
+}
+.atelier-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inline);
+  min-height: 44px;
+  padding: var(--space-inline) var(--space-group);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
   font-size: 0.9375rem;
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
 }
-.atelier-paints {
+.atelier-menu [role='menuitem']:hover:not(:disabled),
+.atelier-menu [role='menuitem']:focus-visible {
+  background: var(--surface-hover);
+}
+.atelier-menu [role='menuitem']:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.atelier-menu .atelier-menu-danger {
+  color: var(--danger-text, #f0766e);
+}
+.atelier-compare {
   display: grid;
-  gap: 12px;
-  padding: clamp(16px, 2vw, 24px);
+  gap: var(--space-group);
 }
-.atelier-paints-head {
+.atelier-compare-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-inline) var(--space-group);
 }
-.atelier-paints-head h2 {
+.atelier-compare-head h2,
+.atelier-compare-head p {
   margin: 0;
 }
-.atelier-paints-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.atelier-paints-actions button {
-  min-height: 44px;
-  font-size: 0.875rem;
-}
-.atelier-paint-list {
+.atelier-compare-card {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  gap: var(--space-inline);
+  padding: var(--space-group);
+  border-radius: var(--radius-panel);
+  background: var(--field);
+}
+.atelier-compare-card .swatch-block {
+  min-height: clamp(88px, 12vw, 160px);
+  border-radius: var(--radius-control);
+}
+.atelier-compare-card h3,
+.atelier-compare-card p {
+  margin: 0;
+}
+.atelier-compare-card ul {
+  display: grid;
+  gap: var(--space-inline);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.atelier-paint-list li {
+.atelier-compare-card li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-height: 56px;
-  padding: 8px 0;
-  border-top: 1px solid var(--rim);
+  align-items: stretch;
+  gap: var(--space-inline);
+  min-height: 44px;
+  font-size: 0.875rem;
 }
-.atelier-paint-swatch {
+.atelier-compare-swatch {
+  width: 44px;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
-.atelier-paint-name {
+.atelier-backup-scope {
   display: grid;
-  flex: 1 1 180px;
-  min-width: 0;
+  gap: var(--space-inline);
+  font-weight: 700;
+}
+.atelier-backup-scope select {
+  min-height: 48px;
+  width: 100%;
+}
+.atelier-import-report {
+  display: grid;
+  gap: var(--space-inline);
+}
+.atelier-import-report h3,
+.atelier-import-report p {
+  margin: 0;
+}
+.atelier-import-report ul {
+  display: grid;
   gap: 4px;
-  font-size: 0.9375rem;
-}
-.atelier-paint-name span {
-  color: var(--muted);
+  margin: 0;
+  padding-inline-start: 1.25rem;
   font-size: 0.875rem;
-}
-.atelier-paint-remove {
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .atelier-backup-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .atelier-backup-panel > button {
+    width: 100%;
+    justify-content: center;
+  }
+  .comparison-swatches {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

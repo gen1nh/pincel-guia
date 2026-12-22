@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowRight, Play, Youtube } from 'lucide-react';
+import { ArrowUpRight, Play, Youtube } from 'lucide-react';
+import { AnimatedIcon } from '../ui/animated-icon';
 import { motion, useReducedMotion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { useCallback, useEffect, useState } from 'react';
-import { FilterBar } from '../ui/filter-bar';
 import { VideoCover, youtubeEmbedUrl, youtubeWatchUrl } from '../ui/media-card';
 import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
@@ -52,42 +52,20 @@ const studies = [
   },
 ] as const;
 
-const filters = ['all', 'brush', 'drybrush', 'airbrush', 'cel'] as const;
-
-export function StudioGallery() {
+export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
   const { t } = useStudioPreferences();
-  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
   const [viewport, carousel] = useEmblaCarousel({ align: 'start' });
   const reduceMotion = useReducedMotion();
   const [playing, setPlaying] = useState<string>();
-  const visible =
-    filter === 'all'
-      ? studies
-      : studies.filter((study) => study.techniqueKey === filter);
+  const visible = studies;
 
   const focusPlayer = useCallback(
     (frame: HTMLIFrameElement | null) => frame?.focus(),
     [],
   );
-  const [navigation, setNavigation] = useState({
-    previous: false,
-    next: false,
-  });
-
   useEffect(() => {
-    if (!carousel) return;
-    carousel.reInit();
-    const sync = () =>
-      setNavigation({
-        previous: carousel.canScrollPrev(),
-        next: carousel.canScrollNext(),
-      });
-    sync();
-    carousel.on('select', sync).on('reInit', sync);
-    return () => {
-      carousel.off('select', sync).off('reInit', sync);
-    };
-  }, [carousel, filter]);
+    carousel?.reInit();
+  }, [carousel]);
 
   return (
     <section className="studio-gallery" aria-labelledby="studio-gallery-title">
@@ -95,21 +73,10 @@ export function StudioGallery() {
         <h2 id="studio-gallery-title">
           {t.home.galleryEyebrow} <em>{t.home.galleryTitle}</em>
         </h2>
-        <FilterBar
-          as="div"
-          variant="inline"
-          role="group"
-          ariaLabel={t.home.galleryFilterLabel}
-          pills={filters.map((item) => ({
-            id: item,
-            label: t.home.galleryFilters[item],
-            pressed: filter === item,
-            onSelect: () => {
-              setFilter(item);
-              setPlaying(undefined);
-            },
-          }))}
-        />
+        <button type="button" className="tool-secondary" onClick={onAcademy}>
+          {t.home.galleryAcademy}
+          <AnimatedIcon icon={ArrowUpRight} size={16} anim="slide" />
+        </button>
       </header>
       <div
         className="studio-gallery-viewport"
@@ -187,32 +154,6 @@ export function StudioGallery() {
             );
           })}
         </ul>
-      </div>
-      <div
-        className="studio-gallery-controls"
-        role="group"
-        aria-label={t.home.galleryNavAria}
-      >
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-controls="studio-gallery-videos"
-          aria-label={t.home.galleryPrevAria}
-          disabled={!navigation.previous}
-          onClick={() => carousel?.scrollPrev(reduceMotion === true)}
-        >
-          <ArrowLeft aria-hidden="true" size={18} /> {t.home.galleryPrev}
-        </button>
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-controls="studio-gallery-videos"
-          aria-label={t.home.galleryNextAria}
-          disabled={!navigation.next}
-          onClick={() => carousel?.scrollNext(reduceMotion === true)}
-        >
-          {t.home.galleryNext} <ArrowRight aria-hidden="true" size={18} />
-        </button>
       </div>
     </section>
   );

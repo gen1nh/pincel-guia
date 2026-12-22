@@ -45,7 +45,7 @@ export const publicPages = {
     title: 'Laboratório | Pincel Guia',
     heading: 'Laboratório',
     description:
-      'Misturar tintas, Encontrar cores, Estúdio IA, Pintura 2D & 3D, Meu ateliê, Minhas tintas, Quero comprar, Orçamento e Backup completo.',
+      'Misturar tintas, Encontrar cores, Estúdio IA e Pintura 2D & 3D, com Meu ateliê e Backup completo logo abaixo.',
   },
   '/misturar-tintas': {
     title: 'Misturar tintas | Pincel Guia',

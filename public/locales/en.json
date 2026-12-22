@@ -6,10 +6,11 @@
   "nav": {
     "home": "Home",
     "academy": "Academy",
-    "laboratoryLead": "Laboratory",
+    "laboratoryLead": "Lab",
     "laboratoryFull": "Laboratory",
     "costs": "Quote",
-    "search": "Search"
+    "search": "Search the site",
+    "searchShort": "Search"
   },
   "ctaMix": "Mix paints",
   "ctaResumeMix": "Resume mix",
@@ -86,7 +87,11 @@
     "colorPickerLabel": "Color picker: {label}",
     "remove": "Remove",
     "confirm": "Confirm",
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "budgetUpdateError": "Could not update the Budget.",
+    "budgetPaintsAlready": "These paints are already in the Budget.",
+    "copyLinkError": "Could not copy the link.",
+    "takeToBudget": "Take to Budget"
   },
   "examples": {
     "heading": "Or try right away with a miniature sample:",
@@ -106,8 +111,8 @@
     "newTabHint": " (opens in new tab)"
   },
   "a11y": {
-    "triggerLabel": "Accessibility & language",
-    "dialogTitle": "Accessibility & language",
+    "triggerLabel": "Accessibility",
+    "dialogTitle": "Accessibility",
     "languageHeading": "Interface language",
     "languageHint": "Translates UI, tools, filters, and guides across the workspace without changing saved recipes or paint stock.",
     "visualHeading": "Reading, contrast & motion",
@@ -146,7 +151,8 @@
     "closeButton": "Done",
     "soundEffects": "Completion & error sounds",
     "soundEffectsHint": "Plays Web Audio chimes for completions, milestones, and errors without button clicks.",
-    "testSound": "Test sound"
+    "testSound": "Test sound",
+    "soundShortcutsHeading": "Sound and shortcuts"
   },
   "home": {
     "heroLine1": "Paint your",
@@ -156,31 +162,12 @@
     "ctaStartMix": "Mix paints",
     "ctaResumeMix": "Resume mix",
     "ctaFirstMini": "Paint my first miniature",
-    "toolsStripAria": "Quick tool links",
-    "toolsStripLabel": "Quick tools",
     "paletteTitle": "Pick a color",
     "paletteSubtitle": "Compare closest paints across ten catalogs.",
     "paletteSearchButton": "Search paints",
     "paletteFieldLabel": "Choose color",
     "galleryEyebrow": "Paint",
     "galleryTitle": "gallery",
-    "galleryFilterLabel": "Filter gallery by technique",
-    "galleryFilters": {
-      "all": "All",
-      "brush": "Brush",
-      "drybrush": "Drybrush",
-      "airbrush": "Airbrush",
-      "cel": "Cel shading"
-    },
-    "suggestedTonesAria": "Suggested shades",
-    "selectColorAria": "Select {name}",
-    "quickPigments": {
-      "vermilion": "Vermilion",
-      "crimson": "Crimson",
-      "steelBlue": "Steel Blue",
-      "emerald": "Emerald",
-      "ochre": "Ochre"
-    },
     "galleryLanguages": {
       "pt": "Portuguese",
       "es": "Spanish",
@@ -203,11 +190,7 @@
     "playStudyAria": "Play {title}",
     "watchYoutube": "Watch on YouTube",
     "watchYoutubeAria": "Watch on YouTube: {title}",
-    "galleryNavAria": "Browse study videos",
-    "galleryPrev": "Previous",
-    "galleryPrevAria": "Previous video",
-    "galleryNext": "Next",
-    "galleryNextAria": "Next video"
+    "galleryAcademy": "See in the Academy"
   },
   "shortcuts": {
     "lab": {
@@ -246,12 +229,13 @@
     "backup": {
       "title": "Full backup",
       "description": "Export or restore recipes, inventory, quote and progress in one JSON."
-    }
+    },
+    "draftInProgress": "Mix in progress"
   },
   "pages": {
     "laboratory": {
       "title": "Laboratory",
-      "description": "Mix paints, Find colors, AI Studio, 2D & 3D Painting, My studio, My paints, Wishlist in one place."
+      "description": "Mix paints, Find colors, AI Studio and 2D & 3D Painting in one place."
     },
     "mixer": {
       "title": "Mix paints",
@@ -311,7 +295,8 @@
     "onlyOwned": "Only my paints",
     "matchingResults": "Matching paints",
     "suggestions": "Paint suggestions",
-    "noResults": "No paints found. Try a shorter name, brand or code."
+    "noResults": "No paints found. Try a shorter name, brand or code.",
+    "title": "Choose a catalog paint"
   },
   "mixer": {
     "step1Title": "1 · Pick paints",
@@ -378,7 +363,7 @@
     "openFindColors": "Open in Find colors",
     "openCelShading": "Open in 2D & 3D Painting",
     "closeOriginAria": "Dismiss origin note",
-    "dryTestTitle": "Dry test",
+    "dryTestTitle": "Guided dry test",
     "dryTestHint": "Make a small swatch, let it dry, and compare it in the same light as the target. Record what you saw so it saves with the recipe.",
     "dryTestStart": "Record a dry test for this mix",
     "feedbackLabel": "How did the dried swatch look?",
@@ -410,7 +395,26 @@
     "pieceWaste": "Palette waste (%)",
     "pieceNote": "Rough estimate: area × coats ÷ coverage per drop, plus waste, split in the mix proportion. Area comes from height (about 2 × height²) and coverage changes with paint, dilution and hand, so both stay editable. Prepare a little extra and adjust on the next piece.",
     "pieceClear": "Clear piece size",
-    "pieceDone": "Done"
+    "pieceDone": "Done",
+    "targetLabel": "Target",
+    "originLine": "Origin: target {target}",
+    "originDetails": "Origin details",
+    "originHideDetails": "Hide details",
+    "paintDetails": "Paint {index} details",
+    "clearMixTitle": "Reset this mix?",
+    "clearMixDesc": "Paints, dilution, primer and origin go back to the start. Recipes saved in My atelier are not deleted.",
+    "clearMixConfirm": "Reset mix",
+    "scaleCurrent": "Current proportion: {hex} ({drops})",
+    "correctionSuggestion": "Suggested correction: +1 drop of {name}. Check it with a dry test before painting the piece.",
+    "applyCorrection": "Apply correction",
+    "correctionApplied": "Correction applied: +1 drop of {name}.",
+    "undoCorrection": "Undo correction",
+    "correctionMatch": "Close enough to the target. No correction needed.",
+    "correctionUnavailable": "With a single paint the color direction cannot be corrected. Add another paint or use Correct this mix.",
+    "beforeLabel": "Before",
+    "afterLabel": "After",
+    "primerLabel": "Primer",
+    "mixPaintsAddedToBudget": "Mix paints added to the Budget materials."
   },
   "dilution": {
     "sectionAria": "Application & dilution",
@@ -488,6 +492,9 @@
   },
   "colorSearch": {
     "targetLabel": "Target color",
+    "nameSearchLabel": "Paint name or code",
+    "nameSearchPlaceholder": "E.g. Cavalry Brown or 70.982",
+    "nameSearchEmpty": "No paint with that name or code. Check the spelling or search by color.",
     "heading": "What color do you want to paint?",
     "defaultContext": "Pick a color in the swatch beside to compare closest commercial paints and drop mixes.",
     "searchBtn": "Find matching paints",
@@ -748,6 +755,8 @@
     "ocrCancel": "Cancel reading",
     "ocrCancelled": "Label reading cancelled.",
     "ocrCandidatesTitle": "Confirm the label paint",
+    "ocrConfirmRead": "Confirm the label paint",
+    "ocrRetryPhoto": "Try another photo",
     "ocrConfirmOwned": "I own this",
     "ocrUseSearch": "See in search",
     "ocrReadText": "Text read: “{text}”. Confirm the paint below or adjust the search.",
@@ -888,6 +897,8 @@
     "hidePhoto": "Hide photo",
     "pickRoleLabel": "Which color tapping the photo sets",
     "pickCurrent": "1 · Set current color",
+    "pickCurrentPhoto": "Pick the current color from a photo",
+    "pickTargetPhoto": "Pick the desired color from a photo",
     "pickTarget": "2 · Set desired color",
     "pickCurrentHint": "Tap the color you want to change to set the current color. Arrow keys also move the point.",
     "pickTargetHint": "Tap the reference to set the desired color. Arrow keys also move the point.",
@@ -1038,6 +1049,11 @@
   },
   "celShading": {
     "step1Title": "Zone, paint & light",
+    "regionsLabel": "Parts of the piece — tap a part to edit its color",
+    "selectedRegion": "Selected part: {region} — base paint {paint}. Changing the paint, contrast or temperature only changes the 5 tones of {region}; the other parts stay as they are.",
+    "basePaintOf": "Base paint for {region}",
+    "selectedToneTitle": "Selected tone · {region} — {role}",
+    "selectedToneHint": "Detail of one tone from the {region} palette. It is not a new part: the parts are in the chips under Part, paint and light.",
     "step2Title": "5-step palette",
     "previewTitle": "2D & 3D Preview",
     "sharedLinkTitle": "Open the linked tones?",
@@ -1115,7 +1131,30 @@
     "hintFreeBrush": "Drag directly across the model to paint (or drag outside to orbit).",
     "hintMultiZone": "Click part of the miniature to select its zone, drag to orbit, or use arrow/+/- keys when focused.",
     "hintDefault": "Drag to orbit, scroll to zoom, or use arrow and +/- keys when focused.",
-    "modelCreditPrefix": "Model by"
+    "modelCreditPrefix": "Model by",
+    "savePalette": "Save palette to the atelier",
+    "buyTones": "Buy these tones",
+    "tonesInBudget": "Tones in Budget",
+    "paletteSaved": "Palette saved to My atelier.",
+    "paletteSavedNamed": "Palette saved to My atelier: {name}",
+    "paletteSaveError": "Could not save the palette in this browser.",
+    "wishlistUpdateError": "Could not update the Want to buy list.",
+    "wishlistUpdated": "Want to buy list updated.",
+    "wishlistAddedSingular": "{count} nearby paint added to the Want to buy list.",
+    "wishlistAddedPlural": "{count} nearby paints added to the Want to buy list.",
+    "budgetUpdatedPalette": "Budget updated with the palette paints.",
+    "budgetAddedSingular": "{count} paint added to the Budget materials{estimated}.",
+    "budgetAddedPlural": "{count} paints added to the Budget materials{estimated}.",
+    "budgetEstimatedSuffix": " (estimated price, please check)",
+    "budgetAlreadyPalette": "These paints are already in the Budget materials.",
+    "nearestPerTone": "See the nearest paint for each tone",
+    "nearestPerToneTitle": "Nearest paint for each tone",
+    "distanceLabel": "distance {distance}",
+    "nearestApproxNote": "Catalog approximation: check the dry paint before buying.",
+    "catalogUnavailablePalette": "Catalog unavailable right now; nearest paints were not calculated.",
+    "viewInAtelier": "View in atelier",
+    "viewWishlist": "View Want to buy",
+    "openBudget": "Open Budget"
   },
   "budget": {
     "previewShortcut": "Jump to preview",
@@ -1146,7 +1185,6 @@
     "uploadLogo": "Upload logo",
     "changeLogo": "Change logo",
     "removeLogo": "Remove logo",
-    "termsLabel": "Turnaround, payment & terms (optional)",
     "archiveSummary": "Previous proposals ({count})",
     "unnamedProject": "Untitled proposal",
     "reopenPrefix": "Reopen",
@@ -1364,7 +1402,7 @@
     "saveNotesButton": "Save notes",
     "deleteRecipeAria": "Delete recipe",
     "openInMixer": "Open in Mix paints",
-    "backupTitle": "Recipe backup",
+    "backupTitle": "Backup",
     "backupSubtitle": "Export recipes, paint inventory, piece photos, quotes, Academy progress, and preferences as one portable JSON file.",
     "exportFull": "Export full backup",
     "exportRecipesOnly": "Recipes only",
@@ -1411,7 +1449,25 @@
     "sectionAcademy": "Academy",
     "sectionPreferences": "Preferences",
     "originTarget": "Target {target}",
-    "sectionCustom": "Custom paints"
+    "sectionCustom": "Custom paints",
+    "exportButton": "Export",
+    "exportScopeLabel": "What to export",
+    "exportScopeAll": "Everything: recipes, paints, Budget, Academy and preferences",
+    "exportScopeRecipes": "Recipes only",
+    "stockBridge": "My paints and Want to buy live in Find colors, where editing is complete. My atelier keeps your recipes.",
+    "openOwnedPaints": "Open My paints",
+    "openWishlist": "Open Want to buy",
+    "emptyHint": "Saved recipes live here. Start a new mix or import a backup you already have.",
+    "compareSelection": "{count} of 2 selected to compare.",
+    "compareReadOnly": "Read-only comparison: recipes do not change here.",
+    "notesAndPhotos": "Notes and photos",
+    "compareWithAnother": "Compare with another",
+    "copyRecipeLink": "Copy recipe link",
+    "deleteRecipe": "Delete recipe",
+    "openRecipe": "Open in Mixer",
+    "moreActionsFor": "More actions: {name}",
+    "recipeLinkCopied": "Recipe link copied.",
+    "recipePaintsAddedToBudget": "Recipe paints added to the Budget materials."
   },
   "paintStages": {
     "title": "One piece in four stages",
@@ -1466,7 +1522,8 @@
         "region": "Straps, fur & belt",
         "note": "Drop charcoal black into deep folds and scuff worn edges with graphite gray."
       }
-    }
+    },
+    "missingToneNotice": "One tone from this card left the catalog and is not shown here."
   },
   "academy": {
     "homeTitle": "Academy",
@@ -1674,7 +1731,16 @@
     "workshopSearchLabel": "Search projects",
     "workshopSearchPlaceholder": "Search character, technique, or creator",
     "workshopAllTopics": "All topics",
-    "workshopTopicLabel": "Topic"
+    "workshopTopicLabel": "Topic",
+    "pdfManualsTitle": "PDF manuals",
+    "noVideosInSelection": "No videos found in this selection.",
+    "allStyles": "All styles",
+    "videoInSelection": "video in this selection",
+    "videosInSelection": "videos in this selection",
+    "searchYoutube": "Search on YouTube",
+    "tipsTopicsLabel": "Tip topics",
+    "kitItemsAddedToBudget": "Missing items added to the Budget materials (estimated price, please check).",
+    "kitItemsAlreadyInBudget": "These items are already in the Budget."
   },
   "skillTree": {
     "filterLabel": "Filter Interactive Roadmap milestones",
@@ -1811,7 +1877,7 @@
   "guides": {
     "laboratory": {
       "title": "How the Laboratory works",
-      "purpose": "Groups practical painting tools: Mix paints, Find colors, AI Studio, 2D & 3D Painting, My studio, My paints, Wishlist, Quote and Full backup.",
+      "purpose": "Brings the practical painting tools together: Mix paints, Find colors, AI Studio and 2D & 3D Painting, with My atelier and Full backup right below.",
       "whenToUse": "When you are ready at the bench to mix colors, match shades, or test light contrast.",
       "steps": [
         "Choose the tool matching your current goal.",
@@ -1960,7 +2026,7 @@
       "steps": [
         "Follow the 4 stages from primer to edge highlights.",
         "Click any Paint Card shade to load its recipe in Mix paints.",
-        "Open Tips or PDF Library for downloadable checklists."
+        "Check the PDF manuals at the end of Practical tips for downloadable checklists."
       ]
     },
     "academyProjects": {
@@ -2249,6 +2315,9 @@
     "stepWork": "Job",
     "stepStages": "Stages",
     "stepMaterials": "Materials",
-    "stepClosing": "Closing"
-  }
+    "stepClosing": "Closing",
+    "clientObservation": "Note for the client"
+  },
+  "ctaMixShort": "Mix",
+  "ctaResumeShort": "Resume"
 }

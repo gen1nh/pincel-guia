@@ -6,7 +6,7 @@
   gap: 8px 12px;
 }
 .academy-course-step {
-  font: 600 0.82rem/1 var(--font-code);
+  font: 600 0.875rem/1 var(--font-code);
   color: var(--muted);
 }
 .academy-kit-link {
@@ -157,7 +157,7 @@
   color: var(--color-play-ink);
 }
 .academy-video-credit {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .academy-video-link {
   display: inline-flex;
@@ -196,7 +196,7 @@
 .academy-lesson-list p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
 }
 .academy-lesson-list ol {
   display: grid;
@@ -252,7 +252,7 @@
 }
 .academy-lesson-num {
   color: var(--muted);
-  font: 600 0.82rem/1 var(--font-code);
+  font: 600 0.875rem/1 var(--font-code);
 }
 @media (max-width: 920px) {
   .academy-layout {
@@ -324,7 +324,7 @@
 }
 .academy-course-desc {
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   line-height: 1.48;
 }
 .academy-course-meta {
@@ -333,7 +333,7 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .academy-course-progress {
   display: block;
@@ -355,7 +355,7 @@
   gap: 8px;
   margin-top: 4px;
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -426,7 +426,7 @@
   background: color-mix(in srgb, #38b87c 16%, var(--bg));
   color: #6ee7b7;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #38b87c 42%, var(--rim));
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -477,7 +477,7 @@
   max-width: 100%;
 }
 .academy-block-label {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -691,7 +691,7 @@
 }
 .academy-lab-answer p {
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 .academy-material-compare {
   display: grid;
@@ -717,7 +717,7 @@
 .academy-material-compare dt {
   margin-bottom: 4px;
   color: var(--accent-brand);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .academy-material-compare dd {
@@ -735,7 +735,7 @@
 }
 .academy-material-compare small {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 .academy-kit-checks {
@@ -770,7 +770,7 @@
   display: block;
   margin-bottom: 4px;
   color: var(--accent-brand);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -896,7 +896,7 @@
 
 .skill-branch-title {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--branch-accent, var(--text));
 }
@@ -970,7 +970,7 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  font: 700 0.82rem/1 var(--font-code);
+  font: 700 0.875rem/1 var(--font-code);
   background: var(--surface);
   color: var(--muted);
   box-shadow:
@@ -1052,7 +1052,7 @@
 }
 
 .skill-eyebrow {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--inspector-accent, var(--accent-brand));
 }
@@ -1085,7 +1085,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -1095,7 +1095,7 @@
 }
 
 .skill-section-label {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1116,7 +1116,7 @@
   padding: 8px 8px;
   border-radius: var(--radius-control);
   background: var(--field);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: background-color 140ms ease;
 }
@@ -1206,12 +1206,12 @@
 }
 
 .skill-pdf-card strong {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 
 .skill-pdf-card small {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -1273,4 +1273,178 @@
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+/* Figma fechado (frente D): hub sem Biblioteca/Treinos, fichas na
+   mesma altura, botões de aula preenchendo, barra da aula atual
+   dentro da linha, filtros em uma fileira e texto >= 14px. */
+.academy-hub-group-title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.academy-backup-link {
+  justify-self: start;
+  text-decoration: none;
+}
+.academy-courses-kit {
+  margin-bottom: var(--space-group);
+}
+.academy-paint-card-grid {
+  align-items: stretch;
+}
+.academy-paint-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-panel);
+  border-radius: var(--radius-panel);
+  background: var(--field);
+}
+.academy-paint-card .catalog-results {
+  margin-top: auto;
+  width: 100%;
+}
+.academy-lesson-actions {
+  flex: 1 1 100%;
+  width: 100%;
+}
+.academy-lesson-list button {
+  position: relative;
+  border-left: 0;
+  min-height: 44px;
+}
+.academy-lesson-list button[aria-current='step'] {
+  box-shadow: none;
+}
+.academy-lesson-list button[aria-current='step']::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-brand);
+}
+.academy-empty-state {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-panel);
+  border-radius: var(--radius-panel);
+  background: var(--field);
+}
+.academy-empty-state p {
+  margin: 0;
+}
+.academy-youtube-link {
+  justify-self: start;
+}
+.academy-search-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.academy-search-clear,
+.academy-search-more {
+  width: 100%;
+  justify-content: center;
+}
+.skill-color-dot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.skill-color-dot:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--field);
+}
+.skill-color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 24%);
+}
+.skill-reset-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+.skill-reset-confirm p {
+  margin: 0;
+}
+.academy-course-step,
+.academy-playlist-pct,
+.academy-video-credit,
+.academy-lesson-list p,
+.academy-lesson-name,
+.academy-lesson-num,
+.academy-course-desc,
+.academy-course-meta,
+.academy-course-cta,
+.academy-block-label,
+.academy-lab-answer p,
+.academy-material-compare dt,
+.academy-material-compare dd,
+.academy-material-compare small,
+.academy-kit-checks .inline-check,
+.academy-paint-region,
+.skill-branch-title,
+.skill-eyebrow,
+.skill-video-meta,
+.skill-section-label,
+.skill-check-item,
+.skill-pdf-card strong,
+.skill-pdf-card small,
+.skill-spine-orb {
+  font-size: 0.875rem;
+}
+.academy-course-complete-pill {
+  min-height: 44px;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+.academy-player-header,
+.academy-practice {
+  box-shadow: none;
+  border-top: 0;
+}
+.academy-lesson-list,
+.academy-roadmap-course,
+.academy-resources a,
+.academy-workshop-video,
+.academy-search-results a,
+.academy-lab-answer,
+.academy-material-compare > li,
+.skill-pdf-card {
+  box-shadow: none;
+}
+.academy-roadmap-course:hover,
+.academy-workshop-video:hover,
+.academy-resources a:hover,
+.academy-search-results a:hover,
+.skill-pdf-card:hover {
+  box-shadow: none;
+}
+.academy-workshop-groups .studio-filter-pills,
+.academy-search-filter-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.academy-workshop-groups .studio-filter-pill,
+.academy-search-filter-row > button {
+  flex: none;
+  min-height: 44px;
 }

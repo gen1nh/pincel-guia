@@ -11,16 +11,7 @@ import {
 import { ArrowUpRight } from 'lucide-react';
 import { StudioGallery } from './studio-gallery';
 import type { LabTool } from './studio-shortcuts';
-import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
-
-const quickPigments = [
-  { key: 'vermilion', hex: '#ff6b4a' },
-  { key: 'crimson', hex: '#953033' },
-  { key: 'steelBlue', hex: '#7295da' },
-  { key: 'emerald', hex: '#1f6f58' },
-  { key: 'ochre', hex: '#d4933b' },
-] as const;
 
 const homeColorKey = 'minipaint:home-color:v1';
 
@@ -141,7 +132,7 @@ export function StudioHome({
               {t.home.heroLead}
             </motion.p>
             <motion.div
-              className="studio-hero-actions"
+              className="studio-hero-actions pg-actions pg-actions--pair"
               initial={reduceMotion ? false : { y: 8 }}
               animate={{ y: 0 }}
               transition={{ duration: 0.28, delay: 0.08, ease: 'easeOut' }}
@@ -166,6 +157,7 @@ export function StudioHome({
                 <ArrowUpRight size={16} aria-hidden="true" />
               </motion.button>
             </motion.div>
+            <p className="studio-hero-trust">{t.home.trustNote}</p>
           </div>
 
           <figure className="studio-hero-figure">
@@ -195,51 +187,9 @@ export function StudioHome({
               <strong>{t.home.paletteTitle}</strong>
               <p>{t.home.paletteSubtitle}</p>
             </div>
-            <div
-              className="home-palette-swatches"
-              role="group"
-              aria-label={t.home.suggestedTonesAria}
-            >
-              {quickPigments.map((pigment) => {
-                const pigmentName = t.home.quickPigments[pigment.key];
-                return (
-                  <button
-                    key={pigment.hex}
-                    type="button"
-                    className="swatch-button"
-                    data-cursor-color={pigment.hex}
-                    title={`${pigmentName} · ${pigment.hex}`}
-                    aria-label={formatMessage(t.home.selectColorAria, {
-                      name: pigmentName,
-                    })}
-                    aria-pressed={color.toLowerCase() === pigment.hex}
-                    style={{ background: pigment.hex }}
-                    onClick={(event) => {
-                      setColor(pigment.hex);
-                      if (
-                        !reduceMotion &&
-                        !prefersReducedMotion() &&
-                        typeof event.currentTarget.animate === 'function'
-                      ) {
-                        event.currentTarget.animate(
-                          [
-                            { transform: 'scale(0.86)' },
-                            { transform: 'scale(1)' },
-                          ],
-                          {
-                            duration: 280,
-                            easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-                          },
-                        );
-                      }
-                    }}
-                  />
-                );
-              })}
-            </div>
           </div>
 
-          <div className="home-palette-dock">
+          <div className="home-palette-actions">
             <ColorField
               label={t.home.paletteFieldLabel}
               hex={color}
@@ -257,7 +207,7 @@ export function StudioHome({
         </form>
       </section>
 
-      <StudioGallery />
+      <StudioGallery onAcademy={onAcademy} />
     </div>
   );
 }

@@ -26,7 +26,7 @@
   display: grid;
   width: 100%;
   gap: var(--space-1);
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   align-items: start;
   text-align: left;
   overflow-wrap: anywhere;
@@ -58,7 +58,10 @@
   padding: var(--space-3) 0;
 }
 .formula-list .swatch-block {
-  height: 66px;
+  /* Swatch encosta no topo e na base da linha (Figma). */
+  align-self: stretch;
+  height: auto;
+  min-height: 66px;
 }
 .formula-list li li {
   color: var(--muted);
@@ -111,7 +114,6 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--selection);
-  box-shadow: inset 0 0 0 1px var(--rim);
   text-align: left;
 }
 .image-upload.is-loaded:hover {
@@ -167,7 +169,6 @@
   gap: var(--space-3) var(--space-6);
   margin: 0;
   padding-top: var(--space-3);
-  border-top: 1px solid var(--rim);
 }
 .studio-stat-grid > div {
   min-width: 0;
@@ -196,4 +197,11 @@
   .tool-modes:not(.cel-regions) button {
     flex: 1 1 auto;
   }
+}
+
+/* Swatch ao lado de conteúdo encostando topo/base do bloco. */
+.pg-swatch-fill {
+  align-self: stretch;
+  height: auto;
+  min-height: 100%;
 }

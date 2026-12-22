@@ -26,7 +26,7 @@ Ateliê digital gratuito e de código aberto para estudar pintura de miniaturas,
 
 ### Academia (`/academia`)
 - **Roadmap interativo (`/academia/trilha`):** caminho animado do zero às 4 especializações (`Cel Shading`, `Realismo & NMM`, `Grimdark` e `Aerógrafo`) conectando aulas, exercícios práticos e ferramentas com progresso salvo no navegador.
-- **Cursos, Projetos por estilo, Dicas práticas, Biblioteca de PDFs e Fichas e etapas de pintura** (`/academia/bancada`) com receitas clicáveis que abrem direto em Misturar tintas e busca unificada (`/buscar`).
+- **Cursos, Projetos por estilo, Dicas práticas (com Manuais em PDF) e Fichas e etapas de pintura** (`/academia/bancada`) com receitas clicáveis que abrem direto em Misturar tintas e busca unificada (`/buscar`).
 
 ### Acessibilidade e Internacionalização
 - Interface multilíngue com fonte tipada única em português (`src/domain/locales/pt.json`, emitida no build em `/locales/pt.json`) e dicionários externos `public/locales/{en,es}.json` carregados sob demanda, alternância de idioma em tempo real, ajuste de escala tipográfica, alto contraste, espaçamento ampliado, redução de movimento (via Web Animations API e CSS), **sons sutis opcionais via Web Audio**, manifesto instalável (`public/manifest.webmanifest`, sem Service Worker) e navegação por teclado.

@@ -147,7 +147,7 @@ function PaintListActions({
   const isOwned = owned.has(key);
   const isWanted = wanted.has(key);
   return (
-    <div className="color-result-tools equivalents-actions">
+    <div className="pg-actions pg-actions--row equivalents-actions">
       <button
         type="button"
         className={`paint-square-action${isOwned ? ' is-wanted' : ''}`}
@@ -317,19 +317,16 @@ export function EquivalentsDialog({
                       {formatPaintMeta(item.paint)} ·{' '}
                       <code>{item.paint.hex.toUpperCase()}</code>
                     </small>
-                    <div className="equivalents-row-tags">
-                      <span className="studio-tag-pill is-neutral">
-                        {closenessText(t, item.distance)} ·{' '}
-                        {formatMessage(t.colorSearch.distanceLabel, {
-                          distance: formatDistance(item.distance),
-                        })}
-                      </span>
-                      <span className="studio-tag-pill">
-                        {item.sameFinish
-                          ? t.brandCatalog.equivalentsSameFinish
-                          : paintFinishLabel(t, item.paint)}
-                      </span>
-                    </div>
+                    <p className="equivalents-row-meta muted">
+                      {closenessText(t, item.distance)} ·{' '}
+                      {formatMessage(t.colorSearch.distanceLabel, {
+                        distance: formatDistance(item.distance),
+                      })}{' '}
+                      ·{' '}
+                      {item.sameFinish
+                        ? t.brandCatalog.equivalentsSameFinish
+                        : paintFinishLabel(t, item.paint)}
+                    </p>
                     <PaintListActions
                       paint={item.paint}
                       onError={onError}
@@ -374,6 +371,8 @@ export function PaintDetailDialog({
   onError?: (message: string) => void;
 }) {
   const { t } = useStudioPreferences();
+  const owned = useOwnedPaints();
+  const wanted = useWishlistPaints();
   const closeRef = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState('');
   const restoreFocus = useDialogFocus(
@@ -531,56 +530,128 @@ export function PaintDetailDialog({
             </p>
           )}
 
-          <PaintListActions
-            paint={paint}
-            onError={onError}
-            onFindSimilar={onFindSimilar}
-            onMix={onMix}
-            closeDialog={close}
-          />
-          <div className="color-result-tools equivalents-actions">
-            <button
-              type="button"
-              className="paint-square-action"
-              onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(paint.hex.toUpperCase())
-                  .then(
-                    () => setNotice(t.colorSearch.hexCopied),
-                    () => setNotice(t.colorSearch.copyFailed),
+          {/* Terços iguais: Tenho / Quero comprar / Equivalentes.
+              Misturar em largura total; complementos em metades. */}
+          <div className="paint-detail-actions">
+            <div className="pg-actions paint-detail-thirds">
+              <button
+                type="button"
+                className="tool-primary"
+                aria-pressed={owned.has(paintKey(paint))}
+                aria-label={`${t.colorSearch.markOwned}: ${paint.name}`}
+                onClick={() =>
+                  applyStoreToggle(
+                    setOwnedPaint,
+                    paint,
+                    !owned.has(paintKey(paint)),
+                    onError,
+                    t.colorSearch.storeError,
                   )
-                  .catch(() => setNotice(t.colorSearch.copyFailed));
-              }}
-            >
-              <Copy size={12} aria-hidden="true" /> {t.colorSearch.copyHex}
-            </button>
-            {onUseSession && (
-              <button
-                type="button"
-                className={`paint-square-action${inSession ? ' is-wanted' : ''}`}
-                aria-pressed={inSession}
-                onClick={() => onUseSession(paint)}
+                }
               >
-                <Check size={12} aria-hidden="true" />
-                {inSession
-                  ? t.colorSearch.inSessionLabel
-                  : t.colorSearch.useSessionPaint}
+                <Check size={16} aria-hidden="true" /> {t.colorSearch.markOwned}
               </button>
-            )}
-            {onEquivalents && (
               <button
                 type="button"
-                className="paint-square-action"
-                aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                className="tool-secondary"
+                aria-pressed={wanted.has(paintKey(paint))}
+                aria-label={`${
+                  wanted.has(paintKey(paint))
+                    ? t.colorSearch.inBuyListLabel
+                    : t.colorSearch.wantBuyLabel
+                }: ${paint.name}`}
+                onClick={() =>
+                  applyStoreToggle(
+                    setWishlistPaint,
+                    paint,
+                    !wanted.has(paintKey(paint)),
+                    onError,
+                    t.colorSearch.storeError,
+                  )
+                }
+              >
+                <Bookmark size={16} aria-hidden="true" />
+                {wanted.has(paintKey(paint))
+                  ? t.colorSearch.inBuyListLabel
+                  : t.colorSearch.wantBuyLabel}
+              </button>
+              {onEquivalents && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-label={`${t.brandCatalog.equivalentsBtn}: ${paint.name}`}
+                  onClick={() => {
+                    close();
+                    onEquivalents(paint);
+                  }}
+                >
+                  <ArrowLeftRight size={16} aria-hidden="true" />
+                  {t.brandCatalog.equivalentsShort}
+                </button>
+              )}
+            </div>
+            <div className="pg-actions">
+              <button
+                type="button"
+                className="tool-secondary"
+                aria-label={formatMessage(t.brandCatalog.openMixerLabel, {
+                  name: paint.name,
+                })}
                 onClick={() => {
                   close();
-                  onEquivalents(paint);
+                  onMix([toRecipePaint(paint, 1)]);
                 }}
               >
-                <ArrowLeftRight size={12} aria-hidden="true" />
-                {t.brandCatalog.equivalentsShort}
+                <ArrowUpRight size={16} aria-hidden="true" />
+                {t.colorSearch.openInMixer}
               </button>
-            )}
+            </div>
+            <div className="pg-actions pg-actions--pair">
+              {onFindSimilar && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-label={formatMessage(t.brandCatalog.findSimilarLabel, {
+                    name: paint.name,
+                  })}
+                  onClick={() => {
+                    close();
+                    onFindSimilar(paint.hex, paint.name);
+                  }}
+                >
+                  <Search size={16} aria-hidden="true" />
+                  {t.colorSearch.findNearby}
+                </button>
+              )}
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(paint.hex.toUpperCase())
+                    .then(
+                      () => setNotice(t.colorSearch.hexCopied),
+                      () => setNotice(t.colorSearch.copyFailed),
+                    )
+                    .catch(() => setNotice(t.colorSearch.copyFailed));
+                }}
+              >
+                <Copy size={16} aria-hidden="true" /> {t.colorSearch.copyHex}
+              </button>
+              {onUseSession && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-pressed={inSession}
+                  onClick={() => onUseSession(paint)}
+                >
+                  <Check size={16} aria-hidden="true" />
+                  {inSession
+                    ? t.colorSearch.inSessionLabel
+                    : t.colorSearch.useSessionPaint}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

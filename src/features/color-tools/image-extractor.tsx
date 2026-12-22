@@ -977,7 +977,7 @@ export function ImageExtractor({
       {ready && !cropping && (
         <div className="image-sample-controls">
           <div
-            className="tool-modes"
+            className="tool-modes image-sample-modes"
             role="group"
             aria-label={t.imageExtractor.sampleModeLabel}
           >
@@ -1148,6 +1148,9 @@ export function ImageExtractor({
                       {best
                         ? `${best.paint.brand}${best.paint.code ? ` · ${best.paint.code}` : ''}`
                         : role}
+                    </small>
+                    <small>
+                      <code>{entry.hex.toUpperCase()}</code> · {share}
                     </small>
                   </span>
                 </button>

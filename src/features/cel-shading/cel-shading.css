@@ -59,18 +59,17 @@
   display: grid;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--rim);
 }
 .cel-light-controls h3 {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .cel-active-hex {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 600 0.82rem/1 var(--font-code);
+  font: 600 0.875rem/1 var(--font-code);
   color: var(--muted);
 }
 .cel-active-hex code {
@@ -89,7 +88,7 @@
   gap: 8px;
 }
 .cel-artwork-label {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -118,9 +117,6 @@
   width: 100%;
   overflow: hidden;
   border-radius: var(--radius-panel);
-  box-shadow:
-    inset 0 0 0 1px var(--rim),
-    0 12px 28px rgba(0, 0, 0, 0.28);
   background: var(--print-paper);
 }
 .cel-stage-canvas {
@@ -212,11 +208,11 @@
   flex: 1;
 }
 .cel-tooltip-meta strong {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
 }
 .cel-tooltip-meta code {
   font-family: var(--font-code);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .cel-tooltip-close {
@@ -277,7 +273,7 @@
 }
 .cel-artwork figcaption {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .cel-regions {
   display: flex;
@@ -302,11 +298,9 @@
   gap: 8px;
   min-width: 0;
   text-align: left;
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .cel-regions button:hover {
   background: var(--surface-hover);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .cel-regions button[aria-pressed='true'],
 .cel-regions button[aria-pressed='true']:hover {
@@ -333,7 +327,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .cel-artwork figcaption a {
   text-decoration: underline;
@@ -422,7 +416,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .cel-model-select-label select {
@@ -441,7 +435,6 @@
   object-fit: contain;
   background: var(--field);
   border-radius: var(--radius-panel);
-  box-shadow: inset 0 0 0 1px var(--rim);
   transition: background-color var(--motion-ui);
 }
 .cel-model-viewport canvas {
@@ -469,7 +462,6 @@
   border-radius: var(--radius-panel);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .cel-brush-tones {
   display: flex;
@@ -517,7 +509,6 @@
   border: 0;
   border-radius: 50%;
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   cursor: pointer;
 }
 .cel-brush-size {
@@ -551,7 +542,6 @@
   display: grid;
   gap: 8px;
   padding: 12px 0 0;
-  border-top: 1px solid var(--rim);
 }
 .cel-panel-row {
   display: flex;
@@ -663,9 +653,8 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(8px);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -687,14 +676,13 @@
   right: 10px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
   background: var(--glass);
   backdrop-filter: blur(10px);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
   cursor: pointer;
 }
 .cel-theater-toggle:hover {
@@ -721,7 +709,120 @@
   }
   .cel-shader-tabs button {
     padding-inline: 4px;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
+}
+
+/* ---- Redesign Figma fechado (frente C): região e paleta ----------
+   Região nomeada e explicada, paleta em 5 tons compactada com
+   rótulo e hex sob cada swatch na mesma largura, hex alinhados,
+   ações em hierarquia (.pg-actions), sem borda decorativa. */
+.cel-regions-label {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.cel-selected-region {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+}
+.cel-selected-region-swatch {
+  width: 56px;
+  min-height: 56px;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-selected-region p {
+  margin: 0;
+  align-self: center;
+  line-height: 1.45;
+}
+.cel-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cel-palette > li {
+  min-width: 0;
+}
+.cel-tone {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.cel-tone-swatch {
+  display: block;
+  width: 100%;
+  height: 64px;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-tone strong {
+  min-height: 2.6em;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.cel-tone small {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-family: var(--font-code);
+  white-space: nowrap;
+}
+.cel-tone[aria-pressed='true'] .cel-tone-swatch {
+  box-shadow: inset 0 0 0 2px var(--accent-brand);
+}
+.cel-tone[aria-pressed='true'] strong {
+  color: var(--accent-brand);
+}
+@media (max-width: 640px) {
+  .cel-palette {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cel-tone strong {
+    min-height: 0;
+  }
+}
+.cel-selected-tone {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+}
+.cel-selected-tone h3,
+.cel-selected-tone p {
+  margin: 0;
+}
+.cel-tone-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cel-tone-compare span {
+  height: 56px;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-palette-links {
+  margin-top: var(--space-2);
+}
+.cel-regions-label {
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }

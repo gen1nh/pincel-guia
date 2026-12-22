@@ -36,30 +36,9 @@ export function PrimerPreview({
 
   return (
     <div className="primer-preview">
-      <div className="primer-options" role="group" aria-label={pp.ariaLabel}>
-        {primers.map((option) => {
-          const optName =
-            pp.names[option.hex as keyof typeof pp.names] ?? option.name;
-          return (
-            <button
-              type="button"
-              key={option.hex}
-              aria-pressed={primer === option}
-              onClick={() => {
-                if (option !== primer)
-                  onChange({ ...setup, hex: option.hex, tested: false });
-              }}
-            >
-              <span
-                className="paint-chip"
-                style={{ background: option.hex }}
-                aria-hidden="true"
-              />
-              {optName}
-            </button>
-          );
-        })}
-      </div>
+      <p className="primer-selected">
+        {formatMessage(pp.primerPrefix, { name: primerName.toLowerCase() })}
+      </p>
       <dl className="primer-comparison">
         <div>
           <dt>

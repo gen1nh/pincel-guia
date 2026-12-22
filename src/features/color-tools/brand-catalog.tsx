@@ -114,7 +114,7 @@ export function PaintSwatchGrid({
             {onSelectPaint ? (
               <button
                 type="button"
-                className="paint-row-swatch"
+                className="paint-row-swatch pg-swatch-fill"
                 style={{ background: paint.hex }}
                 aria-label={formatMessage(t.colorSearch.paintDetailLabel, {
                   name: paint.name,
@@ -123,7 +123,7 @@ export function PaintSwatchGrid({
               />
             ) : (
               <span
-                className="paint-row-swatch"
+                className="paint-row-swatch pg-swatch-fill"
                 style={{ background: paint.hex }}
                 aria-hidden="true"
               />
@@ -133,28 +133,26 @@ export function PaintSwatchGrid({
               <small title={metaLine}>{visibleMeta}</small>
             </span>
             <span className="paint-row-actions">
-              <label className="paint-square-owned">
-                <input
-                  type="checkbox"
-                  aria-label={formatMessage(t.brandCatalog.ownCheckboxLabel, {
-                    name: paint.name,
-                    meta,
-                  })}
-                  checked={isOwned}
-                  onChange={(event) => {
-                    try {
-                      onToggleOwned(paint, event.target.checked);
-                    } catch {
-                      onError?.(t.brandCatalog.storageErrorOwned);
-                    }
-                  }}
-                />
-                <span>
-                  {isOwned
-                    ? t.brandCatalog.inStockLabel
-                    : t.brandCatalog.ownLabel}
-                </span>
-              </label>
+              <button
+                type="button"
+                className="paint-owned-toggle"
+                aria-pressed={isOwned}
+                aria-label={formatMessage(t.brandCatalog.ownCheckboxLabel, {
+                  name: paint.name,
+                  meta,
+                })}
+                onClick={() => {
+                  try {
+                    onToggleOwned(paint, !isOwned);
+                  } catch {
+                    onError?.(t.brandCatalog.storageErrorOwned);
+                  }
+                }}
+              >
+                {isOwned
+                  ? t.brandCatalog.inStockLabel
+                  : t.brandCatalog.ownLabel}
+              </button>
               {compact ? (
                 <>
                   {onToggleWanted && isWanted && (
@@ -589,12 +587,14 @@ export function BrandCatalog({
   return (
     <section className="tool-surface brand-catalog-section">
       <div className="catalog-toolbar">
-        <div className="color-search-first">
+        <div className="color-search-first catalog-search-row">
           <FilterBar
             as="div"
             variant="inline"
             ariaLabel={t.brandCatalog.title}
             search={{
+              id: 'brand-catalog-search',
+              label: t.colorSearch.nameSearchLabel,
               ariaLabel: t.brandCatalog.filterPlaceholder,
               placeholder: t.brandCatalog.filterPlaceholder,
               value: query,
@@ -724,6 +724,20 @@ export function BrandCatalog({
                   ? t.brandCatalog.emptyOwned
                   : t.brandCatalog.emptySearch}
               </p>
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={() => {
+                  setQuery('');
+                  setSelectedBrand('');
+                  setSelectedRange('');
+                  setSelectedFinish('');
+                  setOnlyOwned(false);
+                  setLimit(CATALOG_PAGE);
+                }}
+              >
+                {t.common.clearFilters}
+              </button>
             </div>
           ) : (
             <>

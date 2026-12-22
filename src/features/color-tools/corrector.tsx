@@ -974,6 +974,23 @@ export function Corrector({
                 setCurrentPaint(undefined);
               }}
             />
+            <label className="tool-secondary correction-panel-photo">
+              <ImagePlus size={16} aria-hidden="true" />
+              <span>{t.corrector.pickCurrentPhoto}</span>
+              <input
+                type="file"
+                className="sr-only"
+                aria-label={t.corrector.pickCurrentPhoto}
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  setPickRole('current');
+                  if (file) void loadPhoto(file);
+                  else if (photoReady) setPhotoOpen(true);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
             <CatalogPicker
               selected={
                 currentPaint ?? {
@@ -1015,6 +1032,23 @@ export function Corrector({
                 setTargetPaint(undefined);
               }}
             />
+            <label className="tool-secondary correction-panel-photo">
+              <ImagePlus size={16} aria-hidden="true" />
+              <span>{t.corrector.pickTargetPhoto}</span>
+              <input
+                type="file"
+                className="sr-only"
+                aria-label={t.corrector.pickTargetPhoto}
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  setPickRole('target');
+                  if (file) void loadPhoto(file);
+                  else if (photoReady) setPhotoOpen(true);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
             <CatalogPicker
               selected={
                 targetPaint ?? {

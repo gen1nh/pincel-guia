@@ -21,6 +21,16 @@
       "source": "/academia/primeira-miniatura",
       "destination": "/academia/cursos/fundamentos",
       "permanent": true
+    },
+    {
+      "source": "/academia/biblioteca",
+      "destination": "/academia/dicas",
+      "permanent": true
+    },
+    {
+      "source": "/academia/treinos",
+      "destination": "/academia/projetos",
+      "permanent": true
     }
   ],
   "rewrites": [

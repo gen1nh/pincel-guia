@@ -9,7 +9,7 @@ test('Academy search finds lessons and PDFs and preserves the term on reload', a
   await page.goto('/academia');
   await page
     .getByRole('navigation', { name: 'Principal' })
-    .getByRole('link', { name: 'Buscar', exact: true })
+    .getByRole('link', { name: 'Buscar no site', exact: true })
     .click();
   const input = page.getByRole('searchbox', { name: 'Buscar no Pincel Guia' });
   await input.fill('primer');

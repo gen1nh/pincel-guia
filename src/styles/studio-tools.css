@@ -80,7 +80,6 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .module-guide-section strong {
   font-size: 0.875rem;
@@ -141,7 +140,6 @@
   min-width: 0;
   padding: var(--space-panel);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-card-head {
   display: flex;
@@ -155,39 +153,13 @@
   font-size: 1.08rem;
   letter-spacing: -0.01em;
 }
-.studio-tag-pill {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent-brand) 16%, var(--bg));
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--accent-brand) 40%, transparent);
-  font: 600 0.875rem/1.2 var(--font-code);
-}
-.studio-tag-pill.is-neutral {
-  background: var(--field);
-  color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--rim);
-}
-.studio-tag-pill.is-accent {
-  background: color-mix(in srgb, var(--accent-brand) 20%, var(--bg));
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--accent-brand) 52%, transparent);
-}
-.studio-tag-pill.is-sky {
-  background: color-mix(in srgb, var(--accent-sky) 16%, var(--bg));
-  color: var(--accent-sky);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--accent-sky) 44%, transparent);
-}
 .studio-catalog-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 .studio-alert {
   margin: 0;
@@ -210,7 +182,6 @@
   border-radius: var(--radius-pill);
   background: var(--selection);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim);
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
@@ -233,7 +204,6 @@
   border: 0;
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 /* Sistema de botão único: um primário preenchido por área (pill 44px),
    secundário de contorno, chip/filtro de 32px visual com alvo de 44px,
@@ -262,7 +232,6 @@
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-3);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -287,7 +256,7 @@
   padding: var(--space-2) var(--space-3);
   background: transparent;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -321,8 +290,6 @@
 .tool-modes [aria-selected='true']:hover {
   background: var(--surface-raised);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--accent-brand) 52%, var(--rim));
 }
 .tool-primary,
 .tool-primary:hover {
@@ -368,9 +335,8 @@
 }
 .tool-secondary {
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--selection);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--rim-strong);
 }
 .studio .tool-compact {
   position: relative;
@@ -385,7 +351,7 @@
   border-radius: inherit;
 }
 .tool-secondary:hover:not(:disabled) {
-  background: var(--field);
+  background: var(--surface-hover);
 }
 .tool-settings {
   display: grid;
@@ -432,7 +398,6 @@
   padding: var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .studio-disclosure[open] > summary {
   justify-self: start;
@@ -489,9 +454,7 @@
     radial-gradient(90% 90% at 100% 0%, var(--accent-tint), transparent 65%),
     var(--surface);
   color: var(--text);
-  box-shadow:
-    var(--shadow-floating),
-    inset 0 0 0 1px var(--rim-strong);
+  box-shadow: var(--shadow-floating);
 }
 .studio-dialog h2 {
   font-size: 1.35rem;
@@ -541,9 +504,20 @@
 .studio-dialog-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-2);
   margin-block-start: var(--space-2);
+}
+.studio-dialog-actions > :is(button, a) {
+  flex: 1 1 0;
+  min-width: min(100%, 10rem);
+}
+@media (max-width: 560px) {
+  .studio-dialog-actions {
+    flex-direction: column;
+  }
+  .studio-dialog-actions > :is(button, a) {
+    width: 100%;
+  }
 }
 .studio-notice-anchor {
   position: fixed;
@@ -561,9 +535,7 @@
   color: var(--text);
   background: color-mix(in srgb, var(--surface) 88%, var(--selection));
   backdrop-filter: blur(12px);
-  box-shadow:
-    var(--shadow-floating),
-    inset 0 0 0 1px var(--rim-strong);
+  box-shadow: var(--shadow-floating);
 }
 .studio-notice svg {
   flex: none;
@@ -584,9 +556,8 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--text);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .a11y-panel-body {
@@ -610,7 +581,6 @@
   padding: var(--space-3);
   border-radius: var(--radius-control);
   background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--rim);
 }
 .a11y-section h3 {
   margin: 0;
@@ -703,7 +673,7 @@
   border-radius: 6px;
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--rim-strong);
-  font: 600 0.82rem/1.3 var(--font-code);
+  font: 600 0.875rem/1.3 var(--font-code);
   color: var(--text);
 }
 .a11y-dialog-footer {
@@ -796,4 +766,94 @@
 .academy-bench-tabs {
   justify-self: start;
   margin-bottom: calc(var(--space-1) * -1);
+}
+
+/* ---- Sistema reutilizável do Figma fechado (frentes de feature) ----
+   .pg-panel: bloco w-full com padding lateral, sem borda decorativa.
+   .pg-actions: botões empilhados na mesma largura (w-full).
+   .pg-actions--pair: par lado a lado dividindo a largura igualmente;
+     empilha em largura cheia quando o rótulo não cabe.
+   .pg-actions--row: fileira de ações iguais preenchendo o bloco.
+   .tool-danger: ação destrutiva sólida (creme sobre --danger, 4,51:1).
+   Texto mínimo 14px, alvo mínimo 44px, foco visível global. */
+.pg-panel {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-panel);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.pg-actions {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.pg-actions > :is(button, a) {
+  width: 100%;
+  min-height: var(--touch-target);
+}
+.pg-actions--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 560px) {
+  .pg-actions--pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pg-actions--row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.pg-actions--row > :is(button, a) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: min(100%, 10rem);
+}
+.tool-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--button-padding-inline);
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--motion-ui);
+}
+.tool-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  color: var(--on-danger);
+}
+/* Ícones animados locais (geometria Lucide, animação curta própria com
+   CSS/motion já presente; sem dependência nova). O pai (botão/link)
+   dispara no hover e no foco visível; reduced motion desliga. */
+.pg-icon-anim {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  transition: transform var(--motion-ui);
+}
+:is(a, button):is(:hover, :focus-visible) .pg-icon-anim[data-anim='lift'] {
+  transform: translateY(-2px);
+}
+:is(a, button):is(:hover, :focus-visible) .pg-icon-anim[data-anim='tilt'] {
+  transform: rotate(-8deg);
+}
+:is(a, button):is(:hover, :focus-visible) .pg-icon-anim[data-anim='zoom'] {
+  transform: scale(1.15);
+}
+:is(a, button):is(:hover, :focus-visible) .pg-icon-anim[data-anim='slide'] {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-icon-anim {
+    transition: none;
+  }
+  :is(a, button):is(:hover, :focus-visible) .pg-icon-anim {
+    transform: none;
+  }
 }

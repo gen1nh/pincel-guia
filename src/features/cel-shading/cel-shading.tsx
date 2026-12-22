@@ -49,6 +49,7 @@ import { StudioLoader } from '../../ui/studio-loader';
 import { moduleGuides } from '../../domain/module-guides';
 import { rangeFillPercent } from '../../ui/range-fill';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
+import { formatMessage } from '../../domain/i18n';
 import '../../ui/tool-panels.css';
 import './cel-shading.css';
 
@@ -187,6 +188,7 @@ export function CelShading({
       'hair',
   );
   const [paintOnClick, setPaintOnClick] = useState(false);
+  const [selectedTone, setSelectedTone] = useState(2);
   const [settings, setSettings] = useState<
     Partial<Record<Region, RegionSettings>>
   >(() =>
@@ -480,115 +482,83 @@ export function CelShading({
             <h2>
               {t.celShading.step2Title} · {activeLabel}
             </h2>
-            <div className="cel-preview-actions">
-              <button
-                type="button"
-                className="tool-text-action"
-                onClick={async () => {
-                  const shareRegions: Record<string, CelShareRegion> = {};
-                  for (const [key, entry] of Object.entries(settings)) {
-                    if (!entry) continue;
-                    const opt = options.find((item) => item.id === key);
-                    const hex =
-                      entry.paint?.hex ??
-                      (threeDimensional ? opt?.original : undefined) ??
-                      '#d46b26';
-                    shareRegions[key] = {
-                      hex,
-                      contrast: entry.contrast,
-                      temperature: entry.temperature,
-                      ...(entry.paint?.name ? { name: entry.paint.name } : {}),
-                      ...(entry.paint?.brand
-                        ? { brand: entry.paint.brand }
-                        : {}),
-                    };
-                  }
-                  if (!shareRegions[active.id]) {
-                    shareRegions[active.id] = {
-                      hex: displayBase,
-                      contrast,
-                      temperature,
-                      ...(paint?.name ? { name: paint.name } : {}),
-                      ...(paint?.brand ? { brand: paint.brand } : {}),
-                    };
-                  }
-                  const encoded = encodeCelShareParam({
-                    mode: threeDimensional ? '3d' : '2d',
-                    modelId,
-                    region: active.id,
-                    regions: shareRegions,
-                  });
-                  const basePath = threeDimensional
-                    ? `/cel-shading/3d/${modelId}`
-                    : '/cel-shading';
-                  const shareUrl = `${window.location.origin}${basePath}?c=${encoded}`;
-                  try {
-                    await copyTextToClipboard(shareUrl);
-                    notify(t.celShading.shareLinkCopied);
-                  } catch {
-                    notify(t.celShading.shareLinkError, true);
-                  }
-                }}
-              >
-                <Link2 size={14} aria-hidden="true" />{' '}
-                {t.celShading.copyShareLink}
-              </button>
-              {onOpenCourse && (
-                <button
-                  type="button"
-                  className="tool-text-action"
-                  onClick={() =>
-                    onOpenCourse(
-                      threeDimensional
-                        ? '/academia/cursos/efeitos/zenithal'
-                        : '/academia/cursos/cel/values',
-                    )
-                  }
-                >
-                  <GraduationCap size={14} aria-hidden="true" />{' '}
-                  {t.celShading.relatedCourseBtn}
-                </button>
-              )}
-            </div>
           </div>
-          <ul ref={tonesRef} className="swatch-grid cel-palette">
+          <ul ref={tonesRef} className="cel-palette">
             {palette.map(({ role, hex }, index) => (
               <li key={role}>
                 <button
-                  className="swatch-action"
-                  aria-label={`${role}, ${hex}. Buscar tinta`}
+                  type="button"
+                  className="cel-tone"
+                  aria-pressed={selectedTone === index}
+                  aria-label={`${role}, ${hex}`}
                   id={`cel-tone-${index}`}
-                  onClick={(event) =>
-                    onFind(
-                      hex,
-                      `${role} · ${activeLabel}`,
-                      event.currentTarget.id,
-                    )
-                  }
+                  onClick={() => setSelectedTone(index)}
                 >
                   <span
-                    className="swatch-block"
+                    className="cel-tone-swatch"
                     style={{ background: hex }}
                     aria-hidden="true"
                   />
                   <strong>{role}</strong>
-                  <small>
-                    {hex} <ArrowUpRight size={15} aria-hidden="true" />
-                  </small>
+                  <small>{hex.toUpperCase()}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {palette[selectedTone] && (
+            <div className="cel-selected-tone">
+              <h3>
+                {formatMessage(t.celShading.selectedToneTitle, {
+                  region: activeLabel,
+                  role: palette[selectedTone].role,
+                })}
+              </h3>
+              <p className="muted">
+                {formatMessage(t.celShading.selectedToneHint, {
+                  region: activeLabel,
+                })}
+              </p>
+              <div className="cel-tone-compare" aria-hidden="true">
+                <span style={{ background: displayBase }} />
+                <span style={{ background: palette[selectedTone].hex }} />
+              </div>
+              <p className="muted">
+                {displayBase.toUpperCase()} →{' '}
+                {palette[selectedTone].hex.toUpperCase()}
+              </p>
+              <div className="pg-actions pg-actions--pair">
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={(event) =>
+                    onFind(
+                      palette[selectedTone]!.hex,
+                      `${palette[selectedTone]!.role} · ${activeLabel}`,
+                      event.currentTarget.id || 'cel-selected-tone-find',
+                    )
+                  }
+                >
+                  {t.celShading.findToneBtn}{' '}
+                  <ArrowUpRight size={16} aria-hidden="true" />
                 </button>
                 {onMixTone && (
                   <button
                     type="button"
-                    className="tool-secondary tool-compact cel-tone-mix-btn"
-                    onClick={() => onMixTone(hex, `${role} · ${activeLabel}`)}
+                    className="tool-secondary cel-tone-mix-btn"
+                    onClick={() =>
+                      onMixTone(
+                        palette[selectedTone]!.hex,
+                        `${palette[selectedTone]!.role} · ${activeLabel}`,
+                      )
+                    }
                   >
-                    <Pipette size={13} aria-hidden="true" />{' '}
+                    <Pipette size={16} aria-hidden="true" />{' '}
                     {t.celShading.mixToneBtn}
                   </button>
                 )}
-              </li>
-            ))}
-          </ul>
+              </div>
+            </div>
+          )}
           <PaletteActions
             tones={palette.map(({ role, hex }) => ({ label: role, hex }))}
             paletteName={`5 tons · ${activeLabel}`}
@@ -597,6 +567,74 @@ export function CelShading({
             onOpenBudget={onOpenBudget}
             onOpenWishlist={onOpenWishlist}
           />
+          <div className="pg-actions pg-actions--pair cel-palette-links">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={async () => {
+                const shareRegions: Record<string, CelShareRegion> = {};
+                for (const [key, entry] of Object.entries(settings)) {
+                  if (!entry) continue;
+                  const opt = options.find((item) => item.id === key);
+                  const hex =
+                    entry.paint?.hex ??
+                    (threeDimensional ? opt?.original : undefined) ??
+                    '#d46b26';
+                  shareRegions[key] = {
+                    hex,
+                    contrast: entry.contrast,
+                    temperature: entry.temperature,
+                    ...(entry.paint?.name ? { name: entry.paint.name } : {}),
+                    ...(entry.paint?.brand ? { brand: entry.paint.brand } : {}),
+                  };
+                }
+                if (!shareRegions[active.id]) {
+                  shareRegions[active.id] = {
+                    hex: displayBase,
+                    contrast,
+                    temperature,
+                    ...(paint?.name ? { name: paint.name } : {}),
+                    ...(paint?.brand ? { brand: paint.brand } : {}),
+                  };
+                }
+                const encoded = encodeCelShareParam({
+                  mode: threeDimensional ? '3d' : '2d',
+                  modelId,
+                  region: active.id,
+                  regions: shareRegions,
+                });
+                const basePath = threeDimensional
+                  ? `/cel-shading/3d/${modelId}`
+                  : '/cel-shading';
+                const shareUrl = `${window.location.origin}${basePath}?c=${encoded}`;
+                try {
+                  await copyTextToClipboard(shareUrl);
+                  notify(t.celShading.shareLinkCopied);
+                } catch {
+                  notify(t.celShading.shareLinkError, true);
+                }
+              }}
+            >
+              <Link2 size={14} aria-hidden="true" />{' '}
+              {t.celShading.copyShareLink}
+            </button>
+            {onOpenCourse && (
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={() =>
+                  onOpenCourse(
+                    threeDimensional
+                      ? '/academia/cursos/efeitos/zenithal'
+                      : '/academia/cursos/cel/values',
+                  )
+                }
+              >
+                <GraduationCap size={14} aria-hidden="true" />{' '}
+                {t.celShading.relatedCourseBtn}
+              </button>
+            )}
+          </div>
         </section>
 
         <section
@@ -616,10 +654,13 @@ export function CelShading({
           </div>
 
           <div className="cel-zone-picker">
+            <p className="cel-regions-label" id="cel-regions-label">
+              {t.celShading.regionsLabel}
+            </p>
             <div
               className="cel-regions"
               role="group"
-              aria-label="Região para editar"
+              aria-labelledby="cel-regions-label"
             >
               {options.map((item) => (
                 <button
@@ -632,7 +673,10 @@ export function CelShading({
                     className="cel-region-chip"
                     style={{
                       background:
-                        settings[item.id]?.paint?.hex ?? item.original,
+                        settings[item.id]?.paint?.hex ??
+                        (!threeDimensional && item.id === 'hair'
+                          ? '#d46b26'
+                          : item.original),
                     }}
                     aria-hidden="true"
                   />
@@ -651,13 +695,32 @@ export function CelShading({
                 </button>
               ))}
             </div>
+            <div className="cel-selected-region">
+              <span
+                className="cel-selected-region-swatch pg-swatch-fill"
+                style={{ background: displayBase }}
+                aria-hidden="true"
+              />
+              <p>
+                {formatMessage(t.celShading.selectedRegion, {
+                  region: activeLabel,
+                  paint: paint
+                    ? `${paint.name}${paint.brand ? ` (${paint.brand}${paint.code ? ` ${paint.code}` : ''})` : ''}`
+                    : displayBase.toUpperCase(),
+                })}
+              </p>
+            </div>
             {!threeDimensional && (
               <p className="muted">{t.celShading.hairOnlyHint}</p>
             )}
           </div>
 
           <div className="tool-settings cel-settings">
-            <h3>Tinta-base · {activeLabel}</h3>
+            <h3>
+              {formatMessage(t.celShading.basePaintOf, {
+                region: activeLabel,
+              })}
+            </h3>
             <CatalogPicker
               key={active.id}
               selected={

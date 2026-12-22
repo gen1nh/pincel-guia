@@ -3,7 +3,9 @@ import type { PieceSize } from '../../domain/color/paint-usage';
 import { StudioDialog } from '../../ui/studio-dialog';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Bookmark } from 'lucide-react';
+import { Bookmark, X } from 'lucide-react';
+import { AnimatedIcon } from '../../ui/animated-icon';
+import { primers } from '../../domain/color/primer';
 import type { Preparation } from '../../domain/color/dilution';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import type { MixOrigin } from '../../infrastructure/mix-draft-store';
@@ -78,7 +80,7 @@ export function SaveRecipe({
           nameInput.current?.focus();
         }}
       >
-        <Bookmark size={18} aria-hidden="true" /> {s.button}
+        <AnimatedIcon icon={Bookmark} /> {s.button}
       </button>
       {savedName && (
         <p className="mix-saved-bar" role="status">
@@ -95,7 +97,7 @@ export function SaveRecipe({
             aria-label="Fechar aviso de receita salva"
             onClick={() => setSavedName('')}
           >
-            ×
+            <X size={16} aria-hidden="true" />
           </button>
         </p>
       )}
@@ -145,6 +147,44 @@ export function SaveRecipe({
             }
           }}
         >
+          <div className="mix-save-summary">
+            <span
+              className="mix-save-swatch pg-swatch-fill"
+              style={{ background: hex }}
+              aria-hidden="true"
+            />
+            <span>
+              <strong>{hex.toUpperCase()}</strong>
+              <span>
+                {paints.reduce((sum, paint) => sum + paint.drops, 0)}{' '}
+                {paints.reduce((sum, paint) => sum + paint.drops, 0) === 1
+                  ? t.common.dropSingular
+                  : t.common.dropsPlural}
+                {thinner > 0
+                  ? ` · ${thinner} ${t.mixer.diluentDropsLabel.toLowerCase()}`
+                  : ''}
+                {' · '}
+                {
+                  {
+                    color: t.dilution.optionColor,
+                    brush: t.dilution.optionBrush,
+                    airbrush: t.dilution.optionAirbrush,
+                  }[preparation.application]
+                }
+                {primer
+                  ? ` · ${formatMessage(t.primerPreview.primerPrefix, {
+                      name: (
+                        t.primerPreview.names[
+                          primer.hex as keyof typeof t.primerPreview.names
+                        ] ??
+                        primers.find((item) => item.hex === primer.hex)?.name ??
+                        ''
+                      ).toLowerCase(),
+                    })}`
+                  : ''}
+              </span>
+            </span>
+          </div>
           <label>
             {s.nameLabel}
             <input
@@ -165,28 +205,30 @@ export function SaveRecipe({
             />
           </label>
           {piece && (
-            <small>
+            <span className="mix-save-note">
               Tamanho da peça: {piece.areaCm2} cm² · {piece.coats}{' '}
               {piece.coats === 1 ? 'demão' : 'demãos'} (estimativa de gotas
               salva junto)
-            </small>
+            </span>
           )}
           {origin && (
-            <small>
+            <span className="mix-save-note">
               {formatMessage(s.originSummary, {
                 target: origin.targetName
                   ? `${origin.targetName} (${origin.targetHex.toUpperCase()})`
                   : origin.targetHex.toUpperCase(),
               })}
-            </small>
+            </span>
           )}
           {storageError && <p role="alert">{s.storageUnavailable}</p>}
           {error && <p role="alert">{error}</p>}
-          <small>{s.localNotice}</small>
+          <span className="mix-save-note">{s.localNotice}</span>
           {readPersistenceDenied() && (
-            <small className="muted">{t.common.storageEvictWarning}</small>
+            <span className="mix-save-note muted">
+              {t.common.storageEvictWarning}
+            </span>
           )}
-          <div className="studio-dialog-actions">
+          <div className="studio-dialog-actions pg-actions pg-actions--pair">
             <button
               type="button"
               className="tool-secondary"

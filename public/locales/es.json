@@ -6,10 +6,11 @@
   "nav": {
     "home": "Inicio",
     "academy": "Academia",
-    "laboratoryLead": "Laboratorio",
+    "laboratoryLead": "Lab",
     "laboratoryFull": "Laboratorio",
     "costs": "Presupuesto",
-    "search": "Buscar"
+    "search": "Buscar en el sitio",
+    "searchShort": "Buscar"
   },
   "ctaMix": "Mezclar pinturas",
   "ctaResumeMix": "Retomar mezcla",
@@ -86,7 +87,11 @@
     "colorPickerLabel": "Selector de color: {label}",
     "remove": "Quitar",
     "confirm": "Confirmar",
-    "moreActions": "Más acciones"
+    "moreActions": "Más acciones",
+    "budgetUpdateError": "No se pudo actualizar el Presupuesto.",
+    "budgetPaintsAlready": "Estas pinturas ya están en el Presupuesto.",
+    "copyLinkError": "No se pudo copiar el enlace.",
+    "takeToBudget": "Llevar al Presupuesto"
   },
   "examples": {
     "heading": "O prueba ahora con una miniatura de ejemplo:",
@@ -106,8 +111,8 @@
     "newTabHint": " (abre en pestaña nueva)"
   },
   "a11y": {
-    "triggerLabel": "Accesibilidad e idioma",
-    "dialogTitle": "Accesibilidad e idioma",
+    "triggerLabel": "Accesibilidad",
+    "dialogTitle": "Accesibilidad",
     "languageHeading": "Idioma de la interfaz",
     "languageHint": "Traduce interfaz, herramientas, filtros y guías sin alterar tus recetas ni tu inventario.",
     "visualHeading": "Lectura, contraste y movimiento",
@@ -135,7 +140,7 @@
       },
       {
         "keys": "Alt + A",
-        "description": "Abrir Accesibilidad e idioma"
+        "description": "Abrir Accesibilidad"
       },
       {
         "keys": "Esc",
@@ -146,7 +151,8 @@
     "closeButton": "Listo",
     "soundEffects": "Sonidos de logro y error",
     "soundEffectsHint": "Reproduce tonos al completar metas, guardar o detectar fallos sin sonar en cada clic.",
-    "testSound": "Probar sonido"
+    "testSound": "Probar sonido",
+    "soundShortcutsHeading": "Sonido y atajos"
   },
   "home": {
     "heroLine1": "Pinta tus",
@@ -156,31 +162,12 @@
     "ctaStartMix": "Mezclar pinturas",
     "ctaResumeMix": "Retomar mezcla",
     "ctaFirstMini": "Pintar mi primera miniatura",
-    "toolsStripAria": "Accesos rápidos a herramientas",
-    "toolsStripLabel": "Herramientas rápidas",
     "paletteTitle": "Elige un color",
     "paletteSubtitle": "Compara pinturas cercanas en diez catálogos.",
     "paletteSearchButton": "Buscar pinturas",
     "paletteFieldLabel": "Elegir color",
     "galleryEyebrow": "Galería de",
     "galleryTitle": "pintura",
-    "galleryFilterLabel": "Filtrar galería por técnica",
-    "galleryFilters": {
-      "all": "Todos",
-      "brush": "Pincel",
-      "drybrush": "Pincel seco",
-      "airbrush": "Aerógrafo",
-      "cel": "Cel shading"
-    },
-    "suggestedTonesAria": "Tonos sugeridos",
-    "selectColorAria": "Seleccionar {name}",
-    "quickPigments": {
-      "vermilion": "Bermellón",
-      "crimson": "Carmesí",
-      "steelBlue": "Azul Acero",
-      "emerald": "Esmeralda",
-      "ochre": "Ocre"
-    },
     "galleryLanguages": {
       "pt": "Portugués",
       "es": "Español",
@@ -203,11 +190,7 @@
     "playStudyAria": "Reproducir {title}",
     "watchYoutube": "Ver en YouTube",
     "watchYoutubeAria": "Ver en YouTube: {title}",
-    "galleryNavAria": "Navegar por los vídeos",
-    "galleryPrev": "Anterior",
-    "galleryPrevAria": "Vídeo anterior",
-    "galleryNext": "Siguiente",
-    "galleryNextAria": "Siguiente vídeo"
+    "galleryAcademy": "Ver en la Academia"
   },
   "shortcuts": {
     "lab": {
@@ -246,12 +229,13 @@
     "backup": {
       "title": "Copia de seguridad completa",
       "description": "Exporta o restaura recetas, inventario, presupuesto y progreso en un JSON."
-    }
+    },
+    "draftInProgress": "Mezcla en curso"
   },
   "pages": {
     "laboratory": {
       "title": "Laboratorio",
-      "description": "Mezclar pinturas, Encontrar colores, Estudio IA, Pintura 2D & 3D, Mi taller, Mis pinturas, Quiero comprar en un solo lugar."
+      "description": "Mezclar pinturas, Encontrar colores, Estudio IA y Pintura 2D y 3D en un solo lugar."
     },
     "mixer": {
       "title": "Mezclar pinturas",
@@ -311,7 +295,8 @@
     "onlyOwned": "Solo mis pinturas",
     "matchingResults": "Pinturas encontradas",
     "suggestions": "Sugerencias de pintura",
-    "noResults": "No se encontraron pinturas. Prueba un nombre, marca o código más corto."
+    "noResults": "No se encontraron pinturas. Prueba un nombre, marca o código más corto.",
+    "title": "Elegir pintura del catálogo"
   },
   "mixer": {
     "step1Title": "1 · Elige las pinturas",
@@ -378,7 +363,7 @@
     "openFindColors": "Abrir en Encontrar colores",
     "openCelShading": "Abrir en Pintura 2D y 3D",
     "closeOriginAria": "Cerrar aviso de origen",
-    "dryTestTitle": "Prueba en seco",
+    "dryTestTitle": "Prueba en seco guiada",
     "dryTestHint": "Haz una muestra pequeña, déjala secar y compárala con la misma luz del objetivo. Registra lo que viste para guardarlo con la receta.",
     "dryTestStart": "Registrar prueba en seco de esta mezcla",
     "feedbackLabel": "¿Cómo quedó la muestra seca?",
@@ -410,7 +395,26 @@
     "pieceWaste": "Sobra en la paleta (%)",
     "pieceNote": "Estimación aproximada: área × manos ÷ cobertura por gota, más la sobra, dividida en la proporción de la mezcla. El área viene de la altura (cerca de 2 × altura²) y la cobertura cambia con la pintura, la dilución y la mano, por eso ambos quedan editables. Prepara un poco más y ajusta en la próxima pieza.",
     "pieceClear": "Borrar tamaño de la pieza",
-    "pieceDone": "Listo"
+    "pieceDone": "Listo",
+    "targetLabel": "Objetivo",
+    "originLine": "Origen: objetivo {target}",
+    "originDetails": "Detalles del origen",
+    "originHideDetails": "Ocultar detalles",
+    "paintDetails": "Detalles de la pintura {index}",
+    "clearMixTitle": "¿Reiniciar esta mezcla?",
+    "clearMixDesc": "Las pinturas, la dilución, la imprimación y el origen vuelven al inicio. Las recetas guardadas en Mi taller no se borran.",
+    "clearMixConfirm": "Reiniciar mezcla",
+    "scaleCurrent": "Proporción actual: {hex} ({drops})",
+    "correctionSuggestion": "Corrección sugerida: +1 gota de {name}. Compruébala con una prueba en seco antes de pintar la pieza.",
+    "applyCorrection": "Aplicar corrección",
+    "correctionApplied": "Corrección aplicada: +1 gota de {name}.",
+    "undoCorrection": "Deshacer corrección",
+    "correctionMatch": "Suficientemente cerca del objetivo. No hace falta corrección.",
+    "correctionUnavailable": "Con una sola pintura no se puede corregir la dirección del color. Añade otra pintura o usa Corregir esta mezcla.",
+    "beforeLabel": "Antes",
+    "afterLabel": "Después",
+    "primerLabel": "Imprimación",
+    "mixPaintsAddedToBudget": "Pinturas de la mezcla en los materiales del Presupuesto."
   },
   "dilution": {
     "sectionAria": "Aplicación y dilución",
@@ -488,6 +492,9 @@
   },
   "colorSearch": {
     "targetLabel": "Color deseado",
+    "nameSearchLabel": "Nombre o código de la pintura",
+    "nameSearchPlaceholder": "Ej.: Cavalry Brown o 70.982",
+    "nameSearchEmpty": "Ninguna pintura con ese nombre o código. Revisa la escritura o busca por color.",
     "heading": "¿Qué color quieres pintar?",
     "defaultContext": "Elige el color al lado para comparar pinturas cercanas y recetas equivalentes.",
     "searchBtn": "Buscar pinturas cercanas",
@@ -748,6 +755,8 @@
     "ocrCancel": "Cancelar lectura",
     "ocrCancelled": "Lectura de etiqueta cancelada.",
     "ocrCandidatesTitle": "Confirma la pintura de la etiqueta",
+    "ocrConfirmRead": "Confirmar la pintura leída",
+    "ocrRetryPhoto": "Probar otra foto",
     "ocrConfirmOwned": "Lo tengo",
     "ocrUseSearch": "Ver en búsqueda",
     "ocrReadText": "Texto leído: “{text}”. Confirma la pintura abajo o ajusta la búsqueda.",
@@ -888,6 +897,8 @@
     "hidePhoto": "Ocultar foto",
     "pickRoleLabel": "Qué color define tocar la foto",
     "pickCurrent": "1 · Definir color actual",
+    "pickCurrentPhoto": "Tomar el color actual de una foto",
+    "pickTargetPhoto": "Tomar el color deseado de una foto",
     "pickTarget": "2 · Definir color deseado",
     "pickCurrentHint": "Toca el color que quieres cambiar para definir el color actual. Las flechas también mueven el punto.",
     "pickTargetHint": "Toca la referencia para definir el color deseado. Las flechas también mueven el punto.",
@@ -1038,6 +1049,11 @@
   },
   "celShading": {
     "step1Title": "Zona, pintura y luz",
+    "regionsLabel": "Zonas de la pieza — toca una zona para editar su color",
+    "selectedRegion": "Zona seleccionada: {region} — pintura base {paint}. Cambiar la pintura, el contraste o la temperatura solo cambia los 5 tonos de {region}; las demás zonas quedan como están.",
+    "basePaintOf": "Pintura base de {region}",
+    "selectedToneTitle": "Tono seleccionado · {region} — {role}",
+    "selectedToneHint": "Detalle de un tono de la paleta de {region}. No es una zona nueva: las zonas están en los chips de Zona, pintura y luz.",
     "step2Title": "Paleta de 5 tonos",
     "previewTitle": "Vista 2D y 3D",
     "sharedLinkTitle": "¿Abrir los tonos del enlace?",
@@ -1115,7 +1131,30 @@
     "hintFreeBrush": "Arrastra sobre la miniatura para pintar con el color elegido (o fuera para rotar).",
     "hintMultiZone": "Haz clic en una zona para seleccionarla, arrastra para rotar o usa flechas y +/- con el visor enfocado.",
     "hintDefault": "Arrastra para rotar, usa la rueda para zoom o flechas y +/- con el visor enfocado.",
-    "modelCreditPrefix": "Modelo por"
+    "modelCreditPrefix": "Modelo por",
+    "savePalette": "Guardar paleta en el atelier",
+    "buyTones": "Quiero comprar los tonos",
+    "tonesInBudget": "Tonos en el Presupuesto",
+    "paletteSaved": "Paleta guardada en Mi atelier.",
+    "paletteSavedNamed": "Paleta guardada en Mi atelier: {name}",
+    "paletteSaveError": "No se pudo guardar la paleta en este navegador.",
+    "wishlistUpdateError": "No se pudo actualizar la lista Quiero comprar.",
+    "wishlistUpdated": "Lista Quiero comprar actualizada.",
+    "wishlistAddedSingular": "{count} pintura cercana entró en la lista Quiero comprar.",
+    "wishlistAddedPlural": "{count} pinturas cercanas entraron en la lista Quiero comprar.",
+    "budgetUpdatedPalette": "Presupuesto actualizado con las pinturas de la paleta.",
+    "budgetAddedSingular": "{count} pintura entró en los materiales del Presupuesto{estimated}.",
+    "budgetAddedPlural": "{count} pinturas entraron en los materiales del Presupuesto{estimated}.",
+    "budgetEstimatedSuffix": " (precio estimado, revísalo)",
+    "budgetAlreadyPalette": "Estas pinturas ya están en los materiales del Presupuesto.",
+    "nearestPerTone": "Ver la pintura cercana de cada tono",
+    "nearestPerToneTitle": "Pintura cercana de cada tono",
+    "distanceLabel": "distancia {distance}",
+    "nearestApproxNote": "Aproximación por catálogo: revisa la pintura seca antes de comprar.",
+    "catalogUnavailablePalette": "Catálogo no disponible ahora; no se calcularon las pinturas cercanas.",
+    "viewInAtelier": "Ver en el atelier",
+    "viewWishlist": "Ver Quiero comprar",
+    "openBudget": "Abrir Presupuesto"
   },
   "budget": {
     "previewShortcut": "Ir a vista previa",
@@ -1146,7 +1185,6 @@
     "uploadLogo": "Subir logo",
     "changeLogo": "Cambiar logo",
     "removeLogo": "Quitar logo",
-    "termsLabel": "Plazo, pago y condiciones (opcional)",
     "archiveSummary": "Propuestas anteriores ({count})",
     "unnamedProject": "Propuesta sin título",
     "reopenPrefix": "Reabrir",
@@ -1364,7 +1402,7 @@
     "saveNotesButton": "Guardar notas",
     "deleteRecipeAria": "Eliminar receta",
     "openInMixer": "Abrir en Mezclar pinturas",
-    "backupTitle": "Respaldo de recetas",
+    "backupTitle": "Copia de seguridad",
     "backupSubtitle": "Exporta recetas, inventario, fotos, presupuestos, progreso de Academia y preferencias en un único archivo JSON.",
     "exportFull": "Exportar respaldo completo",
     "exportRecipesOnly": "Solo recetas",
@@ -1411,7 +1449,25 @@
     "sectionAcademy": "Academia",
     "sectionPreferences": "Preferencias",
     "originTarget": "Objetivo {target}",
-    "sectionCustom": "Pinturas personalizadas"
+    "sectionCustom": "Pinturas personalizadas",
+    "exportButton": "Exportar",
+    "exportScopeLabel": "Qué exportar",
+    "exportScopeAll": "Todo: recetas, pinturas, Presupuesto, Academia y preferencias",
+    "exportScopeRecipes": "Solo recetas",
+    "stockBridge": "Mis pinturas y Quiero comprar viven en Encontrar colores, donde la edición es completa. Mi taller guarda tus recetas.",
+    "openOwnedPaints": "Abrir Mis pinturas",
+    "openWishlist": "Abrir Quiero comprar",
+    "emptyHint": "Las recetas guardadas viven aquí. Empieza una mezcla nueva o importa una copia que ya tengas.",
+    "compareSelection": "{count} de 2 seleccionadas para comparar.",
+    "compareReadOnly": "Comparación de solo lectura: las recetas no cambian aquí.",
+    "notesAndPhotos": "Notas y fotos",
+    "compareWithAnother": "Comparar con otra",
+    "copyRecipeLink": "Copiar enlace de la receta",
+    "deleteRecipe": "Eliminar receta",
+    "openRecipe": "Abrir en Mezclar",
+    "moreActionsFor": "Más acciones: {name}",
+    "recipeLinkCopied": "Enlace de la receta copiado.",
+    "recipePaintsAddedToBudget": "Pinturas de la receta en los materiales del Presupuesto."
   },
   "paintStages": {
     "title": "Una pieza en cuatro etapas",
@@ -1466,7 +1522,8 @@
         "region": "Correas, pieles y cinturón",
         "note": "Usa negro carbón en los pliegues y resalta aristas gastadas con gris grafito."
       }
-    }
+    },
+    "missingToneNotice": "Un tono de esta ficha salió del catálogo y no aparece aquí."
   },
   "academy": {
     "homeTitle": "Academia",
@@ -1674,7 +1731,16 @@
     "workshopSearchLabel": "Buscar proyectos",
     "workshopSearchPlaceholder": "Buscar personaje, técnica o autor",
     "workshopAllTopics": "Todos los temas",
-    "workshopTopicLabel": "Tema"
+    "workshopTopicLabel": "Tema",
+    "pdfManualsTitle": "Manuales en PDF",
+    "noVideosInSelection": "Ningún vídeo encontrado en la selección.",
+    "allStyles": "Todos los estilos",
+    "videoInSelection": "vídeo en la selección",
+    "videosInSelection": "vídeos en la selección",
+    "searchYoutube": "Buscar en YouTube",
+    "tipsTopicsLabel": "Temas de consejos",
+    "kitItemsAddedToBudget": "Ítems que faltan en los materiales del Presupuesto (precio estimado, revísalo).",
+    "kitItemsAlreadyInBudget": "Estos ítems ya están en el Presupuesto."
   },
   "skillTree": {
     "filterLabel": "Filtrar etapas del Roadmap interactivo",
@@ -1811,7 +1877,7 @@
   "guides": {
     "laboratory": {
       "title": "Cómo funciona el Laboratorio",
-      "purpose": "Reúne Mezclar pinturas, Encontrar colores, Estudio IA, Pintura 2D & 3D, Mi taller, Mis pinturas, Quiero comprar, Presupuesto y Copia de seguridad completa.",
+      "purpose": "Reúne las herramientas prácticas de pintura: Mezclar pinturas, Encontrar colores, Estudio IA y Pintura 2D y 3D, con Mi taller y Copia completa justo debajo.",
       "whenToUse": "Cuando vas a la mesa de pintura a preparar colores, comparar recetas o planificar luces.",
       "steps": [
         "Elige la herramienta según tu objetivo actual.",
@@ -1955,12 +2021,12 @@
     },
     "academyBench": {
       "title": "Cómo funciona Consejos y Mesa",
-      "purpose": "Reúne la guía visual de 4 etapas, fichas de pintura conectadas a Mezclar pinturas y biblioteca en PDF.",
+      "purpose": "Reúne la guía visual de 4 etapas, fichas de pintura conectadas a Mezclar pinturas y manuales en PDF.",
       "whenToUse": "Como consulta rápida mientras pintas en tu mesa.",
       "steps": [
         "Revisa el orden de etapas desde imprimación hasta luces.",
         "Haz clic en cualquier tono de las fichas para abrirlo en Mezclar pinturas.",
-        "Descarga guías y listas de verificación en la Biblioteca."
+        "Consulta los Manuales en PDF al final de Consejos prácticos."
       ]
     },
     "academyProjects": {
@@ -2249,6 +2315,9 @@
     "stepWork": "Trabajo",
     "stepStages": "Etapas",
     "stepMaterials": "Materiales",
-    "stepClosing": "Cierre"
-  }
+    "stepClosing": "Cierre",
+    "clientObservation": "Observación para el cliente"
+  },
+  "ctaMixShort": "Mezclar",
+  "ctaResumeShort": "Retomar"
 }

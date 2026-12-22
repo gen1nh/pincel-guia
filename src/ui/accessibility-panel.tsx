@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Accessibility, RotateCcw, Volume2 } from 'lucide-react';
-import {
-  languageOptions,
-  type TextScaleOption,
-} from '../domain/i18n';
+import { AnimatedIcon } from './animated-icon';
+import type { TextScaleOption } from '../domain/i18n';
 import { playStudioSound } from '../infrastructure/studio-sound';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 import { StudioDialog } from './studio-dialog';
@@ -55,7 +53,7 @@ export function AccessibilityPanel() {
         title={`${t.a11y.triggerLabel} (Alt+A)`}
         onClick={openPanel}
       >
-        <Accessibility size={18} aria-hidden="true" />
+        <AnimatedIcon icon={Accessibility} anim="lift" />
       </button>
 
       <StudioDialog
@@ -71,27 +69,6 @@ export function AccessibilityPanel() {
       >
         <div className="a11y-panel-body is-compact">
           <div className="a11y-top-grid">
-            <section className="a11y-section" aria-label={t.a11y.languageHeading}>
-              <h3>{t.a11y.languageHeading}</h3>
-              <div
-                className="a11y-pill-row"
-                role="group"
-                aria-label={t.a11y.languageHeading}
-              >
-                {languageOptions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="a11y-pill-btn"
-                    aria-pressed={prefs.language === item.id}
-                    onClick={() => updatePrefs({ language: item.id })}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
             <section className="a11y-section" aria-label={t.a11y.textSizeLabel}>
               <h3>{t.a11y.textSizeLabel}</h3>
               <div
@@ -117,7 +94,10 @@ export function AccessibilityPanel() {
           <section className="a11y-section" aria-label={t.a11y.visualHeading}>
             <h3>{t.a11y.visualHeading}</h3>
             <div className="a11y-toggles-grid">
-              <label className="a11y-toggle-row" title={t.a11y.highContrastHint}>
+              <label
+                className="a11y-toggle-row"
+                title={t.a11y.highContrastHint}
+              >
                 <input
                   type="checkbox"
                   checked={prefs.highContrast}
@@ -143,7 +123,10 @@ export function AccessibilityPanel() {
                 </span>
               </label>
 
-              <label className="a11y-toggle-row" title={t.a11y.reducedMotionHint}>
+              <label
+                className="a11y-toggle-row"
+                title={t.a11y.reducedMotionHint}
+              >
                 <input
                   type="checkbox"
                   checked={prefs.reducedMotion === 'reduce'}
@@ -157,34 +140,49 @@ export function AccessibilityPanel() {
                   <strong>{t.a11y.reducedMotion}</strong>
                 </span>
               </label>
-
-              <div className="a11y-sound-row">
-                <label className="a11y-toggle-row" title={t.a11y.soundEffectsHint}>
-                  <input
-                    type="checkbox"
-                    checked={prefs.soundEnabled}
-                    onChange={(event) =>
-                      updatePrefs({ soundEnabled: event.target.checked })
-                    }
-                  />
-                  <span>
-                    <strong>{t.a11y.soundEffects}</strong>
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  className="tool-secondary tool-compact"
-                  disabled={!prefs.soundEnabled}
-                  onClick={() => playStudioSound('complete')}
-                >
-                  <Volume2 size={14} aria-hidden="true" /> {t.a11y.testSound}
-                </button>
-              </div>
             </div>
           </section>
 
-          <section className="a11y-section" aria-label={t.a11y.shortcutsHeading}>
-            <h3>{t.a11y.shortcutsHeading}</h3>
+          <section
+            className="a11y-section"
+            aria-label={t.a11y.soundShortcutsHeading}
+          >
+            <h3>{t.a11y.soundShortcutsHeading}</h3>
+            <div className="a11y-sound-row">
+              <label
+                className="a11y-toggle-row"
+                title={t.a11y.soundEffectsHint}
+              >
+                <input
+                  type="checkbox"
+                  checked={prefs.soundEnabled}
+                  onChange={(event) =>
+                    updatePrefs({ soundEnabled: event.target.checked })
+                  }
+                />
+                <span>
+                  <strong>{t.a11y.soundEffects}</strong>
+                </span>
+              </label>
+              <button
+                type="button"
+                className="tool-secondary tool-compact"
+                disabled={!prefs.soundEnabled}
+                onClick={() => playStudioSound('complete')}
+              >
+                <AnimatedIcon icon={Volume2} size={14} anim="zoom" />{' '}
+                {t.a11y.testSound}
+              </button>
+            </div>
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={resetPrefs}
+            >
+              <AnimatedIcon icon={RotateCcw} size={15} anim="tilt" />
+              {t.a11y.resetButton}
+            </button>
+
             <dl className="a11y-shortcuts-list">
               {t.a11y.shortcuts.map((item) => (
                 <div key={item.keys}>
@@ -198,15 +196,7 @@ export function AccessibilityPanel() {
           </section>
         </div>
 
-        <div className="studio-dialog-actions a11y-dialog-footer">
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={resetPrefs}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-            {t.a11y.resetButton}
-          </button>
+        <div className="studio-dialog-actions">
           <button
             ref={closeRef}
             type="button"
