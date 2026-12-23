@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ART } from '../../art-data';
 import { X } from 'lucide-react';
 import { useCatalog } from '../../infrastructure/use-catalog';
 import { CatalogStatus } from '../../ui/catalog-status';
@@ -12,7 +13,7 @@ const stages = [
     id: 'primer',
     number: '01',
     name: 'Primer',
-    image: '/artwork/academia/etapas/orc-primer.webp',
+    image: ART['/artwork/academia/etapas/orc-primer.webp']!,
     alt: 'Busto de orc na etapa de primer, todo cinza',
     tones: [
       { region: 'Toda a superfície', tone: 'Primer cinza', hex: '#a9a9ae' },
@@ -27,7 +28,7 @@ const stages = [
     id: 'base',
     number: '02',
     name: 'Base',
-    image: '/artwork/academia/etapas/orc-base.webp',
+    image: ART['/artwork/academia/etapas/orc-base.webp']!,
     alt: 'Busto de orc na etapa de base, pele verde oliva',
     tones: [
       { region: 'Pele e orelhas', tone: 'Verde oliva', hex: '#8a9455' },
@@ -41,7 +42,7 @@ const stages = [
     id: 'sombras',
     number: '03',
     name: 'Sombras',
-    image: '/artwork/academia/etapas/orc-sombras.webp',
+    image: ART['/artwork/academia/etapas/orc-sombras.webp']!,
     alt: 'Busto de orc na etapa de sombras',
     tones: [
       { region: 'Órbitas e sob o nariz', tone: 'Verde escuro', hex: '#44502e' },
@@ -55,7 +56,7 @@ const stages = [
     id: 'luzes',
     number: '04',
     name: 'Luzes',
-    image: '/artwork/academia/etapas/orc-luzes.webp',
+    image: ART['/artwork/academia/etapas/orc-luzes.webp']!,
     alt: 'Busto de orc na etapa de luzes',
     tones: [
       {

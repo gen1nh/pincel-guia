@@ -1,4 +1,5 @@
 import { BenchPainting } from './paint-stages';
+import { ART } from '../../art-data';
 import { SkillTree } from './skill-tree';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import { formatMessage } from '../../domain/i18n';
@@ -134,20 +135,20 @@ const moduleGroups = [
   {
     group: 'learn',
     items: [
-      { view: 'roadmap', image: '/artwork/academia/cavaleiros.webp' },
-      { view: 'courses', image: '/artwork/academia/grupo.webp' },
-      { view: 'kit', image: '/artwork/academia/pinceis-tintas.webp' },
+      { view: 'roadmap', image: ART['/artwork/academia/cavaleiros.webp']! },
+      { view: 'courses', image: ART['/artwork/academia/grupo.webp']! },
+      { view: 'kit', image: ART['/artwork/academia/pinceis-tintas.webp']! },
     ],
   },
   {
     group: 'practice',
-    items: [{ view: 'projects', image: '/artwork/academia/grupo.webp' }],
+    items: [{ view: 'projects', image: ART['/artwork/academia/grupo.webp']! }],
   },
   {
     group: 'consult',
     items: [
-      { view: 'tips', image: '/artwork/academia/pincel-seco-ruina.webp' },
-      { view: 'bench', image: '/artwork/academia/etapas/orc-luzes.webp' },
+      { view: 'tips', image: ART['/artwork/academia/pincel-seco-ruina.webp']! },
+      { view: 'bench', image: ART['/artwork/academia/etapas/orc-luzes.webp']! },
     ],
   },
 ] as const;
@@ -215,13 +216,13 @@ export function Academy({
   const video = lesson.video;
   const lessonCover =
     course.id === 'fundamentos' && lesson.id === 'prep'
-      ? '/artwork/academia/cavaleiro-primer.webp'
+      ? ART['/artwork/academia/cavaleiro-primer.webp']!
       : course.id === 'fundamentos' && lesson.id === 'brush-control'
-        ? '/artwork/academia/gota-azul.webp'
+        ? ART['/artwork/academia/gota-azul.webp']!
         : course.id === 'materiais' && lesson.id === 'primeira-pintura'
           ? !hasLesson
-            ? '/artwork/academia/potes-pinceis.webp'
-            : '/artwork/academia/pinceis-tintas.webp'
+            ? ART['/artwork/academia/potes-pinceis.webp']!
+            : ART['/artwork/academia/pinceis-tintas.webp']!
           : undefined;
   const viewed = course.lessons.filter((item) =>
     done.includes(course.id + '/' + item.id),

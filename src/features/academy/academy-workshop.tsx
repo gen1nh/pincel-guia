@@ -4,6 +4,7 @@ import {
   readStudioPath,
   onStudioBack,
 } from '../../infrastructure/studio-navigation';
+import { ART } from '../../art-data';
 import Fuse from 'fuse.js/basic';
 import { VideoCover, youtubeWatchUrl } from '../../ui/media-card';
 import { SearchField } from '../../ui/search-field';
@@ -146,19 +147,19 @@ const firstPaintingCards = [
   {
     title: 'Pinte sua primeira miniatura',
     meta: 'Duncan Rhodes Painting Academy · Inglês',
-    cover: '/artwork/academia/escudo-leao.webp',
+    cover: ART['/artwork/academia/escudo-leao.webp']!,
     href: '/academia/dicas/primeira-pintura',
   },
   {
     title: 'Controle do pincel',
     meta: 'Português',
-    cover: '/artwork/academia/pincel-seco-ruina.webp',
+    cover: ART['/artwork/academia/pincel-seco-ruina.webp']!,
     href: '/academia/cursos/fundamentos/brush-control',
   },
   {
     title: 'Camadas de base',
     meta: 'Português',
-    cover: '/artwork/academia/base-azul.webp',
+    cover: ART['/artwork/academia/base-azul.webp']!,
     href: '/academia/cursos/fundamentos/base',
   },
 ] as const;
@@ -167,17 +168,17 @@ const guideSteps = [
   {
     title: 'Passo 1 · Primer fino e uniforme',
     meta: 'Duncan Rhodes Painting Academy · Inglês',
-    cover: '/artwork/academia/cavaleiro-primer.webp',
+    cover: ART['/artwork/academia/cavaleiro-primer.webp']!,
   },
   {
     title: 'Passo 2 · Carga e ponta do pincel',
     meta: 'Português',
-    cover: '/artwork/academia/gota-azul.webp',
+    cover: ART['/artwork/academia/gota-azul.webp']!,
   },
   {
     title: 'Passo 3 · Base em duas demãos finas',
     meta: 'Português',
-    cover: '/artwork/academia/base-azul.webp',
+    cover: ART['/artwork/academia/base-azul.webp']!,
   },
   {
     title: 'Passo 4 · Diluição sem encharcar',
@@ -190,7 +191,7 @@ const guideSteps = [
   {
     title: 'Passo 5 · Luz com pincel seco',
     meta: 'Pincel seco leve nas arestas, sempre de cima para baixo, para a luz pegar só no relevo.',
-    cover: '/artwork/academia/pincel-seco-azul.webp',
+    cover: ART['/artwork/academia/pincel-seco-azul.webp']!,
   },
   {
     title: 'Passo 6 · Revisão e retoques',
