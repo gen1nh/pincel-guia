@@ -2477,9 +2477,9 @@ export function MaterialCosts({
               type="button"
               className="tool-secondary"
               aria-haspopup="dialog"
-              aria-label={formatMessage(bf.archiveSummary, {
+              aria-label={`Abrir: ${formatMessage(bf.archiveSummary, {
                 count: archive.length,
-              })}
+              })}`}
               disabled={archive.length === 0}
               onClick={() => setArchiveOpen(true)}
             >
@@ -2491,7 +2491,7 @@ export function MaterialCosts({
             <button
               type="button"
               className="tool-secondary"
-              aria-label={flow.profileTitle}
+              aria-label={`Abrir: ${flow.profileTitle}`}
               onClick={() => setProfileOpen(true)}
             >
               Abrir
@@ -2502,7 +2502,7 @@ export function MaterialCosts({
             <a
               className="tool-secondary budget-complement-link"
               href="/meu-atelie?secao=backup"
-              aria-label={t.shortcuts.backup.title}
+              aria-label={`Abrir: ${t.shortcuts.backup.title}`}
               onClick={(event) => {
                 event.preventDefault();
                 navigateStudio('/meu-atelie?secao=backup');

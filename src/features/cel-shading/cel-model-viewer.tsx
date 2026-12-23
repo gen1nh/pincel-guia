@@ -831,7 +831,7 @@ export default function CelModelViewer({
           <button
             type="button"
             className="tool-secondary cel-toggle-cell"
-            aria-label={cs.zoomInLabel}
+            aria-label={`Zoom +: ${cs.zoomInLabel}`}
             onClick={() => cameraHandle.current?.zoomBy(0.84)}
           >
             <ZoomIn size={14} aria-hidden="true" /> Zoom +
@@ -839,7 +839,7 @@ export default function CelModelViewer({
           <button
             type="button"
             className="tool-secondary cel-toggle-cell"
-            aria-label={cs.zoomOutLabel}
+            aria-label={`Zoom −: ${cs.zoomOutLabel}`}
             onClick={() => cameraHandle.current?.zoomBy(1.18)}
           >
             <ZoomOut size={14} aria-hidden="true" /> Zoom −

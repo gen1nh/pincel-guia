@@ -1261,7 +1261,20 @@ export function Mixer({
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={() => setDryTestOpen(true)}
+                  onClick={() => {
+                    // Sem alvo prévio, o teste seco cria a origem com a
+                    // cor atual: feedback e HEX observado precisam ir
+                    // para o rascunho e para a receita salva.
+                    setOrigin(
+                      (current) =>
+                        current ?? {
+                          source: 'correction',
+                          path: 'mix-owned',
+                          targetHex: spectralHex,
+                        },
+                    );
+                    setDryTestOpen(true);
+                  }}
                 >
                   {t.mixer.dryTestTitle}
                 </button>

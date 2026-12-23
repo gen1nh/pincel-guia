@@ -211,20 +211,25 @@ test('escala do Misturador nunca grava 0 gotas', async ({ page }) => {
 
 test('teste seco e HEX observado salvam junto da receita', async ({ page }) => {
   await page.goto('/misturar-tintas');
+  // Figma fechado: o teste seco é uma página própria, com botões de
+  // feedback em vez do select antigo.
   await page
     .getByRole('button', {
-      name: /registrar teste seco|record a dry test|registrar prueba en seco/i,
+      name: /teste seco guiado|guided dry test|prueba (en )?sec[oa] guiada|registrar teste seco|record a dry test|registrar prueba en seco/i,
     })
     .click();
-  await page
-    .getByLabel(
-      /como a amostra seca ficou|how did the dried swatch|como qued[óo] la muestra/i,
-    )
-    .selectOption('lighter');
   await page
     .getByLabel(/hex observado|observed hex|hex observado/i)
     .last()
     .fill('#aabbcc');
+  await page
+    .getByRole('button', { name: /mais clara|lighter|m[áa]s clara/i })
+    .click();
+  await page
+    .getByRole('button', {
+      name: /voltar à mistura|back to mix|volver a mezcla/i,
+    })
+    .click();
   await page
     .getByRole('button', {
       name: /salvar mistura|save mix|guardar mezcla/i,
@@ -244,7 +249,14 @@ test('teste seco e HEX observado salvam junto da receita', async ({ page }) => {
   ).toBeHidden();
   await page.goto('/meu-atelie');
   await expect(page.locator('body')).toContainText('Teste seco E2E');
-  await expect(page.locator('body')).toContainText(/alvo|target|objetivo/i);
+  // O card da lista não mostra o alvo; feedback e HEX observado
+  // viajam na origem da receita salva.
+  const stored = await page.evaluate(() =>
+    localStorage.getItem('minipaint:recipes:v1'),
+  );
+  expect(stored).toContain('"targetHex"');
+  expect(stored).toContain('"testFeedback":"lighter"');
+  expect(stored).toContain('"observedHex":"#aabbcc"');
 });
 
 test('backup com wishlist inválida relata por seção e não importa', async ({
@@ -252,12 +264,9 @@ test('backup com wishlist inválida relata por seção e não importa', async ({
 }) => {
   await page.goto('/meu-atelie');
   // Backup opens as a modal from the atelier, no accordion section.
-  // Ateliê vazio: o primário Importar backup abre o diálogo.
+  // Ateliê vazio: o botão Importar backup abre o diálogo.
   await page
-    .getByRole('button', {
-      name: 'Importar backup (adiciona receitas)',
-      exact: true,
-    })
+    .getByRole('button', { name: 'Importar backup', exact: true })
     .click();
   const backup = page.getByRole('dialog', { name: 'Backup' });
   await expect(backup).toBeVisible();

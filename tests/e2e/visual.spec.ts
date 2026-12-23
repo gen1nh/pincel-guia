@@ -116,7 +116,7 @@ for (const width of [390, 1280]) {
     ).toBeLessThanOrEqual(width + 1);
     await page.goto('/encontrar-cores/buscar-tinta?cor=7295da');
     await expect(
-      page.getByRole('heading', { name: /Comprar a certa/ }),
+      page.getByRole('heading', { name: /Comprar a certa/ }).first(),
     ).toBeVisible();
     await page.screenshot({
       path: info.outputPath('matches.png'),
@@ -168,9 +168,9 @@ for (const width of [320, 1280]) {
         fillsStage: true,
         artworkBeforeControls: width === 320,
         artworkBesideControls: width === 1280,
-        // Figma: tons na coluna do editor ao lado da arte no desktop;
-        // empilhados abaixo dela no mobile.
-        tonesBelowArtwork: width === 320,
+        // Figma: tons na coluna do editor ao lado da arte no desktop
+        // (abaixo da base dela) e empilhados abaixo no mobile.
+        tonesBelowArtwork: true,
         tonesBesideArtwork: width === 1280,
         fitsViewport: true,
       });
@@ -230,18 +230,20 @@ test('the editorial gallery supports keyboard navigation with reduced motion', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const gallery = page.getByRole('region', { name: 'Galeria de pintura' });
+  // Figma fechado: galeria com 3 estudos, sem links soltos pro YouTube.
+  await expect(gallery.locator('.studio-study')).toHaveCount(3);
   await expect(
-    gallery.getByRole('link', { name: 'Ver no YouTube: Batman realista' }),
-  ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=VjUy1T7t6Hg');
-  await expect(
-    gallery.getByRole('link', {
-      name: 'Ver no YouTube: Goku em cel shading',
+    gallery.getByRole('heading', {
+      name: 'Pincel seco com Acrilex e Decorfix',
     }),
-  ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=wEua0gUq44k');
+  ).toBeVisible();
   await expect(
-    gallery.getByRole('link', { name: /Ver no YouTube: Pincel seco/ }),
-  ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=lhIJQlVcwsc');
-  await expect(gallery.locator('.studio-study')).toHaveCount(6);
+    gallery.getByRole('heading', { name: 'Goku em cel shading' }),
+  ).toBeVisible();
+  await expect(
+    gallery.getByRole('heading', { name: 'Primeiros passos com aerógrafo' }),
+  ).toBeVisible();
+  await expect(gallery.getByRole('link')).toHaveCount(0);
   // Sem filtros nem Anterior/Próximo: um caminho só, Ver na Academia.
   await expect(
     gallery.getByRole('button', { name: 'Vídeo anterior' }),
@@ -250,14 +252,18 @@ test('the editorial gallery supports keyboard navigation with reduced motion', a
     gallery.getByRole('button', { name: 'Próximo vídeo' }),
   ).toHaveCount(0);
   await expect(
-    gallery.getByRole('button', { name: /Ver na Academia/ }),
+    gallery.getByRole('button', { name: 'Ver vídeos na Academia' }),
   ).toBeVisible();
   const photo = page.locator('.studio-hero-photo img');
   await expect(photo).toHaveCSS('transform', 'none');
   await page.route('https://www.youtube-nocookie.com/embed/**', (route) =>
     route.fulfill({ body: '<html></html>', contentType: 'text/html' }),
   );
-  await gallery.getByRole('button', { name: /Reproduzir Pincel seco/ }).click();
+  await gallery
+    .getByRole('button', {
+      name: 'Reproduzir Pincel seco com Acrilex e Decorfix',
+    })
+    .click();
   await expect(gallery.locator('iframe')).toHaveAttribute(
     'src',
     'https://www.youtube-nocookie.com/embed/lhIJQlVcwsc?autoplay=1',

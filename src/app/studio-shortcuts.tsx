@@ -97,7 +97,7 @@ export function StudioShortcuts({
                 <strong>{title}</strong>
                 <small>{description}</small>
               </span>
-              <span className="lab-thing-action" aria-hidden="true">
+              <span className="lab-thing-action">
                 {id === 'lab' ? action : <ChevronRight size={20} />}
               </span>
             </button>

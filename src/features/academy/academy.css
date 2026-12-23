@@ -2051,19 +2051,20 @@
 }
 .academy-filters-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
+  min-width: 0;
 }
 .academy-filters-line::-webkit-scrollbar {
   display: none;
 }
 .academy-filters-line > * {
   flex: none;
+  max-width: 100%;
 }
 .academy-filters-line .academy-chips {
+  flex-wrap: wrap;
   overflow: visible;
 }
 .academy-filters-line .academy-filter-field select {

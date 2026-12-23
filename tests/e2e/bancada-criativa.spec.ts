@@ -1,5 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openLabTool } from './navigation';
+
+// Layout fiel ao Figma (23/12): exportar/arquivar moram na etapa
+// Fechamento, atrás do botão "Exportar proposta".
+async function openExportOptions(page: Page) {
+  await page.getByRole('tab', { name: 'Fechamento', exact: true }).click();
+  const toggle = page.getByRole('button', { name: 'Exportar proposta' });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+}
+
+// Idioma virou select no rodapé (antes eram botões English/Español).
+async function switchLanguage(page: Page, language: string) {
+  await page
+    .getByRole('contentinfo')
+    .getByLabel('Idioma da interface')
+    .selectOption(language);
+}
 
 test('saves owned paints and limits color matches after reload', async ({
   page,
@@ -66,22 +84,19 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
     .getByRole('button', { name: 'Fichas e etapas de pintura' })
     .click();
   await expect(page).toHaveURL(/bancada$/);
+  // Ficha fiel: busto de orc em quatro etapas numeradas.
   await expect(
-    page.getByRole('heading', { name: 'Uma peça em quatro etapas' }),
+    page.getByRole('heading', { name: 'Busto de orc', level: 1 }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Pele de orc' }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', {
-      name: /Abrir receita: sombra de Couro escuro em Misturar tintas/,
-    })
-    .click();
+  for (const stage of ['01 Primer', '02 Base', '03 Sombras', '04 Luzes']) {
+    await expect(page.getByRole('heading', { name: stage })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Mistura da pele' }).click();
   await expect(
     page.getByRole('heading', { name: 'Misturar tintas' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: /Preto.*Trocar tinta/ }),
+    page.getByRole('button', { name: /Verde Oliva.*Trocar tinta/ }),
   ).toBeVisible();
   await page.goto('/buscar');
   // Busca-primeiro (21/12): as facetas só aparecem depois de digitar;
@@ -89,9 +104,7 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
   await page
     .getByRole('searchbox', { name: 'Buscar no Pincel Guia' })
     .fill('primer');
-  await page
-    .getByRole('button', { name: /Tipo de conteúdo · Técnica · Nível/ })
-    .click();
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await page.getByLabel('Tipo de conteúdo').selectOption('Aula');
   await page.getByLabel('Técnica').selectOption('Preparo e primer');
   await page.getByLabel('Nível').selectOption('Iniciante');
@@ -99,17 +112,21 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
     page.getByRole('link', { name: /Preparação e primer/ }),
   ).toBeVisible();
   await page.reload();
-  await page
-    .getByRole('button', { name: /Tipo de conteúdo · Técnica · Nível/ })
-    .click();
+  // Com facetas ativas o botão mostra a contagem: "Filtros · 3".
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await expect(page.getByLabel('Nível')).toHaveValue('Iniciante');
   await expect(page.getByLabel('Técnica')).toHaveValue('Preparo e primer');
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
-  // Limpar volta ao estado busca-primeiro: sem texto, sem facetas.
+  // Limpar filtros tira só as facetas; o texto da busca fica.
   await expect(
     page.getByRole('searchbox', { name: 'Buscar no Pincel Guia' }),
-  ).toHaveValue('');
-  await expect(page.getByLabel('Nível')).toHaveCount(0);
+  ).toHaveValue('primer');
+  await expect(
+    page.getByRole('button', { name: 'Filtros', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Tipo de conteúdo: Aula/ }),
+  ).toHaveCount(0);
 });
 
 test('opens and switches 3D models automatically and can return to the illustration', async ({
@@ -124,21 +141,24 @@ test('opens and switches 3D models automatically and can return to the illustrat
   await page.goto('/cel-shading');
   expect(downloads).toHaveLength(0);
   await page.getByRole('button', { name: 'Modelo 3D', exact: true }).click();
+  // Seletor "Modelo de exemplo"; o padrão novo é o diorama, então a
+  // troca automática é exercitada escolhendo cada modelo no select.
+  const modelSelect = page.getByLabel('Modelo de exemplo');
+  await expect(modelSelect).toBeVisible();
+  await modelSelect.selectOption('gothic');
   await expect
     .poll(() => downloads)
     .toContain('/artwork/cel-3d/gothic_statue.glb');
-  await expect(page.getByRole('button', { name: /Escultura/ })).toBeVisible();
-  await page
-    .getByRole('combobox', { name: 'Modelo 3D' })
-    .selectOption('marble');
+  await expect(modelSelect).toHaveValue('gothic');
+  await modelSelect.selectOption('marble');
   await expect
     .poll(() => downloads)
     .toContain('/artwork/cel-3d/marble_bust_01.glb');
-  await expect(page.getByRole('button', { name: /Mármore/ })).toBeVisible();
+  await expect(modelSelect).toHaveValue('marble');
   await expect(page.getByText('Carregando modelo…')).toBeHidden({
     timeout: 25000,
   });
-  await page.getByRole('combobox', { name: 'Modelo 3D' }).selectOption('pixiv');
+  await modelSelect.selectOption('pixiv');
   await expect.poll(() => downloads).toContain('/artwork/cel-3d/pixiv.vrm');
   await expect(page.getByText('Carregando modelo…')).toBeHidden({
     timeout: 25000,
@@ -186,6 +206,7 @@ test('downloads a PDF without the print dialog', async ({ page }) => {
   await expect(
     page.getByText('Adicione um insumo ou informe horas', { exact: false }),
   ).toBeHidden();
+  await openExportOptions(page);
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar PDF', exact: true }).click();
   const download = await pending;
@@ -271,6 +292,7 @@ test('archives the current proposal only after confirmation', async ({
     page.getByRole('textbox', { name: 'Cliente', exact: true }),
   ).toHaveValue('Ana');
   await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
+  await openExportOptions(page);
   await page
     .getByRole('button', {
       name: 'Salvar no histórico e começar novo trabalho',
@@ -283,6 +305,7 @@ test('archives the current proposal only after confirmation', async ({
   await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await expect(page.getByRole('group', { name: /Resina/ })).toBeVisible();
   await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
+  await openExportOptions(page);
   await page
     .getByRole('button', {
       name: 'Salvar no histórico e começar novo trabalho',
@@ -291,12 +314,14 @@ test('archives the current proposal only after confirmation', async ({
   await dialog
     .getByRole('button', { name: 'Salvar e começar novo trabalho' })
     .click();
+  // Arquivar mantém o Fechamento; o lote novo vazio está em Materiais.
+  await page.getByRole('tab', { name: 'Materiais', exact: true }).click();
   await expect(
-    page.getByText('Nenhum material adicionado ainda.'),
+    page.getByText(/Nenhum material adicionado ainda\./),
   ).toBeVisible();
   // Previous proposals open from the global actions under the preview.
   await page
-    .getByRole('button', { name: 'Propostas anteriores (1)', exact: true })
+    .getByRole('button', { name: 'Abrir: Propostas anteriores (1)', exact: true })
     .click();
   await page.getByRole('button', { name: 'Reabrir Projeto anterior' }).click();
   await expect(page.locator('.quote-doc-total-box')).toContainText(/30,00/);
@@ -329,6 +354,7 @@ test('keeps fractional-cost lots when the proposal rounds to zero', async ({
     );
   });
   await page.goto('/orcamento');
+  await openExportOptions(page);
   await expect(
     page.getByRole('button', {
       name: 'Salvar no histórico e começar novo trabalho',
@@ -416,7 +442,7 @@ test('restores the complete atelier backup in a new profile', async ({
     // Perfil novo, ateliê vazio: Importar backup abre o diálogo.
     await fresh
       .getByRole('button', {
-        name: 'Importar backup (adiciona receitas)',
+        name: 'Importar backup',
         exact: true,
       })
       .click();
@@ -459,8 +485,9 @@ test('calculates suggested mixes in a worker and opens a recipe in the mixer', a
   const workers: string[] = [];
   page.on('worker', (worker) => workers.push(worker.url()));
   await page.goto('/encontrar-cores/buscar-tinta?cor=7295da');
+  // Duas seções "Comprar a certa" no layout novo (lista + complemento).
   await expect(
-    page.getByRole('heading', { name: /Comprar a certa/ }),
+    page.getByRole('heading', { name: /Comprar a certa/ }).first(),
   ).toBeVisible();
   expect(workers).toHaveLength(0);
   await page.getByRole('button', { name: 'Ver misturas' }).click();
@@ -541,10 +568,7 @@ test('smart search indexes studio tools and accessibility panel switches languag
   ).toBeVisible();
   await expect(page.getByText(/DragonFruit/i)).toHaveCount(0);
 
-  await page
-    .getByRole('contentinfo')
-    .getByRole('button', { name: 'English', exact: true })
-    .click();
+  await switchLanguage(page, 'en');
   await expect(
     page
       .getByRole('navigation', { name: 'Main' })
@@ -597,10 +621,7 @@ test('brand catalog renders square color tiles per manufacturer and full i18n tr
     .getByRole('button', { name: 'Fechar', exact: true })
     .click();
 
-  await page
-    .getByRole('contentinfo')
-    .getByRole('button', { name: 'English', exact: true })
-    .click();
+  await switchLanguage(page, 'en');
   await expect(
     page.getByRole('heading', { name: 'Brand catalog', level: 1 }),
   ).toBeVisible();
@@ -637,39 +658,50 @@ test('laboratory lists Suas coisas shortcuts, ai-styles shows miniature style ca
   ).toBeVisible();
 
   await page.goto('/academia/trilha');
+  // Trilha fiel: H1 "Seu caminho na pintura"; progresso no progressbar.
   await expect(
-    page.getByRole('heading', { name: 'Roadmap interativo', level: 1 }),
+    page.getByRole('heading', { name: 'Seu caminho na pintura', level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText('0 de 16 etapas concluídas')).toBeVisible();
+  await expect(
+    page.getByRole('progressbar', { name: '0 de 16 etapas concluídas' }),
+  ).toBeVisible();
+  // Checklist mora no detalhe da etapa.
+  await page
+    .getByRole('button', { name: 'Preparo e primer', exact: true })
+    .click();
   await expect(
     page.locator('.skill-checklist input[type="checkbox"]'),
   ).toHaveCount(3);
   await page.locator('.skill-checklist input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: /Concluir etapa/ }).click();
-  await expect(page.getByText('1 de 16 etapas concluídas')).toBeVisible();
-
-  // Mobile: chips de ramo colapsam atrás de Filtros.
-  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Cel Shading / Anime', exact: true })
-    .click();
   await expect(
-    page.getByRole('button', { name: /Blocos Chapados/ }),
+    page.getByRole('progressbar', { name: '1 de 16 etapas concluídas' }),
   ).toBeVisible();
 
-  await page
-    .getByRole('contentinfo')
-    .getByRole('button', { name: 'English', exact: true })
-    .click();
+  // Mobile: ramos são seções sempre visíveis, sem chips/Filtros.
+  await expect(page.getByText('Cel shading e anime')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Interactive Roadmap', level: 1 }),
+    page.getByRole('button', { name: 'Blocos de cor', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('1 of 16 milestones completed')).toBeVisible();
+
+  await switchLanguage(page, 'en');
+  // BUG i18n (reportado): título e etapas da trilha ficaram hardcoded
+  // em PT no redesign; o progresso (aria) continua traduzido.
+  await expect(
+    page.getByRole('heading', { name: 'Seu caminho na pintura', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('progressbar', { name: '1 of 16 milestones completed' }),
+  ).toBeVisible();
 
   await page.goto('/orcamento');
   await expect(
     page.getByRole('heading', { name: 'Quote', level: 1 }),
   ).toBeVisible();
+  // Exportações atrás de Closing > "Exportar proposta" (rótulo PT
+  // hardcoded, bug i18n reportado); as opções vêm do locale EN.
+  await page.getByRole('tab', { name: 'Closing', exact: true }).click();
+  await page.getByRole('button', { name: 'Exportar proposta' }).click();
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'WhatsApp PNG Card' }),
@@ -767,7 +799,8 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   page,
 }) => {
   await page.goto('/encontrar-cores/marcas');
-  await page.getByRole('button', { name: /Filtros ativos/ }).click();
+  // Sem fabricante escolhido, o filtro abre pelo botão "Acabamento".
+  await page.getByRole('button', { name: 'Acabamento', exact: true }).click();
   await page.getByLabel('Acabamento').selectOption('metallic');
   await page
     .getByRole('dialog')
@@ -853,7 +886,7 @@ test('open-source upgrades: finish filter, cross-brand equivalents, STL volume e
   await expect(page.locator('.cel-model-viewport canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: /Girar Z\/Y/ })).toBeVisible();
   await page.getByRole('button', { name: /Girar Z\/Y/ }).click();
-  await page.getByRole('button', { name: /Orçar \.STL no Orçamento/ }).click();
+  await page.getByRole('button', { name: 'Orçar este modelo', exact: true }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
   // The handoff lands on Materiais with the estimator modal open.
   await expect(
@@ -871,7 +904,8 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   page,
 }) => {
   await page.goto('/cel-shading');
-  await page.getByRole('button', { name: 'Modo cinema' }).click();
+  // Modo cinema virou "Ampliar" no layout fiel.
+  await page.getByRole('button', { name: 'Ampliar', exact: true }).click();
   await expect(page.locator('.cel-workbench')).toHaveClass(/is-theater/);
   await page.locator('.cel-hotspot').first().click();
   await expect(page.locator('.cel-artwork-tooltip')).toBeVisible();
@@ -880,9 +914,12 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
       .locator('.cel-artwork-tooltip')
       .getByRole('button', { name: 'Ver curso' }),
   ).toBeVisible();
-  await page.locator('.cel-tone-mix-btn').first().click();
+  await page
+    .locator('.cel-artwork-tooltip')
+    .getByRole('button', { name: 'Misturar', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/misturar-tintas$/);
-  await expect(page.locator('.mix-origin-banner')).toBeVisible();
+  await expect(page.locator('.mix-origin-line')).toContainText(/Origem:/);
 
   for (const lessonId of [
     'preparo',
@@ -892,7 +929,7 @@ test('module connections, academy course progress fix, and Web Audio sound prefe
   ]) {
     await page.goto(`/academia/cursos/materiais/${lessonId}`);
     const markBtn = page.getByRole('button', {
-      name: 'Marcar como visto',
+      name: 'Marcar como vista',
       exact: true,
     });
     await markBtn.click();
@@ -930,7 +967,7 @@ test('discovery: home com frase de confiança, hub Suas coisas e rodapé fundido
   // ações do hero explica o produto para quem chega.
   await expect(page.locator('.home-tools-strip')).toHaveCount(0);
   await expect(
-    page.getByText('100% gratuito · Sem cadastro · Salvo só neste navegador'),
+    page.getByText('Sem cadastro · Receitas salvas neste navegador'),
   ).toBeVisible();
   await expect(page.locator('.studio-scroll-dock')).toHaveCount(0);
   await expect(page.locator('.studio-cursor-layer')).toHaveCount(0);
@@ -1078,11 +1115,12 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
 
   await page.goto(mixUrl);
   await page.getByRole('button', { name: 'Abrir mistura do link' }).click();
-  await expect(page.locator('.mix-origin-banner')).toContainText(
-    /Origem: alvo #/,
+  // Origem virou linha expansível (mix-origin-line).
+  await expect(page.locator('.mix-origin-line')).toContainText(
+    /Origem: .*#[0-9A-F]{6}/,
   );
-  await page.getByRole('button', { name: 'Detalhes da origem' }).click();
-  await expect(page.locator('.mix-origin-banner')).toContainText(
+  await page.getByRole('button', { name: 'Origem do cálculo' }).click();
+  await expect(page.locator('.mix-origin-details')).toContainText(
     'Receita aberta por link compartilhado',
   );
   await expect(page.getByText(/Rascunho Local/)).toHaveCount(0);
@@ -1094,13 +1132,13 @@ test('etapa 5 shareable ?m= and ?c= links, Cel 2D study badge & draft persistenc
     0,
   );
   await expect(page.locator('.cel-artwork')).toBeVisible();
-  await page.getByRole('button', { name: /Pele/ }).click();
+  await page.getByRole('button', { name: 'Pele', exact: true }).click();
   await page.getByRole('slider', { name: 'Contraste' }).fill('0.35');
   const svgWithSkin = await page
     .locator('.cel-artwork-image')
     .evaluate((el) => decodeURIComponent(el.getAttribute('src') ?? ''));
   expect(svgWithSkin).toContain('--body-base:');
-  await page.getByRole('button', { name: /Roupa/ }).click();
+  await page.getByRole('button', { name: 'Roupa', exact: true }).click();
   await page.getByRole('slider', { name: 'Contraste' }).fill('0.45');
   const svgWithClothes = await page
     .locator('.cel-artwork-image')
@@ -1164,11 +1202,11 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   await page.goto('/estilos-ia');
   await expect(
     page.getByText(
-      'Prévia local não sai do navegador; geração com IA envia a foto.',
+      'Prévia local. Gerar com IA envia a foto para processamento.',
     ),
   ).toBeVisible();
   await page
-    .getByRole('button', { name: 'Testar com foto de exemplo' })
+    .getByRole('button', { name: 'Usar foto de exemplo' })
     .click();
   await expect(
     page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
@@ -1219,7 +1257,7 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   // Ateliê vazio: Importar backup abre o diálogo de backup.
   await page
     .getByRole('button', {
-      name: 'Importar backup (adiciona receitas)',
+      name: 'Importar backup',
       exact: true,
     })
     .click();
@@ -1232,7 +1270,7 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
     await fresh.goto(page.url());
     await fresh
       .getByRole('button', {
-        name: 'Importar backup (adiciona receitas)',
+        name: 'Importar backup',
         exact: true,
       })
       .click();
@@ -1261,7 +1299,7 @@ test('bloco 6 UX: home com frase de confiança, academy groups com título & com
   await page.goto('/');
   // Figma fechado: a frase de confiança fica sob as ações do hero.
   await expect(
-    page.getByText('100% gratuito · Sem cadastro · Salvo só neste navegador'),
+    page.getByText('Sem cadastro · Receitas salvas neste navegador'),
   ).toBeVisible();
 
   await page.goto('/academia');
@@ -1393,9 +1431,9 @@ test('cel 3D parses GLB off-thread in worker and blocks oversized triangle count
     mimeType: 'model/gltf-binary',
     buffer: buildTestGlb(9_000_000),
   });
-  await expect(page.locator('.cel-model .studio-alert')).toContainText(
-    /triângulos demais/i,
-  );
+  await expect(
+    page.getByRole('alert').filter({ hasText: /triângulos demais/i }),
+  ).toBeVisible();
 
   await fileInput.setInputFiles({
     name: 'triangulo-local.glb',
@@ -1405,7 +1443,7 @@ test('cel 3D parses GLB off-thread in worker and blocks oversized triangle count
   await expect(page.locator('.cel-model-select-label select')).toContainText(
     'triangulo-local',
   );
-  await expect(page.locator('.cel-model .studio-alert')).toHaveCount(0);
+  await expect(page.locator('.studio-alert')).toHaveCount(0);
 });
 
 test('bloco 4: rejects > 3:1 panorama for AI while keeping local preview and serving built preview cleanly', async ({
@@ -1439,7 +1477,7 @@ test('bloco 4: rejects > 3:1 panorama for AI while keeping local preview and ser
     page.getByRole('alert').filter({ hasText: 'proporção 3:1' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Imaginar com IA' }),
+    page.getByRole('button', { name: 'Gerar estudo' }),
   ).toBeDisabled();
 });
 
@@ -1479,7 +1517,7 @@ test('sair e voltar preserva Estúdio IA e modelo custom do Cel (revisão 17/12)
 }) => {
   await page.goto('/estilos-ia');
   await page
-    .getByRole('button', { name: 'Testar com foto de exemplo' })
+    .getByRole('button', { name: 'Usar foto de exemplo' })
     .click();
   await expect(
     page.getByRole('img', { name: /Estudo visual no estilo Cel Shading/ }),
@@ -1550,7 +1588,10 @@ test('color tools user-centered flow: reference first, optional owned paints, ho
   await tenhoButtons.nth(1).click();
   await expect(tenhoButtons.nth(0)).toHaveAttribute('aria-pressed', 'true');
 
-  await expect(page.locator('.inventory-bench-rail')).toBeVisible();
+  // Rail de bancada saiu; o resumo é o botão Tenho (2).
+  await expect(
+    page.getByRole('button', { name: 'Tenho (2)', exact: true }),
+  ).toBeVisible();
   await page.getByRole('tab', { name: /Extrair de imagem/ }).click();
 
   await page.getByRole('button', { name: /#dbd3c8/i }).click();

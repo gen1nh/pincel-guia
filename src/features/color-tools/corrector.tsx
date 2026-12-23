@@ -659,7 +659,7 @@ export function Corrector({
             <button
               type="button"
               className="tool-secondary"
-              aria-label={t.corrector.swapLabel}
+              aria-label={`${t.common.choose}: ${t.corrector.swapLabel}`}
               onClick={swapColors}
             >
               <ArrowLeftRight size={16} aria-hidden="true" />
