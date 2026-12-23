@@ -2413,3 +2413,1258 @@
     flex: 1 1 40%;
   }
 }
+
+/* ================================================================
+   Fiel ao Figma (página 11 · Orçamento, 22/12/2026)
+   Medidas do arquivo: container 32/24/16, conteúdo 932 + rail 420
+   gap 24, painel #131315 r18 pad16, campo #19191c r10 h44,
+   título 32, painel 20, rótulo 14 semibold, valor 16.
+   ================================================================ */
+.quote-page {
+  --budget-muted: #9e9b95;
+  gap: 24px;
+}
+
+/* Cabeçalho da ferramenta: voltar + Como funciona na mesma linha */
+.budget-page-head {
+  position: relative;
+}
+.budget-back-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.budget-back-link:hover {
+  color: var(--text);
+}
+.quote-page .tool-heading {
+  padding-top: 52px;
+  align-items: flex-start;
+}
+.quote-page .tool-heading-main {
+  flex: 1 1 auto;
+}
+.quote-page .tool-heading h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.quote-page .tool-heading p {
+  max-width: none;
+  margin-top: 8px;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.quote-page .tool-heading-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+.quote-page .tool-help-trigger {
+  padding-inline: 0;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Stepper de etapas: pílulas iguais, largura total */
+.budget-steps-nav {
+  position: static;
+}
+.budget-tabs.is-stepper {
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+}
+.budget-tabs.is-stepper button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.budget-tabs.is-stepper button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.budget-tabs.is-stepper button.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.budget-step-check {
+  color: #ff6b4a;
+  flex: none;
+}
+
+/* Segmentado (Fechamento, Minhas taxas, editor) */
+.quote-page .budget-tabs:not(.is-stepper),
+.studio-dialog .budget-tabs:not(.is-stepper) {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--field);
+}
+.quote-page .budget-tabs:not(.is-stepper) button,
+.studio-dialog .budget-tabs:not(.is-stepper) button {
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.quote-page .budget-tabs:not(.is-stepper) button.is-active,
+.studio-dialog .budget-tabs:not(.is-stepper) button.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Colunas conteúdo + rail na proporção do Figma */
+.material-cost-workbench {
+  grid-template-columns: minmax(0, 932fr) minmax(0, 420fr);
+  gap: 24px;
+}
+.budget-workspace,
+.budget-output-rail {
+  gap: 16px;
+}
+.budget-output-rail {
+  position: static;
+}
+.budget-closing-wrap,
+.budget-closing-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Painéis */
+.quote-page .tool-surface {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.quote-page .tool-surface h2,
+.quote-page .budget-flow-subtitle {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.budget-flow,
+.material-cost-list,
+.quote-editor,
+.material-cost-total {
+  gap: 16px;
+}
+
+/* Botões do orçamento: r10, h44, 16 semibold, sem ícone decorativo */
+.quote-page .tool-primary,
+.quote-page .tool-secondary,
+.quote-page .tool-danger,
+.studio-dialog .tool-primary,
+.studio-dialog .tool-secondary,
+.studio-dialog .tool-danger {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+.quote-page .tool-secondary,
+.studio-dialog .tool-secondary {
+  background: var(--field);
+  color: var(--text);
+}
+.quote-page .tool-secondary:hover:not(:disabled),
+.studio-dialog .tool-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.quote-page .tool-primary:disabled,
+.quote-page .tool-secondary:disabled {
+  background: #242428;
+  color: var(--budget-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.budget-text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+}
+.budget-text-action:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--text);
+}
+.budget-text-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.quote-page .tool-text-action {
+  min-height: 44px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Campos: rótulo 14 semibold alinhado, campo 44 #19191c r10 */
+.budget-flow-grid,
+.quote-expenses {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.budget-flow-top {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.budget-flow-field,
+.quote-editor label,
+.material-cost-fields label {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.budget-flow-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: none;
+  overflow: hidden;
+}
+.budget-flow-input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.budget-flow-input > span,
+.budget-flow-prefix {
+  padding: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.budget-flow-input input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+.quote-editor input:not([type='checkbox']):not([type='file']),
+.quote-editor textarea,
+.material-cost-fields input,
+.material-cost-fields select,
+.budget-flow-field select,
+.budget-flow-field textarea,
+.budget-mesh-scale input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  box-shadow: none;
+  font-size: 1rem;
+}
+.budget-flow-field textarea {
+  height: 44px;
+  min-height: 44px;
+  resize: vertical;
+}
+.quote-page select,
+.studio-dialog select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239e9b95' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+.budget-flow-field small,
+.budget-flow-check small {
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.budget-status-hint {
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.budget-status-hint.is-pending {
+  color: #ff8a70;
+}
+
+/* Checkbox do Figma: caixa 24 r6, marcada laranja */
+.quote-page input[type='checkbox'],
+.studio-dialog input[type='checkbox'] {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 0;
+  border-radius: 6px;
+  background: #242428;
+  cursor: pointer;
+}
+.quote-page input[type='checkbox']:checked,
+.studio-dialog input[type='checkbox']:checked {
+  background-color: #ff6b4a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230b0b0c' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.budget-flow-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Trabalho: botão de complemento do cliente */
+.budget-client-complement {
+  justify-self: start;
+}
+
+/* Estado vazio (Figma EstadoVazio) */
+.budget-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+.budget-empty-state svg {
+  color: var(--budget-muted);
+}
+.budget-empty-state h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.budget-empty-state p {
+  margin: 0;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.budget-empty-action {
+  width: 100%;
+  border-radius: 999px;
+}
+
+/* Etapas */
+.budget-flow-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.budget-flow-presets-label {
+  flex: 1 1 100%;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.budget-preset-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.budget-preset-btn.is-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.budget-preset-btn:hover {
+  background: var(--surface-hover);
+}
+.budget-preset-btn.is-active:hover {
+  background: var(--accent);
+}
+.budget-stage-stack {
+  gap: 0;
+}
+.budget-stage-card {
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.budget-stage-card[data-inactive='true'] {
+  opacity: 1;
+}
+.budget-stage-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 84px 124px 128px 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.budget-stage-include {
+  display: contents;
+}
+.budget-stage-name {
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.budget-stage-card[data-inactive='true'] .budget-stage-name,
+.budget-stage-card[data-inactive='true'] .budget-stage-cost {
+  color: var(--budget-muted);
+}
+.budget-stage-outside {
+  display: block;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.budget-stage-row .budget-flow-field {
+  min-width: 0;
+}
+.budget-stage-row .budget-flow-input {
+  min-height: 44px;
+  padding-inline: 4px;
+  background: transparent;
+  border-radius: 10px;
+}
+.budget-stage-row .budget-flow-input:hover,
+.budget-stage-row .budget-flow-input:focus-within {
+  background: var(--field);
+}
+.budget-stage-row .budget-flow-input input {
+  min-height: 44px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+.budget-stage-row .budget-flow-input > span,
+.budget-stage-row .budget-flow-prefix {
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+}
+.budget-stage-cost {
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.budget-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+}
+.budget-icon-btn:hover {
+  background: var(--field);
+}
+.budget-flow-add .tool-primary {
+  min-width: 151px;
+}
+.budget-calm-note {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #1e1e22;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+/* Materiais */
+.budget-items-stack {
+  gap: 8px;
+}
+.material-cost-item {
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: transparent;
+}
+.material-cost-item[data-incomplete='true'] {
+  box-shadow: none;
+}
+.budget-row-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+}
+.budget-row-info strong {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.budget-row-info small {
+  margin-top: 4px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.budget-item-cost {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.budget-item-cost.is-pending {
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+}
+.budget-material-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 341px));
+  gap: 8px;
+}
+.budget-material-actions > :is(button, a) {
+  width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
+.budget-bring-paints {
+  grid-column: 1;
+}
+.budget-empty-banner {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #1e1e22;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Leitura interna */
+.material-cost-total {
+  gap: 12px;
+}
+.budget-total-label {
+  margin: 4px 0 0;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.budget-total-value {
+  margin: 0;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.budget-summary-lines {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.budget-summary-lines > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 16px;
+  border-radius: 18px;
+}
+.budget-summary-lines dt {
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.budget-summary-lines dt small {
+  display: block;
+  margin-top: 4px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.budget-summary-lines dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Alerta inline do Figma, fora do painel */
+.budget-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #1e1e22;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.budget-alert svg {
+  flex: none;
+  color: #ff6b4a;
+}
+
+/* Prévia da proposta */
+.quote-proposal {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.quote-empty-preview {
+  display: grid;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 18px;
+  background: #f3efe6;
+  color: #0b0b0c;
+}
+.quote-empty-eyebrow {
+  margin: 0;
+  color: #c2410b;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.quote-empty-preview h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.quote-empty-preview p {
+  margin: 0;
+  color: #5f5c55;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.quote-empty-preview .quote-empty-total {
+  color: #0b0b0c;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.budget-appearance {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.budget-appearance-label {
+  color: var(--budget-muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.budget-appearance .quote-theme-pills {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--field);
+  box-shadow: none;
+}
+.budget-appearance .quote-theme-pills button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.budget-appearance .quote-theme-pills button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.budget-appearance .quote-accent-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: auto;
+}
+.budget-appearance .quote-accent-dots button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+}
+.quote-actions-footer {
+  display: grid;
+  gap: 8px;
+}
+.quote-actions-footer > :is(button, a) {
+  width: 100%;
+}
+
+/* Documento da proposta: conteúdo preservado, tipografia legível */
+.quote-document {
+  gap: 16px;
+  padding: 0 0 28px;
+  border-radius: 18px;
+}
+.quote-doc-banner {
+  gap: 12px 16px;
+  padding: 28px 28px 16px;
+}
+.quote-doc-brand strong {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.quote-doc-brand > div > span {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.quote-doc-title small {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+.quote-doc-title h3 {
+  margin-top: 4px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.quote-doc-meta {
+  gap: 12px 16px;
+  margin-inline: 28px;
+  padding: 16px;
+  border-radius: 12px;
+}
+.quote-doc-meta small {
+  font-size: 0.75rem;
+}
+.quote-doc-meta strong {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.quote-document table {
+  width: calc(100% - 56px);
+  margin-inline: 28px;
+  font-size: 0.9375rem;
+}
+.quote-document thead th {
+  padding: 10px 12px;
+  font-size: 0.75rem;
+}
+.quote-document td {
+  padding: 14px 12px;
+  line-height: 1.45;
+}
+.quote-document td small {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.quote-doc-scope,
+.quote-doc-packages,
+.quote-doc-terms {
+  gap: 8px;
+  margin-inline: 28px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.quote-doc-scope h4,
+.quote-doc-packages h4,
+.quote-doc-terms h4 {
+  font-size: 0.8125rem;
+}
+.quote-document p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.quote-doc-scope ul {
+  gap: 6px;
+  line-height: 1.5;
+}
+.quote-doc-total-box {
+  margin-inline: 28px;
+}
+.quote-doc-total-box > div {
+  padding: 16px;
+  border-radius: 10px;
+}
+.quote-doc-total-box small {
+  font-size: 0.75rem;
+}
+.quote-doc-total-box strong {
+  margin-top: 6px;
+  font-family: var(--font-brand);
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.quote-doc-total-box span {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.quote-doc-signature {
+  margin: 4px 28px 0;
+  padding-top: 16px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Modais do orçamento: card 560 #1e1e22 r24 pad28, campos empilhados */
+.studio-dialog:has(.budget-dialog-body),
+.studio-dialog:has(.budget-catalog),
+.studio-dialog:has(.material-cost-fields),
+.studio-dialog:has(.budget-mesh-body) {
+  width: min(560px, calc(100% - 32px));
+  padding: 28px;
+  border-radius: 24px;
+  background: #1e1e22;
+}
+.studio-dialog:has(.budget-dialog-body) h2,
+.studio-dialog:has(.budget-catalog) h2,
+.studio-dialog:has(.material-cost-fields) h2,
+.studio-dialog:has(.budget-mesh-body) h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.budget-dialog-body {
+  gap: 16px;
+  margin-top: 16px;
+}
+.studio-dialog .budget-flow-grid,
+.studio-dialog .material-cost-fields,
+.studio-dialog .quote-expenses {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.studio-dialog .material-cost-name {
+  grid-column: span 1;
+}
+.studio-dialog .budget-flow-input,
+.studio-dialog .quote-editor input:not([type='checkbox']):not([type='file']),
+.studio-dialog .material-cost-fields input,
+.studio-dialog .material-cost-fields select,
+.studio-dialog .budget-flow-field select,
+.studio-dialog .budget-flow-field textarea,
+.studio-dialog
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not(
+    [type='range']
+  ),
+.studio-dialog textarea,
+.studio-dialog select {
+  background-color: #131315;
+  box-shadow: none;
+}
+.studio-dialog .studio-dialog-actions {
+  gap: 8px;
+  margin-top: 16px;
+}
+.studio-dialog .studio-dialog-actions > :is(button, a) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.budget-catalog {
+  gap: 12px;
+  margin-top: 16px;
+}
+.budget-catalog-title,
+.budget-editor-presets h3 {
+  margin: 8px 0 0;
+  color: var(--budget-muted, #9e9b95);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.budget-results {
+  display: grid;
+  gap: 8px;
+  background: transparent;
+}
+.budget-results li {
+  padding: 0;
+  border-radius: 18px;
+  background: #131315;
+}
+.budget-result-row {
+  min-height: 72px;
+  padding: 16px;
+  gap: 12px;
+}
+.budget-result-name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.budget-result-text small {
+  margin-top: 4px;
+  color: #9e9b95;
+  font-size: 0.875rem;
+}
+.budget-use-btn {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #242428;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.budget-manual-fill {
+  width: 100%;
+}
+.budget-editor-presets {
+  gap: 8px;
+}
+.budget-editor-presets li {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #131315;
+  font-size: 0.9375rem;
+}
+.budget-mesh-card {
+  padding: 16px;
+  border-radius: 18px;
+  background: #131315;
+  box-shadow: none;
+}
+.budget-archive-list li {
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #131315;
+  font-size: 0.9375rem;
+}
+.budget-level-row {
+  border-bottom: 0;
+  padding-block: 4px;
+}
+.budget-subcard {
+  padding: 16px;
+  border-radius: 18px;
+  background: #131315;
+  box-shadow: none;
+}
+
+/* Tablet: rail centralizado em 560, como no frame 768 */
+@media (max-width: 960px) {
+  .material-cost-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-output-rail {
+    width: min(560px, 100%);
+    margin-inline: auto;
+  }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .budget-flow-grid,
+  .quote-expenses,
+  .budget-flow-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quote-field-wide {
+    grid-column: span 1;
+  }
+  .budget-material-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-bring-paints {
+    grid-column: auto;
+  }
+  .budget-output-rail {
+    width: 100%;
+  }
+  .budget-stage-card {
+    padding-inline: 0;
+  }
+  .budget-stage-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto 44px;
+    grid-template-rows: auto auto;
+    gap: 0 8px;
+    padding-block: 6px;
+  }
+  .budget-stage-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .budget-stage-cost {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .budget-stage-row .budget-icon-btn {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .budget-stage-row .budget-flow-field {
+    grid-row: 2;
+  }
+  .budget-stage-row .budget-flow-field:first-of-type {
+    grid-column: 2;
+  }
+  .budget-stage-row .budget-flow-field:last-of-type {
+    grid-column: 3 / 5;
+  }
+  .budget-stage-row .budget-flow-input {
+    background: var(--field);
+    padding-inline: 12px;
+  }
+  .budget-stage-row .budget-flow-input input {
+    text-align: left;
+    font-size: 1rem;
+    color: var(--text);
+  }
+  .quote-doc-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quote-doc-banner,
+  .quote-doc-meta,
+  .quote-doc-scope,
+  .quote-doc-packages,
+  .quote-doc-terms,
+  .quote-doc-total-box,
+  .quote-doc-signature {
+    margin-inline: 20px;
+  }
+  .quote-doc-banner {
+    margin-inline: 0;
+    padding-inline: 20px;
+  }
+  .quote-document table {
+    width: calc(100% - 40px);
+    margin-inline: 20px;
+  }
+  .studio-dialog:has(.budget-dialog-body),
+  .studio-dialog:has(.budget-catalog),
+  .studio-dialog:has(.material-cost-fields),
+  .studio-dialog:has(.budget-mesh-body) {
+    padding: 20px;
+  }
+}
+
+/* Ajustes pós-print: stepper nunca quebra, sufixo junto do valor */
+.budget-tabs.is-stepper {
+  flex-wrap: nowrap;
+}
+.budget-tabs.is-stepper button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.budget-flow-input input {
+  flex: 0 1 auto;
+  field-sizing: content;
+  max-width: 100%;
+}
+.quote-page select,
+.studio-dialog select {
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .budget-tabs.is-stepper {
+    gap: 4px;
+  }
+  .budget-tabs.is-stepper button {
+    padding-inline: 2px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Correções da comparação lado a lado com o Figma */
+.budget-flow-input input {
+  width: auto;
+  min-width: 2ch;
+}
+.budget-stage-cost,
+.budget-item-cost,
+.budget-summary-lines dd,
+.material-cost-total dd {
+  font-family: var(--font-brand);
+}
+.budget-stage-cost {
+  white-space: normal;
+  line-height: 1.3;
+}
+.budget-flow-presets button {
+  flex: none;
+}
+.budget-summary-lines > div {
+  flex-wrap: nowrap;
+}
+.budget-summary-lines dt {
+  flex: 1;
+}
+.budget-summary-lines dd {
+  flex: none;
+}
+.quote-empty-preview .quote-empty-eyebrow {
+  color: #c2410b;
+}
+.quote-doc-banner {
+  flex-wrap: nowrap;
+}
+.quote-doc-brand {
+  min-width: 0;
+}
+.quote-doc-title {
+  flex: none;
+  text-align: right;
+}
+.budget-stage-row .budget-flow-input {
+  justify-content: flex-end;
+}
+.studio-dialog .budget-flow-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.studio-dialog .quote-logo-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
+}
+.studio-dialog .quote-logo-preview {
+  display: none;
+}
+.studio-dialog .quote-logo-upload {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 96px;
+  padding: 20px 16px;
+  border-radius: 18px;
+  background: #131315;
+  text-align: center;
+  cursor: pointer;
+}
+@media (max-width: 430px) {
+  .budget-tabs.is-stepper button {
+    gap: 2px;
+    letter-spacing: -0.03em;
+  }
+}
+.budget-stage-row {
+  grid-template-columns: 24px minmax(0, 1fr) 84px 124px minmax(128px, auto) 44px;
+}
+.budget-stage-cost {
+  white-space: nowrap;
+}
+.budget-flow-input {
+  gap: 3px;
+}
+@media (max-width: 430px) {
+  .budget-tabs.is-stepper button {
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
+    gap: 3px;
+  }
+  .budget-stage-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto 44px;
+  }
+}
+.budget-appearance .quote-accent-dots button {
+  background-clip: content-box !important;
+}
+@media (max-width: 640px) {
+  .budget-stage-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto 44px;
+  }
+  .budget-stage-row > .budget-flow-field:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .budget-stage-row > .budget-flow-field:nth-child(3) {
+    grid-column: 3 / 5;
+    grid-row: 2;
+  }
+  .budget-stage-row:not(:has(> .budget-flow-field:nth-child(3)))
+    > .budget-flow-field:nth-child(2) {
+    grid-column: 2 / 5;
+  }
+  .budget-stage-cost {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: 118px;
+    white-space: normal;
+    font-size: 0.9375rem;
+  }
+  .budget-stage-row .budget-icon-btn {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+.budget-stage-cost,
+.budget-item-cost,
+.budget-summary-lines dd,
+.budget-total-value {
+  word-spacing: 0.14em;
+}

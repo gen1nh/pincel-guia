@@ -1,6 +1,4 @@
-import { ArrowUpRight, Bookmark, DatabaseBackup } from 'lucide-react';
-import { AnimatedIcon } from '../ui/animated-icon';
-import { MediaCard, MediaGrid } from '../ui/media-card';
+import { ChevronRight } from 'lucide-react';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 const shortcuts = [
@@ -28,68 +26,83 @@ export function StudioShortcuts({
   onOpen: (tool: LabTool) => void;
 }) {
   const { t } = useStudioPreferences();
-  // Suas coisas: só Meu ateliê (receitas) e Backup promovido. Estoque e
-  // lista de compra moram em Encontrar cores, sem duplicar aqui.
+  // Suas coisas do Figma: linhas de superficie com titulo, descricao e
+  // acao a direita. Estoque e lista de compra moram em Encontrar
+  // cores, sem duplicar aqui.
   const yourThings = [
+    ...(hasDraft
+      ? [
+          {
+            id: 'lab' as const,
+            title: t.shortcuts.draftInProgress,
+            description: t.common.savedBrowserOnly,
+            action: t.home.ctaResumeMix,
+          },
+        ]
+      : []),
     {
       id: 'atelier' as const,
-      Icon: Bookmark,
       title: t.shortcuts.atelier.title,
+      description: t.shortcuts.atelier.description,
+      action: t.shortcuts.atelier.title,
     },
     {
       id: 'backup' as const,
-      Icon: DatabaseBackup,
       title: t.shortcuts.backup.title,
+      description: t.shortcuts.backup.description,
+      action: t.shortcuts.backup.title,
     },
   ];
   return (
     <div className="laboratory-hub">
-      {hasDraft && (
-        <div className="lab-draft-line">
-          <p>{t.shortcuts.draftInProgress}</p>
-          <button
-            type="button"
-            className="tool-primary"
-            onClick={() => onOpen('lab')}
-          >
-            {t.home.ctaResumeMix}
-          </button>
-        </div>
-      )}
-      <MediaGrid compact data-location="lab">
+      <div className="lab-tools-grid">
         {shortcuts.map(({ id, image }, index) => (
-          <MediaCard
-            data-tool={id}
+          <button
             key={id}
+            type="button"
+            data-tool={id}
+            className="lab-tool-card"
             onClick={() => onOpen(id)}
-            image={image}
-            priority={index === 0}
-            title={t.shortcuts[id].title}
-            description={t.shortcuts[id].description}
-          />
+          >
+            <span className="lab-tool-cover">
+              <img
+                src={image}
+                alt=""
+                loading={index === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </span>
+            <span className="lab-tool-copy">
+              <strong>
+                {t.shortcuts[id].title}
+                <ChevronRight size={18} aria-hidden="true" />
+              </strong>
+              <small>{t.shortcuts[id].description}</small>
+            </span>
+          </button>
         ))}
-      </MediaGrid>
+      </div>
       <section
         className="lab-your-things"
         aria-label={t.shortcuts.yourThingsHeading}
       >
-        <div className="lab-things-row">
-          {yourThings.map(({ id, Icon, title }) => (
+        <h2>{t.shortcuts.yourThingsHeading}</h2>
+        <div className="lab-things-list">
+          {yourThings.map(({ id, title, description, action }) => (
             <button
-              key={id}
+              key={id + title}
               type="button"
               data-thing={id}
-              className="lab-thing-shortcut"
+              className="lab-thing-row"
               onClick={() => onOpen(id)}
             >
-              <AnimatedIcon icon={Icon} anim="lift" />
-              {title}
-              <AnimatedIcon
-                icon={ArrowUpRight}
-                size={16}
-                anim="slide"
-                className="lab-thing-arrow"
-              />
+              <span className="lab-thing-copy">
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              <span className="lab-thing-action" aria-hidden="true">
+                {id === 'lab' ? action : <ChevronRight size={20} />}
+              </span>
             </button>
           ))}
         </div>

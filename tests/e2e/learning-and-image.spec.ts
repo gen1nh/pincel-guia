@@ -137,7 +137,12 @@ test('keeps Academy progress from both tabs and reports invalid destinations', a
   await expect(
     page.getByRole('heading', { name: 'Página indisponível' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Voltar à Academia' }).click();
+  // Indisponível tem voltar curto + ação primária com o mesmo nome;
+  // a intenção aqui é a ação primária do bloco de ações.
+  await page
+    .locator('.academy-unavailable-actions')
+    .getByRole('button', { name: 'Voltar à Academia' })
+    .click();
   await expect(
     page.getByRole('heading', { name: 'Academia', exact: true }),
   ).toBeVisible();
@@ -159,7 +164,11 @@ test('restores the mixer draft and carries its color and quantity to correction'
     page.getByRole('definition').filter({ hasText: '14 gotas' }),
   ).toBeVisible();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Retomar mistura' }).click();
+  // Barra e hero oferecem Retomar; a intenção é o secundário do hero.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Retomar mistura' })
+    .click();
   await expect(firstPaint).toHaveValue('9');
   const correction = page.getByRole('button', {
     name: 'Corrigir esta mistura',

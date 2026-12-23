@@ -727,3 +727,90 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+/* ===== Fiel ao Figma (área CORES) · Extrair de imagem =====
+   Upload simples centrado sem caixa tracejada, palco largura total,
+   grade de cores 3 colunas com hex embaixo, estado vazio centrado. */
+.color-tool .image-stage {
+  gap: 16px;
+  padding: 0;
+}
+.color-tool .image-stage-bar {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .image-upload:not(.is-loaded) {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+  padding: 32px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.color-tool .image-upload:not(.is-loaded) strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.color-tool .image-upload:not(.is-loaded) small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.color-tool .image-upload-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--muted);
+}
+.color-tool .image-stage-bar :is(.tool-secondary, .tool-compact) {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+}
+.color-tool .image-canvas-frame {
+  border-radius: 20px;
+  overflow: hidden;
+  width: 100%;
+}
+.color-tool .image-palette-section {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.color-tool .image-palette-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.color-tool .image-palette-card {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+}
+.color-tool .tool-empty {
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px 16px;
+}
+.color-tool .image-sample-controls {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .image-zoom-controls {
+  display: flex;
+  gap: 8px;
+}
+.color-tool .image-zoom-controls .tool-secondary {
+  flex: 1;
+}

@@ -599,18 +599,8 @@ export function Mixer({
             <section className="tool-surface">
               <div className="studio-card-head">
                 <div className="mix-title-group">
-                  <h2>{t.mixer.step1Title}</h2>
+                  <h2>{t.mixer.step1Title.replace(/^\d+\s*·\s*/, '')}</h2>
                 </div>
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  disabled={paints.length >= 100}
-                  ref={addButton}
-                  aria-expanded={adding}
-                  onClick={() => setAdding((open) => !open)}
-                >
-                  <AnimatedIcon icon={Plus} /> {t.mixer.addPaint}
-                </button>
               </div>
               {adding && (
                 <fieldset className="ingredient-add">
@@ -755,6 +745,21 @@ export function Mixer({
                   </fieldset>
                 ))}
               </div>
+              <div className="mix-add-row">
+                <button
+                  type="button"
+                  className="tool-secondary mix-add-paint"
+                  disabled={paints.length >= 100}
+                  ref={addButton}
+                  aria-expanded={adding}
+                  onClick={() => setAdding((open) => !open)}
+                >
+                  <AnimatedIcon icon={Plus} /> {t.mixer.addPaint}
+                </button>
+              </div>
+            </section>
+            <section className="tool-surface mix-application-panel">
+              <h2>{t.dilution.sectionAria}</h2>
               <DilutionControls
                 paints={paints}
                 totalDrops={result.paint}
@@ -769,6 +774,84 @@ export function Mixer({
               />
             </section>
           </div>
+          {pair && (
+            <section className="tool-surface mix-scale">
+              <h2>{t.mixer.scaleTitle}</h2>
+              {paints.length > 2 && (
+                <div className="mix-scale-paints">
+                  <label>
+                    {t.mixer.scaleStart}
+                    <select
+                      value={pair[0].rowId}
+                      onChange={(event) => {
+                        setScaleStartId(Number(event.target.value));
+                        setScaleEndId(pair[1].rowId);
+                      }}
+                    >
+                      {paints
+                        .filter(({ rowId }) => rowId !== pair[1].rowId)
+                        .map((paint) => (
+                          <option key={paint.rowId} value={paint.rowId}>
+                            {paint.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t.mixer.scaleEnd}
+                    <select
+                      value={pair[1].rowId}
+                      onChange={(event) =>
+                        setScaleEndId(Number(event.target.value))
+                      }
+                    >
+                      {paints
+                        .filter(({ rowId }) => rowId !== pair[0].rowId)
+                        .map((paint) => (
+                          <option key={paint.rowId} value={paint.rowId}>
+                            {paint.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+              <p>{t.mixer.scaleHint}</p>
+              <ol
+                ref={scaleListRef}
+                aria-label={formatMessage(t.mixer.scaleAria, {
+                  from: pair[0].name,
+                  to: pair[1].name,
+                })}
+              >
+                {samples.map(({ hex }, step) => (
+                  <li key={step}>
+                    <button
+                      type="button"
+                      className="scale-sample"
+                      aria-label={formatMessage(t.mixer.scaleSampleAria, {
+                        hex,
+                        first: 8 - step,
+                        second: step,
+                      })}
+                      onClick={(event) => {
+                        scaleTrigger.current = event.currentTarget;
+                        setSelectedStep(step);
+                      }}
+                    >
+                      <span style={{ background: hex }} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="mix-scale-current" role="status">
+                {formatMessage(t.mixer.scaleCurrent, {
+                  hex: spectralHex,
+                  drops: paints.map((paint) => paint.drops).join('·'),
+                })}
+              </p>
+            </section>
+          )}
           <section
             className="tool-surface mix-preview"
             aria-label={t.mixer.previewAria}
@@ -989,6 +1072,31 @@ export function Mixer({
                 />
               </div>
             </div>
+            <div className="mix-actions">
+              <SaveRecipe
+                origin={origin}
+                paints={paints}
+                thinner={thinner}
+                preparation={preparation}
+                primer={primer}
+                piece={piece}
+                active={active}
+                onOpenAtelier={onOpenAtelier}
+                onSaved={() => {
+                  baseline.current = snapshot;
+                  hasSeededDraft.current = false;
+                  previousDraftKey.current = '';
+                  onDirtyChange?.(false);
+                  onDraftChange?.(undefined);
+                  try {
+                    writeMixDraft();
+                  } catch {
+                    /* A receita já foi salva. */
+                  }
+                }}
+                hex={spectralHex}
+              />
+            </div>
             <PieceEstimate
               paints={paints}
               thinner={thinner}
@@ -1163,30 +1271,9 @@ export function Mixer({
                 </div>
               )}
             </section>
-            <div className="mix-actions">
-              <SaveRecipe
-                origin={origin}
-                paints={paints}
-                thinner={thinner}
-                preparation={preparation}
-                primer={primer}
-                piece={piece}
-                active={active}
-                onOpenAtelier={onOpenAtelier}
-                onSaved={() => {
-                  baseline.current = snapshot;
-                  hasSeededDraft.current = false;
-                  previousDraftKey.current = '';
-                  onDirtyChange?.(false);
-                  onDraftChange?.(undefined);
-                  try {
-                    writeMixDraft();
-                  } catch {
-                    /* A receita já foi salva. */
-                  }
-                }}
-                hex={spectralHex}
-              />
+          </section>
+          <section className="tool-surface mix-carry">
+            <div className="mix-carry-actions">
               <div className="pg-actions pg-actions--row">
                 <button
                   type="button"
@@ -1295,84 +1382,6 @@ export function Mixer({
               />
             </div>
           </section>
-          {pair && (
-            <section className="tool-surface mix-scale">
-              <h2>{t.mixer.scaleTitle}</h2>
-              {paints.length > 2 && (
-                <div className="mix-scale-paints">
-                  <label>
-                    {t.mixer.scaleStart}
-                    <select
-                      value={pair[0].rowId}
-                      onChange={(event) => {
-                        setScaleStartId(Number(event.target.value));
-                        setScaleEndId(pair[1].rowId);
-                      }}
-                    >
-                      {paints
-                        .filter(({ rowId }) => rowId !== pair[1].rowId)
-                        .map((paint) => (
-                          <option key={paint.rowId} value={paint.rowId}>
-                            {paint.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label>
-                    {t.mixer.scaleEnd}
-                    <select
-                      value={pair[1].rowId}
-                      onChange={(event) =>
-                        setScaleEndId(Number(event.target.value))
-                      }
-                    >
-                      {paints
-                        .filter(({ rowId }) => rowId !== pair[0].rowId)
-                        .map((paint) => (
-                          <option key={paint.rowId} value={paint.rowId}>
-                            {paint.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                </div>
-              )}
-              <p>{t.mixer.scaleHint}</p>
-              <p className="mix-scale-current" role="status">
-                {formatMessage(t.mixer.scaleCurrent, {
-                  hex: spectralHex,
-                  drops: paints.map((paint) => paint.drops).join('·'),
-                })}
-              </p>
-              <ol
-                ref={scaleListRef}
-                aria-label={formatMessage(t.mixer.scaleAria, {
-                  from: pair[0].name,
-                  to: pair[1].name,
-                })}
-              >
-                {samples.map(({ hex }, step) => (
-                  <li key={step}>
-                    <button
-                      type="button"
-                      className="scale-sample"
-                      aria-label={formatMessage(t.mixer.scaleSampleAria, {
-                        hex,
-                        first: 8 - step,
-                        second: step,
-                      })}
-                      onClick={(event) => {
-                        scaleTrigger.current = event.currentTarget;
-                        setSelectedStep(step);
-                      }}
-                    >
-                      <span style={{ background: hex }} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
         </div>
       </div>
       {sample && pair && (

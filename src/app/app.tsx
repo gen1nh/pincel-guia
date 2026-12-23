@@ -23,14 +23,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  ArrowUpRight,
-  BookOpen,
-  Home,
-  Palette,
-  ReceiptText,
-  Search,
-} from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
 import type { RecipePaint } from '../domain/color/saved-recipe';
@@ -46,7 +39,6 @@ import { StudioErrorBoundary } from '../ui/error-boundary';
 import { lazyWithRetry } from '../ui/lazy-retry';
 import { StudioHeading } from '../ui/studio-heading';
 import { AccessibilityPanel } from '../ui/accessibility-panel';
-import { StudioAmbientBg } from '../ui/studio-ambient-bg';
 import {
   StudioPreferencesProvider,
   useStudioPreferences,
@@ -483,7 +475,6 @@ function StudioApp() {
       label: t.nav.home,
       content: (
         <>
-          <AnimatedIcon icon={Home} anim="lift" />{' '}
           <span className="nav-label-full">{t.nav.home}</span>
           <span className="nav-label-short">{t.nav.home}</span>
         </>
@@ -496,7 +487,6 @@ function StudioApp() {
       label: t.nav.academy,
       content: (
         <>
-          <AnimatedIcon icon={BookOpen} anim="tilt" />
           <span className="nav-label-full">{t.nav.academy}</span>
           <span className="nav-label-short">{t.nav.academy}</span>
         </>
@@ -514,9 +504,8 @@ function StudioApp() {
       label: `${t.nav.laboratoryLead} · ${t.nav.laboratoryFull}`,
       content: (
         <>
-          <AnimatedIcon icon={Palette} anim="tilt" />
           <span className="nav-label-full">{t.nav.laboratoryFull}</span>
-          <span className="nav-label-short">{t.nav.laboratoryLead}</span>
+          <span className="nav-label-short">{t.nav.laboratoryFull}</span>
         </>
       ),
     },
@@ -527,7 +516,6 @@ function StudioApp() {
       label: t.nav.costs,
       content: (
         <>
-          <AnimatedIcon icon={ReceiptText} anim="lift" />{' '}
           <span className="nav-label-full">{t.nav.costs}</span>
           <span className="nav-label-short">{t.nav.costs}</span>
         </>
@@ -540,9 +528,8 @@ function StudioApp() {
       label: t.nav.search,
       content: (
         <>
-          <AnimatedIcon icon={Search} anim="zoom" />{' '}
-          <span className="nav-label-full">{t.nav.search}</span>
-          <span className="nav-label-short">{t.nav.searchShort}</span>
+          <span className="nav-search-full">{t.nav.search}</span>
+          <span className="nav-search-short">{t.nav.searchShort}</span>
         </>
       ),
     },
@@ -558,7 +545,7 @@ function StudioApp() {
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         const y = window.scrollY;
-        const mobile = window.matchMedia('(max-width: 760px)').matches;
+        const mobile = window.matchMedia('(max-width: 640px)').matches;
         if (!mobile || y < 80) setBarHidden(false);
         else if (y > lastY + 8) setBarHidden(true);
         else if (y < lastY - 8) setBarHidden(false);
@@ -582,7 +569,6 @@ function StudioApp() {
       reducedMotion={prefs.reducedMotion === 'reduce' ? 'always' : 'user'}
     >
       <div className="studio workspace">
-        <StudioAmbientBg />
         <StudioNoticeProvider>
           <a
             className="skip-to-content"
@@ -684,11 +670,13 @@ function StudioApp() {
             tabIndex={-1}
           >
             {(inLabTool ||
+              page === 'laboratory' ||
+              page === 'search' ||
               (page === 'costs' && readStudioHistory().toolReturn)) && (
               <PageBackButton
                 label={
                   readStudioHistory().toolReturn ??
-                  (inLabTool ? t.backToLab : t.backToHome)
+                  (inLabTool ? t.backToLab : t.common.back)
                 }
                 onClick={() => {
                   if (readStudioHistory().toolReturn) history.back();
@@ -1047,51 +1035,47 @@ function StudioApp() {
             </StudioErrorBoundary>
           </main>
           <footer className="studio-footer">
-            <div className="studio-footer-grid">
-              <div className="studio-footer-about">
-                <a
-                  className="studio-footer-brand"
-                  href={routeHref('home')}
-                  onClick={(event) => followPage(event, 'home')}
-                >
-                  <img
-                    src="/minipaint-mark.svg"
-                    alt=""
-                    width="28"
-                    height="28"
-                  />{' '}
-                  Pincel <em>Guia</em>
-                </a>
-                <p>{t.footer.about}</p>
-              </div>
-              <div className="studio-footer-column">
-                <h2>{t.footer.navigationTitle}</h2>
-                <nav aria-label={t.navFooterLabel}>
-                  {footerDestinations.map(({ page: target }) => {
-                    const navText =
-                      target === 'home'
-                        ? t.nav.home
-                        : target === 'academy'
-                          ? t.nav.academy
-                          : target === 'laboratory'
-                            ? t.nav.laboratoryFull
-                            : target === 'costs'
-                              ? t.nav.costs
-                              : target === 'atelier'
-                                ? t.shortcuts.atelier.title
-                                : t.nav.search;
-                    return (
-                      <a
-                        key={target}
-                        href={routeHref(target)}
-                        onClick={(event) => followPage(event, target)}
-                      >
-                        {navText}
-                      </a>
-                    );
-                  })}
-                </nav>
-                <div className="studio-footer-language">
+            <div className="studio-footer-inner">
+              <a
+                className="studio-footer-brand"
+                href={routeHref('home')}
+                onClick={(event) => followPage(event, 'home')}
+              >
+                Pincel Guia
+              </a>
+              <p>{t.footer.about}</p>
+              <nav aria-label={t.navFooterLabel}>
+                {footerDestinations.map(({ page: target }) => {
+                  const navText =
+                    target === 'home'
+                      ? t.nav.home
+                      : target === 'academy'
+                        ? t.nav.academy
+                        : target === 'laboratory'
+                          ? t.nav.laboratoryFull
+                          : target === 'costs'
+                            ? t.nav.costs
+                            : target === 'atelier'
+                              ? t.shortcuts.atelier.title
+                              : t.nav.search;
+                  return (
+                    <a
+                      key={target}
+                      href={routeHref(target)}
+                      onClick={(event) => followPage(event, target)}
+                    >
+                      {navText}
+                    </a>
+                  );
+                })}
+                {communityLinks.map(({ label, href }) => (
+                  <a key={href} href={href} target="_blank" rel="noreferrer">
+                    {label}
+                    <AnimatedIcon icon={ArrowUpRight} size={15} anim="slide" />
+                    <span className="sr-only">{t.footer.newTabHint}</span>
+                  </a>
+                ))}
+                <span className="studio-footer-language">
                   <span>
                     {t.a11y.languageHeading}:{' '}
                     {
@@ -1099,7 +1083,7 @@ function StudioApp() {
                         ?.label
                     }
                   </span>
-                  <div
+                  <span
                     className="studio-footer-language-row"
                     role="group"
                     aria-label={t.a11y.languageHeading}
@@ -1114,31 +1098,9 @@ function StudioApp() {
                         {item.label}
                       </button>
                     ))}
-                  </div>
-                </div>
-              </div>
-              <div className="studio-footer-column">
-                <h2>{t.footer.communityTitle}</h2>
-                <p>
-                  {t.footer.communityCopyPrefix} <strong>Geninho</strong>{' '}
-                  {t.footer.communityCopySuffix}
-                </p>
-                <ul className="studio-footer-links">
-                  {communityLinks.map(({ label, href }) => (
-                    <li key={href}>
-                      <a href={href} target="_blank" rel="noreferrer">
-                        {label}
-                        <AnimatedIcon
-                          icon={ArrowUpRight}
-                          size={15}
-                          anim="slide"
-                        />
-                        <span className="sr-only">{t.footer.newTabHint}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  </span>
+                </span>
+              </nav>
             </div>
           </footer>
           <ConfirmDialog

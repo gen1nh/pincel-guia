@@ -1500,7 +1500,8 @@
       "Base",
       "Highlight"
     ],
-    "openSr": "Open {role} for {card} in Mix paints",
+    "openRecipe": "Open recipe",
+    "openSr": "Open recipe: {role} for {card} in Mix paints",
     "cards": {
       "orc": {
         "name": "Orc skin",

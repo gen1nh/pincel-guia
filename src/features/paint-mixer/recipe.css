@@ -64,8 +64,8 @@
     align-items: start;
   }
   .mix-preview {
-    position: sticky;
-    top: 88px;
+    /* Sem sticky: a prévia é mais alta que a área dela e cobria o
+       painel Levar adiante na mesma coluna. */
     align-self: start;
   }
 }
@@ -1080,4 +1080,427 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-control);
+}
+
+/* ===== Fiel ao Figma (área CORES) · Misturar tintas =====
+   Medido nos frames 390/768/1440: painel padding 16, gap 16 entre
+   painéis, título 20/25, botão 44 raio 12, segmentado 52, linha de
+   ingrediente 120 (mobile) / 56 (web), rail 380, faixa de escala 64. */
+.mixer-content {
+  gap: 16px;
+}
+.mixer-content .tool-surface,
+.mixer-content .pg-panel {
+  padding: 16px;
+  border-radius: 20px;
+}
+.mixer-content h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0;
+}
+.mixer-content :is(.tool-primary, .tool-secondary, .tool-danger) {
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.mixer-content .tool-secondary {
+  background: var(--field);
+}
+.mixer-content .mix-workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'editor' 'scale' 'preview' 'carry';
+  align-items: start;
+}
+.mixer-content .mix-editor {
+  grid-area: editor;
+  display: grid;
+  gap: 16px;
+}
+.mixer-content .mix-scale {
+  grid-area: scale;
+}
+.mixer-content .mix-preview {
+  grid-area: preview;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.mixer-content .mix-carry {
+  grid-area: carry;
+}
+@container mixing-layout (width >= 700px) {
+  .mixer-content .mix-workbench {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-areas: 'editor preview' 'scale preview' 'scale carry';
+  }
+  .mixer-content .mix-preview {
+    align-self: start;
+  }
+}
+.mixer-content .mix-origin-banner {
+  padding: 16px;
+  background: var(--surface);
+}
+.mixer-content .mix-ingredients {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.mixer-content .mix-ingredients .ingredient {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.mixer-content .ingredient-paint {
+  position: relative;
+}
+.mixer-content .mix-ingredients .catalog-selected {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 48px 0 0;
+  background: transparent;
+  text-align: start;
+}
+.mixer-content .mix-ingredients .catalog-selected:hover,
+.mixer-content .mix-ingredients .catalog-selected[aria-expanded='true'] {
+  background: transparent;
+}
+.mixer-content .mix-ingredients .catalog-selected .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  align-self: center;
+  border-radius: 12px;
+}
+.mixer-content .catalog-identity strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.mixer-content .catalog-identity small {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.mixer-content .mix-ingredients .catalog-change {
+  display: none;
+}
+.mixer-content .ingredient-remove {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+}
+.mixer-content .ingredient-quantity {
+  padding: 0;
+  display: block;
+}
+.mixer-content .ingredient-quantity > .drop-stepper,
+.mixer-content .drop-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--field);
+  justify-self: stretch;
+}
+.mixer-content .drop-stepper button {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+}
+.mixer-content .drop-stepper button:hover:not(:disabled) {
+  background: var(--selection);
+}
+.mixer-content .drop-stepper label {
+  min-height: 44px;
+  gap: 0;
+}
+.mixer-content .drop-stepper input {
+  font: 600 1rem/1.2 var(--font-brand);
+}
+.mixer-content .drop-stepper small {
+  display: none;
+}
+.mixer-content .ingredient-details-toggle {
+  justify-self: start;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 0;
+  min-height: 44px;
+}
+.mixer-content .mix-add-row {
+  margin-top: 16px;
+}
+.mixer-content .mix-add-paint {
+  min-width: 144px;
+}
+.mixer-content .mix-application {
+  margin-top: 16px;
+}
+.mixer-content .mix-application-fields {
+  display: grid;
+  gap: 12px;
+}
+.mixer-content .mix-application-fields label,
+.mixer-content .mix-primer-field > span {
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mixer-content .mix-application-fields select {
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+  padding-inline: 16px;
+  width: 100%;
+}
+.mixer-content .primer-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+}
+.mixer-content .primer-options button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.mixer-content .primer-options button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.mixer-content .primer-options .paint-chip {
+  display: none;
+}
+.mixer-content .mix-dilution {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+}
+.mixer-content .mix-scale {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.mixer-content .mix-scale > p {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.mixer-content .mix-scale ol {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.mixer-content .scale-sample {
+  padding: 0;
+  background: transparent;
+  border-radius: 12px;
+}
+.mixer-content .scale-sample > span {
+  display: block;
+  height: 64px;
+  min-height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.mixer-content .mix-scale-current {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.mixer-content .mix-scale-paints {
+  margin: 0;
+}
+.mixer-content .mix-preview-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+}
+.mixer-content .mix-preview-tabs button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.mixer-content .mix-preview-tabs button[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.mixer-content .mix-preview-panel {
+  display: grid;
+  gap: 16px;
+}
+.mixer-content .mix-comparator {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.mixer-content .mix-result-swatch {
+  min-height: 92px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  align-items: end;
+  padding: 8px;
+}
+.mixer-content .mix-result-swatch output {
+  font: 600 0.875rem/1.3 var(--font-code);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.mixer-content .mix-comparator-distance {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.mixer-content .mix-nearest {
+  padding: 0;
+  background: transparent;
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .mix-nearest-head h3 {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mixer-content .mix-nearest-body {
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .mix-nearest-paint .catalog-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.mixer-content .mix-nearest-body .tool-secondary {
+  width: 100%;
+}
+.mixer-content .mix-proportions {
+  height: 8px;
+  min-height: 8px;
+  border-radius: 999px;
+}
+.mixer-content .mix-drop-summary {
+  padding: 0;
+  margin: 0;
+}
+.mixer-content .mix-actions,
+.mixer-content .mix-carry-actions {
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .mix-carry-actions .pg-actions {
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .mix-carry-actions :is(.tool-secondary, .tool-danger) {
+  width: 100%;
+  justify-content: center;
+}
+.mixer-content .mix-clear {
+  background: var(--field);
+  color: var(--accent-brand);
+}
+.mixer-content .mix-dry-test {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+.mixer-content .mix-dry-test h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0;
+}
+.mixer-content .mix-dry-test p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.mixer-content .mix-dry-test > .tool-secondary {
+  width: 100%;
+}
+.mixer-content .mix-piece-open,
+.mixer-content .mix-save-trigger {
+  width: 100%;
+}
+@container mixing-layout (width >= 700px) {
+  .mixer-content .mix-ingredients .ingredient {
+    grid-template-columns: minmax(0, 1fr) 220px 44px;
+    align-items: center;
+  }
+  .mixer-content .ingredient-details-toggle {
+    grid-column: 1 / -1;
+  }
+  .mixer-content .ingredient-remove {
+    position: static;
+  }
+  .mixer-content .mix-ingredients .catalog-selected {
+    padding-inline-end: 0;
+  }
+}
+.mixer-content .mix-mobile-summary {
+  display: none;
+}
+.mixer-content .drop-stepper input {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
+}
+.mixer-content .primer-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container mixing-layout (width >= 700px) {
+  .mixer-content .mix-ingredients .ingredient {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .mixer-content .ingredient-remove {
+    position: absolute;
+  }
+  .mixer-content .mix-ingredients .catalog-selected {
+    padding-inline-end: 48px;
+  }
+  .mixer-content .primer-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container mixing-layout (width < 980px) {
+  .mixer-content .mix-ingredients .ingredient {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

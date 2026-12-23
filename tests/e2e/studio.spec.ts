@@ -337,9 +337,9 @@ test('budget keeps concurrent edits and uses consistent units and cent rounding'
     dialog.getByLabel(/Quantidade gasta neste trabalho/),
   ).toHaveValue('1000');
   await dialog.getByRole('button', { name: 'Incluir neste trabalho' }).click();
-  await expect(page.locator('.quote-price-summary dd').first()).toHaveText(
-    /1,01/,
-  );
+  await expect(
+    page.locator('.material-cost-total .budget-summary-lines dd').first(),
+  ).toHaveText(/1,01/);
   await page.getByRole('button', { name: /Editar Resina Anycubic/ }).click();
   await dialog
     .getByRole('tab', { name: 'Ajustes do insumo', exact: true })
@@ -1000,6 +1000,8 @@ test('academy offers distinct tips and PDF manuals inside tips', async ({
     page.getByRole('link', { name: /Guia de limpeza da Iwata Iwata/ }),
   ).toHaveAttribute('href', /\.pdf$/);
   const topics = page.getByRole('group', { name: 'Assuntos de dicas' });
+  // Mobile: chips colapsam atrás de Filtros (Figma fechado).
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await topics.getByRole('button', { name: 'Primeira pintura' }).click();
   await expect(
     topics.getByRole('button', { name: 'Primeira pintura' }),
@@ -1014,6 +1016,7 @@ test('academy offers distinct tips and PDF manuals inside tips', async ({
   await expect(page.getByRole('heading', { name: 'Aerógrafo' })).toHaveCount(0);
   await expect(page.locator('.academy-workshop-video')).toHaveCount(2);
   await page.reload();
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await expect(repairs).toHaveAttribute('aria-pressed', 'true');
   await topics.getByRole('button', { name: 'Pincéis' }).click();
   await expect(
@@ -1075,6 +1078,7 @@ test('academy filters sixty project videos and sorts by views or likes on mobile
   await page.getByLabel('Ordenar por').selectOption('likes');
   await expect(media.first()).toHaveAttribute('href', /Tz4X-r1wwFg/);
   const styles = page.getByRole('group', { name: 'Estilo do projeto' });
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await styles
     .getByRole('button', { name: 'Realismo', exact: true })
     .press('Enter');
@@ -1086,6 +1090,7 @@ test('academy filters sixty project videos and sorts by views or likes on mobile
     page.getByRole('link', { name: /Dragão vermelho de D&D/ }),
   ).toHaveAttribute('target', '_blank');
   await page.reload();
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await expect(
     styles.getByRole('button', { name: 'Fantasia e wargame' }),
   ).toHaveAttribute('aria-pressed', 'true');
@@ -1394,7 +1399,13 @@ test('atelier reports duplicate imports and keeps both selected recipes', async 
   page,
 }) => {
   await page.goto('/#meu-atelie');
-  await page.getByRole('button', { name: 'Backup', exact: true }).click();
+  // Ateliê vazio: o primário Importar backup abre o mesmo diálogo.
+  await page
+    .getByRole('button', {
+      name: 'Importar backup (adiciona receitas)',
+      exact: true,
+    })
+    .click();
   const backupDialog = page.getByRole('dialog', {
     name: 'Backup',
   });

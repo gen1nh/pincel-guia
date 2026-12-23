@@ -47,7 +47,6 @@ import { paintBrandLabel } from '../../domain/color/saved-recipe';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { importWithChunkReload, lazyWithRetry } from '../../ui/lazy-retry';
 import {
-  Archive,
   ArrowUpRight,
   Calculator,
   Link2,
@@ -55,7 +54,6 @@ import {
   Paintbrush,
   Pencil,
   Pipette,
-  Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -658,20 +656,14 @@ export function RecipeLibrary({
       <StudioHeading
         title={t.pages.atelier.title}
         description={t.pages.atelier.description}
-      >
-        {saved.length > 0 && (
-          <button className="tool-primary" onClick={onMix}>
-            <AnimatedIcon icon={Plus} /> {t.atelier.newMix}
-          </button>
-        )}
-      </StudioHeading>
+      />
       <section
         className="pg-panel atelier-bridge"
         aria-label={t.atelier.stockBridge}
       >
         <p>{t.atelier.stockBridge}</p>
         {onOpenInventory && (
-          <div className="pg-actions pg-actions--pair">
+          <div className="atelier-bridge-actions">
             <button
               type="button"
               className="tool-secondary"
@@ -679,46 +671,36 @@ export function RecipeLibrary({
             >
               {t.atelier.openOwnedPaints}
             </button>
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={() => onOpenInventory('quero-comprar')}
-            >
-              {t.atelier.openWishlist}
-            </button>
           </div>
         )}
-      </section>
-      <section className="pg-panel atelier-backup-panel">
-        <div>
-          <h2>{t.atelier.backupTitle}</h2>
-          <p className="muted">{t.atelier.backupSubtitle}</p>
-        </div>
-        <button
-          type="button"
-          className="tool-secondary"
-          aria-haspopup="dialog"
-          onClick={() => backupDialog.current?.showModal()}
-        >
-          <AnimatedIcon icon={Archive} anim="tilt" /> {t.atelier.backupTitle}
-        </button>
       </section>
       {!saved.length && !storageError && (
         <section className="pg-panel atelier-empty">
           <h2>{t.atelier.empty}</h2>
           <p className="muted">{t.atelier.emptyHint}</p>
-          <div className="pg-actions pg-actions--pair">
-            <button className="tool-primary" onClick={onMix}>
-              <AnimatedIcon icon={Plus} /> {t.atelier.newMix}
-            </button>
+          <button className="tool-primary atelier-empty-cta" onClick={onMix}>
+            {t.atelier.newMix}
+          </button>
+        </section>
+      )}
+      {!saved.length && (
+        <section className="pg-panel atelier-backup-panel">
+          <div>
+            <h2>{t.atelier.backupTitle}</h2>
+            <p className="muted">{t.atelier.backupSubtitle}</p>
+          </div>
+          <div className="atelier-backup-actions">
             <button
               type="button"
-              className="tool-secondary"
+              className="tool-primary"
               aria-haspopup="dialog"
               onClick={() => backupDialog.current?.showModal()}
             >
               <AnimatedIcon icon={Upload} anim="lift" />{' '}
               {t.atelier.importBackup}
+            </button>
+            <button type="button" className="tool-secondary" onClick={onMix}>
+              {t.atelier.newMix}
             </button>
           </div>
         </section>
@@ -768,6 +750,15 @@ export function RecipeLibrary({
             placeholder: t.atelier.searchPlaceholder,
           }}
         />
+      )}
+      {!!saved.length && (
+        <button
+          type="button"
+          className="tool-primary atelier-new-mix"
+          onClick={onMix}
+        >
+          {t.atelier.newMix}
+        </button>
       )}
       {!!saved.length && !visibleRecipes.length && (
         <div className="pg-panel atelier-empty-search">
@@ -1093,6 +1084,29 @@ export function RecipeLibrary({
             );
           })}
         </ul>
+      )}
+      {!!saved.length && (
+        <div className="atelier-bottom-actions">
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() =>
+              document
+                .querySelector('.atelier-summary-row')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+          >
+            {t.atelier.compareTitle}
+          </button>
+          <button
+            type="button"
+            className="tool-secondary"
+            aria-haspopup="dialog"
+            onClick={() => backupDialog.current?.showModal()}
+          >
+            {t.atelier.backupTitle}
+          </button>
+        </div>
       )}
       {compare.length === 2 && (
         <section

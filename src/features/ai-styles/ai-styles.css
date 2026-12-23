@@ -676,3 +676,179 @@
 .ai-styles-empty p {
   margin: 0;
 }
+
+/* ===== Fiel ao Figma (área CORES) · Estúdio IA =====
+   Painéis largura total padding 16, upload simples centrado, grade de
+   estilos 2 colunas (4 no web) com miniatura encostando, estado vazio
+   centrado com ação largura total. */
+.ai-styles-page {
+  gap: 16px;
+}
+.ai-styles-page .tool-surface {
+  padding: 16px;
+  border-radius: 20px;
+}
+.ai-styles-page h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0;
+}
+.ai-styles-page :is(.tool-primary, .tool-secondary, .tool-compact) {
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.ai-styles-page .tool-secondary {
+  background: var(--field);
+}
+.ai-styles-workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ai-styles-controls {
+  display: grid;
+  gap: 16px;
+}
+.ai-styles-card {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.ai-styles-upload-stack {
+  display: grid;
+  gap: 8px;
+}
+.ai-styles-upload-stack .upload-privacy-note {
+  order: 3;
+  margin: 8px 0 0;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.ai-styles-page .image-upload.ai-styles-upload-compact {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 130px;
+  padding: 24px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.ai-styles-page .image-upload-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--muted);
+}
+.ai-styles-upload-stack > .tool-secondary {
+  width: 100%;
+}
+.ai-styles-page .ai-step2-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+  width: 100%;
+}
+.ai-styles-page .ai-step2-tabs button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.ai-styles-page .ai-step2-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ai-style-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ai-style-preset {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+  color: var(--text);
+}
+.ai-style-preset-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 16px;
+  display: block;
+}
+.ai-style-preset[aria-pressed='true'] .ai-style-preset-thumb {
+  outline: 3px solid var(--accent-brand);
+  outline-offset: -3px;
+}
+.ai-style-preset-head {
+  display: grid;
+  gap: 2px;
+}
+.ai-style-preset-head strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.ai-style-preset-head small {
+  display: none;
+}
+.ai-styles-stage {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.ai-styles-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px 16px;
+}
+.ai-styles-empty :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+  border-radius: 999px;
+}
+.ai-styles-photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ai-styles-photo-actions > * {
+  min-height: 44px;
+  border-radius: 12px;
+  justify-content: center;
+}
+.ai-btn-generate {
+  width: 100%;
+}
+@media (min-width: 1000px) {
+  .ai-style-presets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ai-style-preset-thumb {
+    aspect-ratio: 16 / 10;
+  }
+}
+.ai-style-preset-thumb {
+  object-position: center;
+}
+@media (min-width: 1000px) {
+  .ai-style-preset-thumb {
+    aspect-ratio: 16 / 9;
+  }
+}

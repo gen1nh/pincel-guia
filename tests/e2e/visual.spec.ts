@@ -68,7 +68,7 @@ test('all sections share the workspace gutters without horizontal overflow', asy
       expect(layout.scrollWidth, route).toBeLessThanOrEqual(width + 1);
       if (route === '/laboratorio' && width === 1440) {
         const cards = await workspace
-          .locator('.media-card')
+          .locator('.lab-tool-card')
           .evaluateAll((elements) => {
             const rows = new Map<number, number>();
             for (const element of elements) {
@@ -160,6 +160,7 @@ for (const width of [320, 1280]) {
             artworkBeforeControls: stage.bottom <= editor.top,
             artworkBesideControls: stage.right <= editor.left,
             tonesBelowArtwork: stage.bottom <= tones.top,
+            tonesBesideArtwork: stage.right <= tones.left,
             fitsViewport: document.documentElement.scrollWidth <= innerWidth,
           };
         });
@@ -167,7 +168,10 @@ for (const width of [320, 1280]) {
         fillsStage: true,
         artworkBeforeControls: width === 320,
         artworkBesideControls: width === 1280,
-        tonesBelowArtwork: true,
+        // Figma: tons na coluna do editor ao lado da arte no desktop;
+        // empilhados abaixo dela no mobile.
+        tonesBelowArtwork: width === 320,
+        tonesBesideArtwork: width === 1280,
         fitsViewport: true,
       });
       const pixels = await page.evaluate(

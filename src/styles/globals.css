@@ -63,7 +63,7 @@ small {
   --button-padding-inline: 16px;
   --font-code:
     'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  --tracking-heading: -0.045em;
+  --tracking-heading: 0;
   --weight-heading: 650;
   --color-canvas: #0b0b0c;
   --cover-ratio: 16 / 9;
@@ -125,7 +125,7 @@ body {
   --bg: var(--color-canvas);
   --surface: #131315;
   --text: #f3efe6;
-  --muted: #a8a49c;
+  --muted: #9e9b95;
   --accent: #f3efe6;
   --accent-brand: #ff6b4a;
   /* Destrutivo sólido do Figma: creme sobre #c8391b mede 4,51:1. */
@@ -137,18 +137,7 @@ body {
   --selection: #242428;
   color-scheme: dark;
   min-height: 100vh;
-  background:
-    radial-gradient(
-      80rem 36rem at 50% -10rem,
-      var(--accent-violet-tint),
-      transparent 60%
-    ),
-    radial-gradient(
-      50rem 26rem at 82% 8rem,
-      var(--accent-tint),
-      transparent 55%
-    ),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -222,9 +211,9 @@ button:disabled {
 }
 h1 {
   font-family: var(--font-brand);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.1;
-  font-weight: var(--weight-heading);
+  font-size: clamp(2rem, 4vw, 2.25rem);
+  line-height: 1.2;
+  font-weight: 700;
   letter-spacing: var(--tracking-heading);
 }
 h2 {
@@ -763,13 +752,11 @@ html {
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  max-width: var(--search-width);
   min-width: 0;
   block-size: var(--search-height);
   padding-inline: var(--space-4) var(--space-1);
   border-radius: var(--radius-control);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--muted);
 }
 .search-field :is(svg, button) {
@@ -790,8 +777,7 @@ html {
   box-shadow: none;
 }
 .search-field:focus-within {
-  outline: 3px solid var(--accent-brand);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--accent-brand);
 }
 .search-field input:focus-visible {
   outline: 0;
@@ -950,13 +936,13 @@ html {
   overflow-wrap: break-word;
 }
 .media-card-copy strong {
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  line-height: 1.25;
 }
 .media-card-copy small {
   color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 /* Keep the footer below the first screen while centering route loaders. */
@@ -1191,4 +1177,19 @@ html[data-motion='reduce'] *::after {
   position: absolute;
   inset: -10px -2px;
   border-radius: inherit;
+}
+
+/* PG/Acao/Botao do Figma: raio de controle (10), nao pill; pill fica
+   para DestinoNav, ChipFiltro e botao vermelho da barra. Secundario
+   e fill de campo #19191c, hover sobe um degrau. */
+.tool-primary,
+.tool-secondary {
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+.tool-secondary {
+  background: var(--field);
+}
+.tool-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
 }

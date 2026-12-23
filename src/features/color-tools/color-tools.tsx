@@ -1724,6 +1724,7 @@ export function ColorTools({
                     onClick={resetSearch}
                   >
                     <RotateCcw size={16} aria-hidden="true" />
+                    {t.common.reset}
                   </button>
                 )}
                 {showPaths && (
@@ -1741,6 +1742,7 @@ export function ColorTools({
                       }
                     >
                       <Copy size={16} aria-hidden="true" />
+                      {t.colorSearch.copyHex}
                     </button>
                     <button
                       type="button"
@@ -1750,6 +1752,7 @@ export function ColorTools({
                       onClick={() => void shareResult()}
                     >
                       <Share2 size={16} aria-hidden="true" />
+                      {t.colorSearch.shareResult}
                     </button>
                   </>
                 )}
@@ -1933,10 +1936,19 @@ export function ColorTools({
                     </span>
                   </span>
                 </button>
+                <button
+                  type="button"
+                  className="tool-primary reference-detail-btn"
+                  onClick={() =>
+                    openDetail(recommendation.paint, recommendation.distance)
+                  }
+                >
+                  {t.mixer.paintDetails.replace(/\s*\{index\}$/, '')}
+                </button>
                 <div className="pg-actions pg-actions--pair">
                   <button
                     type="button"
-                    className="tool-primary"
+                    className="tool-secondary"
                     aria-pressed={owned.has(paintKey(recommendation.paint))}
                     aria-label={`${t.colorSearch.markOwned}: ${recommendation.paint.name}`}
                     onClick={() =>

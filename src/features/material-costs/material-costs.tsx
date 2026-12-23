@@ -7,20 +7,12 @@ import {
   type CSSProperties,
 } from 'react';
 import {
-  AlertCircle,
-  Archive,
-  CheckCircle2,
-  Image as ImageIcon,
-  Pencil,
-  Plus,
-  Printer,
-  RotateCcw,
-  Download,
+  ArrowLeft,
+  Info,
+  MoreHorizontal,
+  Palette,
   Trash2,
   Upload,
-  SlidersHorizontal,
-  History,
-  DatabaseBackup,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -39,7 +31,6 @@ import {
   type MaterialEntry,
 } from '../../infrastructure/material-cost-draft-store';
 import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
-import { AnimatedIcon } from '../../ui/animated-icon';
 import { playStudioSound } from '../../infrastructure/studio-sound';
 import { StudioHeading } from '../../ui/studio-heading';
 import {
@@ -851,39 +842,6 @@ export function MaterialCosts({
   const includedStages = stages.filter(
     (stage) => stage.enabled && stage.levelRank <= work.selectedLevelRank,
   );
-  const shareDenominator = validQuote && roundedSale > 0 ? roundedSale : 1;
-  const compositionShares = [
-    {
-      key: 'materials',
-      label: bf.compMaterials,
-      value: quote.composition.materials,
-    },
-    {
-      key: 'stages',
-      label: flow.stageSubtotal,
-      value: quote.composition.stages,
-    },
-    {
-      key: 'extras',
-      label: flow.extrasSubtotal,
-      value: quote.composition.extras,
-    },
-    {
-      key: 'margin',
-      label: flow.channelTaxMargin,
-      value: quote.composition.feesTaxMargin,
-    },
-    {
-      key: 'minimum',
-      label: flow.minimumAdjustment,
-      value: quote.composition.minimum,
-    },
-  ].map((segment) => ({
-    ...segment,
-    share: validQuote
-      ? Math.max(0, Math.min(100, (segment.value / shareDenominator) * 100))
-      : 0,
-  }));
   const liveQuote = quote.resolved;
   const proposalPieces = liveQuote?.pieces;
   const proposalTotal = liveQuote?.total;
@@ -1338,30 +1296,43 @@ export function MaterialCosts({
 
   return (
     <div className="tool-page quote-page">
-      <StudioHeading
-        title={t.pages.budget.title}
-        description={t.pages.budget.description}
-        guide={t.guides.budget}
-      />
+      <div className="budget-page-head">
+        <a
+          className="budget-back-link"
+          href="/"
+          onClick={(event) => {
+            event.preventDefault();
+            navigateStudio('/');
+          }}
+        >
+          <ArrowLeft size={20} aria-hidden="true" /> {t.nav.home}
+        </a>
+        <StudioHeading
+          title={t.pages.budget.title}
+          description={t.pages.budget.description}
+          guide={t.guides.budget}
+        />
+      </div>
       {storageError && <p role="status">{bf.storageError}</p>}
       {updatedInAnotherTab && !storageError && (
         <p role="status">{bf.otherTabHint}</p>
       )}
+      <div className="budget-steps-nav">
+        <BudgetTabs
+          numbered
+          label={flow.flowTitle}
+          active={step}
+          onChange={setStep}
+          tabs={[
+            { id: 'work', label: flow.stepWork },
+            { id: 'stages', label: flow.stepStages },
+            { id: 'materials', label: flow.stepMaterials },
+            { id: 'closing', label: flow.stepClosing },
+          ]}
+        />
+      </div>
       <div className="material-cost-workbench">
         <div className="budget-workspace">
-          <div className="budget-steps-nav">
-            <BudgetTabs
-              label={flow.flowTitle}
-              active={step}
-              onChange={setStep}
-              tabs={[
-                { id: 'work', label: flow.stepWork },
-                { id: 'stages', label: flow.stepStages },
-                { id: 'materials', label: flow.stepMaterials },
-                { id: 'closing', label: flow.stepClosing },
-              ]}
-            />
-          </div>
           <div className="budget-step-panel" hidden={step !== 'work'}>
             <ServiceFlowSection
               draft={draft}
@@ -1388,140 +1359,7 @@ export function MaterialCosts({
             hidden={step !== 'materials'}
             aria-labelledby="material-cost-items"
           >
-            <div className="budget-list-header">
-              <h2 id="material-cost-items">{t.budget.itemsTitle}</h2>
-              <div className="budget-list-actions">
-                <button
-                  type="button"
-                  className="tool-primary"
-                  ref={addTrigger}
-                  aria-haspopup="dialog"
-                  onClick={(event) => {
-                    editorTrigger.current = event.currentTarget;
-                    setEditor({ initial: null });
-                  }}
-                >
-                  <Plus size={16} aria-hidden="true" /> {t.budget.addSupply}
-                </button>
-              </div>
-            </div>
-            <div className="budget-material-links">
-              <button
-                type="button"
-                className="tool-text-action"
-                disabled={bringingPaints}
-                onClick={() => void bringMyPaints()}
-              >
-                {flow.bringMyPaints}
-                {ownedPaintIds.size > 0 ? ` (${ownedPaintIds.size})` : ''}
-              </button>
-            </div>
-            <MeshEstimator
-              incomingMesh={incomingMesh}
-              onOpenIn3d={onOpenIn3d}
-              estimateLines={materials
-                .map((item) => item.sourceKey)
-                .filter((key): key is string => Boolean(key))}
-              onApply={(estimate, meshName, basis) => {
-                if (!Number.isFinite(estimate.amount) || estimate.amount <= 0) {
-                  return;
-                }
-                const sourceKey =
-                  estimate.technology === 'resin'
-                    ? 'mesh:resin'
-                    : 'mesh:filament';
-                setReopenedIssuedAt(undefined);
-                save((current) => {
-                  const used = canonicalBudgetNumber(estimate.amount);
-                  const existingIndex = current.materials.findIndex(
-                    (item) => item.sourceKey === sourceKey,
-                  );
-                  // Prefer the user's own compatible preset over the
-                  // reference estimate; never invent a density to force
-                  // a mass/volume conversion.
-                  const preset = (current.presets ?? []).find((item) => {
-                    if ((item.role ?? 'other') !== 'printing') return false;
-                    if (!item.price.trim() || item.priceEstimate) return false;
-                    if (item.unit === estimate.unit) return true;
-                    const density = parseBudgetNumber(item.density ?? '');
-                    return (
-                      units[item.unit][0] !== 'count' &&
-                      Number.isFinite(density) &&
-                      density > 0
-                    );
-                  });
-                  const pricedFields = preset
-                    ? {
-                        name: preset.name,
-                        unit: preset.unit,
-                        price: preset.price,
-                        packageSize: preset.packageSize,
-                        density: preset.density ?? '',
-                        priceEstimate: undefined,
-                      }
-                    : {
-                        name: meshName
-                          ? `${estimate.defaultName} (${meshName})`
-                          : estimate.defaultName,
-                        unit: estimate.unit,
-                        price: estimate.estimatedPrice,
-                        packageSize: estimate.packageSize,
-                        density: '',
-                        priceEstimate: true as const,
-                      };
-                  const nextMaterials =
-                    existingIndex >= 0
-                      ? current.materials.map((item, index) => {
-                          if (index !== existingIndex) return item;
-                          const keepUserPrice =
-                            item.price.trim() !== '' && !item.priceEstimate;
-                          return {
-                            ...item,
-                            ...(keepUserPrice
-                              ? {}
-                              : {
-                                  name: pricedFields.name,
-                                  unit: pricedFields.unit,
-                                  price: pricedFields.price,
-                                  packageSize: pricedFields.packageSize,
-                                  density: pricedFields.density,
-                                  priceEstimate: pricedFields.priceEstimate,
-                                }),
-                            used,
-                            usedUnit: estimate.unit,
-                            basis,
-                            role: 'printing' as const,
-                            active: true,
-                            levelRank: item.levelRank ?? 10,
-                            sourceKey,
-                          };
-                        })
-                      : [
-                          ...current.materials,
-                          {
-                            id: newMaterialId(),
-                            ...pricedFields,
-                            used,
-                            usedUnit: estimate.unit,
-                            basis,
-                            role: 'printing' as const,
-                            active: true,
-                            includeInQuote: true as const,
-                            levelRank: 10,
-                            sourceKey,
-                          },
-                        ];
-                  return {
-                    ...current,
-                    materials: nextMaterials,
-                    proposal: current.proposal.project.trim()
-                      ? current.proposal
-                      : { ...current.proposal, project: meshName },
-                  };
-                });
-                notify(t.meshEstimator.appliedNotice);
-              }}
-            />
+            <h2 id="material-cost-items">{t.budget.itemsTitle}</h2>
             {!materials.length && (
               <p className="budget-empty-banner">{flow.noMaterials}</p>
             )}
@@ -1549,20 +1387,6 @@ export function MaterialCosts({
                     >
                       <legend className="sr-only">{name}</legend>
                       <div className="budget-row-heading">
-                        <span
-                          className={
-                            status.complete
-                              ? 'budget-row-icon is-ready'
-                              : 'budget-row-icon is-pending'
-                          }
-                          aria-hidden="true"
-                        >
-                          {status.complete ? (
-                            <CheckCircle2 size={15} />
-                          ) : (
-                            <AlertCircle size={15} />
-                          )}
-                        </span>
                         <div className="budget-row-info">
                           <strong>{name}</strong>
                           <small
@@ -1593,44 +1417,171 @@ export function MaterialCosts({
                               )}
                           </small>
                         </div>
-                        <div className="budget-row-actions">
-                          <span
-                            className={
-                              status.complete
-                                ? 'budget-item-cost'
-                                : 'budget-item-cost is-pending'
-                            }
-                          >
-                            {status.priceText}
-                          </span>
-                          <div className="budget-row-btns">
-                            <button
-                              type="button"
-                              className="budget-edit-btn"
-                              aria-haspopup="dialog"
-                              aria-label={formatMessage(bf.editItemAria, {
-                                name,
-                              })}
-                              onClick={(event) => {
-                                editorTrigger.current = event.currentTarget;
-                                setEditor({ initial: item });
-                              }}
-                            >
-                              <Pencil size={14} aria-hidden="true" />
-                              <span>
-                                {status.complete
-                                  ? bf.editSupply
-                                  : bf.completeSupply}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
+                        <span
+                          className={
+                            status.complete
+                              ? 'budget-item-cost'
+                              : 'budget-item-cost is-pending'
+                          }
+                        >
+                          {status.priceText}
+                        </span>
+                        <button
+                          type="button"
+                          className="budget-icon-btn"
+                          aria-haspopup="dialog"
+                          aria-label={formatMessage(bf.editItemAria, {
+                            name,
+                          })}
+                          title={
+                            status.complete ? bf.editSupply : bf.completeSupply
+                          }
+                          onClick={(event) => {
+                            editorTrigger.current = event.currentTarget;
+                            setEditor({ initial: item });
+                          }}
+                        >
+                          <MoreHorizontal size={18} aria-hidden="true" />
+                        </button>
                       </div>
                     </motion.fieldset>
                   );
                 })}
               </div>
             )}
+            <div className="budget-material-actions">
+              <button
+                type="button"
+                className="tool-primary"
+                ref={addTrigger}
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  editorTrigger.current = event.currentTarget;
+                  setEditor({ initial: null });
+                }}
+              >
+                {t.budget.addSupply}
+              </button>
+              <MeshEstimator
+                incomingMesh={incomingMesh}
+                onOpenIn3d={onOpenIn3d}
+                estimateLines={materials
+                  .map((item) => item.sourceKey)
+                  .filter((key): key is string => Boolean(key))}
+                onApply={(estimate, meshName, basis) => {
+                  if (
+                    !Number.isFinite(estimate.amount) ||
+                    estimate.amount <= 0
+                  ) {
+                    return;
+                  }
+                  const sourceKey =
+                    estimate.technology === 'resin'
+                      ? 'mesh:resin'
+                      : 'mesh:filament';
+                  setReopenedIssuedAt(undefined);
+                  save((current) => {
+                    const used = canonicalBudgetNumber(estimate.amount);
+                    const existingIndex = current.materials.findIndex(
+                      (item) => item.sourceKey === sourceKey,
+                    );
+                    // Prefer the user's own compatible preset over the
+                    // reference estimate; never invent a density to force
+                    // a mass/volume conversion.
+                    const preset = (current.presets ?? []).find((item) => {
+                      if ((item.role ?? 'other') !== 'printing') return false;
+                      if (!item.price.trim() || item.priceEstimate)
+                        return false;
+                      if (item.unit === estimate.unit) return true;
+                      const density = parseBudgetNumber(item.density ?? '');
+                      return (
+                        units[item.unit][0] !== 'count' &&
+                        Number.isFinite(density) &&
+                        density > 0
+                      );
+                    });
+                    const pricedFields = preset
+                      ? {
+                          name: preset.name,
+                          unit: preset.unit,
+                          price: preset.price,
+                          packageSize: preset.packageSize,
+                          density: preset.density ?? '',
+                          priceEstimate: undefined,
+                        }
+                      : {
+                          name: meshName
+                            ? `${estimate.defaultName} (${meshName})`
+                            : estimate.defaultName,
+                          unit: estimate.unit,
+                          price: estimate.estimatedPrice,
+                          packageSize: estimate.packageSize,
+                          density: '',
+                          priceEstimate: true as const,
+                        };
+                    const nextMaterials =
+                      existingIndex >= 0
+                        ? current.materials.map((item, index) => {
+                            if (index !== existingIndex) return item;
+                            const keepUserPrice =
+                              item.price.trim() !== '' && !item.priceEstimate;
+                            return {
+                              ...item,
+                              ...(keepUserPrice
+                                ? {}
+                                : {
+                                    name: pricedFields.name,
+                                    unit: pricedFields.unit,
+                                    price: pricedFields.price,
+                                    packageSize: pricedFields.packageSize,
+                                    density: pricedFields.density,
+                                    priceEstimate: pricedFields.priceEstimate,
+                                  }),
+                              used,
+                              usedUnit: estimate.unit,
+                              basis,
+                              role: 'printing' as const,
+                              active: true,
+                              levelRank: item.levelRank ?? 10,
+                              sourceKey,
+                            };
+                          })
+                        : [
+                            ...current.materials,
+                            {
+                              id: newMaterialId(),
+                              ...pricedFields,
+                              used,
+                              usedUnit: estimate.unit,
+                              basis,
+                              role: 'printing' as const,
+                              active: true,
+                              includeInQuote: true as const,
+                              levelRank: 10,
+                              sourceKey,
+                            },
+                          ];
+                    return {
+                      ...current,
+                      materials: nextMaterials,
+                      proposal: current.proposal.project.trim()
+                        ? current.proposal
+                        : { ...current.proposal, project: meshName },
+                    };
+                  });
+                  notify(t.meshEstimator.appliedNotice);
+                }}
+              />
+              <button
+                type="button"
+                className="tool-secondary budget-bring-paints"
+                disabled={bringingPaints}
+                onClick={() => void bringMyPaints()}
+              >
+                {flow.bringMyPaints}
+                {ownedPaintIds.size > 0 ? ` (${ownedPaintIds.size})` : ''}
+              </button>
+            </div>
           </section>
 
           <section
@@ -1677,13 +1628,13 @@ export function MaterialCosts({
             </div>
             <button
               type="button"
-              className="tool-text-action budget-complement-btn"
+              className="tool-secondary budget-client-complement"
               aria-haspopup="dialog"
               onClick={() => setClientComplement(true)}
             >
               {[bf.logoLabel, bf.contactField, bf.validityField]
                 .map((label) => label.replace(/\s*\([^)]*\)\s*$/, ''))
-                .join(' · ')}
+                .join(', ')}
             </button>
             {clientComplement && (
               <BudgetDialog
@@ -1767,22 +1718,26 @@ export function MaterialCosts({
             )}
           </section>
 
-          <section
-            className="tool-surface budget-flow budget-step-panel"
-            aria-labelledby="budget-closing-step-title"
+          {!hasAnything && step === 'work' && (
+            <div className="budget-empty-state">
+              <Palette size={24} aria-hidden="true" />
+              <h2>{bf.emptyQuoteHint}</h2>
+              <p>{flow.noStages}</p>
+              <button
+                type="button"
+                className="tool-primary budget-empty-action"
+                onClick={() => setStep('stages')}
+              >
+                {flow.presetLabel}
+              </button>
+            </div>
+          )}
+
+          <div
+            className="budget-step-panel budget-closing-wrap"
             hidden={step !== 'closing'}
           >
-            <h2 id="budget-closing-step-title">{flow.stepClosing}</h2>
-            <BudgetTabs
-              label={flow.stepClosing}
-              active={complement}
-              onChange={setComplement}
-              tabs={[
-                { id: 'closing', label: flow.closingTitle },
-                { id: 'actuals', label: flow.actualTitle },
-              ]}
-            />
-            <div hidden={complement !== 'closing'}>
+            {complement === 'closing' ? (
               <ClosingSection
                 draft={draft}
                 quote={quote}
@@ -1790,17 +1745,42 @@ export function MaterialCosts({
                 terms={proposal.terms}
                 onTermsChange={(value) => setProposalField('terms', value)}
                 onOpenProfile={() => setProfileOpen(true)}
-              />
-            </div>
-            <div hidden={complement !== 'actuals'}>
-              <ActualsSection
-                draft={draft}
-                quote={quote}
-                save={save}
-                currency={currency}
-              />
-            </div>
-          </section>
+              >
+                <h2 id="budget-closing-step-title">{flow.stepClosing}</h2>
+                <BudgetTabs
+                  label={flow.stepClosing}
+                  active={complement}
+                  onChange={setComplement}
+                  tabs={[
+                    { id: 'closing', label: flow.closingTitle },
+                    { id: 'actuals', label: flow.actualTitle },
+                  ]}
+                />
+              </ClosingSection>
+            ) : (
+              <section
+                className="tool-surface budget-flow"
+                aria-labelledby="budget-closing-step-title"
+              >
+                <h2 id="budget-closing-step-title">{flow.stepClosing}</h2>
+                <BudgetTabs
+                  label={flow.stepClosing}
+                  active={complement}
+                  onChange={setComplement}
+                  tabs={[
+                    { id: 'closing', label: flow.closingTitle },
+                    { id: 'actuals', label: flow.actualTitle },
+                  ]}
+                />
+                <ActualsSection
+                  draft={draft}
+                  quote={quote}
+                  save={save}
+                  currency={currency}
+                />
+              </section>
+            )}
+          </div>
         </div>
 
         <aside className="budget-output-rail">
@@ -1809,59 +1789,135 @@ export function MaterialCosts({
             aria-labelledby="material-cost-total"
           >
             <h2 id="material-cost-total">{flow.internalTitle}</h2>
-            <dl
+            <p className="budget-total-label">
+              {savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}
+            </p>
+            <p
+              className="budget-total-value"
               aria-live="polite"
-              className="quote-price-summary"
               data-ready={validQuote || savedQuote ? 'true' : 'false'}
             >
-              <div>
-                <dt>{savedQuote ? bf.savedPriceLabel : bf.finalPriceLabel}</dt>
-                <dd>
-                  {validQuote || savedQuote
-                    ? displayedTotal
-                    : currency.format(0)}
-                </dd>
-              </div>
-              {(savedQuote
-                ? savedQuote.pieces > 1
-                : validPieces && pieces > 1) && (
+              {validQuote || savedQuote ? displayedTotal : '—'}
+            </p>
+            {(savedQuote
+              ? savedQuote.pieces > 1
+              : validPieces && pieces > 1) && (
+              <dl className="budget-summary-lines">
                 <div>
                   <dt>{bf.finalPerPieceLabel}</dt>
                   <dd>{displayedUnit}</dd>
                 </div>
-              )}
-            </dl>
-            {validQuote && (
-              <div className="budget-composition">
-                <div className="budget-composition-bar" aria-hidden="true">
-                  {compositionShares
-                    .filter((segment) => segment.share > 0)
-                    .map((segment) => (
-                      <span
-                        key={segment.key}
-                        className={`seg-${segment.key}`}
-                        style={{ width: `${segment.share}%` }}
-                      />
-                    ))}
-                </div>
-                <div className="budget-composition-legend">
-                  {compositionShares
-                    .filter((segment) => segment.value > 0)
-                    .map((segment) => (
-                      <span key={segment.key}>
-                        <i className={`dot-${segment.key}`} /> {segment.label}{' '}
-                        {Math.round(segment.share)}%
-                      </span>
-                    ))}
-                </div>
-              </div>
+              </dl>
             )}
-            {savedQuote ? (
+            <dl className="budget-summary-lines">
+              <div>
+                <dt>{bf.totalCost}</dt>
+                <dd>
+                  {validQuote && !savedQuote && productionCost > 0
+                    ? currency.format(productionCost)
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {flow.humanHours}
+                  <small>
+                    {quote.machineHours > 0
+                      ? `${flow.machineHours} ${quote.machineHours}h`
+                      : bf.emptyQuoteHint}
+                  </small>
+                </dt>
+                <dd>
+                  {hasAnything && quote.humanHours + quote.machineHours > 0
+                    ? `${quote.humanHours}h`
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {flow.depositAmount}
+                  <small>
+                    {work.depositEnabled && quote.depositAmount > 0
+                      ? `${flow.balanceAmount} ${currency.format(quote.balanceAmount)}`
+                      : flow.balanceTerms}
+                  </small>
+                </dt>
+                <dd>
+                  {work.depositEnabled && quote.depositAmount > 0
+                    ? currency.format(quote.depositAmount)
+                    : '—'}
+                </dd>
+              </div>
+              {hasAnything && !savedQuote && hasCalcDetails && (
+                <>
+                  {quote.activeMaterialCount > 0 &&
+                    validPieces &&
+                    quote.complete &&
+                    materialsTotal > 0 && (
+                      <>
+                        <div>
+                          <dt>{bf.materialsSubtotal}</dt>
+                          <dd>{currency.format(materialsTotal)}</dd>
+                        </div>
+                        {pieces > 1 && (
+                          <div>
+                            <dt>{bf.materialsPerPieceLabel}</dt>
+                            <dd>{currency.format(materialsTotal / pieces)}</dd>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  {quote.activeStageCount > 0 && stagesTotal > 0 && (
+                    <div>
+                      <dt>{flow.stageSubtotal}</dt>
+                      <dd>{currency.format(stagesTotal)}</dd>
+                    </div>
+                  )}
+                  {extrasTotal > 0 && (
+                    <div>
+                      <dt>{flow.extrasSubtotal}</dt>
+                      <dd>{currency.format(extrasTotal)}</dd>
+                    </div>
+                  )}
+                  {validQuote && feeAndMarginAmount > 0 && (
+                    <div>
+                      <dt>{flow.channelTaxMargin}</dt>
+                      <dd>{currency.format(feeAndMarginAmount)}</dd>
+                    </div>
+                  )}
+                  {quote.minimumAdjustment > 0 && (
+                    <div>
+                      <dt>{flow.minimumAdjustment}</dt>
+                      <dd>{currency.format(quote.minimumAdjustment)}</dd>
+                    </div>
+                  )}
+                  {quote.shippingCharge > 0 && (
+                    <div>
+                      <dt>{flow.shippingCharge}</dt>
+                      <dd>{currency.format(quote.shippingCharge)}</dd>
+                    </div>
+                  )}
+                </>
+              )}
+              <div>
+                <dt>{flow.effectiveHourly}</dt>
+                <dd>
+                  {quote.effectiveHumanHourly !== undefined
+                    ? currency.format(quote.effectiveHumanHourly)
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>{flow.marginPerHour}</dt>
+                <dd>
+                  {quote.marginPerHumanHour !== undefined
+                    ? currency.format(quote.marginPerHumanHour)
+                    : '—'}
+                </dd>
+              </div>
+            </dl>
+            {savedQuote && (
               <p className="budget-status-hint">{bf.savedQuoteHint}</p>
-            ) : (
-              !hasAnything && (
-                <p className="budget-status-hint">{bf.emptyQuoteHint}</p>
-              )
             )}
             {quote.complete &&
               quote.invalidFields.length === 0 &&
@@ -1872,143 +1928,59 @@ export function MaterialCosts({
                   {bf.minTotalHint}
                 </p>
               )}
-            {hasAnything && !savedQuote && (
-              <dl className="budget-summary-lines">
-                {validQuote && productionCost > 0 && (
-                  <div>
-                    <dt>{bf.totalCost}</dt>
-                    <dd>{currency.format(productionCost)}</dd>
-                  </div>
-                )}
-                {quote.humanHours + quote.machineHours > 0 && (
-                  <div>
-                    <dt>{flow.humanHours}</dt>
-                    <dd>
-                      {quote.humanHours}h
-                      {quote.machineHours > 0 &&
-                        ` · ${flow.machineHours} ${quote.machineHours}h`}
-                    </dd>
-                  </div>
-                )}
-                {work.depositEnabled && quote.depositAmount > 0 && (
-                  <div>
-                    <dt>{flow.depositAmount}</dt>
-                    <dd>
-                      {currency.format(quote.depositAmount)}
-                      {` · ${flow.balanceAmount} ${currency.format(quote.balanceAmount)}`}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            )}
-            {hasAnything && !savedQuote && hasCalcDetails && (
-              <dl className="budget-summary-lines">
-                {quote.activeMaterialCount > 0 &&
-                  validPieces &&
-                  quote.complete &&
-                  materialsTotal > 0 && (
-                    <>
-                      <div>
-                        <dt>{bf.materialsSubtotal}</dt>
-                        <dd>{currency.format(materialsTotal)}</dd>
-                      </div>
-                      {pieces > 1 && (
-                        <div>
-                          <dt>{bf.materialsPerPieceLabel}</dt>
-                          <dd>{currency.format(materialsTotal / pieces)}</dd>
-                        </div>
-                      )}
-                    </>
+          </section>
+
+          {!hasAnything && (
+            <p className="budget-alert" role="status">
+              <Info size={20} aria-hidden="true" />
+              <span>{bf.emptyQuoteHint}</span>
+            </p>
+          )}
+          {quote.warnings.length > 0 &&
+            (() => {
+              const priceWarnings = quote.warnings.filter((warning) =>
+                [
+                  'estimated-price',
+                  'zero-material',
+                  'packaging-duplicate',
+                  'consumable-overhead-duplicate',
+                  'machine-consumable-duplicate',
+                  'stage-material-duplicate',
+                  'failure-without-base',
+                  'failure-high',
+                  'gross-up-high',
+                  'shipping-external',
+                ].includes(warning),
+              );
+              const otherWarnings = quote.warnings.filter(
+                (warning) => !priceWarnings.includes(warning),
+              );
+              const visible = warningsOpen ? quote.warnings : priceWarnings;
+              return (
+                <>
+                  {visible.map((warning) => (
+                    <p className="budget-alert" role="status" key={warning}>
+                      <Info size={20} aria-hidden="true" />
+                      <span>{warningText(t, warning)}</span>
+                    </p>
+                  ))}
+                  {otherWarnings.length > 0 && (
+                    <button
+                      type="button"
+                      className="budget-text-action"
+                      aria-expanded={warningsOpen}
+                      onClick={() => setWarningsOpen((open) => !open)}
+                    >
+                      {`${flow.warningsTitle} (${otherWarnings.length})`}
+                    </button>
                   )}
-                {quote.activeStageCount > 0 && stagesTotal > 0 && (
-                  <div>
-                    <dt>{flow.stageSubtotal}</dt>
-                    <dd>{currency.format(stagesTotal)}</dd>
-                  </div>
-                )}
-                {extrasTotal > 0 && (
-                  <div>
-                    <dt>{flow.extrasSubtotal}</dt>
-                    <dd>{currency.format(extrasTotal)}</dd>
-                  </div>
-                )}
-                {validQuote && feeAndMarginAmount > 0 && (
-                  <div>
-                    <dt>{flow.channelTaxMargin}</dt>
-                    <dd>{currency.format(feeAndMarginAmount)}</dd>
-                  </div>
-                )}
-                {quote.minimumAdjustment > 0 && (
-                  <div>
-                    <dt>{flow.minimumAdjustment}</dt>
-                    <dd>{currency.format(quote.minimumAdjustment)}</dd>
-                  </div>
-                )}
-                {quote.shippingCharge > 0 && (
-                  <div>
-                    <dt>{flow.shippingCharge}</dt>
-                    <dd>{currency.format(quote.shippingCharge)}</dd>
-                  </div>
-                )}
-                {quote.effectiveHumanHourly !== undefined && (
-                  <div>
-                    <dt>{flow.effectiveHourly}</dt>
-                    <dd>{currency.format(quote.effectiveHumanHourly)}</dd>
-                  </div>
-                )}
-                {quote.marginPerHumanHour !== undefined && (
-                  <div>
-                    <dt>{flow.marginPerHour}</dt>
-                    <dd>{currency.format(quote.marginPerHumanHour)}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-            {quote.warnings.length > 0 &&
-              (() => {
-                const priceWarnings = quote.warnings.filter((warning) =>
-                  [
-                    'estimated-price',
-                    'zero-material',
-                    'packaging-duplicate',
-                    'consumable-overhead-duplicate',
-                    'machine-consumable-duplicate',
-                    'stage-material-duplicate',
-                    'failure-without-base',
-                    'failure-high',
-                    'gross-up-high',
-                    'shipping-external',
-                  ].includes(warning),
-                );
-                const otherWarnings = quote.warnings.filter(
-                  (warning) => !priceWarnings.includes(warning),
-                );
-                const visible = warningsOpen ? quote.warnings : priceWarnings;
-                return (
-                  <div className="budget-warnings" role="status">
-                    <h3>{flow.warningsTitle}</h3>
-                    {visible.length > 0 && (
-                      <ul>
-                        {visible.map((warning) => (
-                          <li key={warning}>{warningText(t, warning)}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {otherWarnings.length > 0 && (
-                      <button
-                        type="button"
-                        className="tool-text-action budget-complement-btn"
-                        aria-expanded={warningsOpen}
-                        onClick={() => setWarningsOpen((open) => !open)}
-                      >
-                        {`${flow.warningsTitle} (${otherWarnings.length})`}
-                      </button>
-                    )}
-                  </div>
-                );
-              })()}
-            {nonStageInvalid.length > 0 && hasAnything && (
-              <p className="budget-calm-note" role="status">
+                </>
+              );
+            })()}
+          {nonStageInvalid.length > 0 && hasAnything && (
+            <p className="budget-alert" role="status">
+              <Info size={20} aria-hidden="true" />
+              <span>
                 {flow.invalidTitle}:{' '}
                 {[
                   ...new Set(
@@ -2018,170 +1990,175 @@ export function MaterialCosts({
                   ),
                 ].join(', ')}
                 .
-              </p>
-            )}
-          </section>
+              </span>
+            </p>
+          )}
 
-          <section
-            className="tool-surface quote-proposal"
-            aria-label={bf.previewExportAria}
-          >
-            <div className="quote-preview-head">
-              <h2
-                id="quote-preview-heading"
-                ref={quotePreviewHeading}
-                tabIndex={-1}
-              >
-                {bf.previewTitle}
-              </h2>
-            </div>
-            <article
-              ref={quoteDocRef}
-              className="quote-document"
-              data-theme={(proposal.quoteTheme || 'editorial') as QuoteThemeId}
-              style={
-                {
-                  '--quote-accent': proposal.quoteAccent || '#ff6b4a',
-                } as CSSProperties
-              }
-              aria-label={bf.previewAria}
+          <section className="quote-proposal" aria-label={bf.previewExportAria}>
+            <h2
+              id="quote-preview-heading"
+              className="sr-only"
+              ref={quotePreviewHeading}
+              tabIndex={-1}
             >
-              <header className="quote-doc-banner">
-                <div className="quote-doc-brand">
-                  {proposal.quoteLogo ? (
-                    <img
-                      className="quote-doc-logo"
-                      src={proposal.quoteLogo}
-                      alt=""
-                    />
-                  ) : (
-                    <span className="quote-doc-monogram" aria-hidden="true">
-                      {studioInitials(proposal.seller.trim() || 'OR')}
-                    </span>
-                  )}
+              {bf.previewTitle}
+            </h2>
+            {!hasAnything ? (
+              <div className="quote-empty-preview">
+                <p className="quote-empty-eyebrow">{bf.docEyebrow}</p>
+                <h3>{bf.previewTitle}</h3>
+                <p>{bf.emptyQuoteHint}</p>
+                <p className="quote-empty-total-label">
+                  {bf.totalInvestmentLabel}
+                </p>
+                <p className="quote-empty-total">—</p>
+              </div>
+            ) : (
+              <article
+                ref={quoteDocRef}
+                className="quote-document"
+                data-theme={
+                  (proposal.quoteTheme || 'editorial') as QuoteThemeId
+                }
+                style={
+                  {
+                    '--quote-accent': proposal.quoteAccent || '#ff6b4a',
+                  } as CSSProperties
+                }
+                aria-label={bf.previewAria}
+              >
+                <header className="quote-doc-banner">
+                  <div className="quote-doc-brand">
+                    {proposal.quoteLogo ? (
+                      <img
+                        className="quote-doc-logo"
+                        src={proposal.quoteLogo}
+                        alt=""
+                      />
+                    ) : (
+                      <span className="quote-doc-monogram" aria-hidden="true">
+                        {studioInitials(proposal.seller.trim() || 'OR')}
+                      </span>
+                    )}
+                    <div>
+                      <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
+                      {headerLine && <span>{headerLine}</span>}
+                    </div>
+                  </div>
+                  <div className="quote-doc-title">
+                    <small>{bf.docEyebrow}</small>
+                    <h3>{bf.docTitle}</h3>
+                  </div>
+                </header>
+                <div className="quote-doc-meta">
                   <div>
+                    <small>{bf.forClient}</small>
+                    <strong>{proposal.client.trim() || bf.notSpecified}</strong>
+                  </div>
+                  <div>
+                    <small>{bf.issuer}</small>
                     <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
-                    {headerLine && <span>{headerLine}</span>}
+                  </div>
+                  <div>
+                    <small>{bf.validity}</small>
+                    <strong>
+                      {proposal.validity
+                        ? proposal.validity.split('-').reverse().join('/')
+                        : bf.onRequest}
+                    </strong>
                   </div>
                 </div>
-                <div className="quote-doc-title">
-                  <small>{bf.docEyebrow}</small>
-                  <h3>{bf.docTitle}</h3>
-                </div>
-              </header>
-              <div className="quote-doc-meta">
-                <div>
-                  <small>{bf.forClient}</small>
-                  <strong>{proposal.client.trim() || bf.notSpecified}</strong>
-                </div>
-                <div>
-                  <small>{bf.issuer}</small>
-                  <strong>{proposal.seller.trim() || bf.yourStudio}</strong>
-                </div>
-                <div>
-                  <small>{bf.validity}</small>
-                  <strong>
-                    {proposal.validity
-                      ? proposal.validity.split('-').reverse().join('/')
-                      : bf.onRequest}
-                  </strong>
-                </div>
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>{bf.colService}</th>
-                    <th>{bf.colPieces}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>
-                      <strong>
-                        {proposal.project.trim() || bf.defaultProject}
-                      </strong>
-                      <small>
-                        {flow.serviceLevel}: {levelLabel(t, selectedLevel)}
-                        {proposalPieces !== undefined &&
-                          ` · ${proposalPieces} ${proposalPieces === 1 ? bf.pieceSingular : bf.piecesPlural}`}
-                      </small>
-                    </td>
-                    <td>{proposalPieces ?? '—'}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <div className="quote-doc-scope">
-                <h4>{flow.proposalScope}</h4>
-                <p>{levelInclusion(t, selectedLevel)}</p>
-                {includedStages.length > 0 && (
-                  <ul>
-                    {includedStages.map((stage) => (
-                      <li key={stage.id}>{stageLabel(t, stage)}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              {work.compareLevels && clientLines.packages ? (
-                <div className="quote-doc-packages">
-                  <h4>{flow.proposalPackages}</h4>
-                  <ul>
-                    {clientLines.packages.map((pkg) => (
-                      <li
-                        key={pkg.label}
-                        data-selected={pkg.selected || undefined}
-                      >
-                        <span>
-                          {pkg.label}
-                          {pkg.selected && ` · ${flow.selectedPackage}`}
-                        </span>
-                        <strong>{currency.format(pkg.total)}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <div className="quote-doc-total-box">
-                <div>
-                  <small>{bf.totalInvestmentLabel}</small>
-                  <strong>
-                    {proposalTotal === undefined
-                      ? currency.format(0)
-                      : currency.format(proposalTotal)}
-                  </strong>
-                  {unitBreakdown?.summaryLine && (
-                    <span>{unitBreakdown.summaryLine}</span>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{bf.colService}</th>
+                      <th>{bf.colPieces}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <strong>
+                          {proposal.project.trim() || bf.defaultProject}
+                        </strong>
+                        <small>
+                          {flow.serviceLevel}: {levelLabel(t, selectedLevel)}
+                          {proposalPieces !== undefined &&
+                            ` · ${proposalPieces} ${proposalPieces === 1 ? bf.pieceSingular : bf.piecesPlural}`}
+                        </small>
+                      </td>
+                      <td>{proposalPieces ?? '—'}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div className="quote-doc-scope">
+                  <h4>{flow.proposalScope}</h4>
+                  <p>{levelInclusion(t, selectedLevel)}</p>
+                  {includedStages.length > 0 && (
+                    <ul>
+                      {includedStages.map((stage) => (
+                        <li key={stage.id}>{stageLabel(t, stage)}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
-              </div>
-              {(clientLines.conditionLines.length > 0 || proposal.terms) && (
-                <div className="quote-doc-terms">
-                  <h4>{flow.proposalConditions}</h4>
-                  {clientLines.conditionLines.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                  {proposal.terms && <p>{proposal.terms}</p>}
+                {work.compareLevels && clientLines.packages ? (
+                  <div className="quote-doc-packages">
+                    <h4>{flow.proposalPackages}</h4>
+                    <ul>
+                      {clientLines.packages.map((pkg) => (
+                        <li
+                          key={pkg.label}
+                          data-selected={pkg.selected || undefined}
+                        >
+                          <span>
+                            {pkg.label}
+                            {pkg.selected && ` · ${flow.selectedPackage}`}
+                          </span>
+                          <strong>{currency.format(pkg.total)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <div className="quote-doc-total-box">
+                  <div>
+                    <small>{bf.totalInvestmentLabel}</small>
+                    <strong>
+                      {proposalTotal === undefined
+                        ? currency.format(0)
+                        : currency.format(proposalTotal)}
+                    </strong>
+                    {unitBreakdown?.summaryLine && (
+                      <span>{unitBreakdown.summaryLine}</span>
+                    )}
+                  </div>
                 </div>
-              )}
-              <footer className="quote-doc-signature">
-                <span>
-                  {proposal.client.trim()
-                    ? `${bf.forClient} · ${proposal.client.trim()}`
-                    : bf.forClient}
-                </span>
-                <span>{bf.signatureDatePlaceholder}</span>
-              </footer>
-            </article>
+                {(clientLines.conditionLines.length > 0 || proposal.terms) && (
+                  <div className="quote-doc-terms">
+                    <h4>{flow.proposalConditions}</h4>
+                    {clientLines.conditionLines.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                    {proposal.terms && <p>{proposal.terms}</p>}
+                  </div>
+                )}
+                <footer className="quote-doc-signature">
+                  <span>
+                    {proposal.client.trim()
+                      ? `${bf.forClient} · ${proposal.client.trim()}`
+                      : bf.forClient}
+                  </span>
+                  <span>{bf.signatureDatePlaceholder}</span>
+                </footer>
+              </article>
+            )}
             <div className="quote-template-controls budget-appearance">
               <span className="budget-appearance-label">
                 {bf.themeLabel} ·{' '}
                 {bf.themes[
                   (proposal.quoteTheme || 'editorial') as QuoteThemeId
                 ] ?? ''}
-                {' · '}
-                {bf.accentLabel} ·{' '}
-                {quoteAccents.find(
-                  (item) => item.hex === (proposal.quoteAccent || '#ff6b4a'),
-                )?.label ?? ''}
               </span>
               <div
                 className="quote-theme-pills"
@@ -2201,6 +2178,12 @@ export function MaterialCosts({
                   </button>
                 ))}
               </div>
+              <span className="budget-appearance-label">
+                {bf.accentLabel} ·{' '}
+                {quoteAccents.find(
+                  (item) => item.hex === (proposal.quoteAccent || '#ff6b4a'),
+                )?.label ?? ''}
+              </span>
               <div
                 className="quote-accent-dots"
                 role="group"
@@ -2241,88 +2224,76 @@ export function MaterialCosts({
                   })}
                 </p>
               )}
-              <div className="pg-actions pg-actions--pair">
-                <button
-                  type="button"
-                  className="tool-primary"
-                  disabled={!exportable || downloading}
-                  onClick={() => void exportPdf()}
-                >
-                  <AnimatedIcon icon={Download} size={16} />{' '}
-                  {downloading ? bf.savingAction : bf.downloadPdf}
-                </button>
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  disabled={!exportable || downloading}
-                  onClick={() => void exportImage()}
-                >
-                  <AnimatedIcon icon={ImageIcon} size={16} />{' '}
-                  {bf.exportWhatsapp}
-                </button>
-              </div>
               <button
                 type="button"
-                className="tool-text-action budget-complement-btn"
+                className="tool-primary"
+                disabled={!exportable || downloading}
+                onClick={() => void exportPdf()}
+              >
+                {downloading ? bf.savingAction : bf.downloadPdf}
+              </button>
+              <button
+                type="button"
+                className="tool-secondary"
+                disabled={!exportable || downloading}
+                onClick={() => void exportImage()}
+              >
+                {bf.exportWhatsapp}
+              </button>
+              <button
+                type="button"
+                className="budget-text-action"
                 disabled={!exportable}
                 onClick={() => window.print()}
               >
-                <Printer size={16} aria-hidden="true" /> {bf.printPdf}
+                {bf.printPdf}
               </button>
               {downloadError && <p role="alert">{downloadError}</p>}
-              <div className="pg-actions budget-global-actions">
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  disabled={proposalTotal === undefined || proposalTotal <= 0}
-                  onClick={() => setConfirmArchive(true)}
-                >
-                  <AnimatedIcon icon={Archive} size={16} /> {bf.saveProposal}
-                </button>
-                {archive.length > 0 && (
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    aria-haspopup="dialog"
-                    onClick={() => setArchiveOpen(true)}
-                  >
-                    <AnimatedIcon icon={History} size={16} />{' '}
-                    {formatMessage(bf.archiveSummary, {
-                      count: archive.length,
-                    })}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  aria-haspopup="dialog"
-                  onClick={() => setProfileOpen(true)}
-                >
-                  <AnimatedIcon icon={SlidersHorizontal} size={16} />{' '}
-                  {flow.profileTitle}
-                </button>
-                <a
-                  className="tool-secondary"
-                  href="/meu-atelie?secao=backup"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigateStudio('/meu-atelie?secao=backup');
-                  }}
-                >
-                  <AnimatedIcon icon={DatabaseBackup} size={16} />{' '}
-                  {t.shortcuts.backup.title}
-                </a>
-                {hasClearableBudget && (
-                  <button
-                    type="button"
-                    className="tool-danger"
-                    onClick={() => setConfirmClear(true)}
-                  >
-                    <AnimatedIcon icon={RotateCcw} size={16} anim="tilt" />{' '}
-                    {bf.clearBudget}
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                className="tool-secondary"
+                disabled={proposalTotal === undefined || proposalTotal <= 0}
+                onClick={() => setConfirmArchive(true)}
+              >
+                {bf.saveProposal}
+              </button>
+              <button
+                type="button"
+                className="tool-secondary"
+                aria-haspopup="dialog"
+                disabled={archive.length === 0}
+                onClick={() => setArchiveOpen(true)}
+              >
+                {formatMessage(bf.archiveSummary, {
+                  count: archive.length,
+                })}
+              </button>
+              <button
+                type="button"
+                className="tool-secondary"
+                aria-haspopup="dialog"
+                onClick={() => setProfileOpen(true)}
+              >
+                {flow.profileTitle}
+              </button>
+              <a
+                className="budget-text-action"
+                href="/meu-atelie?secao=backup"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateStudio('/meu-atelie?secao=backup');
+                }}
+              >
+                {t.shortcuts.backup.title}
+              </a>
+              <button
+                type="button"
+                className="budget-text-action"
+                disabled={!hasClearableBudget}
+                onClick={() => setConfirmClear(true)}
+              >
+                {bf.clearBudget}
+              </button>
             </div>
           </section>
         </aside>

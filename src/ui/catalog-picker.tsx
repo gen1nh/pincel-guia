@@ -127,6 +127,9 @@ export function CatalogPicker({
         className="catalog-selected"
         type="button"
         ref={trigger}
+        aria-label={[selected.name, selectedDetails, resolvedAction]
+          .filter(Boolean)
+          .join(' ')}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
@@ -139,9 +142,12 @@ export function CatalogPicker({
         <span className="catalog-identity">
           <strong title={selected.name}>{selected.name}</strong>
           {selectedDetails && (
-            <small title={selectedDetails}>{selectedDetails}</small>
+            <>
+              {' '}
+              <small title={selectedDetails}>{selectedDetails}</small>
+            </>
           )}
-        </span>
+        </span>{' '}
         <span className="catalog-change">
           {resolvedAction} <ChevronDown size={16} aria-hidden="true" />
         </span>

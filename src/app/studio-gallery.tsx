@@ -1,8 +1,6 @@
-import { ArrowUpRight, Play, Youtube } from 'lucide-react';
-import { AnimatedIcon } from '../ui/animated-icon';
+import { Youtube } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import useEmblaCarousel from 'embla-carousel-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { VideoCover, youtubeEmbedUrl, youtubeWatchUrl } from '../ui/media-card';
 import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
@@ -54,7 +52,6 @@ const studies = [
 
 export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
   const { t } = useStudioPreferences();
-  const [viewport, carousel] = useEmblaCarousel({ align: 'start' });
   const reduceMotion = useReducedMotion();
   const [playing, setPlaying] = useState<string>();
   const visible = studies;
@@ -63,79 +60,58 @@ export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
     (frame: HTMLIFrameElement | null) => frame?.focus(),
     [],
   );
-  useEffect(() => {
-    carousel?.reInit();
-  }, [carousel]);
 
   return (
     <section className="studio-gallery" aria-labelledby="studio-gallery-title">
       <header className="studio-section-header">
         <h2 id="studio-gallery-title">
-          {t.home.galleryEyebrow} <em>{t.home.galleryTitle}</em>
+          {t.home.galleryEyebrow} {t.home.galleryTitle}
         </h2>
-        <button type="button" className="tool-secondary" onClick={onAcademy}>
-          {t.home.galleryAcademy}
-          <AnimatedIcon icon={ArrowUpRight} size={16} anim="slide" />
-        </button>
       </header>
-      <div
-        className="studio-gallery-viewport"
-        ref={viewport}
-        id="studio-gallery-videos"
-      >
-        <ul className="studio-gallery-track">
-          {visible.map((study, index) => {
-            const studyTitle = t.home.galleryStudyTitles[study.id];
-            const studyLanguage = t.home.galleryLanguages[study.languageKey];
-            const studyTechnique = t.home.galleryTechniques[study.techniqueKey];
-            return (
-              <motion.li
-                key={study.id}
-                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.22,
-                  delay: reduceMotion ? 0 : Math.min(index * 0.04, 0.16),
-                  ease: 'easeOut',
-                }}
-              >
-                <figure className="studio-study">
-                  {playing === study.video ? (
+      <ul className="studio-gallery-track">
+        {visible.map((study, index) => {
+          const studyTitle = t.home.galleryStudyTitles[study.id];
+          const studyLanguage = t.home.galleryLanguages[study.languageKey];
+          return (
+            <motion.li
+              key={study.id}
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.22,
+                delay: reduceMotion ? 0 : Math.min(index * 0.04, 0.16),
+                ease: 'easeOut',
+              }}
+            >
+              <figure className="studio-study">
+                {playing === study.video ? (
+                  <span className="studio-study-video">
                     <iframe
-                      className="studio-study-video"
                       ref={focusPlayer}
                       src={youtubeEmbedUrl(study.video)}
                       title={studyTitle}
                       allow="autoplay; encrypted-media; picture-in-picture"
                       allowFullScreen
                     />
-                  ) : (
-                    <motion.button
-                      className="studio-study-video"
-                      type="button"
-                      aria-label={formatMessage(t.home.playStudyAria, {
-                        title: studyTitle,
-                      })}
-                      onClick={() => setPlaying(study.video)}
-                      whileHover={reduceMotion ? undefined : { scale: 1.02 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <VideoCover id={study.video} draggable={false} />
-                      <span className="studio-study-play" aria-hidden="true">
-                        <Play size={22} fill="currentColor" />
-                      </span>
-                    </motion.button>
-                  )}
-                  <figcaption>
-                    <div className="studio-study-meta">
-                      <small>
-                        <span className="studio-study-technique">
-                          {studyTechnique}
-                        </span>{' '}
-                        · {study.credit} · {studyLanguage}
-                      </small>
-                    </div>
-                    <h3>{studyTitle}</h3>
+                  </span>
+                ) : (
+                  <motion.button
+                    className="studio-study-video"
+                    type="button"
+                    aria-label={formatMessage(t.home.playStudyAria, {
+                      title: studyTitle,
+                    })}
+                    onClick={() => setPlaying(study.video)}
+                  >
+                    <VideoCover id={study.video} draggable={false} />
+                  </motion.button>
+                )}
+                <figcaption>
+                  <h3>{studyTitle}</h3>
+                  <div className="studio-study-meta">
+                    <span>
+                      {study.credit} · {studyLanguage}
+                    </span>
                     <a
                       className="studio-study-link"
                       href={youtubeWatchUrl(study.video)}
@@ -148,13 +124,20 @@ export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
                       <Youtube size={15} aria-hidden="true" />{' '}
                       {t.home.watchYoutube}
                     </a>
-                  </figcaption>
-                </figure>
-              </motion.li>
-            );
-          })}
-        </ul>
-      </div>
+                  </div>
+                </figcaption>
+              </figure>
+            </motion.li>
+          );
+        })}
+      </ul>
+      <button
+        type="button"
+        className="tool-secondary studio-gallery-academy"
+        onClick={onAcademy}
+      >
+        {t.home.galleryAcademy}
+      </button>
     </section>
   );
 }

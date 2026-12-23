@@ -118,61 +118,43 @@ export function PaintCards({
   );
 
   return (
-    <section className="tool-surface">
+    <section className="academy-bench-section">
       <h2>{pc.title}</h2>
-      <p>{pc.subtitle}</p>
+      <p className="academy-bench-subtitle">{pc.subtitle}</p>
       <CatalogStatus status={status} retry={retry} />
       <div ref={cardsGridRef} className="academy-paint-card-grid">
         {resolvedCards.map((card) => (
-          <article
-            className="academy-lesson-block academy-paint-card"
-            key={card.id}
-          >
-            <div className="academy-paint-card-head">
-              <div>
-                <span className="academy-paint-region">{card.region}</span>
-                <h3>{card.name}</h3>
-              </div>
-              {card.resolvedTones.length === 3 && (
-                <div className="academy-paint-triad" aria-hidden="true">
-                  {card.resolvedTones.map((tone) => (
-                    <span
-                      key={tone.role}
-                      style={{ background: tone.hex }}
-                      title={`${tone.role}: ${tone.hex}`}
-                    />
-                  ))}
-                </div>
-              )}
+          <article className="academy-paint-card" key={card.id}>
+            <div>
+              <h3>{card.name}</h3>
+              <p className="academy-paint-region">{card.region}</p>
             </div>
-            <p>{card.note}</p>
             {paints.length > 0 && card.resolvedTones.length < 3 && (
               <p className="studio-alert" role="status">
                 {t.paintCards.missingToneNotice}
               </p>
             )}
-            <ul className="catalog-results">
+            <ul className="academy-paint-tones">
               {card.resolvedTones.map((tone) => (
-                <li key={tone.role}>
+                <li key={tone.role} className="academy-paint-tone">
+                  <span
+                    className="academy-paint-swatch"
+                    style={{ background: tone.hex }}
+                    aria-hidden="true"
+                  />
+                  <span className="academy-paint-tone-copy">
+                    <strong>{tone.role}</strong>
+                    <small>{tone.amounts}</small>
+                  </span>
                   <button
                     type="button"
+                    aria-label={formatMessage(pc.openSr, {
+                      role: tone.role.toLowerCase(),
+                      card: card.name,
+                    })}
                     onClick={() => onRecipe(tone.ingredients)}
                   >
-                    <span
-                      className="catalog-swatch"
-                      style={{ background: tone.hex }}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong>{tone.role}</strong>
-                      <small>{tone.amounts}</small>
-                      <span className="sr-only">
-                        {formatMessage(pc.openSr, {
-                          role: tone.role.toLowerCase(),
-                          card: card.name,
-                        })}
-                      </span>
-                    </span>
+                    {pc.openRecipe}
                   </button>
                 </li>
               ))}
