@@ -1,5 +1,5 @@
-import { PaintStages } from './paint-stages';
-import { PaintCards } from './paint-cards';
+import { BenchPainting } from './paint-stages';
+import { ART } from '../../art-data';
 import { SkillTree } from './skill-tree';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import { formatMessage } from '../../domain/i18n';
@@ -43,6 +43,7 @@ import {
 } from '../../domain/academy/courses';
 import {
   BenchGuides,
+  FirstPaintingGuide,
   WorkshopContent,
   workshopSections,
   type WorkshopSection,
@@ -55,6 +56,7 @@ type AcademyView =
   | 'roadmap'
   | 'courses'
   | 'tips'
+  | 'guide'
   | 'course'
   | 'bench'
   | WorkshopSection;
@@ -64,6 +66,7 @@ const segments = {
   roadmap: 'trilha',
   courses: 'cursos',
   tips: 'dicas',
+  guide: 'dicas',
   bench: 'bancada',
   course: 'cursos',
   projects: 'projetos',
@@ -95,7 +98,9 @@ function readRoute() {
             ? 'course'
             : 'courses'
           : section === segments.tips
-            ? 'tips'
+            ? courseId === 'primeira-pintura'
+              ? 'guide'
+              : 'tips'
             : section === 'primeira-miniatura' || legacyMaterials
               ? 'course'
               : 'home');
@@ -130,20 +135,20 @@ const moduleGroups = [
   {
     group: 'learn',
     items: [
-      { view: 'roadmap', image: '/artwork/academia/trilhas/cel.webp' },
-      { view: 'courses', image: '/artwork/academia/cursos.webp' },
-      { view: 'kit', image: '/artwork/academia/materiais.webp' },
+      { view: 'roadmap', image: ART['/artwork/academia/cavaleiros.webp']! },
+      { view: 'courses', image: ART['/artwork/academia/grupo.webp']! },
+      { view: 'kit', image: ART['/artwork/academia/pinceis-tintas.webp']! },
     ],
   },
   {
     group: 'practice',
-    items: [{ view: 'projects', image: '/artwork/academia/projetos.webp' }],
+    items: [{ view: 'projects', image: ART['/artwork/academia/grupo.webp']! }],
   },
   {
     group: 'consult',
     items: [
-      { view: 'tips', image: '/artwork/academia/dicas.webp' },
-      { view: 'bench', image: '/artwork/academia/etapas.webp' },
+      { view: 'tips', image: ART['/artwork/academia/pincel-seco-ruina.webp']! },
+      { view: 'bench', image: ART['/artwork/academia/etapas/orc-luzes.webp']! },
     ],
   },
 ] as const;
@@ -184,10 +189,8 @@ export function Academy({
   onOpenInventory?: (tab: 'tintas' | 'quero-comprar') => void;
   onOpenBudget?: () => void;
 }) {
-  const [
-    { view, courseId, lessonIndex, available, hasLesson },
-    setRoute,
-  ] = useState(readRoute);
+  const [{ view, courseId, lessonIndex, available, hasLesson }, setRoute] =
+    useState(readRoute);
   const sectionHeading = useRef<HTMLParagraphElement>(null);
   const firstModule = useRef<HTMLButtonElement>(null);
   const [playingVideo, setPlayingVideo] = useState<string>();
@@ -198,14 +201,33 @@ export function Academy({
   const notify = useStudioNotice();
   const tipHeading = useRef<HTMLHeadingElement>(null);
   const course = courses.find((c) => c.id === courseId) ?? courses[0]!;
-  const lesson = course.lessons[lessonIndex] ?? course.lessons[0]!;
+  // /academia/cursos/materiais é a tela do kit (aula de pincéis e
+  // tintas em largura total); a aula em si usa a sequência do curso.
+  const effectiveLessonIndex =
+    view === 'course' && course.id === 'materiais' && !hasLesson
+      ? Math.max(
+          0,
+          course.lessons.findIndex((item) => item.id === 'primeira-pintura'),
+        )
+      : lessonIndex;
+  const lesson = course.lessons[effectiveLessonIndex] ?? course.lessons[0]!;
   const id = course.id + '/' + lesson.id;
   const lastLesson = view === 'course' && available ? id : storedResume;
   const video = lesson.video;
+  const lessonCover =
+    course.id === 'fundamentos' && lesson.id === 'prep'
+      ? ART['/artwork/academia/cavaleiro-primer.webp']!
+      : course.id === 'fundamentos' && lesson.id === 'brush-control'
+        ? ART['/artwork/academia/gota-azul.webp']!
+        : course.id === 'materiais' && lesson.id === 'primeira-pintura'
+          ? !hasLesson
+            ? ART['/artwork/academia/potes-pinceis.webp']!
+            : ART['/artwork/academia/pinceis-tintas.webp']!
+          : undefined;
   const viewed = course.lessons.filter((item) =>
     done.includes(course.id + '/' + item.id),
   ).length;
-  const nextLesson = course.lessons[lessonIndex + 1];
+  const nextLesson = course.lessons[effectiveLessonIndex + 1];
   const [lastCourseId, lastLessonId] = (lastLesson ?? '').split('/');
   const resumeCourse = courses.find((entry) => entry.id === lastCourseId);
   const lastIndex =
@@ -295,6 +317,12 @@ export function Academy({
       ? t.academyExtra.backToCourses
       : t.academyExtra.backToAcademy;
   const returnPoint = readStudioHistory().academyReturn;
+  const projectSlug =
+    view === 'projects'
+      ? readStudioPath().split('?')[0]?.split('/')[2]
+      : undefined;
+  const kitMode = view === 'course' && course.id === 'materiais' && !hasLesson;
+  const coursePage = view === 'course' && !hasLesson && !kitMode;
   const heading =
     view === 'home'
       ? {
@@ -302,37 +330,62 @@ export function Academy({
           description: t.academy.homeDesc,
         }
       : view === 'roadmap'
-        ? {
-            title: t.academy.roadmapTitle,
-            description: t.academy.roadmapDesc,
-          }
+        ? { title: 'Seu caminho na pintura', description: '' }
         : view === 'courses'
           ? {
               title: t.academy.coursesTitle,
               description: t.academy.coursesDesc,
             }
           : view === 'course'
-            ? hasLesson
+            ? kitMode
               ? {
                   title: lesson.title,
-                  description: lesson.summary || course.description,
+                  description:
+                    'Escolha o que realmente precisa comprar em cada etapa.',
                 }
-              : {
-                  title: course.title,
-                  description: course.description,
-                }
+              : coursePage
+                ? {
+                    title: course.title,
+                    description:
+                      course.id === 'fundamentos'
+                        ? '10 aulas em ordem, do primer à primeira miniatura pintada.'
+                        : course.description,
+                  }
+                : {
+                    title: lesson.title,
+                    description:
+                      course.id === 'materiais'
+                        ? ''
+                        : lesson.id === 'prep'
+                          ? 'Prepare a peça para receber a tinta.'
+                          : lesson.id === 'brush-control'
+                            ? 'Carga, ponta e pressão sem inundar o relevo.'
+                            : lesson.summary || course.description,
+                  }
             : view === 'tips'
               ? {
-                  title: t.academy.tipsTitle,
+                  title: 'Dicas e manuais',
                   description: t.academy.tipsDesc,
                 }
-              : view === 'bench'
+              : view === 'guide'
                 ? {
-                    // Figma fechado: título curto da tela de fichas.
-                    title: 'Fichas e etapas',
-                    description: t.academy.benchDesc,
+                    title: 'Guia · Primeira pintura',
+                    description:
+                      'Passo a passo curto para pintar a primeira miniatura sem travar no meio.',
                   }
-                : workshopSections[view];
+                : view === 'bench'
+                  ? {
+                      title: 'Busto de orc',
+                      description:
+                        'Siga as etapas em ordem. Toque na foto para ver a aplicação. As cores são referências visuais.',
+                    }
+                  : projectSlug === 'anime'
+                    ? {
+                        title: 'Projetos de anime',
+                        description:
+                          'Demonstrações completas de personagens de anime, com busca por idioma.',
+                      }
+                    : workshopSections[view];
 
   function navigate(
     next: AcademyView,
@@ -352,7 +405,7 @@ export function Academy({
       'academia',
       segments[next],
       collection?.id,
-      collection?.lessons[index]?.id,
+      index >= 0 ? collection?.lessons[index]?.id : undefined,
       topic,
     ]
       .filter(Boolean)
@@ -463,6 +516,128 @@ export function Academy({
       }
     }
   }
+  const courseRail = (
+    <aside className="academy-lesson-list">
+      <div className="academy-playlist-head">
+        <h2>{t.academyExtra.courseContentTitle}</h2>
+        <div className="academy-playlist-meta">
+          <span>{t.academyExtra.seenProgressAria}</span>
+          <strong>
+            {viewed} de {course.lessons.length}
+          </strong>
+        </div>
+        <progress
+          value={viewed}
+          max={course.lessons.length}
+          aria-label={t.academyExtra.seenProgressAria}
+        />
+        <span className="sr-only">
+          {formatMessage(t.academyExtra.seenSummary, {
+            viewed,
+            total: course.lessons.length,
+          })}
+        </span>
+      </div>
+      <ol>
+        {course.lessons.map((item, index) => {
+          const finished = done.includes(course.id + '/' + item.id);
+          const active =
+            item.id ===
+            (coursePage
+              ? (course.lessons.find(
+                  (entry) => !done.includes(course.id + '/' + entry.id),
+                )?.id ?? lesson.id)
+              : lesson.id);
+          return (
+            <li key={item.id}>
+              <button
+                aria-current={active ? 'step' : undefined}
+                data-active={active ? 'true' : undefined}
+                onClick={() => chooseTip(course.id, index)}
+              >
+                <span
+                  className="academy-lesson-status"
+                  data-done={finished ? 'true' : undefined}
+                  aria-hidden="true"
+                >
+                  {finished ? (
+                    <Check size={20} aria-hidden="true" />
+                  ) : (
+                    String(index + 1).padStart(2, '0')
+                  )}
+                </span>
+                <span className="academy-lesson-name">
+                  {item.title}
+                  {finished && <span className="sr-only">, vista</span>}
+                </span>
+                <span className="academy-lesson-state" aria-hidden="true">
+                  {finished ? 'Vista' : active ? 'Atual' : 'Pendente'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+  const materialsRail = (
+    <aside className="academy-lesson-list academy-lesson-list--panel">
+      <div className="academy-playlist-head">
+        <h2>Sequência do curso</h2>
+        <p className="academy-playlist-count">
+          {viewed} de {course.lessons.length}{' '}
+          {viewed === 1 ? 'aula concluída' : 'aulas concluídas'}
+        </p>
+      </div>
+      <ol>
+        {course.lessons.map((item, index) => {
+          const finished = done.includes(course.id + '/' + item.id);
+          const active =
+            item.id ===
+            (coursePage
+              ? (course.lessons.find(
+                  (entry) => !done.includes(course.id + '/' + entry.id),
+                )?.id ?? lesson.id)
+              : lesson.id);
+          return (
+            <li key={item.id}>
+              <button
+                aria-current={active ? 'step' : undefined}
+                data-active={active ? 'true' : undefined}
+                onClick={() => chooseTip(course.id, index)}
+              >
+                <span
+                  className="academy-lesson-status"
+                  data-done={finished ? 'true' : undefined}
+                  aria-hidden="true"
+                >
+                  {finished ? (
+                    <Check size={20} aria-hidden="true" />
+                  ) : (
+                    String(index + 1).padStart(2, '0')
+                  )}
+                </span>
+                <span className="academy-lesson-name">
+                  {item.title}
+                  {finished && <span className="sr-only">, vista</span>}
+                </span>
+                <span className="academy-lesson-state" aria-hidden="true">
+                  {finished ? 'Vista' : active ? 'Atual' : 'Pendente'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="academy-sequence-note">
+        <strong>Diluição para a base</strong>
+        <p>
+          Use tinta cremosa em duas demãos finas. Preserve o relevo e espere
+          secar entre camadas.
+        </p>
+      </div>
+    </aside>
+  );
   if (!available) {
     return (
       <div className="tool-page academy" data-view="unavailable">
@@ -482,13 +657,6 @@ export function Academy({
         <div className="academy-unavailable-actions">
           <button
             type="button"
-            className="tool-primary"
-            onClick={() => navigate('home')}
-          >
-            {t.academyExtra.backToAcademy}
-          </button>
-          <button
-            type="button"
             className="tool-secondary"
             onClick={() => navigateStudio('/buscar')}
           >
@@ -500,6 +668,13 @@ export function Academy({
             onClick={() => navigate('courses')}
           >
             Ver cursos
+          </button>
+          <button
+            type="button"
+            className="tool-primary"
+            onClick={() => navigate('home')}
+          >
+            {t.academyExtra.backToAcademy}
           </button>
         </div>
       </div>
@@ -539,35 +714,20 @@ export function Academy({
         description={heading.description}
         guide={view === 'roadmap' ? t.guides.academyRoadmap : undefined}
       />
-      {view === 'course' && (
-        <div className="academy-course-meta-row">
-          <p className="academy-course-step">
-            {t.academyExtra.lessonLabel}{' '}
-            {String(lessonIndex + 1).padStart(2, '0')} / {course.lessons.length}{' '}
-            · {course.title}
-          </p>
-          {course.id === 'fundamentos' && (
-            <a
-              className="tool-secondary academy-kit-link"
-              href="/academia/cursos/materiais/primeira-pintura"
-              onClick={(event) => {
-                if (
-                  event.ctrlKey ||
-                  event.metaKey ||
-                  event.shiftKey ||
-                  event.altKey
-                )
-                  return;
-                event.preventDefault();
-                navigate('course', 'materiais', 1);
-              }}
-            >
-              {t.academyExtra.seeEssentialKit}
-            </a>
-          )}
-        </div>
+      {view === 'course' && !coursePage && course.id !== 'materiais' && (
+        <p className="academy-course-step">
+          {t.academyExtra.lessonLabel}{' '}
+          {String(effectiveLessonIndex + 1).padStart(2, '0')} /{' '}
+          {course.lessons.length} · {course.title}
+        </p>
       )}
-      {(view === 'tips' || view === 'bench') && (
+      {kitMode && (
+        <p className="academy-course-step">
+          Aula {String(effectiveLessonIndex + 1).padStart(2, '0')} /{' '}
+          {course.lessons.length} · {course.title}
+        </p>
+      )}
+      {view === 'tips' && (
         <div
           className="tool-modes academy-bench-tabs"
           role="group"
@@ -575,7 +735,7 @@ export function Academy({
         >
           <button
             type="button"
-            aria-pressed={view === 'tips'}
+            aria-pressed={true}
             onClick={() => navigate('tips', undefined, 0, true)}
           >
             {t.academy.tipsTitle}
@@ -583,7 +743,7 @@ export function Academy({
           <button
             type="button"
             aria-label={t.academyExtra.cardsBtn}
-            aria-pressed={view === 'bench'}
+            aria-pressed={false}
             onClick={() => navigate('bench')}
           >
             Fichas e etapas
@@ -619,14 +779,6 @@ export function Academy({
             <div className="academy-banner-progress">
               <div className="academy-banner-progress-row">
                 <span>Progresso do curso</span>
-                <strong>
-                  {
-                    resumeCourse.lessons.filter((entry) =>
-                      done.includes(resumeCourse.id + '/' + entry.id),
-                    ).length
-                  }{' '}
-                  de {resumeCourse.lessons.length} aulas
-                </strong>
               </div>
               <div
                 className="academy-progress-track"
@@ -759,7 +911,7 @@ export function Academy({
             </section>
           ))}
           <a
-            className="academy-backup-link"
+            className="academy-backup-panel"
             href="/meu-atelie?secao=backup"
             onClick={(event) => {
               event.preventDefault();
@@ -785,23 +937,18 @@ export function Academy({
             else if (tool === 'colors') onColors?.();
           }}
           onFindColor={(hex) => onFind(hex)}
+          onBack={() => navigate('home')}
         />
       )}
       {view === 'bench' && (
-        <div className="academy-bench-stack">
-          <PaintStages />
-          <PaintCards onRecipe={onRecipe} />
-        </div>
+        <BenchPainting
+          onRecipe={onRecipe}
+          onBackToMaterials={() => navigate('course', 'materiais', 1)}
+        />
       )}
+      {view === 'guide' && <FirstPaintingGuide />}
       {view === 'courses' && (
         <section className="academy-courses academy-roadmap">
-          <button
-            type="button"
-            className="tool-secondary academy-courses-kit"
-            onClick={() => navigate('course', 'materiais', 1)}
-          >
-            {t.academyExtra.seeEssentialKit}
-          </button>
           <ol className="academy-course-grid">
             {courses.map((item) => {
               const finished = item.lessons.filter((tip) =>
@@ -815,7 +962,7 @@ export function Academy({
                   <button
                     type="button"
                     className="academy-media-card"
-                    onClick={() => navigate('course', item.id)}
+                    onClick={() => navigate('course', item.id, -1)}
                   >
                     <span className="academy-media-cover">
                       <CoverImage
@@ -842,47 +989,117 @@ export function Academy({
               );
             })}
           </ol>
+          <button
+            type="button"
+            className="tool-secondary academy-courses-kit"
+            onClick={() => navigate('course', 'materiais', -1)}
+          >
+            {t.academyExtra.seeEssentialKit}
+          </button>
         </section>
       )}
       {view === 'projects' && <WorkshopContent section={view} />}
       {view === 'tips' && <BenchGuides />}
-      {view === 'course' &&
-        course.id === 'materiais' &&
-        kitChecks.length > 0 && (
-          <section
-            className="academy-panel"
-            aria-label="Marcados vão para Minhas tintas"
-          >
-            <h2>Marcados vão para Minhas tintas</h2>
-            <p>
-              O que você marcou no checklist entra em Minhas tintas, em
-              Encontrar cores, e já conta para recomendação e mistura. O que
-              falta continua podendo ir ao Orçamento.
+      {kitMode && kitChecks.length > 0 && (
+        <section
+          className="academy-panel"
+          aria-label="Marcados vão para Minhas tintas"
+        >
+          <h2>Marcados vão para Minhas tintas</h2>
+          <p>
+            O que você marcou no checklist entra em Minhas tintas, em Encontrar
+            cores, e já conta para recomendação e mistura. O que falta continua
+            podendo ir ao Orçamento.
+          </p>
+          <ul className="academy-bridge-list">
+            {starterKitChecklist
+              .filter((entry) => kitChecks.includes(entry))
+              .map((entry) => (
+                <li key={entry}>{entry} · marcado</li>
+              ))}
+          </ul>
+          {onOpenInventory && (
+            <div className="academy-panel-actions">
+              <button
+                type="button"
+                className="tool-primary"
+                onClick={() => onOpenInventory('tintas')}
+              >
+                Ver em Minhas tintas
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {coursePage && (
+        <div className="academy-layout academy-course-page">
+          <section className="academy-lesson">
+            <p className="academy-course-step">
+              Curso · {course.lessons.length} aulas · {course.level}
+              {viewed > 0 && ` · ${viewed} de ${course.lessons.length} vistas`}
             </p>
-            <ul className="academy-bridge-list">
-              {starterKitChecklist
-                .filter((entry) => kitChecks.includes(entry))
-                .map((entry) => (
-                  <li key={entry}>{entry} · marcado</li>
-                ))}
-            </ul>
-            {onOpenInventory && (
+            <div className="academy-panel-actions">
+              <button
+                type="button"
+                className="tool-primary"
+                onClick={() =>
+                  navigate(
+                    'course',
+                    course.id,
+                    Math.max(
+                      0,
+                      course.lessons.findIndex(
+                        (item) => !done.includes(course.id + '/' + item.id),
+                      ),
+                    ),
+                  )
+                }
+              >
+                {viewed > 0
+                  ? t.academyExtra.continueWhereLeft
+                  : 'Começar o curso'}
+              </button>
+            </div>
+            <div className="academy-lesson-block academy-lesson-block--plain">
+              <strong className="academy-block-label">Sobre o curso</strong>
+              <p>
+                {course.id === 'fundamentos'
+                  ? 'Você prepara a peça, controla o pincel, monta camadas e termina a primeira miniatura sem pular etapa.'
+                  : course.description}
+              </p>
+            </div>
+            <div className="academy-lesson-block academy-lesson-block--plain">
+              <strong className="academy-block-label">
+                O que você vai aprender
+              </strong>
+              <p>
+                {course.id === 'fundamentos'
+                  ? 'Primer, controle e diluição, camadas de base, sombras, luzes e acabamento, cada aula com prática guiada.'
+                  : course.lessons.map((item) => item.title).join(', ') + '.'}
+              </p>
+            </div>
+            <div className="academy-lesson-block academy-lesson-block--plain">
+              <strong className="academy-block-label">
+                Prática no laboratório
+              </strong>
               <div className="academy-panel-actions">
                 <button
                   type="button"
-                  className="tool-primary"
-                  onClick={() => onOpenInventory('tintas')}
+                  className="tool-secondary"
+                  onClick={onMixer}
                 >
-                  Ver em Minhas tintas
+                  Abrir Misturar tintas
                 </button>
               </div>
-            )}
+            </div>
           </section>
-        )}
-      {view === 'course' && (
+          {courseRail}
+        </div>
+      )}
+      {view === 'course' && !coursePage && (
         <div
           className="academy-layout"
-          data-wide={course.id === 'materiais' ? 'true' : undefined}
+          data-wide={kitMode ? 'true' : undefined}
         >
           <section className="academy-lesson academy-watch">
             {video && (
@@ -900,7 +1117,11 @@ export function Academy({
                     type="button"
                     onClick={() => setPlayingVideo(video.id)}
                   >
-                    <VideoCover id={video.id} />
+                    {lessonCover ? (
+                      <img src={lessonCover} alt="" />
+                    ) : (
+                      <VideoCover id={video.id} />
+                    )}
                     <span className="academy-play-icon">
                       <Play size={24} aria-hidden="true" />
                     </span>
@@ -921,11 +1142,11 @@ export function Academy({
             {video && (
               <div className="academy-video-credit-row">
                 <p className="academy-video-credit">
-                  {video.creator} ·{' '}
                   {t.academyExtra.videoLangs[
                     video.language as keyof typeof t.academyExtra.videoLangs
                   ] ?? video.language}{' '}
-                  · {video.level}
+                  · {lesson.title}
+                  <span className="sr-only"> · {video.creator}</span>
                 </p>
                 <a
                   className="academy-video-link"
@@ -938,47 +1159,47 @@ export function Academy({
                 </a>
               </div>
             )}
-            <div className="academy-lesson-actions">
-              {lessonIndex > 0 && (
+            <div
+              className="academy-lesson-actions"
+              data-layout={
+                kitMode ? 'kit' : course.id === 'materiais' ? 'pair' : 'stack'
+              }
+            >
+              {course.id === 'materiais' && !kitMode ? (
                 <button
                   type="button"
-                  className="tool-primary"
-                  onClick={() => chooseTip(course.id, lessonIndex - 1)}
+                  className="tool-secondary"
+                  onClick={() => navigate('course', 'materiais', -1)}
+                >
+                  Conferir meu kit
+                </button>
+              ) : effectiveLessonIndex > 0 ? (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => chooseTip(course.id, effectiveLessonIndex - 1)}
                 >
                   <span className="academy-next-label">
-                    Aula anterior · {course.lessons[lessonIndex - 1]!.title}
+                    Aula anterior ·{' '}
+                    {course.lessons[effectiveLessonIndex - 1]!.title}
                   </span>
                 </button>
+              ) : (
+                !kitMode && (
+                  <button
+                    type="button"
+                    className="tool-secondary"
+                    onClick={() => navigate('home')}
+                  >
+                    Voltar à Academia
+                  </button>
+                )
               )}
-              <button
-                ref={completeButtonRef}
-                className={
-                  done.includes(id) ? 'tool-secondary' : 'tool-primary'
-                }
-                aria-pressed={done.includes(id)}
-                onClick={toggle}
-              >
-                {done.includes(id)
-                  ? video
-                    ? t.academy.unmarkWatched
-                    : t.academy.unmarkRead
-                  : video
-                    ? t.academy.markWatched
-                    : t.academy.markRead}
-              </button>
-              {courseFinished && (
-                <span className="academy-course-complete-pill" role="status">
-                  {t.academy.completedBadge} ({course.lessons.length}/
-                  {course.lessons.length})
-                </span>
-              )}
-              {nextLesson && (
+              {nextLesson && (kitMode || course.id !== 'materiais') && (
                 <button
                   type="button"
-                  className={
-                    done.includes(id) ? 'tool-primary' : 'tool-secondary'
-                  }
-                  onClick={() => chooseTip(course.id, lessonIndex + 1)}
+                  className="tool-secondary"
+                  onClick={() => chooseTip(course.id, effectiveLessonIndex + 1)}
                 >
                   <span
                     className="academy-next-label"
@@ -988,28 +1209,75 @@ export function Academy({
                   </span>
                 </button>
               )}
+              {courseFinished && (
+                <span className="academy-course-complete-pill" role="status">
+                  {t.academy.completedBadge} ({course.lessons.length}/
+                  {course.lessons.length})
+                </span>
+              )}
+              <button
+                ref={completeButtonRef}
+                className={
+                  course.id === 'materiais' && !kitMode
+                    ? 'tool-primary academy-mark-orange'
+                    : 'tool-primary'
+                }
+                aria-pressed={done.includes(id)}
+                onClick={toggle}
+              >
+                {done.includes(id)
+                  ? video
+                    ? t.academy.unmarkWatched
+                    : t.academy.unmarkRead
+                  : course.id === 'materiais'
+                    ? 'Marcar como vista'
+                    : video
+                      ? t.academy.markWatched
+                      : t.academy.markRead}
+              </button>
             </div>
-            <div className="academy-lesson-block">
-              <strong className="academy-block-label">Resumo da aula</strong>
-              <p>{lesson.summary}</p>
-            </div>
-            <div className="academy-lesson-block">
-              <strong className="academy-block-label">Prática guiada</strong>
-              <p>{lesson.drill}</p>
-            </div>
-            {(lesson.colors ||
-              currentTool ||
-              lesson.resources ||
-              lesson.lab ||
-              lesson.materials ||
-              course.id === 'materiais') && (
+            {course.id !== 'materiais' && (
+              <>
+                <div className="academy-lesson-block academy-lesson-block--plain">
+                  <strong className="academy-block-label">
+                    Resumo da aula
+                  </strong>
+                  <p>
+                    {lesson.id === 'prep'
+                      ? 'Remova poeira e resíduos. Uma camada fina de primer ajuda a tinta a aderir sem cobrir os detalhes.'
+                      : lesson.id === 'brush-control'
+                        ? 'Carga, ponta e pressão: o pincel entrega a tinta onde você manda, sem inundar o relevo.'
+                        : lesson.summary}
+                  </p>
+                </div>
+                <div className="academy-lesson-block academy-lesson-block--plain">
+                  <strong className="academy-block-label">
+                    Prática guiada
+                  </strong>
+                  <p>
+                    {lesson.id === 'prep'
+                      ? 'Com a peça limpa e seca, aplique primer para pincel em camada fina. Respeite o tempo de secagem indicado no rótulo.'
+                      : lesson.id === 'brush-control'
+                        ? 'Exercício: carregue o pincel, tire o excesso na borda da paleta e faça 10 traços finos sem inundar o relevo.'
+                        : lesson.drill}
+                  </p>
+                </div>
+              </>
+            )}
+            {(kitMode ||
+              (course.id !== 'materiais' &&
+                (lesson.colors ||
+                  currentTool ||
+                  lesson.resources ||
+                  lesson.lab ||
+                  lesson.materials))) && (
               <>
                 {lesson.lab && (
                   <div className="academy-lesson-block">
                     <strong className="academy-block-label">
                       {lesson.lab.title}
                     </strong>
-                    <p>{lesson.lab.subtitle}</p>
+                    {!kitMode && <p>{lesson.lab.subtitle}</p>}
                     <div
                       className="academy-lab-options"
                       role="group"
@@ -1030,7 +1298,15 @@ export function Academy({
                               }))
                             }
                           >
-                            {option.label}
+                            {kitMode
+                              ? ((
+                                  {
+                                    base: 'Cor-base',
+                                    layer: 'Camadas e luzes',
+                                    glaze: 'Glaze',
+                                  } as Record<string, string>
+                                )[option.id] ?? option.label)
+                              : option.label}
                           </button>
                         );
                       })}
@@ -1061,22 +1337,29 @@ export function Academy({
                     <ul className="academy-material-compare">
                       {lesson.materials.map((item) => (
                         <li key={item.name}>
-                          <strong>{item.name}</strong>
-                          <dl>
-                            <div>
-                              <dt>Econômico</dt>
-                              <dd>
-                                <MaterialLink product={item.economical} />
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>Upgrade</dt>
-                              <dd>
-                                <MaterialLink product={item.upgrade} />
-                              </dd>
-                            </div>
-                          </dl>
-                          {item.note && <small>{item.note}</small>}
+                          <span className="academy-material-copy">
+                            <strong>{item.name}</strong>
+                            <small>
+                              Econômico · {item.economical.name}
+                              {' · '}Upgrade · {item.upgrade.name}
+                            </small>
+                          </span>
+                          {(item.upgrade.source ?? item.economical.source) && (
+                            <a
+                              className="academy-material-source"
+                              href={
+                                item.upgrade.source ?? item.economical.source
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Ver fonte
+                              <span className="sr-only">
+                                {' '}
+                                de {item.name} (nova aba)
+                              </span>
+                            </a>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -1107,6 +1390,24 @@ export function Academy({
                       })}
                     </ul>
                     <div className="academy-kit-actions">
+                      {onOpenInventory && (
+                        <>
+                          <button
+                            type="button"
+                            className="tool-secondary"
+                            onClick={() => onOpenInventory('tintas')}
+                          >
+                            Minhas tintas
+                          </button>
+                          <button
+                            type="button"
+                            className="tool-secondary"
+                            onClick={() => onOpenInventory('quero-comprar')}
+                          >
+                            Quero comprar
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
                         className="tool-primary"
@@ -1137,29 +1438,7 @@ export function Academy({
                       >
                         Levar o que falta ao Orçamento
                       </button>
-                      {onOpenInventory && (
-                        <>
-                          <button
-                            type="button"
-                            className="tool-text-action"
-                            onClick={() => onOpenInventory('tintas')}
-                          >
-                            Minhas tintas
-                          </button>
-                          <button
-                            type="button"
-                            className="tool-text-action"
-                            onClick={() => onOpenInventory('quero-comprar')}
-                          >
-                            Quero comprar
-                          </button>
-                        </>
-                      )}
                     </div>
-                    <p className="academy-kit-note">
-                      Marque no checklist o que você já tem; as tintas do kit
-                      você marca pelo nome em Minhas tintas.
-                    </p>
                   </div>
                 )}
                 {lesson.colors && (
@@ -1193,8 +1472,8 @@ export function Academy({
                     </ul>
                   </div>
                 )}
-                {currentTool && (
-                  <div className="academy-lesson-block">
+                {currentTool && !kitMode && (
+                  <div className="academy-lesson-block academy-lesson-block--plain">
                     <strong className="academy-block-label">
                       {t.academyExtra.labPracticeTitle}
                     </strong>
@@ -1220,61 +1499,7 @@ export function Academy({
               </>
             )}
           </section>
-          <aside className="academy-lesson-list">
-            <div className="academy-playlist-head">
-              <h2>{t.academyExtra.courseContentTitle}</h2>
-              <div className="academy-playlist-meta">
-                <span>{t.academyExtra.seenProgressAria}</span>
-                <strong>
-                  {viewed} de {course.lessons.length}
-                </strong>
-              </div>
-              <progress
-                value={viewed}
-                max={course.lessons.length}
-                aria-label={t.academyExtra.seenProgressAria}
-              />
-              <span className="sr-only">
-                {formatMessage(t.academyExtra.seenSummary, {
-                  viewed,
-                  total: course.lessons.length,
-                })}
-              </span>
-            </div>
-            <ol>
-              {course.lessons.map((item, index) => {
-                const finished = done.includes(course.id + '/' + item.id);
-                const active = item.id === lesson.id;
-                return (
-                  <li key={item.id}>
-                    <button
-                      aria-current={active ? 'step' : undefined}
-                      onClick={() => chooseTip(course.id, index)}
-                    >
-                      <span
-                        className="academy-lesson-status"
-                        data-done={finished ? 'true' : undefined}
-                        aria-hidden="true"
-                      >
-                        {finished ? (
-                          <Check size={20} aria-hidden="true" />
-                        ) : (
-                          String(index + 1).padStart(2, '0')
-                        )}
-                      </span>
-                      <span className="academy-lesson-name">
-                        {item.title}
-                        {finished && <span className="sr-only">, vista</span>}
-                      </span>
-                      <span className="academy-lesson-state" aria-hidden="true">
-                        {finished ? 'Vista' : active ? 'Atual' : 'Pendente'}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </aside>
+          {course.id === 'materiais' && !kitMode ? materialsRail : courseRail}
         </div>
       )}
     </div>
@@ -1302,24 +1527,5 @@ function ResourceLinks({ resources }: { resources: typeof academyLibrary }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function MaterialLink({
-  product,
-}: {
-  product: { name: string; source?: string };
-}) {
-  if (!product.source) return <>{product.name}</>;
-  const isPdf = product.source.endsWith('.pdf');
-  return (
-    <a href={product.source} target="_blank" rel="noreferrer">
-      {product.name}
-      <span className="sr-only">
-        {isPdf
-          ? ' (PDF do fabricante, nova aba)'
-          : ' (fonte do fabricante, nova aba)'}
-      </span>
-    </a>
   );
 }

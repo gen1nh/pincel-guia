@@ -6,10 +6,12 @@ import Fuse from 'fuse.js/basic';
 import {
   BookOpen,
   Clapperboard,
-  FileText,
+  Download,
+  Droplet,
   GraduationCap,
   Lightbulb,
-  Wrench,
+  Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useStaggerEntrance } from '../../ui/studio-motion';
@@ -22,18 +24,19 @@ import { projectGroups } from '../../domain/academy/projects';
 import { benchGuides } from '../../domain/academy/workshop';
 import { searchIndexText, searchText } from '../../domain/search-text';
 import { formatMessage } from '../../domain/i18n';
-import { CoverImage, VideoCover } from '../../ui/media-card';
 import { FilterBar } from '../../ui/filter-bar';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import './academy.css';
 
+// Icone por tipo de resultado, como no frame de Buscar: gota para
+// ferramenta, livro para aula, download para PDF.
 const kinds = {
-  Ferramenta: Wrench,
+  Ferramenta: Droplet,
   Curso: GraduationCap,
   Aula: BookOpen,
   Dica: Lightbulb,
   Projeto: Clapperboard,
-  PDF: FileText,
+  PDF: Download,
 };
 
 const studioToolEntries = [
@@ -339,6 +342,12 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
     if (values.nivel !== undefined) setLevel(values.nivel);
   }
 
+  const activeFilterCount = [kind, technique, level].filter(Boolean).length;
+  const clearFilters = () => {
+    update({ tipo: '', tecnica: '', nivel: '' });
+    input.current?.focus();
+  };
+
   return (
     <section
       className="academy-search-section"
@@ -404,29 +413,26 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
               ]
             : undefined
         }
-        onReset={
-          query || hasFilters
-            ? () => {
-                update({ q: '', tipo: '', tecnica: '', nivel: '' });
-                input.current?.focus();
-              }
-            : undefined
-        }
       />
-      {showResults && (
+      {showResults && results.length > 0 && (
         <div className="academy-search-filter-row">
           <button
             type="button"
-            className="tool-secondary"
+            className="tool-secondary academy-search-filters-button"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            {t.academy.typeLabel} · {t.academy.techniqueLabel} ·{' '}
-            {t.academy.levelLabel}
-            {hasFilters
-              ? ` (${[kind, technique, level].filter(Boolean).length})`
-              : ''}
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            {t.academy.filtersLabel}
+            {activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}
           </button>
+          {activeFilterCount > 0 && (
+            <span className="academy-search-filters-active">
+              {formatMessage(t.academy.filtersActive, {
+                count: activeFilterCount,
+              })}
+            </span>
+          )}
           {kind && (
             <button
               type="button"
@@ -468,46 +474,39 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
         <div className="academy-search-suggestions">
           <p className="muted">{t.academy.searchEmptyHint}</p>
           <div className="academy-suggestion-chips">
-            {t.academy.suggestedQueries.slice(0, 4).map((chip) => (
+            {t.academy.suggestedQueries.slice(0, 4).map((chip, index) => (
               <button
                 key={chip}
                 type="button"
                 className="tool-filter"
                 onClick={() => {
-                  update({ q: chip });
-                  input.current?.focus();
+                  if (index === 0) onOpen('/misturar-tintas');
+                  else if (index === 1) onOpen('/orcamento');
+                  else {
+                    update({ q: chip });
+                    input.current?.focus();
+                  }
                 }}
               >
-                {chip}
+                {formatMessage(
+                  index < 2 ? t.academy.shortcutOpen : t.academy.shortcutSearch,
+                  { name: chip },
+                )}
               </button>
             ))}
           </div>
         </div>
       )}
-      {showResults && (
+      {showResults && results.length > 0 && (
         <>
           <p role="status">
-            {results.length
-              ? formatMessage(t.academy.showingResults, {
-                  shown: Math.min(limit, results.length),
-                  total: results.length,
-                })
-              : t.academy.noResults}
+            {formatMessage(t.academy.showingResults, {
+              shown: Math.min(limit, results.length),
+              total: results.length,
+            })}
           </p>
-          {!results.length && (
-            <button
-              type="button"
-              className="tool-secondary academy-search-clear"
-              onClick={() => {
-                update({ q: '', tipo: '', tecnica: '', nivel: '' });
-                input.current?.focus();
-              }}
-            >
-              {t.academy.clearSearchLabel}
-            </button>
-          )}
           <ul className="academy-search-results" ref={resultList}>
-            {results.slice(0, limit).map((item, position) => {
+            {results.slice(0, limit).map((item) => {
               const Icon = kinds[item.kind];
               return (
                 <li key={item.kind + ':' + item.title + ':' + item.url}>
@@ -529,25 +528,11 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                     }}
                   >
                     <span
-                      className="academy-search-thumbnail"
+                      className="academy-search-kind-icon"
                       data-kind={item.kind}
+                      aria-hidden="true"
                     >
-                      {'cover' in item && item.cover ? (
-                        <CoverImage
-                          src={item.cover}
-                          width={480}
-                          height={270}
-                          loading={position < 6 ? 'eager' : 'lazy'}
-                        />
-                      ) : 'videoId' in item && item.videoId ? (
-                        <VideoCover
-                          id={item.videoId}
-                          loading={position < 6 ? 'eager' : 'lazy'}
-                          fallback={<Icon size={22} aria-hidden="true" />}
-                        />
-                      ) : (
-                        <Icon size={22} aria-hidden="true" />
-                      )}
+                      <Icon size={20} aria-hidden="true" />
                     </span>
                     <span className="academy-search-copy">
                       <strong>
@@ -559,35 +544,75 @@ export function AcademySearch({ onOpen }: { onOpen: (path: string) => void }) {
                       <small>
                         {[
                           t.academy.kinds[item.kind],
-                          item.level
-                            ? t.academy.levels[
-                                item.level as keyof typeof t.academy.levels
-                              ]
-                            : '',
                           'toolIndex' in item
                             ? (t.academy.searchTools[item.toolIndex]?.[1] ??
                               item.context)
                             : item.context,
+                          item.kind !== 'Ferramenta' && item.level
+                            ? t.academy.levels[
+                                item.level as keyof typeof t.academy.levels
+                              ]
+                            : '',
                         ]
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
+                    </span>
+                    <span className="academy-search-open" aria-hidden="true">
+                      {item.kind === 'PDF'
+                        ? t.academy.openPdf
+                        : t.academy.openResult}
                     </span>
                   </a>
                 </li>
               );
             })}
           </ul>
-          {limit < results.length && (
-            <button
-              type="button"
-              className="tool-secondary academy-search-more"
-              onClick={() => setLimit((current) => current + 16)}
-            >
-              {t.academy.showMore}
-            </button>
+          {(hasFilters || limit < results.length) && (
+            <div className="academy-search-actions">
+              {hasFilters && (
+                <button
+                  type="button"
+                  className="tool-secondary academy-search-clear"
+                  onClick={clearFilters}
+                >
+                  {t.common.clearFilters}
+                </button>
+              )}
+              {limit < results.length && (
+                <button
+                  type="button"
+                  className="tool-primary academy-search-more"
+                  onClick={() => setLimit((current) => current + 16)}
+                >
+                  {t.academy.showMore}
+                </button>
+              )}
+            </div>
           )}
         </>
+      )}
+      {showResults && !results.length && (
+        <div className="academy-search-empty">
+          <Search size={24} aria-hidden="true" />
+          <h2>{t.academy.noResultsTitle}</h2>
+          <p role="status">
+            {hasFilters ? t.academy.noResultsFiltered : t.academy.noResults}
+          </p>
+          <button
+            type="button"
+            className="tool-primary academy-search-clear"
+            onClick={() => {
+              if (hasFilters) clearFilters();
+              else {
+                update({ q: '' });
+                input.current?.focus();
+              }
+            }}
+          >
+            {t.common.clearFilters}
+          </button>
+        </div>
       )}
     </section>
   );

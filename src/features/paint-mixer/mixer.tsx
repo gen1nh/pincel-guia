@@ -19,19 +19,18 @@ import {
 } from 'react';
 import {
   ArrowLeft,
-  Droplet,
-  Link2,
-  Pipette,
-  Plus,
-  RotateCcw,
+  Check,
+  ChevronRight,
+  Info,
+  MoreHorizontal,
   Trash2,
-  X,
 } from 'lucide-react';
 import {
+  decodeMixShareParam,
   encodeMixShareParam,
   mixFormulasEqual,
 } from '../../domain/color/share-link';
-import { ConfirmDialog } from '../../ui/studio-dialog';
+import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import { copyTextToClipboard } from '../../infrastructure/file-io';
 import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft-store';
 import { CatalogPicker } from '../../ui/catalog-picker';
@@ -136,6 +135,31 @@ export function Mixer({
   const [originDetailsOpen, setOriginDetailsOpen] = useState(false);
   const [openPaintDetails, setOpenPaintDetails] = useState<number>();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [dryTestOpen, setDryTestOpen] = useState(false);
+  const [targetDraft, setTargetDraft] = useState('');
+  const [shareDraft, setShareDraft] = useState('');
+  const [shareError, setShareError] = useState('');
+  const targetDialog = useRef<HTMLDialogElement>(null);
+  const shareDialog = useRef<HTMLDialogElement>(null);
+  // Feedback e HEX observado moram fora da origem: remover o alvo
+  // não apaga o teste seco já registrado. Eles voltam para a
+  // origem efetiva que vai ao rascunho e à receita salva.
+  const [dryFeedback, setDryFeedback] = useState<
+    (typeof dryTestFeedback)[number] | undefined
+  >(
+    () =>
+      (sharedLink && restoredDraft
+        ? restoredDraft.origin
+        : (restoredDraft?.origin ?? initialOrigin)
+      )?.testFeedback as (typeof dryTestFeedback)[number] | undefined,
+  );
+  const [observedHex, setObservedHex] = useState<string | undefined>(
+    () =>
+      (sharedLink && restoredDraft
+        ? restoredDraft.origin
+        : (restoredDraft?.origin ?? initialOrigin)
+      )?.observedHex,
+  );
   const [correctionUndo, setCorrectionUndo] = useState<{
     paints: Paint[];
     name: string;
@@ -218,6 +242,9 @@ export function Mixer({
     setPrimer(initialPrimer);
     setPiece(undefined);
     setOrigin(initialOrigin);
+    setDryFeedback(initialOrigin?.testFeedback as typeof dryFeedback);
+    setObservedHex(initialOrigin?.observedHex);
+    setCorrectionUndo(undefined);
     setOriginDismissed(false);
     setScaleStartId(undefined);
     setScaleEndId(undefined);
@@ -276,7 +303,15 @@ export function Mixer({
           primer,
           ...(piece ? { piece } : {}),
           hex: spectralHex,
-          ...(origin ? { origin } : {}),
+          ...(origin
+            ? {
+                origin: {
+                  ...origin,
+                  testFeedback: dryFeedback,
+                  observedHex,
+                },
+              }
+            : {}),
         }
       : undefined;
     const nextKey = draft ? JSON.stringify(draft) : '';
@@ -301,6 +336,8 @@ export function Mixer({
     piece,
     spectralHex,
     origin,
+    dryFeedback,
+    observedHex,
     onDraftChange,
     notify,
     pendingSharedLink,
@@ -410,6 +447,9 @@ export function Mixer({
     setPrimer(undefined);
     setPiece(undefined);
     setOrigin(undefined);
+    setDryFeedback(undefined);
+    setObservedHex(undefined);
+    setDryTestOpen(false);
     setOriginDismissed(false);
     setSelectedStep(null);
     setAdding(false);
@@ -435,38 +475,125 @@ export function Mixer({
         shared: t.mixer.originPathShare,
       }[origin.path]
     : undefined;
-  const originConfidenceLabel = origin?.confidence
-    ? {
-        good: t.mixer.originConfidenceGood,
-        high: t.mixer.originConfidenceGood,
-        approximation: t.mixer.originConfidenceApprox,
-        approx: t.mixer.originConfidenceApprox,
-        medium: t.mixer.originConfidenceApprox,
-        far: t.mixer.originConfidenceFar,
-        low: t.mixer.originConfidenceFar,
-      }[origin.confidence]
-    : undefined;
-  const correctionIndex = dryTestCorrectionIndex(paints, origin?.testFeedback);
-  const correctionPaint =
-    correctionIndex === undefined ? undefined : paints[correctionIndex];
-  const correctionHex = correctionPaint
-    ? mixPigments(
-        paints.map((paint) =>
-          paint.rowId === correctionPaint.rowId
-            ? { ...paint, drops: paint.drops + 1 }
-            : paint,
-        ),
-      )
-    : undefined;
   const feedbackLabels: Record<string, string> = {
-    lighter: t.mixer.feedbackLighter,
-    darker: t.mixer.feedbackDarker,
-    vivid: t.mixer.feedbackVivid,
-    muted: t.mixer.feedbackMuted,
-    warmer: t.mixer.feedbackWarmer,
-    cooler: t.mixer.feedbackCooler,
+    lighter: 'Mais clara',
+    darker: 'Mais escura',
+    vivid: 'Mais viva',
+    muted: 'Menos saturada',
+    warmer: 'Mais quente',
+    cooler: 'Mais fria',
     match: t.mixer.feedbackMatch,
   };
+  const originSourceLabel = !origin
+    ? ''
+    : origin.source === 'find-colors'
+      ? 'Buscar tinta'
+      : origin.source === 'share'
+        ? 'Link compartilhado'
+        : origin.path || origin.currentHex
+          ? 'Corrigir mistura'
+          : 'Definido aqui';
+  const originConfidenceShort = origin?.confidence
+    ? {
+        good: 'confiança boa',
+        high: 'confiança boa',
+        approximation: 'confiança aproximada',
+        approx: 'confiança aproximada',
+        medium: 'confiança aproximada',
+        far: 'confiança baixa',
+        low: 'confiança baixa',
+      }[origin.confidence]
+    : undefined;
+  const targetDistance = origin
+    ? colorDistance(spectralHex, origin.targetHex)
+    : undefined;
+  const targetDistanceWord =
+    targetDistance === undefined
+      ? ''
+      : targetDistance <= 4
+        ? 'perto'
+        : targetDistance <= 10
+          ? 'aproximação'
+          : 'longe';
+  const effectiveOrigin = origin
+    ? { ...origin, testFeedback: dryFeedback, observedHex }
+    : undefined;
+  function applyDryFeedback(value: (typeof dryTestFeedback)[number]) {
+    // Clicar numa opção já aplica a correção do frame; trocar de
+    // opção desfaz a anterior antes, sem empilhar gotas.
+    const base = correctionUndo?.paints ?? paints;
+    if (value === 'match') {
+      setPaints(base);
+      setCorrectionUndo(undefined);
+      setDryFeedback('match');
+      return;
+    }
+    const index = dryTestCorrectionIndex(base, value);
+    setDryFeedback(value);
+    if (index === undefined) {
+      setPaints(base);
+      setCorrectionUndo(undefined);
+      return;
+    }
+    const paint = base[index]!;
+    setCorrectionUndo({ paints: base, name: paint.name });
+    setPaints(
+      base.map((item) =>
+        item.rowId === paint.rowId ? { ...item, drops: item.drops + 1 } : item,
+      ),
+    );
+    playStudioSound('success');
+  }
+  function openTargetDialog() {
+    setTargetDraft(origin?.targetHex ?? spectralHex);
+    targetDialog.current?.showModal();
+  }
+  function applyTarget() {
+    const hex = targetDraft.trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+    const distance = colorDistance(spectralHex, hex);
+    setOrigin({
+      ...(origin ?? { source: 'correction' as const }),
+      targetHex: hex,
+      targetName: undefined,
+      distance,
+      confidence:
+        distance <= 4 ? 'good' : distance <= 10 ? 'approximation' : 'far',
+    });
+    setOriginDismissed(false);
+    targetDialog.current?.close();
+  }
+  function openSharedLink() {
+    const raw = shareDraft.trim();
+    const param = raw.includes('m=')
+      ? (new URLSearchParams(raw.slice(raw.indexOf('?') + 1)).get('m') ?? '')
+      : raw;
+    const formula = param ? decodeMixShareParam(param) : undefined;
+    if (!formula) {
+      setShareError('Link inválido. Cole o link completo da mistura.');
+      return;
+    }
+    nextId.current = formula.paints.length + 1;
+    setPaints(
+      formula.paints.map((paint, index) => ({
+        ...recipePaintPreservingIdentity(paint),
+        rowId: index + 1,
+      })),
+    );
+    setThinner(formula.thinner);
+    setPreparation(formula.preparation ?? { application: 'color' });
+    setPrimer(formula.primer);
+    setPiece(formula.piece);
+    setOrigin(formula.origin as MixOrigin | undefined);
+    setDryFeedback(formula.origin?.testFeedback as typeof dryFeedback);
+    setObservedHex(formula.origin?.observedHex);
+    setCorrectionUndo(undefined);
+    setSelectedStep(null);
+    setShareError('');
+    setShareDraft('');
+    shareDialog.current?.close();
+    notify(t.mixer.sharedLinkConfirm);
+  }
   return (
     <>
       <ConfirmDialog
@@ -478,107 +605,15 @@ export function Mixer({
         onCancel={declineSharedLink}
         onConfirm={acceptSharedLink}
       />
-      <div hidden={Boolean(sample)} className="tool-page mixer-content">
+      <div
+        hidden={Boolean(sample) || dryTestOpen}
+        className="tool-page mixer-content"
+      >
         <StudioHeading
           title={t.pages.mixer.title}
           description={t.pages.mixer.description}
           guide={moduleGuides.mixer}
         />
-        {origin && !originDismissed && (
-          <aside
-            className="pg-panel mix-origin-banner"
-            role="status"
-            aria-label={t.mixer.originAria}
-          >
-            <div className="mix-origin-line">
-              <span
-                className="mix-origin-swatch"
-                style={{ background: origin.targetHex }}
-                aria-hidden="true"
-              />
-              <strong>
-                {formatMessage(t.mixer.originLine, {
-                  target: originTargetLabel,
-                })}
-                {originConfidenceLabel ? ` · ${originConfidenceLabel}` : ''}
-              </strong>
-              <button
-                type="button"
-                className="tool-secondary"
-                aria-expanded={originDetailsOpen}
-                onClick={() => setOriginDetailsOpen((open) => !open)}
-              >
-                {originDetailsOpen
-                  ? t.mixer.originHideDetails
-                  : t.mixer.originDetails}
-              </button>
-            </div>
-            {originDetailsOpen && (
-              <div className="mix-origin-details">
-                <p>
-                  {origin.source === 'share'
-                    ? t.mixer.sharedOriginNote
-                    : origin.source === 'find-colors'
-                      ? formatMessage(t.mixer.originFindColorsNote, {
-                          target: originTargetLabel,
-                        })
-                      : origin.source === 'correction' && origin.currentHex
-                        ? formatMessage(t.mixer.originCorrectionNote, {
-                            drops: origin.currentDrops ?? '',
-                            current: origin.currentHex.toUpperCase(),
-                            target: originTargetLabel,
-                          })
-                        : formatMessage(t.mixer.originFreshNote, {
-                            target: originTargetLabel,
-                          })}
-                </p>
-                {originPathLabel && <p>{originPathLabel}</p>}
-                {typeof origin.distance === 'number' && (
-                  <p>
-                    {formatMessage(t.mixer.originDistance, {
-                      distance: origin.distance.toFixed(1),
-                    })}
-                  </p>
-                )}
-                <div className="pg-actions pg-actions--row">
-                  {onFindTarget &&
-                    (origin.path || origin.source === 'find-colors') && (
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() =>
-                          onFindTarget(origin.targetHex, origin.targetName)
-                        }
-                      >
-                        {t.mixer.openFindColors}
-                      </button>
-                    )}
-                  {onOpenCel &&
-                    (origin.path || origin.source === 'find-colors') && (
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() =>
-                          onOpenCel(origin.targetHex, origin.targetName)
-                        }
-                      >
-                        {t.mixer.openCelShading}
-                      </button>
-                    )}
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    aria-label={t.mixer.closeOriginAria}
-                    onClick={() => setOriginDismissed(true)}
-                  >
-                    <X size={16} aria-hidden="true" />
-                    {t.common.close}
-                  </button>
-                </div>
-              </div>
-            )}
-          </aside>
-        )}
         <div className="mix-workbench">
           {/* Fixed summary on narrow layouts: the result stays visible
               while editing ingredients below. Visual duplicate of the
@@ -602,6 +637,102 @@ export function Mixer({
                   <h2>{t.mixer.step1Title.replace(/^\d+\s*·\s*/, '')}</h2>
                 </div>
               </div>
+              {origin && !originDismissed ? (
+                <div className="mix-origin-line-wrap">
+                  <button
+                    type="button"
+                    className="mix-origin-line"
+                    aria-expanded={originDetailsOpen}
+                    aria-label={t.mixer.originAria}
+                    onClick={() => setOriginDetailsOpen((open) => !open)}
+                  >
+                    <span>
+                      Origem: {originSourceLabel} ·{' '}
+                      {origin.targetHex.toUpperCase()}
+                      {originConfidenceShort
+                        ? ` · ${originConfidenceShort}`
+                        : ''}
+                    </span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                  {originDetailsOpen && (
+                    <div className="mix-origin-details">
+                      <p>
+                        {origin.source === 'share'
+                          ? t.mixer.sharedOriginNote
+                          : origin.source === 'find-colors'
+                            ? formatMessage(t.mixer.originFindColorsNote, {
+                                target: originTargetLabel,
+                              })
+                            : origin.source === 'correction' &&
+                                origin.currentHex
+                              ? formatMessage(t.mixer.originCorrectionNote, {
+                                  drops: origin.currentDrops ?? '',
+                                  current: origin.currentHex.toUpperCase(),
+                                  target: originTargetLabel,
+                                })
+                              : formatMessage(t.mixer.originFreshNote, {
+                                  target: originTargetLabel,
+                                })}
+                      </p>
+                      {originPathLabel && <p>{originPathLabel}</p>}
+                      {typeof origin.distance === 'number' && (
+                        <p>
+                          {formatMessage(t.mixer.originDistance, {
+                            distance: origin.distance.toFixed(1),
+                          })}
+                        </p>
+                      )}
+                      <div className="mix-origin-detail-actions">
+                        {onFindTarget &&
+                          (origin.path || origin.source === 'find-colors') && (
+                            <button
+                              type="button"
+                              className="tool-secondary"
+                              onClick={() =>
+                                onFindTarget(
+                                  origin.targetHex,
+                                  origin.targetName,
+                                )
+                              }
+                            >
+                              {t.mixer.openFindColors}
+                            </button>
+                          )}
+                        {onOpenCel &&
+                          (origin.path || origin.source === 'find-colors') && (
+                            <button
+                              type="button"
+                              className="tool-secondary"
+                              onClick={() =>
+                                onOpenCel(origin.targetHex, origin.targetName)
+                              }
+                            >
+                              {t.mixer.openCelShading}
+                            </button>
+                          )}
+                        <button
+                          type="button"
+                          className="tool-secondary"
+                          aria-label={t.mixer.closeOriginAria}
+                          onClick={() => setOriginDismissed(true)}
+                        >
+                          {t.common.close}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="mix-origin-line"
+                  onClick={openTargetDialog}
+                >
+                  <span>Sem alvo definido</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              )}
               {adding && (
                 <fieldset className="ingredient-add">
                   <legend className="sr-only">
@@ -665,25 +796,6 @@ export function Mixer({
                           })
                         }
                       />
-
-                      {paints.length > 1 && (
-                        <button
-                          className="ingredient-remove"
-                          aria-label={formatMessage(t.mixer.removePaintAria, {
-                            index: i + 1,
-                          })}
-                          onClick={() => {
-                            focusPaint.current = (
-                              paints[i + 1] ?? paints[i - 1]
-                            )?.rowId;
-                            setPaints((old) =>
-                              old.filter((item) => item.rowId !== p.rowId),
-                            );
-                          }}
-                        >
-                          <Trash2 size={17} aria-hidden="true" />
-                        </button>
-                      )}
                     </div>
                     <div className="quantity ingredient-quantity">
                       <DropStepper
@@ -705,42 +817,68 @@ export function Mixer({
                     </div>
                     <button
                       type="button"
-                      className="tool-secondary ingredient-details-toggle"
+                      className="ingredient-menu-button"
                       aria-expanded={openPaintDetails === p.rowId}
+                      aria-label={formatMessage(t.mixer.paintDetails, {
+                        index: i + 1,
+                      })}
                       onClick={() =>
                         setOpenPaintDetails((current) =>
                           current === p.rowId ? undefined : p.rowId,
                         )
                       }
                     >
-                      {formatMessage(t.mixer.paintDetails, { index: i + 1 })}
+                      <MoreHorizontal size={20} aria-hidden="true" />
                     </button>
                     {openPaintDetails === p.rowId && (
-                      <label className="ingredient-strength">
-                        <span>
-                          {formatMessage(t.mixer.tintingStrengthLabel, {
-                            index: i + 1,
-                          })}
-                          <small>{t.mixer.tintingStrengthHint}</small>
-                        </span>
-                        <input
-                          type="number"
-                          min={0.1}
-                          max={5}
-                          step={0.1}
-                          value={p.tintingStrength ?? 1}
-                          onChange={(event) => {
-                            const value = Number(event.target.value);
-                            if (
-                              Number.isFinite(value) &&
-                              value >= 0.1 &&
-                              value <= 5
-                            ) {
-                              change(p.rowId, { tintingStrength: value });
-                            }
-                          }}
-                        />
-                      </label>
+                      <div className="ingredient-menu-panel">
+                        <label className="ingredient-strength">
+                          <span>
+                            {formatMessage(t.mixer.tintingStrengthLabel, {
+                              index: i + 1,
+                            })}
+                            <small>{t.mixer.tintingStrengthHint}</small>
+                          </span>
+                          <input
+                            type="number"
+                            min={0.1}
+                            max={5}
+                            step={0.1}
+                            value={p.tintingStrength ?? 1}
+                            onChange={(event) => {
+                              const value = Number(event.target.value);
+                              if (
+                                Number.isFinite(value) &&
+                                value >= 0.1 &&
+                                value <= 5
+                              ) {
+                                change(p.rowId, { tintingStrength: value });
+                              }
+                            }}
+                          />
+                        </label>
+                        {paints.length > 1 && (
+                          <button
+                            type="button"
+                            className="tool-secondary ingredient-remove"
+                            aria-label={formatMessage(t.mixer.removePaintAria, {
+                              index: i + 1,
+                            })}
+                            onClick={() => {
+                              focusPaint.current = (
+                                paints[i + 1] ?? paints[i - 1]
+                              )?.rowId;
+                              setOpenPaintDetails(undefined);
+                              setPaints((old) =>
+                                old.filter((item) => item.rowId !== p.rowId),
+                              );
+                            }}
+                          >
+                            <Trash2 size={17} aria-hidden="true" />
+                            Remover tinta
+                          </button>
+                        )}
+                      </div>
                     )}
                   </fieldset>
                 ))}
@@ -754,7 +892,7 @@ export function Mixer({
                   aria-expanded={adding}
                   onClick={() => setAdding((open) => !open)}
                 >
-                  <AnimatedIcon icon={Plus} /> {t.mixer.addPaint}
+                  {t.mixer.addPaint}
                 </button>
               </div>
             </section>
@@ -816,7 +954,10 @@ export function Mixer({
                   </label>
                 </div>
               )}
-              <p>{t.mixer.scaleHint}</p>
+              <p>
+                Escolha um tom para comparar com a mistura atual. A seleção não
+                altera as gotas.
+              </p>
               <ol
                 ref={scaleListRef}
                 aria-label={formatMessage(t.mixer.scaleAria, {
@@ -824,32 +965,85 @@ export function Mixer({
                   to: pair[1].name,
                 })}
               >
-                {samples.map(({ hex }, step) => (
-                  <li key={step}>
-                    <button
-                      type="button"
-                      className="scale-sample"
-                      aria-label={formatMessage(t.mixer.scaleSampleAria, {
-                        hex,
-                        first: 8 - step,
-                        second: step,
-                      })}
-                      onClick={(event) => {
-                        scaleTrigger.current = event.currentTarget;
-                        setSelectedStep(step);
-                      }}
-                    >
-                      <span style={{ background: hex }} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
+                {samples.map(({ hex }, step) => {
+                  const isCurrent = colorDistance(hex, spectralHex) < 0.5;
+                  return (
+                    <li key={step}>
+                      <button
+                        type="button"
+                        className="scale-sample"
+                        aria-current={isCurrent || undefined}
+                        aria-label={formatMessage(t.mixer.scaleSampleAria, {
+                          hex,
+                          first: 8 - step,
+                          second: step,
+                        })}
+                        onClick={(event) => {
+                          scaleTrigger.current = event.currentTarget;
+                          setSelectedStep(step);
+                        }}
+                      >
+                        <span
+                          className="scale-sample-swatch"
+                          style={{ background: hex }}
+                          aria-hidden="true"
+                        >
+                          {isCurrent && <Check size={20} aria-hidden="true" />}
+                        </span>
+                        <small>{hex.toUpperCase()}</small>
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
               <p className="mix-scale-current" role="status">
-                {formatMessage(t.mixer.scaleCurrent, {
-                  hex: spectralHex,
-                  drops: paints.map((paint) => paint.drops).join('·'),
-                })}
+                {(() => {
+                  const step = samples.findIndex(
+                    ({ hex }) => colorDistance(hex, spectralHex) < 0.5,
+                  );
+                  return step >= 0
+                    ? `Tom ${step + 1} de 9 · ${spectralHex.toUpperCase()} · Mistura atual`
+                    : formatMessage(t.mixer.scaleCurrent, {
+                        hex: spectralHex,
+                        drops: paints.map((paint) => paint.drops).join('·'),
+                      });
+                })()}
               </p>
+              {paints.length === 2 &&
+                pair &&
+                result.paint > 2 &&
+                result.paint < 20000 && (
+                  <label className="mix-ratio">
+                    <span>
+                      {t.mixer.proportionLabel}{' '}
+                      <strong>
+                        {pair[0].drops} : {pair[1].drops}
+                      </strong>
+                    </span>
+                    <input
+                      type="range"
+                      min={Math.max(1, result.paint - 10000)}
+                      max={Math.min(10000, result.paint - 1)}
+                      value={pair[1].drops}
+                      style={
+                        {
+                          '--range-fill': rangeFillPercent(
+                            pair[1].drops,
+                            Math.max(1, result.paint - 10000),
+                            Math.min(10000, result.paint - 1),
+                          ),
+                        } as CSSProperties
+                      }
+                      onChange={(event) => {
+                        const secondDrops = Number(event.target.value);
+                        setPaints([
+                          { ...pair[0], drops: result.paint - secondDrops },
+                          { ...pair[1], drops: secondDrops },
+                        ]);
+                      }}
+                    />
+                  </label>
+                )}
             </section>
           )}
           <section
@@ -913,66 +1107,105 @@ export function Mixer({
                 className="mix-preview-panel"
                 inert={preview !== 'mix'}
               >
-                {origin?.targetHex ? (
-                  <div className="mix-comparator">
+                <p className="mix-result-line" role="status">
+                  {t.mixer.resultEstimated} · {result.paint}{' '}
+                  {result.paint === 1 ? 'gota de tinta' : 'gotas de tinta'}
+                  {thinner > 0
+                    ? `, mais ${thinner} de diluente`
+                    : ', sem diluente'}
+                </p>
+                <div className="mix-comparator">
+                  <figure className="mix-compare-figure">
                     <div
                       ref={resultSwatchRef}
                       className="mix-result-swatch"
                       style={{ background: spectralHex }}
                     >
                       <span className="mix-ink-ripple" aria-hidden="true" />
+                    </div>
+                    <figcaption>
+                      <span>{t.mixer.previewTabMix}</span>
                       <output aria-live="polite">
-                        <span>
-                          {t.mixer.previewTabMix} · {t.mixer.resultEstimated}
-                        </span>{' '}
-                        {spectralHex}{' '}
-                        <small className="mix-output-drops">
-                          · {result.paint}{' '}
-                          {result.paint === 1
-                            ? t.common.dropSingular
-                            : t.common.dropsPlural}
-                        </small>
+                        {spectralHex.toUpperCase()}
                       </output>
-                    </div>
+                    </figcaption>
+                  </figure>
+                  <figure className="mix-compare-figure">
                     <div
-                      className="mix-result-swatch mix-target-swatch"
-                      style={{ background: origin.targetHex }}
-                    >
+                      className={
+                        origin
+                          ? 'mix-result-swatch mix-target-swatch'
+                          : 'mix-result-swatch mix-target-empty'
+                      }
+                      style={
+                        origin ? { background: origin.targetHex } : undefined
+                      }
+                      aria-hidden="true"
+                    />
+                    <figcaption>
+                      <span>
+                        {origin
+                          ? `${t.mixer.targetLabel} · ${originSourceLabel}`
+                          : 'Sem alvo'}
+                      </span>
                       <output>
-                        <span>{t.mixer.targetLabel}</span>{' '}
-                        {origin.targetName ? `${origin.targetName} ` : ''}
-                        {origin.targetHex.toUpperCase()}
+                        {origin ? origin.targetHex.toUpperCase() : '—'}
                       </output>
-                    </div>
+                    </figcaption>
+                  </figure>
+                </div>
+                {origin && targetDistance !== undefined ? (
+                  <>
                     <p className="mix-comparator-distance" role="status">
-                      {formatMessage(t.mixer.originDistance, {
-                        distance: colorDistance(
-                          spectralHex,
-                          origin.targetHex,
-                        ).toFixed(1),
-                      })}
-                      {originConfidenceLabel
-                        ? ` · ${originConfidenceLabel}`
-                        : ''}
+                      Distância estimada do alvo: {targetDistanceWord} (
+                      {targetDistance.toFixed(1)}). Confira no teste seco antes
+                      de pintar a peça.
                     </p>
-                  </div>
+                    <p className="mix-target-origin">
+                      Alvo {origin.targetHex.toUpperCase()}, de{' '}
+                      {originSourceLabel}
+                      {originConfidenceShort
+                        ? `, ${originConfidenceShort}`
+                        : ''}
+                      :{' '}
+                      {targetDistance <= 10
+                        ? 'cor próxima, não idêntica.'
+                        : 'cor distante da mistura, não idêntica.'}
+                    </p>
+                    <div className="mix-target-actions">
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() => {
+                          setOrigin(undefined);
+                          setOriginDetailsOpen(false);
+                        }}
+                      >
+                        Remover alvo
+                      </button>
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={openTargetDialog}
+                      >
+                        Trocar alvo
+                      </button>
+                    </div>
+                  </>
                 ) : (
-                  <div
-                    ref={resultSwatchRef}
-                    className="mix-result-swatch"
-                    style={{ background: spectralHex }}
-                  >
-                    <span className="mix-ink-ripple" aria-hidden="true" />
-                    <output aria-live="polite">
-                      <span>{t.mixer.resultEstimated}</span> {spectralHex}{' '}
-                      <small className="mix-output-drops">
-                        · {result.paint}{' '}
-                        {result.paint === 1
-                          ? t.common.dropSingular
-                          : t.common.dropsPlural}
-                      </small>
-                    </output>
-                  </div>
+                  <>
+                    <p className="mix-comparator-distance" role="status">
+                      Sem alvo para comparar. A prévia mostra só a cor estimada
+                      da sua mistura.
+                    </p>
+                    <button
+                      type="button"
+                      className="tool-secondary mix-define-target"
+                      onClick={openTargetDialog}
+                    >
+                      Definir alvo
+                    </button>
+                  </>
                 )}
                 <NearestPaint
                   hex={spectralHex}
@@ -986,78 +1219,6 @@ export function Mixer({
                       : undefined
                   }
                 />
-                <div className="mix-proportions" aria-hidden="true">
-                  {paints.map((p) => (
-                    <span
-                      key={p.rowId}
-                      style={{ background: p.hex, flexGrow: p.drops }}
-                    />
-                  ))}
-                </div>
-                {paints.length === 2 &&
-                  pair &&
-                  result.paint > 2 &&
-                  result.paint < 20000 && (
-                    <label className="mix-ratio">
-                      <span>
-                        {t.mixer.proportionLabel}{' '}
-                        <strong>
-                          {pair[0].drops} : {pair[1].drops}
-                        </strong>
-                      </span>
-                      <input
-                        type="range"
-                        min={Math.max(1, result.paint - 10000)}
-                        max={Math.min(10000, result.paint - 1)}
-                        value={pair[1].drops}
-                        style={
-                          {
-                            '--range-fill': rangeFillPercent(
-                              pair[1].drops,
-                              Math.max(1, result.paint - 10000),
-                              Math.min(10000, result.paint - 1),
-                            ),
-                          } as CSSProperties
-                        }
-                        onChange={(event) => {
-                          const secondDrops = Number(event.target.value);
-                          setPaints([
-                            { ...pair[0], drops: result.paint - secondDrops },
-                            { ...pair[1], drops: secondDrops },
-                          ]);
-                        }}
-                      />
-                    </label>
-                  )}
-                <dl
-                  className="mix-drop-summary"
-                  aria-label={t.mixer.dropsSummaryAria}
-                >
-                  <div>
-                    <dt>
-                      <Droplet aria-hidden="true" size={16} />{' '}
-                      {t.mixer.paintDropsLabel}
-                    </dt>
-                    <dd>
-                      <strong>{result.paint}</strong>{' '}
-                      {result.paint === 1
-                        ? t.common.dropSingular
-                        : t.common.dropsPlural}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <Pipette aria-hidden="true" size={16} />{' '}
-                      {t.mixer.diluentDropsLabel}
-                    </dt>
-                    <dd>
-                      <strong>{thinner}</strong>{' '}
-                      {thinner === 1
-                        ? t.common.dropSingular
-                        : t.common.dropsPlural}
-                    </dd>
-                  </div>
-                </dl>
               </div>
               <div
                 role="tabpanel"
@@ -1072,209 +1233,56 @@ export function Mixer({
                 />
               </div>
             </div>
-            <div className="mix-actions">
-              <SaveRecipe
-                origin={origin}
-                paints={paints}
-                thinner={thinner}
-                preparation={preparation}
-                primer={primer}
-                piece={piece}
-                active={active}
-                onOpenAtelier={onOpenAtelier}
-                onSaved={() => {
-                  baseline.current = snapshot;
-                  hasSeededDraft.current = false;
-                  previousDraftKey.current = '';
-                  onDirtyChange?.(false);
-                  onDraftChange?.(undefined);
-                  try {
-                    writeMixDraft();
-                  } catch {
-                    /* A receita já foi salva. */
+          </section>
+          <section
+            className="tool-surface mix-carry"
+            aria-label="Levar adiante"
+          >
+            <h2>Levar adiante</h2>
+            <div className="mix-carry-group">
+              <h3>Usar agora</h3>
+              <div className="mix-carry-actions">
+                <PieceEstimate
+                  paints={paints}
+                  thinner={thinner}
+                  diluentName={
+                    preparation.diluent === 'water'
+                      ? t.dilution.waterOption
+                      : preparation.diluent === 'medium'
+                        ? t.dilution.mediumOption
+                        : preparation.diluent === 'airbrush-thinner'
+                          ? t.dilution.airbrushThinnerOption
+                          : undefined
                   }
-                }}
-                hex={spectralHex}
-              />
-            </div>
-            <PieceEstimate
-              paints={paints}
-              thinner={thinner}
-              diluentName={
-                preparation.diluent === 'water'
-                  ? t.dilution.waterOption
-                  : preparation.diluent === 'medium'
-                    ? t.dilution.mediumOption
-                    : preparation.diluent === 'airbrush-thinner'
-                      ? t.dilution.airbrushThinnerOption
-                      : undefined
-              }
-              piece={piece}
-              defaultCoats={primer?.layers}
-              onChange={setPiece}
-            />
-            <section className="mix-dry-test" aria-label={t.mixer.dryTestTitle}>
-              <h3>{t.mixer.dryTestTitle}</h3>
-              <p className="muted">{t.mixer.dryTestHint}</p>
-              {!origin ? (
+                  piece={piece}
+                  defaultCoats={primer?.layers}
+                  onChange={setPiece}
+                />
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={() =>
-                    setOrigin({
-                      source: 'correction',
-                      path: 'mix-owned',
-                      targetHex: spectralHex,
-                    })
-                  }
+                  onClick={() => {
+                    // Sem alvo prévio, o teste seco cria a origem com a
+                    // cor atual: feedback e HEX observado precisam ir
+                    // para o rascunho e para a receita salva.
+                    setOrigin(
+                      (current) =>
+                        current ?? {
+                          source: 'correction',
+                          path: 'mix-owned',
+                          targetHex: spectralHex,
+                        },
+                    );
+                    setDryTestOpen(true);
+                  }}
                 >
-                  {t.mixer.dryTestStart}
+                  {t.mixer.dryTestTitle}
                 </button>
-              ) : (
-                <div className="mix-dry-test-controls">
-                  <label>
-                    {t.mixer.feedbackLabel}
-                    <select
-                      value={origin.testFeedback ?? ''}
-                      onChange={(event) => {
-                        setCorrectionUndo(undefined);
-                        setOrigin({
-                          ...origin,
-                          testFeedback: (event.target.value ||
-                            undefined) as typeof origin.testFeedback,
-                        });
-                      }}
-                    >
-                      <option value="">{t.mixer.feedbackNone}</option>
-                      {dryTestFeedback.map((value) => (
-                        <option key={value} value={value}>
-                          {feedbackLabels[value]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {t.mixer.observedHexLabel}
-                    <span className="mix-observed-hex">
-                      <input
-                        type="color"
-                        aria-label={t.mixer.observedHexLabel}
-                        value={origin.observedHex ?? spectralHex}
-                        onChange={(event) =>
-                          setOrigin({
-                            ...origin,
-                            observedHex: event.target.value,
-                          })
-                        }
-                      />
-                      <input
-                        type="text"
-                        inputMode="text"
-                        placeholder="#rrggbb"
-                        value={origin.observedHex ?? ''}
-                        onChange={(event) => {
-                          const value = event.target.value.trim();
-                          if (/^#[0-9a-f]{6}$/i.test(value)) {
-                            setOrigin({
-                              ...origin,
-                              observedHex: value.toLowerCase(),
-                            });
-                          } else if (!value) {
-                            setOrigin({ ...origin, observedHex: undefined });
-                          }
-                        }}
-                      />
-                      {origin.observedHex && (
-                        <button
-                          type="button"
-                          className="tool-secondary"
-                          onClick={() =>
-                            setOrigin({ ...origin, observedHex: undefined })
-                          }
-                        >
-                          {t.mixer.observedHexClear}
-                        </button>
-                      )}
-                    </span>
-                  </label>
-                  {origin.testFeedback === 'match' && (
-                    <p role="status">{t.mixer.correctionMatch}</p>
-                  )}
-                  {origin.testFeedback &&
-                    origin.testFeedback !== 'match' &&
-                    !correctionPaint &&
-                    !correctionUndo && (
-                      <p role="status">{t.mixer.correctionUnavailable}</p>
-                    )}
-                  {correctionPaint && correctionHex && !correctionUndo && (
-                    <div className="mix-dry-correction">
-                      <p>
-                        {formatMessage(t.mixer.correctionSuggestion, {
-                          name: correctionPaint.name,
-                        })}
-                      </p>
-                      <div className="mix-dry-before-after">
-                        <span>
-                          <i
-                            className="pg-swatch-fill"
-                            style={{ background: spectralHex }}
-                            aria-hidden="true"
-                          />
-                          {t.mixer.beforeLabel} {spectralHex}
-                        </span>
-                        <span>
-                          <i
-                            className="pg-swatch-fill"
-                            style={{ background: correctionHex }}
-                            aria-hidden="true"
-                          />
-                          {t.mixer.afterLabel} {correctionHex}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="tool-primary"
-                        onClick={() => {
-                          setCorrectionUndo({
-                            paints,
-                            name: correctionPaint.name,
-                          });
-                          change(correctionPaint.rowId, {
-                            drops: correctionPaint.drops + 1,
-                          });
-                          playStudioSound('success');
-                        }}
-                      >
-                        {t.mixer.applyCorrection}
-                      </button>
-                    </div>
-                  )}
-                  {correctionUndo && (
-                    <div className="mix-dry-correction">
-                      <p role="status">
-                        {formatMessage(t.mixer.correctionApplied, {
-                          name: correctionUndo.name,
-                        })}
-                      </p>
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() => {
-                          setPaints(correctionUndo.paints);
-                          setCorrectionUndo(undefined);
-                        }}
-                      >
-                        {t.mixer.undoCorrection}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          </section>
-          <section className="tool-surface mix-carry">
-            <div className="mix-carry-actions">
-              <div className="pg-actions pg-actions--row">
+              </div>
+            </div>
+            <div className="mix-carry-group">
+              <h3>Compartilhar</h3>
+              <div className="mix-carry-actions">
                 <button
                   type="button"
                   className="tool-secondary"
@@ -1288,9 +1296,6 @@ export function Mixer({
                     };
                     let shareUrl: string;
                     try {
-                      // Encoding validates the same limits decoding
-                      // enforces; an oversized mix fails here with a
-                      // clear message instead of a dead link.
                       shareUrl = `${window.location.origin}/misturar-tintas?m=${encodeMixShareParam(payload)}`;
                     } catch {
                       notify(t.mixer.shareLinkTooLong, true);
@@ -1304,9 +1309,24 @@ export function Mixer({
                     }
                   }}
                 >
-                  <AnimatedIcon icon={Link2} size={16} anim="tilt" />{' '}
                   {t.mixer.copyShareLink}
                 </button>
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setShareError('');
+                    shareDialog.current?.showModal();
+                  }}
+                >
+                  Abrir mistura de um link
+                </button>
+              </div>
+            </div>
+            <div className="mix-carry-group">
+              <h3>Sair daqui</h3>
+              <div className="mix-carry-actions">
                 {onOpenAtelier && (
                   <button
                     type="button"
@@ -1358,32 +1378,345 @@ export function Mixer({
                     {t.mixer.correctThisMix}
                   </button>
                 )}
+                <SaveRecipe
+                  origin={effectiveOrigin}
+                  paints={paints}
+                  thinner={thinner}
+                  preparation={preparation}
+                  primer={primer}
+                  piece={piece}
+                  active={active}
+                  onOpenAtelier={onOpenAtelier}
+                  onSaved={() => {
+                    baseline.current = snapshot;
+                    hasSeededDraft.current = false;
+                    previousDraftKey.current = '';
+                    onDirtyChange?.(false);
+                    onDraftChange?.(undefined);
+                    try {
+                      writeMixDraft();
+                    } catch {
+                      /* A receita já foi salva. */
+                    }
+                  }}
+                  hex={spectralHex}
+                />
               </div>
-              <button
-                type="button"
-                className="tool-danger mix-clear"
-                onClick={() => setConfirmClear(true)}
-              >
-                <AnimatedIcon icon={RotateCcw} size={16} anim="tilt" />{' '}
-                {t.mixer.clearMixConfirm}
-              </button>
-              <ConfirmDialog
-                open={confirmClear}
-                title={t.mixer.clearMixTitle}
-                description={t.mixer.clearMixDesc}
-                confirmLabel={t.mixer.clearMixConfirm}
-                cancelLabel={t.common.cancel}
-                onCancel={() => setConfirmClear(false)}
-                onConfirm={() => {
-                  setConfirmClear(false);
-                  setCorrectionUndo(undefined);
-                  resetMix();
-                }}
-              />
             </div>
+            <button
+              type="button"
+              className="mix-clear"
+              onClick={() => setConfirmClear(true)}
+            >
+              {t.mixer.clearMixConfirm}
+            </button>
+            <ConfirmDialog
+              open={confirmClear}
+              title={t.mixer.clearMixTitle}
+              description={t.mixer.clearMixDesc}
+              confirmLabel={t.mixer.clearMixConfirm}
+              cancelLabel={t.common.cancel}
+              onCancel={() => setConfirmClear(false)}
+              onConfirm={() => {
+                setConfirmClear(false);
+                setCorrectionUndo(undefined);
+                resetMix();
+              }}
+            />
           </section>
         </div>
       </div>
+      {dryTestOpen && !sample && (
+        <div className="tool-page mixer-content dry-test-page">
+          <StudioHeading
+            title={t.pages.mixer.title}
+            description={t.pages.mixer.description}
+            guide={moduleGuides.mixer}
+          />
+          <div className="dry-test-grid">
+            <section className="tool-surface dry-test-main">
+              <h2>{t.mixer.dryTestTitle}</h2>
+              <p>
+                Faça uma amostra pequena, deixe secar por completo e compare com
+                a cor que você quer.
+              </p>
+              <div className="mix-comparator">
+                <figure className="mix-compare-figure">
+                  <div
+                    className="mix-result-swatch"
+                    style={{ background: spectralHex }}
+                    aria-hidden="true"
+                  />
+                  <figcaption>
+                    <span>Na tela</span>
+                    <output>{spectralHex.toUpperCase()}</output>
+                  </figcaption>
+                </figure>
+                <figure className="mix-compare-figure">
+                  <div
+                    className="mix-result-swatch"
+                    style={{
+                      background:
+                        observedHex ??
+                        (() => {
+                          const value = spectralHex.replace('#', '');
+                          const channel = (index: number) =>
+                            Math.round(
+                              Number.parseInt(
+                                value.slice(index, index + 2),
+                                16,
+                              ) * 0.82,
+                            )
+                              .toString(16)
+                              .padStart(2, '0');
+                          return `#${channel(0)}${channel(2)}${channel(4)}`;
+                        })(),
+                    }}
+                    aria-hidden="true"
+                  />
+                  <figcaption>
+                    <span>Depois de seca</span>
+                    <output>
+                      {(
+                        observedHex ??
+                        (() => {
+                          const value = spectralHex.replace('#', '');
+                          const channel = (index: number) =>
+                            Math.round(
+                              Number.parseInt(
+                                value.slice(index, index + 2),
+                                16,
+                              ) * 0.82,
+                            )
+                              .toString(16)
+                              .padStart(2, '0');
+                          return `#${channel(0)}${channel(2)}${channel(4)}`;
+                        })()
+                      ).toUpperCase()}
+                    </output>
+                  </figcaption>
+                </figure>
+              </div>
+              <label className="dry-observed-field">
+                {t.mixer.observedHexLabel}
+                <span className="mix-observed-hex">
+                  <input
+                    type="color"
+                    aria-label={t.mixer.observedHexLabel}
+                    value={observedHex ?? spectralHex}
+                    onChange={(event) => setObservedHex(event.target.value)}
+                  />
+                  <input
+                    type="text"
+                    inputMode="text"
+                    placeholder="#rrggbb"
+                    value={observedHex ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.value.trim();
+                      if (/^#[0-9a-f]{6}$/i.test(value)) {
+                        setObservedHex(value.toLowerCase());
+                      } else if (!value) {
+                        setObservedHex(undefined);
+                      }
+                    }}
+                  />
+                  {observedHex && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() => setObservedHex(undefined)}
+                    >
+                      {t.mixer.observedHexClear}
+                    </button>
+                  )}
+                </span>
+              </label>
+            </section>
+            <section
+              className="tool-surface dry-test-actions"
+              aria-label={t.mixer.feedbackLabel}
+            >
+              <h2>Depois de seca, a amostra ficou...</h2>
+              <div className="dry-feedback-grid">
+                {dryTestFeedback
+                  .filter((value) => value !== 'match')
+                  .map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={
+                        dryFeedback === value
+                          ? 'tool-primary'
+                          : 'tool-secondary'
+                      }
+                      aria-pressed={dryFeedback === value}
+                      onClick={() => applyDryFeedback(value)}
+                    >
+                      {feedbackLabels[value]}
+                    </button>
+                  ))}
+              </div>
+              <button
+                type="button"
+                className={
+                  dryFeedback === 'match' ? 'tool-primary' : 'tool-secondary'
+                }
+                aria-pressed={dryFeedback === 'match'}
+                onClick={() => applyDryFeedback('match')}
+              >
+                {t.mixer.feedbackMatch}
+              </button>
+              {!correctionUndo && (
+                <button
+                  type="button"
+                  className="tool-secondary dry-back"
+                  onClick={() => setDryTestOpen(false)}
+                >
+                  {t.mixer.scaleBack}
+                </button>
+              )}
+            </section>
+          </div>
+          <p className="dry-test-note" role="note">
+            <Info size={18} aria-hidden="true" />
+            <span>
+              Amostras digitais e misturas aproximadas. Teste em uma amostra
+              antes de pintar.
+            </span>
+          </p>
+          {dryFeedback === 'match' && (
+            <p className="dry-test-note" role="status">
+              {t.mixer.correctionMatch}
+            </p>
+          )}
+          {dryFeedback &&
+            dryFeedback !== 'match' &&
+            !correctionUndo &&
+            paints.length < 2 && (
+              <p className="dry-test-note" role="status">
+                {t.mixer.correctionUnavailable}
+              </p>
+            )}
+          {correctionUndo && dryFeedback && (
+            <section className="tool-surface dry-correction-panel">
+              <div className="dry-correction-copy">
+                <h2>Correção aplicada</h2>
+                <p role="status">
+                  Você marcou “{feedbackLabels[dryFeedback]?.toLowerCase()}”. +1
+                  gota de {correctionUndo.name}:{' '}
+                  {paints
+                    .map((paint) => `${paint.name} ${paint.drops}`)
+                    .join(' · ')}
+                  . Prévia úmida {spectralHex.toUpperCase()}
+                  {origin
+                    ? `, distância estimada ao alvo ${origin.targetHex.toUpperCase()}: ${colorDistance(mixPigments(correctionUndo.paints), origin.targetHex).toFixed(1)} → ${colorDistance(spectralHex, origin.targetHex).toFixed(1)}`
+                    : ''}
+                  . Confira numa nova amostra.
+                </p>
+              </div>
+              <div className="dry-correction-actions">
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() => {
+                    setPaints(correctionUndo.paints);
+                    setCorrectionUndo(undefined);
+                    setDryFeedback(undefined);
+                  }}
+                >
+                  {t.mixer.undoCorrection}
+                </button>
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={() => setDryTestOpen(false)}
+                >
+                  {t.mixer.scaleBack}
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+      <StudioDialog
+        dialogRef={targetDialog}
+        title={origin ? 'Trocar alvo' : 'Definir alvo'}
+      >
+        <div className="mix-target-dialog">
+          <label>
+            Cor do alvo
+            <span className="mix-observed-hex">
+              <input
+                type="color"
+                aria-label="Cor do alvo"
+                value={
+                  /^#[0-9a-f]{6}$/i.test(targetDraft)
+                    ? targetDraft
+                    : spectralHex
+                }
+                onChange={(event) => setTargetDraft(event.target.value)}
+              />
+              <input
+                type="text"
+                inputMode="text"
+                placeholder="#rrggbb"
+                aria-label="HEX do alvo"
+                value={targetDraft}
+                onChange={(event) => setTargetDraft(event.target.value)}
+              />
+            </span>
+          </label>
+          <div className="studio-dialog-actions pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => targetDialog.current?.close()}
+            >
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              className="tool-primary"
+              disabled={!/^#[0-9a-f]{6}$/i.test(targetDraft.trim())}
+              onClick={applyTarget}
+            >
+              {origin ? 'Trocar alvo' : 'Definir alvo'}
+            </button>
+          </div>
+        </div>
+      </StudioDialog>
+      <StudioDialog dialogRef={shareDialog} title="Abrir mistura de um link">
+        <div className="mix-target-dialog">
+          <label>
+            Link da mistura
+            <input
+              type="text"
+              inputMode="url"
+              placeholder="Cole o link compartilhado"
+              value={shareDraft}
+              onChange={(event) => setShareDraft(event.target.value)}
+            />
+          </label>
+          {shareError && <p role="alert">{shareError}</p>}
+          <div className="studio-dialog-actions pg-actions pg-actions--pair">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => shareDialog.current?.close()}
+            >
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              className="tool-primary"
+              disabled={!shareDraft.trim()}
+              onClick={openSharedLink}
+            >
+              Abrir mistura
+            </button>
+          </div>
+        </div>
+      </StudioDialog>
       {sample && pair && (
         <section
           className="scale-detail tool-surface"

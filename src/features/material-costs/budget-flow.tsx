@@ -536,14 +536,16 @@ function AreaField({
   value,
   onChange,
   hint,
+  wide = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   hint?: string;
+  wide?: boolean;
 }) {
   return (
-    <label className="budget-flow-field is-wide">
+    <label className={`budget-flow-field${wide ? ' is-wide' : ''}`}>
       <span>{label}</span>
       <textarea
         value={value}
@@ -588,14 +590,16 @@ function CheckField({
   checked,
   onChange,
   hint,
+  wide,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   hint?: string;
+  wide?: boolean;
 }) {
   return (
-    <label className="budget-flow-check">
+    <label className={`budget-flow-check${wide ? ' is-wide' : ''}`}>
       <input
         type="checkbox"
         checked={checked}
@@ -636,6 +640,9 @@ export function ServiceFlowSection({
     'resin' | 'print' | 'paint' | null
   >(null);
   const [openStageId, setOpenStageId] = useState<string | null>(null);
+  const [activePreset, setActivePreset] = useState<
+    'resin' | 'print' | 'paint' | null
+  >(null);
   const invalid = new Set(quote.invalidFields);
 
   const selectableLevels = levels.some(
@@ -725,6 +732,7 @@ export function ServiceFlowSection({
 
   function applyPreset(preset: 'resin' | 'print' | 'paint') {
     setPendingPreset(null);
+    setActivePreset(preset);
     const preferredId = preset === 'print' ? 'raw-clean' : 'paint-simple';
     const preferred = levels.find((level) => level.id === preferredId);
     setOpenStageId(null);
@@ -806,6 +814,11 @@ export function ServiceFlowSection({
               ))}
             </SelectField>
           </div>
+          {findLevel(profile, work).id !== 'custom' && (
+            <p className="budget-status-hint">
+              {levelInclusion(t, findLevel(profile, work))}
+            </p>
+          )}
           {!quote.validPieces && (
             <p className="budget-status-hint is-pending">
               {t.budgetFull.invalidPiecesHint}
@@ -823,30 +836,47 @@ export function ServiceFlowSection({
             <span className="budget-flow-presets-label" aria-hidden="true">
               {bf.presetLabel}
             </span>
-            <button
-              type="button"
-              className="budget-preset-btn is-active"
-              aria-label={bf.presetResin}
-              onClick={() => requestPreset('resin')}
-            >
-              {bf.presetResinShort}
-            </button>
-            <button
-              type="button"
-              className="budget-preset-btn"
-              aria-label={bf.presetPrint}
-              onClick={() => requestPreset('print')}
-            >
-              {bf.presetPrintShort}
-            </button>
-            <button
-              type="button"
-              className="budget-preset-btn"
-              aria-label={bf.presetPaint}
-              onClick={() => requestPreset('paint')}
-            >
-              {bf.presetPaintShort}
-            </button>
+            <div className="budget-preset-segmented">
+              <button
+                type="button"
+                className={
+                  activePreset === 'resin'
+                    ? 'budget-preset-btn is-active'
+                    : 'budget-preset-btn'
+                }
+                aria-pressed={activePreset === 'resin'}
+                aria-label={bf.presetResin}
+                onClick={() => requestPreset('resin')}
+              >
+                {bf.presetResinShort}
+              </button>
+              <button
+                type="button"
+                className={
+                  activePreset === 'print'
+                    ? 'budget-preset-btn is-active'
+                    : 'budget-preset-btn'
+                }
+                aria-pressed={activePreset === 'print'}
+                aria-label={bf.presetPrint}
+                onClick={() => requestPreset('print')}
+              >
+                {bf.presetPrintShort}
+              </button>
+              <button
+                type="button"
+                className={
+                  activePreset === 'paint'
+                    ? 'budget-preset-btn is-active'
+                    : 'budget-preset-btn'
+                }
+                aria-pressed={activePreset === 'paint'}
+                aria-label={bf.presetPaint}
+                onClick={() => requestPreset('paint')}
+              >
+                {bf.presetPaintShort}
+              </button>
+            </div>
           </div>
 
           {pendingPreset && (
@@ -948,12 +978,15 @@ export function ServiceFlowSection({
                           }
                         />
                       )}
-                      <span className="budget-stage-cost">
+                      <span
+                        className="budget-stage-cost"
+                        title={included ? undefined : bf.notInLevel}
+                      >
                         {included
                           ? cost !== undefined && cost > 0
                             ? currency.format(cost)
                             : currency.format(0)
-                          : bf.notInLevel}
+                          : 'Fora do nível'}
                       </span>
                       <button
                         type="button"
@@ -1242,9 +1275,16 @@ export function ClosingSection({
             />
           )}
           <CheckField
+            wide
             label={bf.depositEnabled}
             checked={work.depositEnabled}
             onChange={(checked) => patch({ depositEnabled: checked })}
+          />
+          <CheckField
+            wide
+            label={bf.urgencyEnabled}
+            checked={work.urgencyEnabled}
+            onChange={(checked) => patch({ urgencyEnabled: checked })}
           />
           {work.depositEnabled && (
             <>
@@ -1262,11 +1302,6 @@ export function ClosingSection({
               />
             </>
           )}
-          <CheckField
-            label={bf.urgencyEnabled}
-            checked={work.urgencyEnabled}
-            onChange={(checked) => patch({ urgencyEnabled: checked })}
-          />
           {work.urgencyEnabled && (
             <>
               <NumField
@@ -1305,11 +1340,7 @@ export function ClosingSection({
         </h3>
         <div className="budget-flow-grid">
           <SelectField
-            label={
-              work.channelId
-                ? bf.channel
-                : `${bf.channel} · ${bf.channelCustom}`
-            }
+            label={bf.channel}
             value={work.channelId}
             onChange={(id) => {
               const channel = profile.channels.find((item) => item.id === id);
@@ -1333,17 +1364,53 @@ export function ClosingSection({
               </option>
             ))}
           </SelectField>
-          <TextField
-            label={bf.channelName}
-            value={work.channelName}
-            onChange={(value) => patchChannelField({ channelName: value })}
-          />
           <NumField
             label={bf.channelPercent}
             value={work.channelPercent}
             suffix="%"
             invalid={invalid.has('channelPercent') || grossUpInvalid}
             onChange={(value) => patchChannelField({ channelPercent: value })}
+          />
+          <NumField
+            label={bf.taxPercent}
+            value={work.taxPercent}
+            suffix="%"
+            invalid={invalid.has('taxPercent') || grossUpInvalid}
+            onChange={(value) => patch({ taxPercent: value })}
+          />
+          <NumField
+            hint={bf.failureHint}
+            label={bf.failure}
+            value={work.failurePercent}
+            suffix="%"
+            invalid={invalid.has('failurePercent')}
+            onChange={(value) => patch({ failurePercent: value })}
+          />
+          <SelectField
+            label={bf.packagingMode}
+            value={work.packagingMode}
+            onChange={(mode) =>
+              patch({ packagingMode: mode as BudgetWork['packagingMode'] })
+            }
+          >
+            <option value="separate">{bf.packagingSeparate}</option>
+            <option value="materials">{bf.packagingMaterials}</option>
+            <option value="included">{bf.packagingIncluded}</option>
+            <option value="none">{bf.packagingNone}</option>
+          </SelectField>
+          <NumField
+            hint={bf.overheadHint}
+            label={bf.overhead}
+            value={work.overhead}
+            prefix="R$"
+            placeholder="0,00"
+            invalid={invalid.has('overhead')}
+            onChange={(value) => patch({ overhead: value })}
+          />
+          <TextField
+            label={bf.channelName}
+            value={work.channelName}
+            onChange={(value) => patchChannelField({ channelName: value })}
           />
           <NumField
             label={bf.channelFixed}
@@ -1353,26 +1420,13 @@ export function ClosingSection({
             invalid={invalid.has('channelFixed')}
             onChange={(value) => patchChannelField({ channelFixed: value })}
           />
-          <button
-            type="button"
-            className="budget-text-action is-wide"
-            onClick={onOpenProfile}
-          >
-            {`${bf.channelsTitle} · ${bf.profileTitle}`}
-          </button>
           <CheckField
+            wide
             label={bf.channelFeeOnShipping}
             checked={work.channelFeeOnShipping}
             onChange={(checked) =>
               patchChannelField({ channelFeeOnShipping: checked })
             }
-          />
-          <NumField
-            label={bf.taxPercent}
-            value={work.taxPercent}
-            suffix="%"
-            invalid={invalid.has('taxPercent') || grossUpInvalid}
-            onChange={(value) => patch({ taxPercent: value })}
           />
           <SelectField
             label={bf.basis}
@@ -1394,26 +1448,6 @@ export function ClosingSection({
             <option value="order">{bf.minimumOrder}</option>
             <option value="service">{bf.minimumService}</option>
           </SelectField>
-          <NumField
-            hint={bf.failureHint}
-            label={bf.failure}
-            value={work.failurePercent}
-            suffix="%"
-            invalid={invalid.has('failurePercent')}
-            onChange={(value) => patch({ failurePercent: value })}
-          />
-          <SelectField
-            label={bf.packagingMode}
-            value={work.packagingMode}
-            onChange={(mode) =>
-              patch({ packagingMode: mode as BudgetWork['packagingMode'] })
-            }
-          >
-            <option value="separate">{bf.packagingSeparate}</option>
-            <option value="materials">{bf.packagingMaterials}</option>
-            <option value="included">{bf.packagingIncluded}</option>
-            <option value="none">{bf.packagingNone}</option>
-          </SelectField>
           {work.packagingMode === 'separate' && (
             <NumField
               label={bf.packagingCost}
@@ -1424,15 +1458,6 @@ export function ClosingSection({
               onChange={(value) => patch({ packaging: value })}
             />
           )}
-          <NumField
-            hint={bf.overheadHint}
-            label={bf.overhead}
-            value={work.overhead}
-            prefix="R$"
-            placeholder="0,00"
-            invalid={invalid.has('overhead')}
-            onChange={(value) => patch({ overhead: value })}
-          />
           <TextField
             label={bf.shippingPlatform}
             value={work.shippingPlatform}
@@ -1443,7 +1468,15 @@ export function ClosingSection({
             value={work.shippingDestination}
             onChange={(value) => patch({ shippingDestination: value })}
           />
+          <button
+            type="button"
+            className="budget-text-action is-wide"
+            onClick={onOpenProfile}
+          >
+            Editar canais salvos em Minhas taxas
+          </button>
         </div>
+        <p className="budget-status-hint">{bf.grossUpHint}</p>
       </section>
       <section className="tool-surface budget-flow">
         <h3 className="budget-flow-subtitle">{bf.conditionsTitle}</h3>
@@ -1458,17 +1491,14 @@ export function ClosingSection({
             value={work.revisions}
             onChange={(value) => patch({ revisions: value })}
           />
-          <CheckField
-            label={bf.photoApproval}
-            checked={work.photoApproval}
-            onChange={(checked) => patch({ photoApproval: checked })}
-          />
           <AreaField
+            wide={false}
             label={bf.cancellation}
             value={work.cancellationTerms}
             onChange={(value) => patch({ cancellationTerms: value })}
           />
           <AreaField
+            wide={false}
             hint={bf.licenseHint}
             label={bf.licenseNote}
             value={work.licenseNote}
@@ -1479,9 +1509,14 @@ export function ClosingSection({
             value={terms}
             onChange={onTermsChange}
           />
+          <CheckField
+            wide
+            label={bf.photoApproval}
+            checked={work.photoApproval}
+            onChange={(checked) => patch({ photoApproval: checked })}
+          />
         </div>
       </section>
-      <p className="budget-status-hint">{bf.grossUpHint}</p>
     </div>
   );
 }
@@ -1587,8 +1622,41 @@ export function ProfileSection({
   const levels = allServiceLevels(profile);
 
   return (
-    <div className="budget-flow">
-      <p className="budget-status-hint">{bf.profileHint}</p>
+    <section
+      className="tool-surface budget-flow budget-profile-panel"
+      aria-labelledby="budget-profile-title"
+    >
+      <h2 id="budget-profile-title">
+        {tab === 'channels'
+          ? bf.channelsTitle
+          : tab === 'levels'
+            ? bf.levelsTitle
+            : bf.profileTitle}
+      </h2>
+      {tab === 'rates' && (
+        <>
+          <p className="budget-status-hint">{bf.profileHint}</p>
+          <p className="budget-status-hint">
+            Canais salvos se editam aqui. No Fechamento você escolhe um canal
+            salvo ou personaliza só neste trabalho.
+          </p>
+        </>
+      )}
+      {tab === 'channels' && (
+        <>
+          <p className="budget-status-hint">
+            Edite aqui o canal que o Fechamento usa. Mudar a taxa aqui não muda
+            orçamentos já salvos no histórico.
+          </p>
+          <button
+            type="button"
+            className="budget-profile-back"
+            onClick={() => setTab('rates')}
+          >
+            Voltar para Taxas e padrões
+          </button>
+        </>
+      )}
       <BudgetTabs
         label={bf.profileTitle}
         active={tab}
@@ -1631,33 +1699,6 @@ export function ProfileSection({
               onChange={(value) => patch({ manualRate: value })}
             />
           </div>
-          <fieldset className="budget-flow-fieldset">
-            <legend>{bf.machineIncludes}</legend>
-            <div className="budget-flow-checks">
-              {(
-                [
-                  ['energy', bf.machineEnergy],
-                  ['consumables', bf.machineConsumables],
-                  ['maintenance', bf.machineMaintenance],
-                  ['depreciation', bf.machineDepreciation],
-                ] as const
-              ).map(([key, label]) => (
-                <CheckField
-                  key={key}
-                  label={label}
-                  checked={profile.machineIncludes[key]}
-                  onChange={(checked) =>
-                    patch({
-                      machineIncludes: {
-                        ...profile.machineIncludes,
-                        [key]: checked,
-                      },
-                    })
-                  }
-                />
-              ))}
-            </div>
-          </fieldset>
           <div className="budget-flow-grid">
             <NumField
               label={bf.profileSetup}
@@ -1696,6 +1737,33 @@ export function ProfileSection({
               onChange={(value) => patch({ defaultConditions: value })}
             />
           </div>
+          <fieldset className="budget-flow-fieldset">
+            <legend>{bf.machineIncludes}</legend>
+            <div className="budget-flow-checks">
+              {(
+                [
+                  ['energy', bf.machineEnergy],
+                  ['consumables', bf.machineConsumables],
+                  ['maintenance', bf.machineMaintenance],
+                  ['depreciation', bf.machineDepreciation],
+                ] as const
+              ).map(([key, label]) => (
+                <CheckField
+                  key={key}
+                  label={label}
+                  checked={profile.machineIncludes[key]}
+                  onChange={(checked) =>
+                    patch({
+                      machineIncludes: {
+                        ...profile.machineIncludes,
+                        [key]: checked,
+                      },
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </fieldset>
           <h3 className="budget-flow-subtitle">{bf.beginnerTitle}</h3>
           <p className="budget-status-hint">{bf.beginnerHint}</p>
           <div className="budget-flow-grid">
@@ -1759,7 +1827,6 @@ export function ProfileSection({
       )}
       {tab === 'channels' && (
         <div className="budget-tab-panel">
-          <p className="budget-status-hint">{bf.profileHint}</p>
           {profile.channels.length > 0 && (
             <div className="budget-stage-stack">
               {profile.channels.map((channel) => (
@@ -1956,7 +2023,8 @@ export function ProfileSection({
         </div>
       )}
 
-      <div className="budget-flow-inline">
+      <div className="budget-flow-inline budget-profile-apply">
+        <p className="budget-status-hint">{bf.applyProfileHint}</p>
         <button
           type="button"
           className="tool-primary"
@@ -1964,7 +2032,6 @@ export function ProfileSection({
         >
           {bf.applyProfile}
         </button>
-        <p className="budget-status-hint">{bf.applyProfileHint}</p>
       </div>
       {confirmApply && (
         <BudgetDialog
@@ -1991,7 +2058,7 @@ export function ProfileSection({
           </div>
         </BudgetDialog>
       )}
-    </div>
+    </section>
   );
 }
 

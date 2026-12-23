@@ -3,22 +3,20 @@ import { expect, test } from '@playwright/test';
 test('Academy search finds lessons and PDFs and preserves the term on reload', async ({
   page,
 }) => {
-  await page.route('https://i.ytimg.com/**', (route) =>
-    route.fulfill({ path: 'public/artwork/academia/trilhas/fundamentos.webp' }),
-  );
   await page.goto('/academia');
   await page
     .getByRole('navigation', { name: 'Principal' })
-    .getByRole('link', { name: 'Buscar no site', exact: true })
+    .getByRole('link', { name: 'Buscar', exact: true })
     .click();
   const input = page.getByRole('searchbox', { name: 'Buscar no Pincel Guia' });
   await input.fill('primer');
   await expect(
     page.getByRole('link', { name: /Preparação e primer/ }),
   ).toBeVisible();
+  // Figma fechado: resultados são linhas de texto, sem thumbnail.
   await expect(
-    page.getByRole('link', { name: /Preparação e primer/ }).locator('img'),
-  ).toHaveAttribute('src', /i\.ytimg\.com/);
+    page.getByRole('link', { name: /Preparação e primer/ }),
+  ).toHaveAttribute('href', '/academia/cursos/fundamentos/prep');
   await input.fill('Condor');
   await expect(
     page.getByRole('link', { name: /Manual de pincéis/ }),
@@ -53,7 +51,8 @@ test('contextual back returns to the Home action and footer uses main destinatio
 }) => {
   await page.goto('/');
   const intro = page.getByRole('button', {
-    name: 'Pintar minha primeira miniatura',
+    name: 'Primeira miniatura',
+    exact: true,
   });
   await intro.click();
   await expect(page).toHaveURL(/\/academia\/cursos\/fundamentos$/);
@@ -160,15 +159,10 @@ test('restores the mixer draft and carries its color and quantity to correction'
   const firstPaint = page.locator('input[inputmode=numeric]').first();
   await firstPaint.fill('9');
   await firstPaint.press('Enter');
-  await expect(
-    page.getByRole('definition').filter({ hasText: '14 gotas' }),
-  ).toBeVisible();
-  await page.goto('/');
-  // Barra e hero oferecem Retomar; a intenção é o secundário do hero.
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: 'Retomar mistura' })
-    .click();
+  await expect(page.locator('.mix-result-line')).toContainText('14 gotas');
+  // O rascunho retoma pelo hub do Laboratório (Suas coisas).
+  await page.goto('/laboratorio');
+  await page.getByRole('button', { name: /Retomar mistura/ }).click();
   await expect(firstPaint).toHaveValue('9');
   const correction = page.getByRole('button', {
     name: 'Corrigir esta mistura',
@@ -187,8 +181,11 @@ test('the first miniature shortcut opens a lesson and Academy resumes progressio
 }) => {
   await page.goto('/');
   await page
-    .getByRole('button', { name: 'Pintar minha primeira miniatura' })
+    .getByRole('button', { name: 'Primeira miniatura', exact: true })
     .click();
+  // O atalho abre a página do curso; a aula começa pelo primário dela.
+  await expect(page).toHaveURL(/\/academia\/cursos\/fundamentos$/);
+  await page.getByRole('button', { name: 'Começar o curso' }).click();
   await expect(
     page.locator('.academy-player-heading', { hasText: 'Preparação e primer' }),
   ).toBeVisible();

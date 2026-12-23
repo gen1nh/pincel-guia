@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpRight,
-  Camera,
   Droplet,
   ImagePlus,
   Pipette,
@@ -647,45 +646,10 @@ export function Corrector({
         <div className="correction-head">
           <h2>{t.corrector.heading}</h2>
           <div className="correction-head-actions">
-            <label className="tool-secondary tool-compact studio-file-btn correction-photo-btn">
-              <ImagePlus size={15} aria-hidden="true" />
-              <span>
-                {photoReady
-                  ? t.corrector.changePhoto
-                  : t.corrector.pickFromPhoto}
-              </span>
-              <input
-                type="file"
-                className="sr-only"
-                aria-label={t.corrector.photoLabel}
-                accept="image/*"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void loadPhoto(file);
-                  event.currentTarget.value = '';
-                }}
-              />
-            </label>
-            <label className="tool-secondary tool-compact studio-file-btn">
-              <Camera size={15} aria-hidden="true" />
-              <span>{t.imageExtractor.cameraBtn}</span>
-              <input
-                type="file"
-                className="sr-only"
-                aria-label={t.imageExtractor.cameraBtn}
-                accept="image/*"
-                capture="environment"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void loadPhoto(file);
-                  event.currentTarget.value = '';
-                }}
-              />
-            </label>
             {photoReady && (
               <button
                 type="button"
-                className="tool-secondary tool-compact"
+                className="tool-secondary"
                 aria-expanded={photoOpen}
                 onClick={() => setPhotoOpen((open) => !open)}
               >
@@ -694,7 +658,16 @@ export function Corrector({
             )}
             <button
               type="button"
-              className="tool-secondary tool-compact"
+              className="tool-secondary"
+              aria-label={`${t.common.choose}: ${t.corrector.swapLabel}`}
+              onClick={swapColors}
+            >
+              <ArrowLeftRight size={16} aria-hidden="true" />
+              {t.common.choose}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
               onClick={resetCorrection}
             >
               <RotateCcw size={15} aria-hidden="true" />
@@ -963,7 +936,7 @@ export function Corrector({
           <div className="correction-step-card">
             <div className="correction-step-head">
               <span className="correction-step-label">
-                {t.corrector.step1.replace(/^\d+\s*·\s*/, '')}
+                {t.corrector.pickCurrent}
               </span>
             </div>
             <ColorField
@@ -991,6 +964,43 @@ export function Corrector({
                 }}
               />
             </label>
+          <div className="correction-drops-inline">
+            <span>{t.corrector.dropsOwnedLabel}</span>
+            <span
+              className="correction-stepper"
+              role="group"
+              aria-label={t.corrector.dropsOwnedLabel}
+            >
+              <button
+                type="button"
+                aria-label="−"
+                onClick={() =>
+                  setDrops(String(Math.max(1, (Number(drops) || 1) - 1)))
+                }
+              >
+                −
+              </button>
+              <input
+                type="number"
+                aria-label={t.corrector.dropsAriaLabel}
+                min="1"
+                max={maximum}
+                value={drops}
+                onChange={(event) => {
+                  setDrops(event.target.value);
+                }}
+              />
+              <button
+                type="button"
+                aria-label="+"
+                onClick={() =>
+                  setDrops(String(Math.min(maximum, (Number(drops) || 0) + 1)))
+                }
+              >
+                +
+              </button>
+            </span>
+          </div>
             <CatalogPicker
               selected={
                 currentPaint ?? {
@@ -1008,20 +1018,10 @@ export function Corrector({
             />
           </div>
 
-          <button
-            type="button"
-            className="arrow-badge correction-swap-btn"
-            aria-label={t.corrector.swapLabel}
-            title="Inverter cores"
-            onClick={swapColors}
-          >
-            <ArrowLeftRight size={16} aria-hidden="true" />
-          </button>
-
           <div className="correction-step-card">
             <div className="correction-step-head">
               <span className="correction-step-label">
-                {t.corrector.step2.replace(/^\d+\s*·\s*/, '')}
+                {t.corrector.pickTarget}
               </span>
             </div>
             <ColorField
@@ -1064,47 +1064,6 @@ export function Corrector({
                 setTargetPaint(paint);
               }}
             />
-          </div>
-        </div>
-
-        <div className="tool-settings correction-bottom-bar">
-          <div className="correction-drops-inline">
-            <span>{t.corrector.dropsOwnedLabel}</span>
-            <span
-              className="correction-stepper"
-              role="group"
-              aria-label={t.corrector.dropsOwnedLabel}
-            >
-              <button
-                type="button"
-                aria-label="−"
-                onClick={() =>
-                  setDrops(String(Math.max(1, (Number(drops) || 1) - 1)))
-                }
-              >
-                −
-              </button>
-              <input
-                type="number"
-                aria-label={t.corrector.dropsAriaLabel}
-                min="1"
-                max={maximum}
-                value={drops}
-                onChange={(event) => {
-                  setDrops(event.target.value);
-                }}
-              />
-              <button
-                type="button"
-                aria-label="+"
-                onClick={() =>
-                  setDrops(String(Math.min(maximum, (Number(drops) || 0) + 1)))
-                }
-              >
-                +
-              </button>
-            </span>
-          </div>
           <div
             ref={filterGroup}
             className="correction-filters"
@@ -1171,6 +1130,7 @@ export function Corrector({
           >
             <Pipette size={18} aria-hidden="true" /> {t.corrector.calcBtn}
           </button>
+          </div>
         </div>
 
         {ownedOnlyOverride === null && owned.size > 0 && (

@@ -3,11 +3,12 @@ import {
   Check,
   Copy,
   Download,
-  ImagePlus,
+  Layers,
+  Palette,
   RotateCcw,
-  Scissors,
   Sparkles,
   SwatchBook,
+  Upload,
 } from 'lucide-react';
 import { isolateMiniatureSubject } from '../../infrastructure/local-background-removal';
 import {
@@ -75,7 +76,7 @@ export function AiStyles({
   const [activeSource, setActiveSource] = useState<ActiveSource>('local');
   const [viewMode, setViewMode] = useState<ViewMode>('compare');
   const [workerUrl, setWorkerUrl] = useState(readAiWorkerUrl);
-  const [step2Tab, setStep2Tab] = useState<'style' | 'prompt'>('style');
+  const [promptOpen, setPromptOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [busyLocal, setBusyLocal] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
@@ -404,6 +405,59 @@ export function AiStyles({
       ? `IA · ${aiResult.presetLabel}`
       : `Prévia local · ${preset.label}`;
   const isGenerating = busyPhoto || busyAi || (busyLocal && !localUrl);
+  // Ordem da grade no Figma fechado.
+  const presetOrder = [
+    'cel-shading',
+    'nmm',
+    'grimdark',
+    'slapchop',
+    'osl',
+    'toy-pastel',
+  ];
+  const orderedPresets = [...stylePresets].sort(
+    (a, b) => presetOrder.indexOf(a.id) - presetOrder.indexOf(b.id),
+  );
+  const hasAiResult = Boolean(aiResult && activeSource === 'ai');
+  // Cores do estudo lidas sozinhas da imagem exibida (faixa + paleta).
+  useEffect(() => {
+    if (!source || !displayedResultUrl || isGenerating) return;
+    if (studyTones?.url === displayedResultUrl) return;
+    const timer = window.setTimeout(
+      () => void readStudyTones(displayedResultUrl),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+    // readStudyTones é estável o bastante; a chave é a URL exibida.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayedResultUrl, isGenerating, source]);
+
+  const generateButton = (
+    <button
+      type="button"
+      className={
+        hasAiResult
+          ? 'tool-secondary ai-btn-generate'
+          : 'tool-primary ai-btn-generate'
+      }
+      disabled={
+        !source ||
+        busyPhoto ||
+        busyLocal ||
+        busyAi ||
+        exceedsAiAspectRatio ||
+        Boolean(turnstileSiteKey && !turnstileToken)
+      }
+      aria-describedby="ai-upload-destination"
+      onClick={() => void handleGenerateAi()}
+    >
+      <Sparkles size={16} aria-hidden="true" />
+      {busyAi
+        ? t.aiStyles.imaginingBtn
+        : hasAiResult
+          ? 'Gerar de novo'
+          : 'Gerar estudo'}
+    </button>
+  );
 
   return (
     <div className="tool-page ai-styles-page">
@@ -413,74 +467,32 @@ export function AiStyles({
         guide={moduleGuides.aiStyles}
       />
 
-      <div className="ai-styles-workbench">
-        <div className="ai-styles-controls">
-          <section
-            className="tool-surface ai-styles-card"
-            aria-label="Foto da peça"
-          >
-            <div className="studio-card-head">
-              <h2>{t.aiStyles.step1Title}</h2>
-            </div>
-
-            {source ? (
-              <div className="ai-styles-photo-bar">
-                <div className="ai-styles-photo-meta">
-                  <img
-                    className="ai-styles-photo-thumb"
-                    src={source.previewUrl}
-                    alt=""
-                  />
-                  <div className="ai-styles-photo-text">
-                    <strong title={source.fileName}>{source.fileName}</strong>
-                    <small>
-                      {source.width} × {source.height} px
-                    </small>
-                  </div>
-                </div>
-                <div className="pg-actions pg-actions--pair ai-styles-photo-actions">
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    disabled={isolating || busyPhoto}
-                    onClick={() => void handleIsolateBackground()}
-                  >
-                    <Scissors size={15} aria-hidden="true" />{' '}
-                    {isolating
-                      ? t.imageExtractor.isolatingBtn
-                      : t.imageExtractor.isolateBtn}
-                  </button>
-                  <label className="image-upload is-loaded">
-                    <span className="image-upload-badge" aria-hidden="true">
-                      <ImagePlus size={16} />
-                    </span>
-                    <strong>{t.aiStyles.changePhoto}</strong>
-                    <input
-                      type="file"
-                      aria-label="Foto da miniatura ou peça"
-                      accept="image/png,image/jpeg,image/webp,image/*"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) void handleFileSelect(file);
-                        event.target.value = '';
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <div className="ai-styles-upload-stack">
-                <p className="muted upload-privacy-note">
-                  {t.aiStyles.privacyBeforeUpload}
-                </p>
-                <label className="image-upload ai-styles-upload-compact">
-                  <span className="image-upload-badge" aria-hidden="true">
-                    <ImagePlus size={22} />
-                  </span>
-                  <strong>{t.aiStyles.pickPhoto}</strong>
-                  <small>{t.aiStyles.photoHint}</small>
+      <div
+        className={`ai-styles-workbench ${!source ? 'is-empty' : ''} ${
+          busyAi ? 'is-generating' : ''
+        }`}
+      >
+        <section
+          className="tool-surface ai-styles-card ai-step-photo"
+          aria-label="Foto da peça"
+          inert={busyAi ? true : undefined}
+        >
+          <h2>{t.aiStyles.step1Title}</h2>
+          {source ? (
+            <>
+              <img
+                className="ai-styles-photo-main"
+                src={source.previewUrl}
+                alt={t.aiStyles.originalAlt}
+                title={`${source.fileName} · ${source.width} × ${source.height} px`}
+              />
+              <div className="ai-styles-photo-actions">
+                <label className="tool-secondary ai-change-photo">
+                  <RotateCcw size={16} aria-hidden="true" />
+                  <strong>{t.aiStyles.changePhoto}</strong>
                   <input
                     type="file"
+                    className="sr-only"
                     aria-label="Foto da miniatura ou peça"
                     accept="image/png,image/jpeg,image/webp,image/*"
                     onChange={(event) => {
@@ -493,367 +505,458 @@ export function AiStyles({
                 <button
                   type="button"
                   className="tool-secondary"
-                  disabled={busyPhoto}
-                  onClick={() => {
-                    void loadSamplePhotoFile(
-                      '/artwork/home-hero-480.webp',
-                      'busto-orc-exemplo.webp',
-                    )
-                      .then(handleFileSelect)
-                      .catch(() =>
-                        setErrorMessage(t.aiStyles.samplePhotoError),
-                      );
-                  }}
+                  disabled={isolating || busyPhoto}
+                  onClick={() => void handleIsolateBackground()}
                 >
-                  <Sparkles size={14} aria-hidden="true" />{' '}
-                  {t.common.trySamplePhoto}
+                  <Layers size={16} aria-hidden="true" />{' '}
+                  {isolating
+                    ? t.imageExtractor.isolatingBtn
+                    : t.imageExtractor.isolateBtn}
                 </button>
               </div>
-            )}
-          </section>
-
-          <section
-            className="tool-surface ai-styles-card"
-            aria-label="Estilo e geração"
-          >
-            <div className="studio-card-head">
-              <h2>{t.aiStyles.step2Title}</h2>
-              <div className="ai-styles-head-actions">
-                {(source || note || presetId !== stylePresets[0]!.id) && (
-                  <button
-                    type="button"
-                    className="tool-text-action ai-styles-reset-btn"
-                    onClick={resetAiStyles}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div
-              className="tool-modes ai-step2-tabs"
-              role="group"
-              aria-label={t.aiStyles.step2Title}
-            >
-              <button
-                type="button"
-                aria-pressed={step2Tab === 'style'}
-                onClick={() => setStep2Tab('style')}
-              >
-                Estilos
-              </button>
-              <button
-                type="button"
-                aria-pressed={step2Tab === 'prompt'}
-                onClick={() => setStep2Tab('prompt')}
-              >
-                {t.aiStyles.promptSummary}
-              </button>
-            </div>
-
-            {step2Tab === 'style' ? (
-              <>
-                <div
-                  className="ai-style-presets"
-                  role="group"
-                  aria-label={t.aiStyles.step2Title}
-                  onKeyDown={(event) => handleArrowFocus(event)}
-                >
-                  {stylePresets.map((item) => {
-                    const localized = t.aiStyles.presets[item.id];
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className="ai-style-preset"
-                        aria-pressed={preset.id === item.id}
-                        onClick={() => selectPreset(item.id)}
-                      >
-                        <img
-                          className="ai-style-preset-thumb"
-                          src={item.image}
-                          alt=""
-                          width={240}
-                          height={150}
-                          loading="lazy"
-                        />
-                        <span className="ai-style-preset-head">
-                          <strong>{localized.label}</strong>
-                          <small>{localized.subtitle}</small>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="ai-styles-note">
-                  {t.aiStyles.presets[preset.id].description}
-                </p>
-
-                <label className="ai-styles-field">
-                  <span>{t.aiStyles.noteLabel}</span>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    placeholder={t.aiStyles.notePlaceholder}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </label>
-              </>
-            ) : (
-              <div className="ai-worker-body">
-                <div className="ai-worker-prompt-head">
-                  <span>Prompt</span>
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={() => void handleCopyPrompt()}
-                  >
-                    {copiedPrompt ? (
-                      <>
-                        <Check size={14} aria-hidden="true" />{' '}
-                        {t.aiStyles.copiedPrompt}
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={14} aria-hidden="true" />{' '}
-                        {t.aiStyles.copyPrompt}
-                      </>
-                    )}
-                  </button>
-                </div>
-                <textarea
-                  aria-label={t.aiStyles.promptAria}
-                  rows={4}
-                  readOnly
-                  value={fullPrompt}
-                />
-                <p className="ai-styles-note">{t.aiStyles.aiLimitNote}</p>
-
-                <div className="ai-worker-advanced">
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    aria-expanded={advancedOpen}
-                    onClick={() => setAdvancedOpen((open) => !open)}
-                  >
-                    {t.aiStyles.advancedShow}
-                  </button>
-                  {advancedOpen && (
-                    <div className="ai-worker-advanced-fields">
-                      <label className="ai-styles-field">
-                        <span>{t.aiStyles.workerUrlLabel}</span>
-                        <input
-                          type="url"
-                          placeholder={defaultAiWorkerUrl}
-                          value={workerUrl}
-                          onChange={(event) => {
-                            const next = event.target.value;
-                            setWorkerUrl(next);
-                            saveAiWorkerUrl(next);
-                          }}
-                        />
-                      </label>
-                      {isCustomWorker && (
-                        <button
-                          type="button"
-                          className="tool-secondary"
-                          onClick={() => {
-                            setWorkerUrl(defaultAiWorkerUrl);
-                            saveAiWorkerUrl('');
-                          }}
-                        >
-                          {t.aiStyles.restoreWorker}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {turnstileSiteKey && (
-              <div className="ai-turnstile">
-                <span className="ai-turnstile-label">
-                  {t.aiStyles.turnstileLabel}
-                </span>
-                <TurnstileWidget
-                  siteKey={turnstileSiteKey}
-                  language={prefs.language}
-                  resetSignal={turnstileResetSignal}
-                  onToken={(token) => {
-                    setTurnstileToken(token);
-                    setTurnstileState('ready');
-                  }}
-                  onExpire={() => {
-                    setTurnstileToken('');
-                    setTurnstileState('expired');
-                  }}
-                  onError={() => {
-                    setTurnstileToken('');
-                    setTurnstileState('error');
-                  }}
-                />
-                <p
-                  className="ai-styles-note"
-                  role={turnstileState === 'error' ? 'alert' : undefined}
-                >
-                  {turnstileState === 'expired'
-                    ? t.aiStyles.turnstileExpired
-                    : turnstileState === 'error'
-                      ? t.aiStyles.turnstileError
-                      : t.aiStyles.turnstileHint}
-                </p>
-                {(turnstileState === 'expired' ||
-                  turnstileState === 'error') && (
-                  <button
-                    type="button"
-                    className="tool-secondary"
-                    onClick={resetTurnstile}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" />{' '}
-                    {t.aiStyles.turnstileRetry}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {exceedsAiAspectRatio && (
-              <p className="ai-styles-note" role="alert">
-                {t.aiStyles.aspectRatioExceeded}
+              <p className="ai-styles-note">
+                Prévia local. Gerar com IA envia a foto para processamento.
               </p>
-            )}
-            <div
-              className={
-                busyAi
-                  ? 'pg-actions pg-actions--pair ai-style-actions'
-                  : 'pg-actions ai-style-actions'
-              }
-            >
+            </>
+          ) : (
+            <label className="ai-styles-upload">
+              <span className="ai-styles-upload-center">
+                <Upload size={22} aria-hidden="true" />
+                <strong>Enviar foto da miniatura</strong>
+                <small>Foto ou peça 3D · até 15 MB</small>
+              </span>
+              <span className="ai-styles-note">
+                Prévia local. Gerar com IA envia a foto para processamento.
+              </span>
+              <span className="tool-primary ai-styles-upload-btn">
+                Enviar foto
+              </span>
+              <input
+                type="file"
+                className="sr-only"
+                aria-label="Foto da miniatura ou peça"
+                accept="image/png,image/jpeg,image/webp,image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void handleFileSelect(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </section>
+
+        <section
+          className="tool-surface ai-styles-card ai-step-style"
+          aria-label="Estilo e geração"
+          inert={busyAi ? true : undefined}
+        >
+          <div className="ai-styles-card-head">
+            <h2>{t.aiStyles.step2Title}</h2>
+            {(source || note || presetId !== stylePresets[0]!.id) && (
               <button
                 type="button"
-                className="tool-primary ai-btn-generate"
-                disabled={
-                  !source ||
-                  busyPhoto ||
-                  busyLocal ||
-                  busyAi ||
-                  exceedsAiAspectRatio ||
-                  Boolean(turnstileSiteKey && !turnstileToken)
-                }
-                aria-describedby="ai-upload-destination"
-                onClick={() => void handleGenerateAi()}
+                className="tool-text-action ai-styles-reset-btn"
+                onClick={resetAiStyles}
               >
-                <Sparkles size={16} aria-hidden="true" />
-                {busyAi ? t.aiStyles.imaginingBtn : t.aiStyles.imagineBtn}
+                <RotateCcw size={14} aria-hidden="true" /> {t.common.reset}
               </button>
-              {busyAi && (
+            )}
+          </div>
+          <div
+            className="ai-style-presets"
+            role="group"
+            aria-label={t.aiStyles.step2Title}
+            onKeyDown={(event) => handleArrowFocus(event)}
+          >
+            {orderedPresets.map((item) => {
+              const localized = t.aiStyles.presets[item.id];
+              const selected = preset.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="ai-style-preset"
+                  aria-pressed={selected}
+                  onClick={() => selectPreset(item.id)}
+                >
+                  <span className="ai-style-preset-media">
+                    <img
+                      className="ai-style-preset-thumb"
+                      src={item.image}
+                      alt=""
+                      width={240}
+                      height={240}
+                      loading="lazy"
+                    />
+                    {selected && (
+                      <span
+                        className="ai-style-preset-check"
+                        aria-hidden="true"
+                      >
+                        <Check size={16} />
+                      </span>
+                    )}
+                  </span>
+                  <strong>{localized.label}</strong>
+                </button>
+              );
+            })}
+          </div>
+          <label className="ai-styles-field">
+            <span>{t.aiStyles.noteLabel}</span>
+            <input
+              type="text"
+              maxLength={140}
+              placeholder={t.aiStyles.notePlaceholder}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="tool-secondary ai-prompt-toggle"
+            aria-expanded={promptOpen}
+            onClick={() => setPromptOpen((open) => !open)}
+          >
+            {t.aiStyles.promptSummary}
+          </button>
+          {promptOpen && (
+            <div className="ai-worker-body">
+              <div className="ai-worker-prompt-head">
+                <span>Prompt</span>
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={() => {
-                    aiAbortRef.current?.abort();
-                    setBusyAi(false);
-                    setStatusMessage(t.common.close);
-                  }}
+                  onClick={() => void handleCopyPrompt()}
                 >
-                  {t.common.cancel}
+                  {copiedPrompt ? (
+                    <>
+                      <Check size={14} aria-hidden="true" />{' '}
+                      {t.aiStyles.copiedPrompt}
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} aria-hidden="true" />{' '}
+                      {t.aiStyles.copyPrompt}
+                    </>
+                  )}
                 </button>
-              )}
-            </div>
-            <p className="ai-styles-note" id="ai-upload-destination">
-              {t.aiStyles.autoPreviewHint}{' '}
-              {isCustomWorker ? workerUrl : 'Cloudflare Workers AI'}.
-            </p>
-          </section>
-        </div>
-
-        <section
-          className="tool-surface ai-styles-stage"
-          aria-label={t.aiStyles.stageTitle}
-        >
-          <div className="studio-card-head">
-            <h2>{t.aiStyles.stageTitle}</h2>
-            {source && (
-              <div className="ai-styles-stage-controls">
-                <div
-                  className="tool-modes"
-                  role="group"
-                  aria-label={t.aiStyles.stageTitle}
-                  onKeyDown={(event) => handleArrowFocus(event)}
+              </div>
+              <textarea
+                aria-label={t.aiStyles.promptAria}
+                rows={4}
+                readOnly
+                value={fullPrompt}
+              />
+              <p className="ai-styles-note">{t.aiStyles.aiLimitNote}</p>
+              <div className="ai-worker-advanced">
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-expanded={advancedOpen}
+                  onClick={() => setAdvancedOpen((open) => !open)}
                 >
-                  {(
-                    [
-                      ['compare', t.aiStyles.viewCompare],
-                      ['result', t.aiStyles.viewResult],
-                      ['original', t.aiStyles.viewOriginal],
-                    ] as const
-                  ).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={viewMode === mode}
-                      onClick={() => setViewMode(mode)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {aiResult && (
-                  <div
-                    className="tool-modes"
-                    role="group"
-                    aria-label={t.aiStyles.sourceAi}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={activeSource === 'local'}
-                      onClick={() => setActiveSource('local')}
-                    >
-                      {t.aiStyles.sourceLocal}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={activeSource === 'ai'}
-                      onClick={() => setActiveSource('ai')}
-                    >
-                      {t.aiStyles.sourceAi}
-                    </button>
+                  {t.aiStyles.advancedShow}
+                </button>
+                {advancedOpen && (
+                  <div className="ai-worker-advanced-fields">
+                    <label className="ai-styles-field">
+                      <span>{t.aiStyles.workerUrlLabel}</span>
+                      <input
+                        type="url"
+                        placeholder={defaultAiWorkerUrl}
+                        value={workerUrl}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setWorkerUrl(next);
+                          saveAiWorkerUrl(next);
+                        }}
+                      />
+                    </label>
+                    {isCustomWorker && (
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={() => {
+                          setWorkerUrl(defaultAiWorkerUrl);
+                          saveAiWorkerUrl('');
+                        }}
+                      >
+                        {t.aiStyles.restoreWorker}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-          </div>
-
-          {errorMessage && (
-            <p className="ai-styles-alert" role="alert">
-              {errorMessage}
-            </p>
+            </div>
           )}
-          {statusMessage && !errorMessage && !isGenerating && (
-            <p className="ai-styles-status" role="status">
-              {statusMessage}
-            </p>
-          )}
+        </section>
 
+        <section
+          className={`ai-step-result ${!source ? 'is-empty' : 'tool-surface ai-styles-card'}`}
+          aria-label={t.aiStyles.stageTitle}
+        >
           {!source ? (
             <div className="ai-styles-empty">
-              <h3>{t.aiStyles.emptyTitle}</h3>
-              <p>{t.aiStyles.emptyDesc}</p>
+              <Palette size={28} aria-hidden="true" />
+              <h2>Envie primeiro uma foto</h2>
+              <p>
+                Envie primeiro uma foto da miniatura ou peça 3D para gerar o
+                estudo.
+              </p>
+              <button
+                type="button"
+                className="tool-secondary ai-sample-btn"
+                disabled={busyPhoto}
+                onClick={() => {
+                  void loadSamplePhotoFile(
+                    '/artwork/home-hero-480.webp',
+                    'busto-orc-exemplo.webp',
+                  )
+                    .then(handleFileSelect)
+                    .catch(() => setErrorMessage(t.aiStyles.samplePhotoError));
+                }}
+              >
+                Usar foto de exemplo
+              </button>
+              {errorMessage && (
+                <p className="ai-styles-alert" role="alert">
+                  {errorMessage}
+                </p>
+              )}
             </div>
           ) : (
             <>
+              <h2>3 · {hasAiResult ? 'Resultado com IA' : 'Prévia local'}</h2>
+              {errorMessage && (
+                <p className="ai-styles-alert" role="alert">
+                  {errorMessage}
+                </p>
+              )}
+              {statusMessage && !errorMessage && !isGenerating && (
+                <p className="ai-styles-status" role="status">
+                  {statusMessage}
+                </p>
+              )}
+              <figure className="ai-styles-main-frame">
+                <div className="ai-styles-media-slot">
+                  <img
+                    className={isGenerating ? 'is-ghost' : undefined}
+                    src={
+                      viewMode === 'original'
+                        ? source.previewUrl
+                        : displayedResultUrl || source.previewUrl
+                    }
+                    alt={
+                      isGenerating
+                        ? ''
+                        : viewMode === 'original'
+                          ? t.aiStyles.originalAlt
+                          : t.aiStyles.studyAlt.replace('{preset}', presetLabel)
+                    }
+                    loading="eager"
+                  />
+                  {isGenerating && (
+                    <>
+                      <div
+                        className="ai-styles-loading-sheen"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="ai-styles-loading-pill"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <Sparkles
+                          className="ai-styles-loading-icon"
+                          size={16}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {busyAi
+                            ? (t.aiStyles.loadingStages[aiStageIndex] ??
+                              t.aiStyles.loadingStages[0])
+                            : t.aiStyles.loadingLocal}
+                        </span>
+                        <span
+                          className="ai-styles-loading-track"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+                <figcaption>
+                  {busyAi
+                    ? t.aiStyles.generatingTitle.replace(
+                        '{preset}',
+                        presetLabel,
+                      )
+                    : viewMode === 'original'
+                      ? t.aiStyles.originalLabel
+                      : displayedResultLabel}
+                </figcaption>
+              </figure>
+
               <div
-                className={
-                  viewMode === 'compare'
-                    ? 'ai-styles-gallery is-compare'
-                    : 'ai-styles-gallery'
-                }
+                className="tool-modes ai-view-modes"
+                role="group"
+                aria-label={t.aiStyles.stageTitle}
+                onKeyDown={(event) => handleArrowFocus(event)}
               >
-                {(viewMode === 'compare' || viewMode === 'original') && (
+                {(
+                  [
+                    ['compare', t.aiStyles.viewCompare],
+                    ['result', t.aiStyles.viewResult],
+                    ['original', t.aiStyles.viewOriginal],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={viewMode === mode}
+                    onClick={() => setViewMode(mode)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {aiResult && (
+                <div
+                  className="tool-modes ai-source-modes"
+                  role="group"
+                  aria-label={t.aiStyles.sourceAi}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={activeSource === 'local'}
+                    onClick={() => setActiveSource('local')}
+                  >
+                    {t.aiStyles.sourceLocal}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeSource === 'ai'}
+                    onClick={() => setActiveSource('ai')}
+                  >
+                    {t.aiStyles.sourceAi}
+                  </button>
+                </div>
+              )}
+
+              <ul
+                className="ai-study-swatch-strip"
+                aria-label="Cores principais do estudo"
+              >
+                {(studyTones?.url === displayedResultUrl
+                  ? studyTones.tones
+                  : []
+                ).map((tone) => (
+                  <li
+                    key={tone.label + tone.hex}
+                    style={{ background: tone.hex }}
+                    title={`${tone.label} ${tone.hex.toUpperCase()}`}
+                  >
+                    <span className="sr-only">
+                      {tone.label} {tone.hex.toUpperCase()}
+                    </span>
+                  </li>
+                ))}
+                {(!studyTones || studyTones.url !== displayedResultUrl) &&
+                  [0, 1, 2, 3, 4].map((index) => (
+                    <li key={index} className="is-pending" aria-hidden="true" />
+                  ))}
+              </ul>
+
+              {turnstileSiteKey && (
+                <div className="ai-turnstile">
+                  <span className="ai-turnstile-label">
+                    {t.aiStyles.turnstileLabel}
+                  </span>
+                  <TurnstileWidget
+                    siteKey={turnstileSiteKey}
+                    language={prefs.language}
+                    resetSignal={turnstileResetSignal}
+                    onToken={(token) => {
+                      setTurnstileToken(token);
+                      setTurnstileState('ready');
+                    }}
+                    onExpire={() => {
+                      setTurnstileToken('');
+                      setTurnstileState('expired');
+                    }}
+                    onError={() => {
+                      setTurnstileToken('');
+                      setTurnstileState('error');
+                    }}
+                  />
+                  <p
+                    className="ai-styles-note"
+                    role={turnstileState === 'error' ? 'alert' : undefined}
+                  >
+                    {turnstileState === 'expired'
+                      ? t.aiStyles.turnstileExpired
+                      : turnstileState === 'error'
+                        ? t.aiStyles.turnstileError
+                        : t.aiStyles.turnstileHint}
+                  </p>
+                  {(turnstileState === 'expired' ||
+                    turnstileState === 'error') && (
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={resetTurnstile}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />{' '}
+                      {t.aiStyles.turnstileRetry}
+                    </button>
+                  )}
+                </div>
+              )}
+              {exceedsAiAspectRatio && (
+                <p className="ai-styles-note" role="alert">
+                  {t.aiStyles.aspectRatioExceeded}
+                </p>
+              )}
+
+              <div className="ai-generate-row">{generateButton}</div>
+              <p
+                className="ai-styles-note ai-upload-destination"
+                id="ai-upload-destination"
+              >
+                A prévia local aparece sozinha ao trocar de estilo. Gerar estudo
+                envia a foto redimensionada para{' '}
+                {isCustomWorker ? workerUrl : 'Cloudflare Workers AI'}.
+              </p>
+
+              {busyAi && (
+                <div className="ai-generating-block" role="status">
+                  <p>
+                    {t.aiStyles.loadingStages[aiStageIndex] ??
+                      'Imaginando o estudo…'}
+                  </p>
+                  <span className="ai-generating-bar" aria-hidden="true" />
+                  <p className="ai-styles-note">
+                    Controles pausados enquanto gera. Cancelar volta sem perder
+                    a foto nem o estilo.
+                  </p>
+                  <button
+                    type="button"
+                    className="tool-secondary ai-cancel-btn"
+                    onClick={() => {
+                      aiAbortRef.current?.abort();
+                      setBusyAi(false);
+                      setStatusMessage(t.common.close);
+                    }}
+                  >
+                    {t.common.cancel}
+                  </button>
+                </div>
+              )}
+
+              {viewMode === 'compare' && aiResult && (
+                <div className="ai-styles-gallery is-compare">
                   <figure className="ai-styles-frame">
                     <div className="ai-styles-media-slot">
                       <img
@@ -862,172 +965,93 @@ export function AiStyles({
                         loading="eager"
                       />
                     </div>
-                    <figcaption>
-                      <span>{t.aiStyles.originalLabel}</span>
-                      <span>{source.fileName}</span>
-                    </figcaption>
+                    <figcaption>{t.aiStyles.originalLabel}</figcaption>
                   </figure>
-                )}
-
-                {(viewMode === 'compare' || viewMode === 'result') && (
-                  <figure
-                    className={
-                      isGenerating
-                        ? 'ai-styles-frame is-loading'
-                        : 'ai-styles-frame'
-                    }
-                  >
+                  <figure className="ai-styles-frame">
                     <div className="ai-styles-media-slot">
-                      {(displayedResultUrl || source.previewUrl) && (
-                        <img
-                          className={isGenerating ? 'is-ghost' : undefined}
-                          src={displayedResultUrl || source.previewUrl}
-                          alt={
-                            isGenerating
-                              ? ''
-                              : t.aiStyles.studyAlt.replace(
-                                  '{preset}',
-                                  presetLabel,
-                                )
-                          }
-                          loading="eager"
-                        />
-                      )}
-                      {isGenerating && (
-                        <>
-                          <div
-                            className="ai-styles-loading-sheen"
-                            aria-hidden="true"
-                          />
-                          <div
-                            className="ai-styles-loading-pill"
-                            role="status"
-                            aria-live="polite"
-                          >
-                            <Sparkles
-                              className="ai-styles-loading-icon"
-                              size={16}
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {busyAi
-                                ? (t.aiStyles.loadingStages[aiStageIndex] ??
-                                  t.aiStyles.loadingStages[0])
-                                : t.aiStyles.loadingLocal}
-                            </span>
-                            <span
-                              className="ai-styles-loading-track"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </>
-                      )}
+                      <img
+                        src={displayedResultUrl || source.previewUrl}
+                        alt={t.aiStyles.studyAlt.replace(
+                          '{preset}',
+                          presetLabel,
+                        )}
+                        loading="eager"
+                      />
                     </div>
-                    <figcaption>
-                      <span>
-                        {busyAi
-                          ? t.aiStyles.generatingTitle.replace(
-                              '{preset}',
-                              presetLabel,
-                            )
-                          : displayedResultLabel}
-                      </span>
-                    </figcaption>
+                    <figcaption>Estudo</figcaption>
                   </figure>
-                )}
-              </div>
-
-              <div className="ai-styles-footer">
-                <p className="ai-styles-disclaimer">
-                  {t.aiStyles.footerDisclaimer}
-                </p>
-                <div className="pg-actions pg-actions--row ai-styles-footer-actions">
-                  {(displayedResultUrl || source.previewUrl) &&
-                    !isGenerating && (
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        disabled={readingTones}
-                        onClick={() =>
-                          void readStudyTones(
-                            displayedResultUrl || source.previewUrl,
-                          )
-                        }
-                      >
-                        <SwatchBook size={16} aria-hidden="true" />{' '}
-                        {readingTones ? 'Lendo cores…' : 'Tintas deste estudo'}
-                      </button>
-                    )}
-                  {onExtractPalette &&
-                    (displayedResultUrl || source.previewUrl) &&
-                    !isGenerating && (
-                      <button
-                        type="button"
-                        className="tool-secondary"
-                        onClick={() =>
-                          onExtractPalette({
-                            dataUrl: displayedResultUrl || source.previewUrl,
-                            fileName: `${preset.id}-${source.fileName}`,
-                          })
-                        }
-                      >
-                        <SwatchBook size={16} aria-hidden="true" />{' '}
-                        {t.aiStyles.extractPaletteBtn}
-                      </button>
-                    )}
-                  {displayedResultUrl && !isGenerating && (
-                    <a
-                      className="tool-secondary"
-                      href={displayedResultUrl}
-                      download={`estudo-${preset.id}.png`}
-                    >
-                      <Download size={16} aria-hidden="true" />{' '}
-                      {t.aiStyles.downloadStudy}
-                    </a>
-                  )}
                 </div>
-              </div>
+              )}
               {studyTones &&
-                studyTones.url ===
-                  (displayedResultUrl || source.previewUrl) && (
-                  <div className="ai-study-tones">
-                    {studyTones.tones.length ? (
-                      <>
-                        <ul
-                          className="ai-study-tone-strip"
-                          aria-label="Cores principais do estudo"
-                        >
-                          {studyTones.tones.map((tone) => (
-                            <li key={tone.label + tone.hex}>
-                              <span
-                                style={{ background: tone.hex }}
-                                aria-hidden="true"
-                              />
-                              <strong>{tone.label}</strong>
-                              <small>{tone.hex.toUpperCase()}</small>
-                            </li>
-                          ))}
-                        </ul>
-                        <PaletteActions
-                          tones={studyTones.tones}
-                          paletteName={`Estudo IA · ${presetLabel}`}
-                          baseHex={studyTones.tones[0]!.hex}
-                          onOpenAtelier={onOpenAtelier}
-                          onOpenBudget={onOpenBudget}
-                          onOpenWishlist={onOpenWishlist}
-                        />
-                      </>
-                    ) : (
-                      <p className="muted" role="status">
-                        Não deu para ler as cores deste estudo aqui. Use Extrair
-                        paleta para abrir a imagem no extrator.
-                      </p>
-                    )}
-                  </div>
+                studyTones.url === displayedResultUrl &&
+                studyTones.tones.length > 0 && (
+                  <p className="ai-styles-note">
+                    Cores do estudo com nome e hex:{' '}
+                    {studyTones.tones
+                      .map((tone) => `${tone.label} ${tone.hex.toUpperCase()}`)
+                      .join(', ')}
+                    .
+                  </p>
                 )}
             </>
           )}
         </section>
+
+        {source &&
+          studyTones &&
+          studyTones.url === displayedResultUrl &&
+          studyTones.tones.length > 0 && (
+            <section
+              className="tool-surface ai-styles-card ai-study-colors"
+              aria-label="Cores do estudo"
+            >
+              <h2>Cores do estudo</h2>
+              <p className="ai-styles-note">
+                Estudo digital simplificado de luz e paleta.{' '}
+                {t.aiStyles.footerDisclaimer}
+              </p>
+              <div className="ai-study-colors-actions">
+                <PaletteActions
+                  tones={studyTones.tones}
+                  paletteName={`Estudo IA · ${presetLabel}`}
+                  baseHex={studyTones.tones[0]!.hex}
+                  onOpenAtelier={onOpenAtelier}
+                  onOpenBudget={onOpenBudget}
+                  onOpenWishlist={onOpenWishlist}
+                />
+                {onExtractPalette && (
+                  <button
+                    type="button"
+                    className="tool-secondary ai-action-extract"
+                    onClick={() =>
+                      onExtractPalette({
+                        dataUrl: displayedResultUrl || source.previewUrl,
+                        fileName: `${preset.id}-${source.fileName}`,
+                      })
+                    }
+                  >
+                    <SwatchBook size={16} aria-hidden="true" /> Abrir no Extrair
+                    de imagem
+                  </button>
+                )}
+                {displayedResultUrl && !isGenerating && (
+                  <a
+                    className="tool-secondary ai-action-download"
+                    href={displayedResultUrl}
+                    download={`estudo-${preset.id}.png`}
+                  >
+                    <Download size={16} aria-hidden="true" />{' '}
+                    {t.aiStyles.downloadStudy}
+                  </a>
+                )}
+              </div>
+              {readingTones && (
+                <p className="ai-styles-note" role="status">
+                  Lendo cores…
+                </p>
+              )}
+            </section>
+          )}
       </div>
     </div>
   );

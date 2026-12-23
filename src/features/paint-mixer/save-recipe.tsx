@@ -3,8 +3,7 @@ import type { PieceSize } from '../../domain/color/paint-usage';
 import { StudioDialog } from '../../ui/studio-dialog';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Bookmark, X } from 'lucide-react';
-import { AnimatedIcon } from '../../ui/animated-icon';
+import { X } from 'lucide-react';
 import { primers } from '../../domain/color/primer';
 import type { Preparation } from '../../domain/color/dilution';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
@@ -80,7 +79,7 @@ export function SaveRecipe({
           nameInput.current?.focus();
         }}
       >
-        <AnimatedIcon icon={Bookmark} /> {s.button}
+        {s.button}
       </button>
       {savedName && (
         <p className="mix-saved-bar" role="status">

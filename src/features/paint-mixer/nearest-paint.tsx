@@ -1,10 +1,15 @@
 import { useDeferredValue, useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
 import { matchPaints } from '../../domain/color/match';
 import { useCatalogWhenIdle } from '../../infrastructure/use-catalog';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { CatalogStatus } from '../../ui/catalog-status';
 
+/**
+ * Frame principal: uma linha só no pé da prévia,
+ * "Tinta mais próxima: {nome} ›", sem painel competindo.
+ */
 export function NearestPaint({
   hex,
   onFindSimilar,
@@ -24,38 +29,38 @@ export function NearestPaint({
 
   return (
     <section className="mix-nearest" aria-label={np.title}>
-      <div className="mix-nearest-head">
-        <h3>{np.title}</h3>
-        {closest && <p className="muted mix-approx-note">{np.approxNote}</p>}
-      </div>
       <CatalogStatus status={status} retry={retry} />
       {!status && !closest && <p role="status">{np.empty}</p>}
-      {closest && (
-        <div className="mix-nearest-body">
-          <div className="mix-nearest-paint">
+      {closest &&
+        (onFindSimilar ? (
+          <button
+            type="button"
+            className="mix-nearest-line"
+            aria-label={`${np.title}: ${closest.name}, ${formatPaintMeta(closest)}. ${np.approxNote} ${np.findEquivalents}`}
+            onClick={() => onFindSimilar(closest)}
+          >
             <span
-              className="catalog-swatch pg-swatch-fill"
+              className="mix-nearest-swatch"
               style={{ background: closest.hex }}
               aria-hidden="true"
             />
             <span>
-              <strong>{closest.name}</strong>
-              <span className="mix-nearest-meta">
-                {formatPaintMeta(closest)}
-              </span>
+              {np.title}: <strong>{closest.name}</strong>
             </span>
-          </div>
-          {onFindSimilar && (
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={() => onFindSimilar(closest)}
-            >
-              {np.findEquivalents}
-            </button>
-          )}
-        </div>
-      )}
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        ) : (
+          <p className="mix-nearest-line">
+            <span
+              className="mix-nearest-swatch"
+              style={{ background: closest.hex }}
+              aria-hidden="true"
+            />
+            <span>
+              {np.title}: <strong>{closest.name}</strong>
+            </span>
+          </p>
+        ))}
     </section>
   );
 }

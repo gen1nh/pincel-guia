@@ -1,4 +1,5 @@
 import { condorBrushGuide, iwataCleaning, wimpelManual } from './workshop';
+import { ART } from '../../art-data';
 
 export type MaterialComparison = {
   name: string;
@@ -982,6 +983,16 @@ export const academyLibrary: Resource[] = [
   ).values(),
 ];
 
+// Capas do Figma fechado (folhas de assets recortadas em
+// public/artwork/academia). Curso sem capa própria cai na trilha antiga.
+const academyCourseCovers: Record<string, string> = {
+  fundamentos: ART['/artwork/academia/escudo-leao.webp']!,
+  cel: ART['/artwork/academia/cavaleiros.webp']!,
+  realismo: ART['/artwork/academia/anao.webp']!,
+  efeitos: ART['/artwork/academia/cavaleiro-dourado.webp']!,
+  materiais: ART['/artwork/academia/pinceis-tintas.webp']!,
+};
+
 export function academyCourseCover(id: string) {
-  return `/artwork/academia/trilhas/${id}.webp`;
+  return academyCourseCovers[id] ?? `/artwork/academia/trilhas/${id}.webp`;
 }

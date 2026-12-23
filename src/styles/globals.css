@@ -83,10 +83,11 @@ small {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 50%);
   --shadow-floating: 0 28px 72px rgb(0 0 0 / 68%);
-  /* Container único do Figma fechado: conteúdo alinhado com a logo e o
-     último botão da nav. 390 -> 16..374, 768 -> 24..744, 1440 -> 32..1408.
-     A largura inclui as margens; acima de 1440 o container para de crescer. */
-  --workspace-width: 90rem;
+  /* Container único do Figma fechado em 23/12/2026: conteúdo máximo de
+     1200px alinhado com a logo e o último botão da nav. 390 -> 16..374,
+     768 -> 24..744, 1440 -> 120..1320. A largura inclui as margens de
+     32px de cada lado; acima de 1264 o container para de crescer. */
+  --workspace-width: 79rem;
   --workspace-gutter: 32px;
 }
 @media (min-width: 801px) {

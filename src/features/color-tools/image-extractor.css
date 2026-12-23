@@ -728,89 +728,309 @@
   font-size: 0.875rem;
 }
 
-/* ===== Fiel ao Figma (área CORES) · Extrair de imagem =====
-   Upload simples centrado sem caixa tracejada, palco largura total,
-   grade de cores 3 colunas com hex embaixo, estado vazio centrado. */
+/* ===== Extrair fiel ao Figma fechado: palco 756 + lateral 420 ===== */
 .color-tool .image-stage {
-  gap: 16px;
+  display: grid;
+  gap: 16px 24px;
+  align-items: start;
   padding: 0;
+  background: transparent;
+}
+@media (min-width: 1000px) {
+  .color-tool .image-stage {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+  .color-tool .image-stage-bar,
+  .color-tool .image-sampling,
+  .color-tool .image-sample-controls,
+  .color-tool .image-drop-hint,
+  .color-tool .image-stage-message,
+  .color-tool .image-crop-actions {
+    grid-column: 1;
+  }
+  .color-tool .image-empty-side,
+  .color-tool .image-selected-panel,
+  .color-tool .image-palette-section {
+    grid-column: 2;
+  }
+  .color-tool .image-selected-panel { grid-row: 1; }
+  .color-tool .image-palette-section { grid-row: 2; }
+  .color-tool .image-empty-side { grid-row: 1 / span 3; }
 }
 .color-tool .image-stage-bar {
   display: grid;
-  gap: 8px;
+  gap: 16px;
+  align-content: start;
 }
-.color-tool .image-upload:not(.is-loaded) {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 8px;
-  width: 100%;
-  padding: 32px 16px;
-  border: 0;
+.color-tool .image-stage.is-empty .image-stage-bar {
+  padding: 16px;
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--ct-surface);
+}
+.color-tool .image-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
   cursor: pointer;
 }
-.color-tool .image-upload:not(.is-loaded) strong {
-  font-size: 1rem;
-  font-weight: 650;
+.color-tool .image-stage.is-empty .image-upload:not(.is-loaded) {
+  min-height: 320px;
+  padding: 16px;
+  border: 1px dashed var(--muted);
+  border-radius: 20px;
+  background: transparent;
 }
-.color-tool .image-upload:not(.is-loaded) small {
-  color: var(--muted);
-  font-size: 0.875rem;
+.color-tool .image-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 .color-tool .image-upload-badge {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  background: transparent;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ct-field);
   color: var(--muted);
 }
-.color-tool .image-stage-bar :is(.tool-secondary, .tool-compact) {
-  width: 100%;
-  justify-content: center;
-  min-height: 44px;
-  border-radius: 12px;
+.color-tool .image-upload small {
+  color: var(--muted);
+  font-weight: 400;
 }
-.color-tool .image-canvas-frame {
+.color-tool .image-stage.is-empty .image-upload small {
+  max-width: 420px;
+}
+.color-tool .image-empty-side {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  align-content: center;
+  min-height: 360px;
+  padding: 16px;
   border-radius: 20px;
-  overflow: hidden;
-  width: 100%;
+  background: var(--ct-surface);
+  text-align: center;
 }
+.color-tool .image-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--ct-field);
+  color: var(--muted);
+}
+.color-tool .image-empty-side p {
+  margin: 0;
+  max-width: 320px;
+}
+.color-tool .image-empty-side > button {
+  width: min(100%, 360px);
+}
+.color-tool .image-sampling {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .image-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 640px;
+  object-fit: contain;
+}
+.color-tool .image-crop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.color-tool .image-crop-actions > button {
+  flex: 1 1 0;
+  max-width: 360px;
+}
+.color-tool .image-crop-actions .image-tool-btn {
+  background: var(--ct-field);
+  color: var(--text);
+}
+.color-tool .image-crop-actions .image-tool-btn[aria-pressed='true'] {
+  background: var(--ct-selection);
+}
+.color-tool .image-sample-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.color-tool .image-sample-controls .tool-modes {
+  flex: 1 1 320px;
+  max-width: 496px;
+}
+.color-tool .image-zoom {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--ct-field);
+}
+.color-tool .image-zoom button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+}
+.color-tool .image-selected-panel,
 .color-tool .image-palette-section {
   display: grid;
   gap: 16px;
+  align-content: start;
   padding: 16px;
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--ct-surface);
+}
+.color-tool .image-selected-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.color-tool .image-selected-swatches > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.color-tool .image-selected-swatch {
+  height: 84px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .image-selected-swatches small {
+  color: var(--muted);
+  white-space: normal;
+}
+.color-tool .image-selected-panel > button {
+  width: 100%;
 }
 .color-tool .image-palette-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 16px 8px;
 }
 .color-tool .image-palette-card {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   padding: 0;
   background: transparent;
-  text-align: start;
-}
-.color-tool .tool-empty {
-  justify-items: center;
+  color: var(--text);
   text-align: center;
-  gap: 12px;
-  padding: 24px 16px;
+  justify-items: stretch;
 }
-.color-tool .image-sample-controls {
+.color-tool .image-palette-swatch {
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .image-palette-card code {
+  font-size: 0.875rem;
+  text-align: center;
+}
+.color-tool .image-palette-card[aria-pressed='true'] .image-palette-swatch {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.color-tool .image-palette-actions {
   display: grid;
   gap: 8px;
 }
-.color-tool .image-zoom-controls {
-  display: flex;
-  gap: 8px;
+.color-tool .image-palette-actions > button {
+  width: 100%;
 }
-.color-tool .image-zoom-controls .tool-secondary {
-  flex: 1;
+.color-tool .image-palette-section > p {
+  margin: 0;
+}
+.color-tool .image-drop-hint,
+.color-tool .image-stage-message {
+  margin: 0;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .color-tool .image-crop-actions > button {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .color-tool .image-palette-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.color-tool .tool-surface.image-stage {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.color-tool .image-stage .image-upload {
+  width: 100%;
+  max-width: none;
+}
+.color-tool .image-stage.is-ready .image-sampling { order: 1; }
+.color-tool .image-stage.is-ready .image-stage-bar { order: 2; }
+.color-tool .image-stage.is-ready .image-sample-controls { order: 3; }
+.color-tool .image-stage.is-ready .image-drop-hint { order: 4; }
+.color-tool .image-stage.is-ready .image-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: stretch;
+}
+.color-tool .image-stage.is-ready .image-stage-bar > .image-upload:first-of-type {
+  flex: 1 1 0;
+  max-width: 360px;
+}
+.color-tool .image-stage.is-ready .image-stage-bar > .image-upload:nth-of-type(2) {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 0;
+}
+.color-tool .image-stage.is-ready .image-crop-actions {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+.color-tool .image-palette-section .image-palette-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 8px;
+}
+.color-tool .image-palette-section .image-palette-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+}
+.color-tool .image-palette-card .image-palette-swatch {
+  width: 100%;
+  height: 64px;
+}
+.color-tool .image-stage.is-empty .image-upload {
+  width: 100%;
+  max-width: none;
 }

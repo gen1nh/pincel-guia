@@ -99,21 +99,24 @@ test('configurable budget shows packages and conditions without internal costs',
   await expect(preview).toContainText('Aprovação por foto antes do envio');
   await expect(preview).not.toContainText('Margem');
   await expect(preview).not.toContainText('Custo total');
-  await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
-  await expect(
-    page.getByRole('button', { name: 'Imprimir proposta' }),
-  ).toBeEnabled();
-  // Closing lives in its own step: margin stays out of Trabalho and
-  // only appears after opening Fechamento, whose inner tabs separate
-  // conditions from actuals; rates are a global action.
+  // Closing lives in its own step: margin and the export actions stay
+  // out of Trabalho and only appear after opening Fechamento, whose
+  // inner tabs separate conditions from actuals; rates are a global
+  // action in the Complemento block.
   await expect(page.getByLabel(/Margem %/)).toBeHidden();
   await page.getByRole('tab', { name: 'Fechamento', exact: true }).click();
   await expect(
     page.getByRole('tab', { name: 'Fechamento e condições comerciais' }),
   ).toBeVisible();
   await expect(page.getByLabel(/Margem %/)).toBeVisible();
+  // As opções de exportação abrem pelo botão Exportar proposta.
+  await page.getByRole('button', { name: 'Exportar proposta' }).click();
+  await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
   await expect(
-    page.getByRole('button', { name: 'Minhas taxas', exact: true }),
+    page.getByRole('button', { name: 'Imprimir proposta' }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Abrir: Minhas taxas', exact: true }),
   ).toBeVisible();
   // Stages are marked rows in the Etapas step.
   await page.getByRole('tab', { name: 'Etapas', exact: true }).click();

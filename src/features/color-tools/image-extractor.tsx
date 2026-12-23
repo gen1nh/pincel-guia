@@ -31,7 +31,7 @@ import {
   readCanvasSample,
   type SampleMode,
 } from './canvas-sample';
-import { formatPaintMeta, type CatalogPaint } from '../../domain/color/catalog';
+import type { CatalogPaint } from '../../domain/color/catalog';
 import { matchPaints } from '../../domain/color/match';
 import { formatMessage, localeCodeFor } from '../../domain/i18n';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
@@ -76,8 +76,8 @@ export type ImageExtractorProps = {
   onMix?: (paints: RecipePaint[]) => void;
   /** @deprecated Results live in the parent; kept for compatibility. */
   onCorrectHex?: (hex: string) => void;
-  /** @deprecated Parent uses the onReadyChange snapshot instead. */
-  onSendToAi?: (image: { dataUrl: string; fileName: string }) => void;
+  onSearchColor?: () => void;
+  onSendToAi?: () => void;
 };
 
 const zoomSteps = [1, 1.5, 2, 3, 4];
@@ -96,6 +96,8 @@ export function ImageExtractor({
   onLivePick,
   onNoTarget,
   onReadyChange,
+  onSearchColor,
+  onSendToAi,
 }: ImageExtractorProps) {
   const { t, prefs } = useStudioPreferences();
   const notify = useStudioNotice();
@@ -160,6 +162,8 @@ export function ImageExtractor({
   );
 
   const picked = target !== undefined ? target : internalPicked;
+  const pickedMatch =
+    picked && paints.length ? matchPaints(picked, paints, 1)[0] : undefined;
   const loupeX = hover?.x ?? point.x;
   const loupeY = hover?.y ?? point.y;
   const showLoupe = ready && !cropping && (hover !== null || dragging);
@@ -564,7 +568,7 @@ export function ImageExtractor({
   return (
     <section
       ref={sectionRef}
-      className={`${stageOnly ? 'image-stage' : 'tool-surface image-stage'}${dragActive ? ' is-drop-active' : ''}`}
+      className={`${stageOnly ? 'image-stage' : 'tool-surface image-stage'}${ready ? ' is-ready' : ' is-empty'}${dragActive ? ' is-drop-active' : ''}`}
       onDragEnter={(event) => {
         if (!event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
@@ -593,6 +597,7 @@ export function ImageExtractor({
       }}
     >
       <div className="image-stage-bar">
+        {!ready && <h2>{t.imageExtractor.referenceLabel}</h2>}
         <label
           className={
             ready ? 'image-upload is-loaded tool-compact' : 'image-upload'
@@ -646,22 +651,6 @@ export function ImageExtractor({
             }}
           />
         </label>
-        {!ready && (
-          <button
-            type="button"
-            className="tool-secondary tool-compact"
-            onClick={() => {
-              void loadSamplePhotoFile(
-                '/artwork/home-hero-480.webp',
-                'busto-orc-exemplo.webp',
-              )
-                .then(load)
-                .catch(() => notify(t.imageExtractor.samplePhotoError, true));
-            }}
-          >
-            <Sparkles size={14} aria-hidden="true" /> {t.common.trySamplePhoto}
-          </button>
-        )}
         {ready && (
           <div className="image-crop-actions">
             {cropping ? (
@@ -725,17 +714,6 @@ export function ImageExtractor({
                 )}
                 <button
                   type="button"
-                  className="image-tool-btn"
-                  disabled={isolating}
-                  onClick={() => void isolateMiniature()}
-                >
-                  <Scissors size={14} aria-hidden="true" />{' '}
-                  {isolating
-                    ? t.imageExtractor.isolatingBtn
-                    : t.imageExtractor.isolateBtn}
-                </button>
-                <button
-                  type="button"
                   className="image-tool-btn image-reset-btn"
                   title={t.common.reset}
                   aria-label={t.common.reset}
@@ -748,6 +726,32 @@ export function ImageExtractor({
           </div>
         )}
       </div>
+
+      {!ready && (
+        <div className="image-empty-side">
+          <span className="image-empty-icon" aria-hidden="true">
+            <ImagePlus size={28} />
+          </span>
+          <h2>{t.imageExtractor.noTarget}</h2>
+          <p className="muted">{t.imageExtractor.fileHint}</p>
+        {!ready && (
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => {
+              void loadSamplePhotoFile(
+                '/artwork/home-hero-480.webp',
+                'busto-orc-exemplo.webp',
+              )
+                .then(load)
+                .catch(() => notify(t.imageExtractor.samplePhotoError, true));
+            }}
+          >
+            <Sparkles size={14} aria-hidden="true" /> {t.common.trySamplePhoto}
+          </button>
+        )}
+        </div>
+      )}
 
       {dragActive && (
         <small className="muted image-drop-hint" role="status">
@@ -1038,41 +1042,44 @@ export function ImageExtractor({
       )}
 
       {ready && (
-        <div className="image-live-strip">
-          {hover ? (
-            <div className="image-live-readout">
-              <span
-                className="image-live-swatch"
-                style={{ background: hover.hex }}
-                aria-hidden="true"
-              />
-              <div>
-                <strong>
-                  {hover.pointerType === 'mouse'
-                    ? t.imageExtractor.underCursor
-                    : t.imageExtractor.selectedPointLabel}{' '}
-                  · <code>{hover.hex.toUpperCase()}</code>
-                </strong>
+        <div className="pg-panel image-selected-panel">
+          <h2>{t.imageExtractor.selectedPointLabel}</h2>
+          {picked ? (
+            <>
+              <div className="image-selected-swatches">
+                <span>
+                  <span
+                    className="image-selected-swatch"
+                    style={{ background: hover?.hex ?? picked }}
+                    aria-hidden="true"
+                  />
+                  <small>{t.imageExtractor.referenceLabel}</small>
+                  <code>{(hover?.hex ?? picked).toUpperCase()}</code>
+                </span>
+                {pickedMatch && (
+                  <span>
+                    <span
+                      className="image-selected-swatch"
+                      style={{ background: pickedMatch.paint.hex }}
+                      aria-hidden="true"
+                    />
+                    <small>{pickedMatch.paint.name}</small>
+                    <code>{pickedMatch.paint.hex.toUpperCase()}</code>
+                  </span>
+                )}
               </div>
-            </div>
-          ) : picked ? (
-            <div className="image-live-readout">
-              <span
-                className="image-live-swatch"
-                style={{ background: picked }}
-                aria-hidden="true"
-              />
-              <div>
-                <strong>
-                  {t.imageExtractor.selectedPointLabel} ·{' '}
-                  <code>{picked.toUpperCase()}</code>
-                </strong>
-              </div>
-            </div>
+              {onSearchColor && (
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={onSearchColor}
+                >
+                  {t.imageExtractor.searchThisColor}
+                </button>
+              )}
+            </>
           ) : (
-            <div className="image-live-hint">
-              <strong>{t.imageExtractor.noTarget}</strong>
-            </div>
+            <p className="muted">{t.imageExtractor.noTarget}</p>
           )}
         </div>
       )}
@@ -1136,27 +1143,43 @@ export function ImageExtractor({
                   aria-pressed={active}
                   onClick={() => selectHex(entry.hex, true)}
                 >
-                  <span className="image-card-chips" aria-hidden="true">
-                    <span style={{ background: entry.hex }} />
-                    {best && <span style={{ background: best.paint.hex }} />}
-                  </span>
-                  <span className="image-card-info">
-                    <strong title={best ? best.paint.name : entry.hex}>
-                      {best ? best.paint.name : entry.hex.toUpperCase()}
-                    </strong>
-                    <small title={best ? formatPaintMeta(best.paint) : role}>
-                      {best
-                        ? `${best.paint.brand}${best.paint.code ? ` · ${best.paint.code}` : ''}`
-                        : role}
-                    </small>
-                    <small>
-                      <code>{entry.hex.toUpperCase()}</code> · {share}
-                    </small>
+                  <span
+                    className="image-palette-swatch"
+                    style={{ background: entry.hex }}
+                    aria-hidden="true"
+                  />
+                  <code>{entry.hex.toUpperCase()}</code>
+                  <span className="sr-only">
+                    {best ? `${best.paint.name} · ${share} · ${role}` : `${share} · ${role}`}
                   </span>
                 </button>
               );
             })}
           </div>
+          <div className="image-palette-actions">
+            <button
+              type="button"
+              className="tool-secondary"
+              disabled={isolating}
+              onClick={() => void isolateMiniature()}
+            >
+              <Scissors size={14} aria-hidden="true" />{' '}
+              {isolating
+                ? t.imageExtractor.isolatingBtn
+                : t.imageExtractor.isolateBtn}
+            </button>
+            {onSendToAi && (
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={onSendToAi}
+              >
+                <Sparkles size={14} aria-hidden="true" />{' '}
+                {t.imageExtractor.sendToAiBtn}
+              </button>
+            )}
+          </div>
+          <p className="muted">{t.imageExtractor.paletteHint}</p>
         </div>
       )}
     </section>

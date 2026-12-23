@@ -205,9 +205,9 @@
   border-radius: var(--radius-control);
   background: var(--field);
 }
-/* Sistema de botão único: um primário preenchido por área (pill 44px),
-   secundário de contorno, chip/filtro de 32px visual com alvo de 44px,
-   ghost para apoio. Complemento nunca compete com a ação principal. */
+/* Sistema de botão único do Figma fechado: raio 10, altura 44, teto de
+   360px de largura, um primário por grupo e primário por último.
+   Complemento nunca compete com a ação principal. */
 .tool-primary,
 .tool-secondary,
 .tool-filter,
@@ -222,7 +222,8 @@
 }
 .tool-primary,
 .tool-secondary {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
+  max-width: 360px;
   padding: var(--space-2) var(--button-padding-inline);
   font-size: 1rem;
 }
@@ -247,9 +248,9 @@
 }
 .tool-filter[aria-pressed='true'],
 .tool-filter[aria-pressed='true']:hover {
-  background: color-mix(in srgb, var(--accent-brand) 16%, var(--field));
+  /* Filtro selecionado demovido: cinza forte, sem laranja competindo. */
+  background: #3a3a40;
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--accent-brand);
 }
 .tool-text-action {
   border-radius: var(--radius-pill);
@@ -334,7 +335,7 @@
   scale: 0.985;
 }
 .tool-secondary {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--selection);
   color: var(--text);
 }
@@ -445,7 +446,7 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(29rem, calc(100% - 32px));
+  width: min(40rem, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   padding: var(--space-6);
   border: 0;

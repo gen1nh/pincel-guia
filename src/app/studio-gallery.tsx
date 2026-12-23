@@ -1,7 +1,6 @@
-import { Youtube } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useCallback, useState } from 'react';
-import { VideoCover, youtubeEmbedUrl, youtubeWatchUrl } from '../ui/media-card';
+import { VideoCover, youtubeEmbedUrl } from '../ui/media-card';
 import { formatMessage } from '../domain/i18n';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
@@ -14,13 +13,6 @@ const studies = [
     techniqueKey: 'drybrush',
   },
   {
-    id: 'batman',
-    video: 'VjUy1T7t6Hg',
-    credit: 'Print&Paint Studio',
-    languageKey: 'es',
-    techniqueKey: 'airbrush',
-  },
-  {
     id: 'goku',
     video: 'wEua0gUq44k',
     credit: 'Pintando Miniaturas',
@@ -28,25 +20,11 @@ const studies = [
     techniqueKey: 'cel',
   },
   {
-    id: 'warhammer',
-    video: 'rz76A0Jpp7E',
-    credit: 'Duncan Rhodes Painting Academy',
-    languageKey: 'en',
-    techniqueKey: 'brush',
-  },
-  {
     id: 'airbrushIntro',
     video: 'JQiF1a0MG4U',
     credit: 'Pintando Miniaturas',
     languageKey: 'pt',
     techniqueKey: 'airbrush',
-  },
-  {
-    id: 'gundam',
-    video: 'BG7vyv0xUno',
-    credit: 'Erik Swinson',
-    languageKey: 'en',
-    techniqueKey: 'cel',
   },
 ] as const;
 
@@ -72,6 +50,7 @@ export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
         {visible.map((study, index) => {
           const studyTitle = t.home.galleryStudyTitles[study.id];
           const studyLanguage = t.home.galleryLanguages[study.languageKey];
+          const studyTechnique = t.home.galleryTechniques[study.techniqueKey];
           return (
             <motion.li
               key={study.id}
@@ -110,20 +89,11 @@ export function StudioGallery({ onAcademy }: { onAcademy: () => void }) {
                   <h3>{studyTitle}</h3>
                   <div className="studio-study-meta">
                     <span>
+                      {studyTechnique} · {t.home.videoLabel}
+                    </span>
+                    <span className="sr-only">
                       {study.credit} · {studyLanguage}
                     </span>
-                    <a
-                      className="studio-study-link"
-                      href={youtubeWatchUrl(study.video)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={formatMessage(t.home.watchYoutubeAria, {
-                        title: studyTitle,
-                      })}
-                    >
-                      <Youtube size={15} aria-hidden="true" />{' '}
-                      {t.home.watchYoutube}
-                    </a>
                   </div>
                 </figcaption>
               </figure>

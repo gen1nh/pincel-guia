@@ -103,12 +103,13 @@
     }
   },
   "footer": {
-    "about": "Free, community-driven, non-profit toolkit for miniature painting study. All videos, PDFs, and paint catalogs credit original authors and link to source materials.",
+    "about": "Free project for studying miniature painting.",
     "navigationTitle": "Navigation",
     "communityTitle": "Author & community",
     "communityCopyPrefix": "Maintained by",
     "communityCopySuffix": "with support from the miniature painting community.",
-    "newTabHint": " (opens in new tab)"
+    "newTabHint": " (opens in new tab)",
+    "languageLabel": "Language"
   },
   "a11y": {
     "triggerLabel": "Accessibility",
@@ -158,10 +159,10 @@
     "heroLine1": "Paint your",
     "heroLine2": "miniatures.",
     "heroLead": "Simulate spectral paint mixes, compare commercial ranges, and plan light and shadow before your first brushstroke.",
-    "trustNote": "100% free · No account · Saved only in this browser",
+    "trustNote": "No account · Recipes saved in this browser",
     "ctaStartMix": "Mix paints",
     "ctaResumeMix": "Resume mix",
-    "ctaFirstMini": "Paint my first miniature",
+    "ctaFirstMini": "First miniature",
     "paletteTitle": "Pick a color",
     "paletteSubtitle": "Compare closest paints across ten catalogs.",
     "paletteSearchButton": "Search paints",
@@ -190,7 +191,13 @@
     "playStudyAria": "Play {title}",
     "watchYoutube": "Watch on YouTube",
     "watchYoutubeAria": "Watch on YouTube: {title}",
-    "galleryAcademy": "See in the Academy"
+    "galleryAcademy": "Watch videos in the Academy",
+    "chooseColorLink": "Choose a color",
+    "adjustColor": "Adjust the color",
+    "extractFromPhoto": "Extract from a photo",
+    "closePicker": "Close picker",
+    "videoLabel": "Video",
+    "presetSteelBlue": "Steel Blue"
   },
   "shortcuts": {
     "lab": {
@@ -1495,11 +1502,7 @@
   "paintCards": {
     "title": "Paint cards",
     "subtitle": "Triad recipes matching the bust above — test drop ratios in Mix paints before brushing on.",
-    "roles": [
-      "Shadow",
-      "Base",
-      "Highlight"
-    ],
+    "roles": ["Shadow", "Base", "Highlight"],
     "openRecipe": "Open recipe",
     "openSr": "Open recipe: {role} for {card} in Mix paints",
     "cards": {
@@ -1539,7 +1542,7 @@
     "benchDesc": "Follow a miniature from primer to highlight and open recipes straight in Mix paints.",
     "roadmapTitle": "Interactive Roadmap",
     "roadmapDesc": "Follow the complete Interactive Roadmap from zero to Cel Shading, NMM, Grimdark, and Airbrush.",
-    "searchPlaceholder": "Search tools, lessons, projects & PDFs",
+    "searchPlaceholder": "Search lessons and tools",
     "searchInputLabel": "Search Pincel Guia",
     "clearSearchLabel": "Clear search",
     "typeLabel": "Content type",
@@ -1556,7 +1559,7 @@
     "searchNoResults": "No results for that search. Try another term or clear the filters.",
     "searchResultsCount": "Showing {shown} of {total} results",
     "searchShowMore": "Show more results",
-    "searchEmptyHint": "Type at least two letters to search studio tools, courses, projects, and PDFs, or pick a shortcut:",
+    "searchEmptyHint": "Type at least two letters to search tools, lessons, projects and PDFs, or open a shortcut:",
     "searchSectionLabel": "Academy search",
     "showingResults": "Showing {shown} of {total} results",
     "noResults": "No results for that search. Try another term or clear the filters.",
@@ -1592,10 +1595,7 @@
       "Wishlist"
     ],
     "searchTools": [
-      [
-        "Mix paints (drop simulator)",
-        "Spectral.js, dilution, airbrush, brush, drops, primer, and save recipes in My studio"
-      ],
+      ["Mix paints", "drop simulator, dilution and primer"],
       [
         "Find paint by color (Acrilex, Vallejo, Citadel)",
         "Paint catalog, closest tone, HEX, and 2- to 4-paint mixes"
@@ -1616,10 +1616,7 @@
         "My paints (stock) and label reader (OCR)",
         "Personal inventory and label reading from a photo"
       ],
-      [
-        "Full color catalog by brand",
-        "Every paint by manufacturer"
-      ],
+      ["Full color catalog by brand", "Every paint by manufacturer"],
       [
         "AI Studio (local preview and Cloudflare Workers AI)",
         "Imagine a miniature in cel shading, grimdark, NMM, OSL, and zenithal"
@@ -1636,7 +1633,15 @@
         "Interactive painting roadmap",
         "Skill tree from zero to cel shading, NMM, and airbrush"
       ]
-    ]
+    ],
+    "filtersLabel": "Filters",
+    "filtersActive": "{count} active",
+    "openResult": "Open",
+    "openPdf": "Open PDF",
+    "noResultsTitle": "No results",
+    "noResultsFiltered": "No results with these filters. Remove the filters to see the original search.",
+    "shortcutOpen": "Open {name}",
+    "shortcutSearch": "Search “{name}”"
   },
   "academyExtra": {
     "modulesRegion": "Academy modules",

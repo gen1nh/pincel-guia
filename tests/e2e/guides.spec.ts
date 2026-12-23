@@ -12,7 +12,12 @@ test('sem guia exposto: só o botão Como funciona', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'Como funciona', exact: true }),
   ).toHaveCount(0);
-  for (const path of ['/laboratorio', '/misturar-tintas', '/estilos-ia']) {
+  // Laboratório é o hub das ferramentas: sem guia próprio.
+  await page.goto('/laboratorio');
+  await expect(
+    page.getByRole('button', { name: 'Como funciona', exact: true }),
+  ).toHaveCount(0);
+  for (const path of ['/misturar-tintas', '/estilos-ia']) {
     await page.goto(path);
     await expect(page.locator('.empty-guide-steps')).toHaveCount(0);
     await expect(
@@ -20,7 +25,7 @@ test('sem guia exposto: só o botão Como funciona', async ({ page }) => {
     ).toBeVisible();
   }
 
-  await page.goto('/laboratorio');
+  await page.goto('/misturar-tintas');
   await page
     .getByRole('button', { name: 'Como funciona', exact: true })
     .click();

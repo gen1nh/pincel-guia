@@ -73,10 +73,7 @@ export function StudioShortcuts({
               />
             </span>
             <span className="lab-tool-copy">
-              <strong>
-                {t.shortcuts[id].title}
-                <ChevronRight size={18} aria-hidden="true" />
-              </strong>
+              <strong>{t.shortcuts[id].title}</strong>
               <small>{t.shortcuts[id].description}</small>
             </span>
           </button>
@@ -100,7 +97,7 @@ export function StudioShortcuts({
                 <strong>{title}</strong>
                 <small>{description}</small>
               </span>
-              <span className="lab-thing-action" aria-hidden="true">
+              <span className="lab-thing-action">
                 {id === 'lab' ? action : <ChevronRight size={20} />}
               </span>
             </button>

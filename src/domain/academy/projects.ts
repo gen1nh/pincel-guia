@@ -582,3 +582,20 @@ export const projectGroups = projectSelections.map((group) => ({
     ),
   })),
 }));
+
+// Destaque de Projetos no Figma fechado: três capas reais por seleção
+// (um representante de cada estilo em Todos). O card do Naruto ainda
+// não tem thumbnail real: entra como placeholder nomeado, sem link e
+// sem contar como vídeo, até a capa verdadeira existir.
+export const featuredProjectIds: Record<string, string[]> = {
+  todos: ['aK_yYlNMOSw', 'jIvVbpwcWOs', 'rz76A0Jpp7E'],
+  anime: ['aK_yYlNMOSw', '1PxdO1C1sS4'],
+};
+
+export const missingCoverProject = {
+  title: 'Naruto com sombra em três tons',
+  meta: 'Anime · Inglês',
+  placeholderTitle: 'Falta capa real',
+  placeholderText:
+    'Thumbnail do vídeo "Naruto com sombra em três tons" entra aqui, sem imagem de outra coisa no lugar.',
+} as const;

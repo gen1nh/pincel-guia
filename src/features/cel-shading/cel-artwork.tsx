@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { GraduationCap, Pipette, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Eye,
+  GraduationCap,
+  Minimize2,
+  Palette,
+  Pipette,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import portrait from './wikipe-tan.svg?url';
 import type { Region, RegionPalettes } from './artwork-colors';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -50,7 +59,10 @@ export default function CelArtwork({
   onFindTone,
   onMixTone,
   onOpenCourse,
-  theaterToggle,
+  theaterMode,
+  onToggleTheater,
+  onReset,
+  canReset,
 }: {
   palettes: RegionPalettes;
   activePalette?: readonly CelPaletteStop[];
@@ -59,7 +71,10 @@ export default function CelArtwork({
   onFindTone?: (hex: string, context: string) => void;
   onMixTone?: (hex: string, label: string) => void;
   onOpenCourse?: () => void;
-  theaterToggle?: ReactNode;
+  theaterMode?: boolean;
+  onToggleTheater?: () => void;
+  onReset?: () => void;
+  canReset?: boolean;
 }) {
   const artworkSpots = spotsByRegion[activeRegion] ?? spotsByRegion.hair!;
   const { t } = useStudioPreferences();
@@ -134,24 +149,6 @@ export default function CelArtwork({
 
   return (
     <figure className="cel-artwork">
-      <div className="cel-artwork-bar">
-        <div className="cel-artwork-meta">
-          <span className="cel-artwork-label">Ilustração 2D · Wikipe-tan</span>
-        </div>
-        <div className="cel-artwork-bar-actions">
-          <button
-            type="button"
-            className="tool-text-action cel-artwork-toggle"
-            disabled={!imageUrl}
-            onClick={() => {
-              setShowOriginal((value) => !value);
-              setPinnedSpot(null);
-            }}
-          >
-            {showOriginal ? 'Aplicar paleta' : 'Ver cores originais'}
-          </button>
-        </div>
-      </div>
       <div
         className="cel-stage"
         style={!imageUrl && !failed ? { aspectRatio: 400 / 342 } : undefined}
@@ -162,7 +159,9 @@ export default function CelArtwork({
           }
         }}
       >
-        {theaterToggle}
+        <span className="cel-region-badge">
+          Região selecionada · {zoneName}
+        </span>
         {imageUrl ? (
           <>
             <div className="cel-stage-canvas">
@@ -297,6 +296,45 @@ export default function CelArtwork({
           </button>
         )}
       </div>
+      <div className="cel-artwork-actions">
+        <button
+          type="button"
+          className="tool-secondary"
+          disabled={!imageUrl}
+          aria-label={showOriginal ? 'Aplicar paleta' : 'Ver cores originais'}
+          onClick={() => {
+            setShowOriginal((value) => !value);
+            setPinnedSpot(null);
+          }}
+        >
+          <Palette size={16} aria-hidden="true" />{' '}
+          {showOriginal ? 'Aplicar paleta' : 'Ver cores'}
+        </button>
+        <button
+          type="button"
+          className="tool-secondary"
+          aria-pressed={Boolean(theaterMode)}
+          onClick={onToggleTheater}
+        >
+          {theaterMode ? (
+            <Minimize2 size={16} aria-hidden="true" />
+          ) : (
+            <Eye size={16} aria-hidden="true" />
+          )}{' '}
+          {theaterMode ? 'Reduzir' : 'Ampliar'}
+        </button>
+        <button
+          type="button"
+          className="tool-secondary"
+          disabled={!canReset}
+          onClick={onReset}
+        >
+          <RotateCcw size={16} aria-hidden="true" /> Reiniciar
+        </button>
+      </div>
+      <p className="cel-artwork-caption">
+        Ilustração de exemplo do Pincel Guia · Wikipe-tan.
+      </p>
       <figcaption>
         <a
           href="https://commons.wikimedia.org/wiki/File:Wikipe-tan_full_length.svg"

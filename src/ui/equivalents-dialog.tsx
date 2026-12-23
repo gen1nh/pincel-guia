@@ -280,7 +280,8 @@ export function EquivalentsDialog({
           className="tool-secondary tool-compact"
           onClick={close}
         >
-          <X size={14} aria-hidden="true" /> {t.common.close}
+          <X size={18} aria-hidden="true" />
+          <span className="sr-only">{t.common.close}</span>
         </button>
       </div>
       {paint && (
@@ -424,48 +425,52 @@ export function PaintDetailDialog({
           className="tool-secondary tool-compact"
           onClick={close}
         >
-          <X size={14} aria-hidden="true" /> {t.common.close}
+          <X size={18} aria-hidden="true" />
+          <span className="sr-only">{t.common.close}</span>
         </button>
       </div>
       {paint && physical && (
         <div className="equivalents-dialog-body paint-detail-body">
-          <div className="paint-detail-swatches" aria-hidden="true">
+          <p className="paint-detail-meta">
+            <span>{formatPaintMeta(paint) || paint.brand}</span>
+          </p>
+          <div className="paint-detail-swatches">
             {target && (
+              <span className="paint-detail-swatch-item">
+                <span
+                  className="paint-detail-swatch"
+                  style={{ background: target }}
+                  aria-hidden="true"
+                />
+                <small>
+                  {formatMessage(t.colorSearch.targetHex, { hex: '' }).trim()}
+                </small>
+                <code>{target.toUpperCase()}</code>
+              </span>
+            )}
+            <span className="paint-detail-swatch-item">
               <span
                 className="paint-detail-swatch"
-                style={{ background: target }}
+                style={{ background: paint.hex }}
+                aria-hidden="true"
               />
-            )}
-            <span
-              className="paint-detail-swatch"
-              style={{ background: paint.hex }}
-            />
-          </div>
-          <p className="paint-detail-meta">
-            <strong>{formatPaintMeta(paint) || paint.brand}</strong>
-            <span>
+              <small>{paint.name}</small>
               <code>{paint.hex.toUpperCase()}</code>
-              {target && (
-                <>
-                  {' · '}
-                  {formatMessage(t.colorSearch.targetHex, {
-                    hex: target.toUpperCase(),
-                  })}
-                </>
-              )}
-              {shownDistance !== undefined && (
-                <>
-                  {' · '}
-                  {closenessText(t, shownDistance)} ·{' '}
-                  {formatMessage(t.colorSearch.distanceLabel, {
-                    distance: formatDistance(shownDistance),
-                  })}
-                </>
-              )}
             </span>
-          </p>
+          </div>
 
           <dl className="paint-detail-facts">
+            {shownDistance !== undefined && (
+              <div>
+                <dt>
+                  {formatMessage(t.colorSearch.distanceLabel, {
+                    distance: '',
+                  }).trim()}
+                  <small>{closenessText(t, shownDistance)}</small>
+                </dt>
+                <dd>{formatDistance(shownDistance)}</dd>
+              </div>
+            )}
             <div>
               <dt>{t.colorSearch.detailFinish}</dt>
               <dd>{paintFinishLabel(t, paint)}</dd>
@@ -489,6 +494,53 @@ export function PaintDetailDialog({
               </dd>
             </div>
           </dl>
+
+            <div className="pg-actions pg-actions--pair paint-detail-pair">
+              {onFindSimilar && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-label={formatMessage(t.brandCatalog.findSimilarLabel, {
+                    name: paint.name,
+                  })}
+                  onClick={() => {
+                    close();
+                    onFindSimilar(paint.hex, paint.name);
+                  }}
+                >
+                  <Search size={16} aria-hidden="true" />
+                  {t.colorSearch.findNearby}
+                </button>
+              )}
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(paint.hex.toUpperCase())
+                    .then(
+                      () => setNotice(t.colorSearch.hexCopied),
+                      () => setNotice(t.colorSearch.copyFailed),
+                    )
+                    .catch(() => setNotice(t.colorSearch.copyFailed));
+                }}
+              >
+                <Copy size={16} aria-hidden="true" /> {t.colorSearch.copyHex}
+              </button>
+              {onUseSession && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  aria-pressed={inSession}
+                  onClick={() => onUseSession(paint)}
+                >
+                  <Check size={16} aria-hidden="true" />
+                  {inSession
+                    ? t.colorSearch.inSessionLabel
+                    : t.colorSearch.useSessionPaint}
+                </button>
+              )}
+            </div>
 
           <section aria-label={t.colorSearch.detailProvenance}>
             <h3>{t.colorSearch.detailProvenance}</h3>
@@ -536,7 +588,7 @@ export function PaintDetailDialog({
             <div className="pg-actions paint-detail-thirds">
               <button
                 type="button"
-                className="tool-primary"
+                className="tool-secondary"
                 aria-pressed={owned.has(paintKey(paint))}
                 aria-label={`${t.colorSearch.markOwned}: ${paint.name}`}
                 onClick={() =>
@@ -590,10 +642,10 @@ export function PaintDetailDialog({
                 </button>
               )}
             </div>
-            <div className="pg-actions">
+            <div className="pg-actions paint-detail-mix">
               <button
                 type="button"
-                className="tool-secondary"
+                className="tool-primary"
                 aria-label={formatMessage(t.brandCatalog.openMixerLabel, {
                   name: paint.name,
                 })}
@@ -605,52 +657,6 @@ export function PaintDetailDialog({
                 <ArrowUpRight size={16} aria-hidden="true" />
                 {t.colorSearch.openInMixer}
               </button>
-            </div>
-            <div className="pg-actions pg-actions--pair">
-              {onFindSimilar && (
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  aria-label={formatMessage(t.brandCatalog.findSimilarLabel, {
-                    name: paint.name,
-                  })}
-                  onClick={() => {
-                    close();
-                    onFindSimilar(paint.hex, paint.name);
-                  }}
-                >
-                  <Search size={16} aria-hidden="true" />
-                  {t.colorSearch.findNearby}
-                </button>
-              )}
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={() => {
-                  void navigator.clipboard
-                    ?.writeText(paint.hex.toUpperCase())
-                    .then(
-                      () => setNotice(t.colorSearch.hexCopied),
-                      () => setNotice(t.colorSearch.copyFailed),
-                    )
-                    .catch(() => setNotice(t.colorSearch.copyFailed));
-                }}
-              >
-                <Copy size={16} aria-hidden="true" /> {t.colorSearch.copyHex}
-              </button>
-              {onUseSession && (
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  aria-pressed={inSession}
-                  onClick={() => onUseSession(paint)}
-                >
-                  <Check size={16} aria-hidden="true" />
-                  {inSession
-                    ? t.colorSearch.inSessionLabel
-                    : t.colorSearch.useSessionPaint}
-                </button>
-              )}
             </div>
           </div>
         </div>
