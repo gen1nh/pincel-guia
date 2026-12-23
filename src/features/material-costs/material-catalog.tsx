@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { searchCatalog } from '../../domain/color/catalog';
 import { searchTerms, searchText } from '../../domain/search-text';
 import { useCatalog } from '../../infrastructure/use-catalog';
@@ -47,7 +46,7 @@ export function MaterialCatalog({
               {material.packageSize} {material.unit}
             </small>
           </span>
-          <Plus size={18} aria-hidden="true" />
+          <span className="budget-use-btn">{t.budgetFull.addAction}</span>
         </button>
         {withSource && (
           <a
@@ -78,12 +77,15 @@ export function MaterialCatalog({
         />
       </label>
       {!terms.length && (
-        <ul
-          className="catalog-results budget-results"
-          aria-label={t.budget.popularTitle}
-        >
-          {quickPicks.map((material) => supplyRow(material, false))}
-        </ul>
+        <>
+          <h3 className="budget-catalog-title">{t.budget.popularTitle}</h3>
+          <ul
+            className="catalog-results budget-results"
+            aria-label={t.budget.popularTitle}
+          >
+            {quickPicks.map((material) => supplyRow(material, false))}
+          </ul>
+        </>
       )}
       {terms.length > 0 && (
         <CatalogStatus
@@ -133,7 +135,7 @@ export function MaterialCatalog({
                       .join(' · ')}
                   </small>
                 </span>
-                <Plus size={18} aria-hidden="true" />
+                <span className="budget-use-btn">{t.budgetFull.addAction}</span>
               </button>
             </li>
           ))}
@@ -147,7 +149,7 @@ export function MaterialCatalog({
         )}
       <button
         type="button"
-        className="tool-secondary"
+        className="tool-primary budget-manual-fill"
         onClick={() =>
           onAdd({
             name: query.trim(),
@@ -160,7 +162,7 @@ export function MaterialCatalog({
           })
         }
       >
-        <Plus size={16} aria-hidden="true" /> {t.budgetFull.manualFill}
+        {t.budgetFull.manualFill}
       </button>
     </div>
   );

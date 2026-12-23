@@ -15,7 +15,8 @@
     'tones editor';
   grid-template-rows: auto auto;
 }
-.cel-workbench.is-theater .cel-editor {
+.cel-workbench.is-theater .cel-editor,
+.cel-workbench.is-theater .cel-preview {
   position: static;
 }
 .cel-workbench.is-theater .cel-model-viewport {
@@ -47,8 +48,7 @@
 }
 .cel-editor {
   grid-area: editor;
-  position: sticky;
-  top: 88px;
+  /* Sem sticky: o editor é alto e cobria as ações dos tons abaixo. */
 }
 .cel-preview {
   border-radius: var(--radius-panel);
@@ -825,4 +825,303 @@
 .cel-regions-label {
   overflow-wrap: break-word;
   line-height: 1.35;
+}
+
+/* ===== Fiel ao Figma (área CORES) · Pintura 2D & 3D =====
+   Segmentado largura total 52, palco sem painel, região selecionada
+   com faixa de cor encostando, paleta 5 tons faixa 64 com rótulos
+   sempre visíveis, ações empilhadas iguais. */
+.cel-page {
+  gap: 16px;
+}
+.cel-page .tool-surface {
+  padding: 16px;
+  border-radius: 20px;
+}
+.cel-page h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0;
+}
+.cel-page :is(.tool-primary, .tool-secondary, .tool-compact) {
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.cel-page .tool-secondary {
+  background: var(--field);
+}
+.cel-workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.cel-page .cel-preview {
+  padding: 0;
+  background: transparent;
+  display: grid;
+  gap: 16px;
+}
+.cel-page .cel-preview .studio-card-head {
+  display: grid;
+  gap: 8px;
+}
+.cel-page .cel-preview-title {
+  display: none;
+}
+.cel-page .cel-preview-actions {
+  display: grid;
+  gap: 8px;
+}
+.cel-page .cel-preview-actions .tool-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+  width: 100%;
+}
+.cel-page .cel-preview-actions .tool-modes button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.cel-page .cel-preview-actions .tool-modes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cel-page .cel-artwork {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.cel-page .cel-stage {
+  border-radius: 20px;
+  overflow: hidden;
+  width: 100%;
+}
+.cel-page .cel-artwork-bar {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.cel-page .cel-artwork-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.cel-page .cel-editor,
+.cel-page .cel-tones {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.cel-page .cel-active-hex {
+  display: none;
+}
+.cel-page .cel-zone-picker {
+  display: grid;
+  gap: 16px;
+}
+.cel-page .cel-regions-label {
+  margin: 0;
+  font-size: 1rem;
+}
+.cel-page .cel-regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cel-page .cel-regions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.cel-page .cel-regions button[aria-pressed='true'] {
+  background: var(--accent-brand);
+  color: #0b0b0c;
+}
+.cel-page .cel-regions button small {
+  display: none;
+}
+.cel-page .cel-region-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-page .cel-selected-region {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.cel-page .cel-selected-region-swatch {
+  width: 16px;
+  height: auto;
+  min-height: 100%;
+  border-radius: 6px;
+}
+.cel-page .cel-selected-region p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.cel-page .cel-settings h3,
+.cel-page .cel-light-controls h3 {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+.cel-page .cel-settings .catalog-selected {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0;
+  background: transparent;
+}
+.cel-page .cel-settings .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.cel-page .cel-light-controls {
+  display: grid;
+  gap: 12px;
+}
+.cel-page .studio-range {
+  display: grid;
+  gap: 4px;
+  font-size: 1rem;
+}
+.cel-page .studio-range > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cel-page .cel-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cel-page .cel-tone {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+  color: var(--text);
+}
+.cel-page .cel-tone-swatch {
+  display: block;
+  width: 100%;
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-page .cel-tone[aria-pressed='true'] .cel-tone-swatch {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.cel-page .cel-tone strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  min-height: 2.5em;
+}
+.cel-page .cel-tone small {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-family: var(--font-code);
+}
+.cel-page .cel-selected-tone {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.cel-page .cel-selected-tone h3,
+.cel-page .cel-selected-tone p {
+  margin: 0;
+}
+.cel-page .cel-tone-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cel-page .cel-tone-compare span {
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-page .cel-tones .pg-actions {
+  display: grid;
+  gap: 8px;
+}
+.cel-page .cel-tones .pg-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+}
+@media (min-width: 1000px) {
+  .cel-workbench {
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    grid-template-areas: 'preview editor' 'preview tones';
+  }
+  .cel-page .cel-preview {
+    grid-area: preview;
+    position: sticky;
+    top: 88px;
+  }
+  .cel-page .cel-editor {
+    grid-area: editor;
+  }
+  .cel-page .cel-tones {
+    grid-area: tones;
+  }
+  .cel-page .cel-tones .pg-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cel-page .palette-actions,
+.cel-page .palette-actions .pg-actions {
+  display: grid;
+  gap: 8px;
+}
+.cel-page .palette-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+}
+.cel-page .cel-preview .studio-card-head,
+.cel-page .cel-preview-actions {
+  width: 100%;
+}
+.cel-page .cel-preview-actions .tool-modes.tool-modes {
+  display: grid;
+  width: 100%;
+}
+.cel-page .cel-preview .studio-card-head {
+  grid-template-columns: minmax(0, 1fr);
 }

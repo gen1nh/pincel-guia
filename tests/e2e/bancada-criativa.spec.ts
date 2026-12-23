@@ -74,7 +74,7 @@ test('opens an Academy paint card in the mixer and combines search facets', asyn
   ).toBeVisible();
   await page
     .getByRole('button', {
-      name: /Abrir sombra de Couro escuro em Misturar tintas/,
+      name: /Abrir receita: sombra de Couro escuro em Misturar tintas/,
     })
     .click();
   await expect(
@@ -413,7 +413,13 @@ test('restores the complete atelier backup in a new profile', async ({
   const fresh = await browser.newPage();
   try {
     await fresh.goto(page.url());
-    await fresh.getByRole('button', { name: 'Backup', exact: true }).click();
+    // Perfil novo, ateliê vazio: Importar backup abre o diálogo.
+    await fresh
+      .getByRole('button', {
+        name: 'Importar backup (adiciona receitas)',
+        exact: true,
+      })
+      .click();
     await fresh
       .getByLabel('Importar backup (adiciona receitas)')
       .setInputFiles(path!);
@@ -642,6 +648,8 @@ test('laboratory lists Suas coisas shortcuts, ai-styles shows miniature style ca
   await page.getByRole('button', { name: /Concluir etapa/ }).click();
   await expect(page.getByText('1 de 16 etapas concluídas')).toBeVisible();
 
+  // Mobile: chips de ramo colapsam atrás de Filtros.
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await page
     .getByRole('button', { name: 'Cel Shading / Anime', exact: true })
     .click();
@@ -1208,7 +1216,13 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
       }),
     );
   });
-  await page.getByRole('button', { name: 'Backup', exact: true }).click();
+  // Ateliê vazio: Importar backup abre o diálogo de backup.
+  await page
+    .getByRole('button', {
+      name: 'Importar backup (adiciona receitas)',
+      exact: true,
+    })
+    .click();
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar', exact: true }).click();
   const path = await (await pending).path();
@@ -1216,7 +1230,12 @@ test('etapa 5 sample photos, privacy notices before upload, and backup v4 restor
   const fresh = await browser.newPage();
   try {
     await fresh.goto(page.url());
-    await fresh.getByRole('button', { name: 'Backup', exact: true }).click();
+    await fresh
+      .getByRole('button', {
+        name: 'Importar backup (adiciona receitas)',
+        exact: true,
+      })
+      .click();
     await fresh
       .getByLabel('Importar backup (adiciona receitas)')
       .setInputFiles(path!);
@@ -1284,8 +1303,15 @@ test('bloco 6 UX: home com frase de confiança, academy groups com título & com
   // com ponte nomeada a partir daqui e sem guia exposto.
   await expect(page.locator('.atelier-empty .empty-guide-list')).toHaveCount(0);
   await expect(page.locator('.atelier-tabs')).toHaveCount(0);
+  // Ponte única do ateliê: Abrir Minhas tintas; Quero comprar é a
+  // aba dentro de Minhas tintas.
   await page
-    .getByRole('button', { name: 'Abrir Quero comprar', exact: true })
+    .getByRole('button', { name: 'Abrir Minhas tintas', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/encontrar-cores\/minhas-tintas$/);
+  await page
+    .getByRole('button', { name: /^Quero comprar/ })
+    .first()
     .click();
   await expect(page).toHaveURL(
     /\/encontrar-cores\/minhas-tintas\?lista=quero-comprar$/,

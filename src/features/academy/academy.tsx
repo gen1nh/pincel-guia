@@ -4,15 +4,11 @@ import { SkillTree } from './skill-tree';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
 import { formatMessage } from '../../domain/i18n';
 import {
-  MediaCard,
-  MediaGrid,
   VideoCover,
   CoverImage,
   youtubeEmbedUrl,
   youtubeWatchUrl,
 } from '../../ui/media-card';
-import { PageBackButton } from '../../ui/page-back';
-import { SectionCallout } from '../../ui/section-callout';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { StudioHeading } from '../../ui/studio-heading';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
@@ -29,10 +25,7 @@ import {
   toggleRoadmapSkillCompletion,
 } from '../../infrastructure/academy-progress-store';
 import { allSkillNodes } from '../../domain/academy/skill-tree';
-import { AnimatedIcon } from '../../ui/animated-icon';
-import { DatabaseBackup } from 'lucide-react';
 import { academyPublicPages } from '../../domain/academy/public-pages';
-import { benchGuides } from '../../domain/academy/workshop';
 import { applyPageMetadata } from '../../infrastructure/page-metadata';
 import {
   navigateStudio,
@@ -41,14 +34,7 @@ import {
   readStudioPath,
   updateStudioHistory,
 } from '../../infrastructure/studio-navigation';
-import {
-  ArrowUpRight,
-  BookOpen,
-  ChevronRight,
-  FileText,
-  Play,
-  Check,
-} from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Play, Check } from 'lucide-react';
 import {
   academyCourseCover,
   academyLibrary,
@@ -199,7 +185,7 @@ export function Academy({
   onOpenBudget?: () => void;
 }) {
   const [
-    { view, courseId, lessonIndex, available, sectionId, hasLesson },
+    { view, courseId, lessonIndex, available, hasLesson },
     setRoute,
   ] = useState(readRoute);
   const sectionHeading = useRef<HTMLParagraphElement>(null);
@@ -290,8 +276,7 @@ export function Academy({
       };
       const canonical = legacyCanonical[path] ?? path;
       const entry = academyPublicPages[canonical];
-      if (entry)
-        applyPageMetadata(entry.title, entry.description, canonical);
+      if (entry) applyPageMetadata(entry.title, entry.description, canonical);
       else if (!readRoute().available)
         applyPageMetadata('Página indisponível | Pincel Guia');
     }
@@ -337,23 +322,14 @@ export function Academy({
                   description: course.description,
                 }
             : view === 'tips'
-              ? (() => {
-                  const guide = benchGuides.find(
-                    (item) => item.id === sectionId,
-                  );
-                  return guide
-                    ? {
-                        title: guide.title,
-                        description: t.academy.tipsDesc,
-                      }
-                    : {
-                        title: t.academy.tipsTitle,
-                        description: t.academy.tipsDesc,
-                      };
-                })()
+              ? {
+                  title: t.academy.tipsTitle,
+                  description: t.academy.tipsDesc,
+                }
               : view === 'bench'
                 ? {
-                    title: t.academy.benchTitle,
+                    // Figma fechado: título curto da tela de fichas.
+                    title: 'Fichas e etapas',
                     description: t.academy.benchDesc,
                   }
                 : workshopSections[view];
@@ -489,74 +465,108 @@ export function Academy({
   }
   if (!available) {
     return (
-      <StudioHeading
-        title={t.notFoundTitle}
-        description={t.academyExtra.unavailableDesc}
-      >
+      <div className="tool-page academy" data-view="unavailable">
         <button
           type="button"
-          className="tool-secondary"
+          className="page-back"
+          aria-label={t.academyExtra.backToAcademy}
           onClick={() => navigate('home')}
         >
-          {t.academyExtra.backToAcademy}
+          <ArrowLeft size={20} aria-hidden="true" />
+          Academia
         </button>
-      </StudioHeading>
+        <StudioHeading
+          title={t.notFoundTitle}
+          description={t.academyExtra.unavailableDesc}
+        />
+        <div className="academy-unavailable-actions">
+          <button
+            type="button"
+            className="tool-primary"
+            onClick={() => navigate('home')}
+          >
+            {t.academyExtra.backToAcademy}
+          </button>
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => navigateStudio('/buscar')}
+          >
+            Buscar na Academia
+          </button>
+          <button
+            type="button"
+            className="tool-secondary"
+            onClick={() => navigate('courses')}
+          >
+            Ver cursos
+          </button>
+        </div>
+      </div>
     );
   }
 
+  const backShort =
+    view === 'home' ? 'Início' : view === 'course' ? 'Cursos' : 'Academia';
   return (
     <div className="tool-page academy" data-view={view}>
-      {view !== 'home' && (
-        <PageBackButton
-          label={returnPoint?.label ?? fallbackBack}
-          onClick={() => {
-            if (returnPoint) history.back();
-            else
-              navigate(
-                view === 'course' ? 'courses' : 'home',
-                undefined,
-                0,
-                true,
-              );
-          }}
-        />
-      )}
+      <button
+        type="button"
+        className="page-back"
+        aria-label={
+          view === 'home'
+            ? 'Voltar ao início'
+            : (returnPoint?.label ?? fallbackBack)
+        }
+        onClick={() => {
+          if (view === 'home') navigateStudio('/');
+          else if (returnPoint) history.back();
+          else
+            navigate(
+              view === 'course' ? 'courses' : 'home',
+              undefined,
+              0,
+              true,
+            );
+        }}
+      >
+        <ArrowLeft size={20} aria-hidden="true" />
+        {backShort}
+      </button>
       <StudioHeading
         headingRef={view === 'home' ? undefined : sectionHeading}
         title={heading.title}
         description={heading.description}
         guide={view === 'roadmap' ? t.guides.academyRoadmap : undefined}
-      >
-        {view === 'course' && (
-          <div className="academy-course-topbar">
-            <span className="academy-course-step">
-              {t.academyExtra.lessonLabel}{' '}
-              {String(lessonIndex + 1).padStart(2, '0')} /{' '}
-              {String(course.lessons.length).padStart(2, '0')}
-            </span>
-            {course.id === 'fundamentos' && (
-              <a
-                className="tool-secondary tool-compact academy-kit-link"
-                href="/academia/cursos/materiais/primeira-pintura"
-                onClick={(event) => {
-                  if (
-                    event.ctrlKey ||
-                    event.metaKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return;
-                  event.preventDefault();
-                  navigate('course', 'materiais', 1);
-                }}
-              >
-                {t.academyExtra.seeEssentialKit}{' '}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        )}
-      </StudioHeading>
+      />
+      {view === 'course' && (
+        <div className="academy-course-meta-row">
+          <p className="academy-course-step">
+            {t.academyExtra.lessonLabel}{' '}
+            {String(lessonIndex + 1).padStart(2, '0')} / {course.lessons.length}{' '}
+            · {course.title}
+          </p>
+          {course.id === 'fundamentos' && (
+            <a
+              className="tool-secondary academy-kit-link"
+              href="/academia/cursos/materiais/primeira-pintura"
+              onClick={(event) => {
+                if (
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                navigate('course', 'materiais', 1);
+              }}
+            >
+              {t.academyExtra.seeEssentialKit}
+            </a>
+          )}
+        </div>
+      )}
       {(view === 'tips' || view === 'bench') && (
         <div
           className="tool-modes academy-bench-tabs"
@@ -572,51 +582,101 @@ export function Academy({
           </button>
           <button
             type="button"
+            aria-label={t.academyExtra.cardsBtn}
             aria-pressed={view === 'bench'}
             onClick={() => navigate('bench')}
           >
-            {t.academyExtra.cardsBtn}
+            Fichas e etapas
           </button>
         </div>
       )}
       {view === 'home' && (
-        <SectionCallout
-          title={
+        <section
+          className="academy-panel"
+          aria-label={
             resumeLesson
+              ? t.academyExtra.resumeCourse
+              : t.academyExtra.firstMini
+          }
+        >
+          <h2>
+            {resumeLesson
               ? t.academyExtra.resumeCourse
               : resumeCompletedCourse
                 ? formatMessage(t.academyExtra.completedResumeTitle, {
                     title: resumeCompletedCourse.title,
                   })
-                : t.academyExtra.firstMini
-          }
-          description={
-            resumeLesson?.title ??
-            (resumeCompletedCourse
-              ? t.academyExtra.completedResumeDesc
-              : undefined)
-          }
-        >
-          <button
-            id="academy-first-lesson"
-            className="tool-secondary"
-            onClick={() =>
-              navigate(
-                'course',
-                resumeLesson || resumeCompletedCourse
-                  ? resumeCourse?.id
-                  : 'fundamentos',
-                resumeLesson ? (resumeIndex ?? 0) : 0,
-              )
-            }
-          >
-            {resumeLesson
-              ? t.academyExtra.continueWhereLeft
+                : t.academyExtra.firstMini}
+          </h2>
+          <p>
+            {resumeLesson && resumeCourse
+              ? `${resumeLesson.title} · ${resumeCourse.title}`
               : resumeCompletedCourse
-                ? t.academyExtra.reviewCourseBtn
-                : t.academyExtra.startFundamentals}
-          </button>
-        </SectionCallout>
+                ? t.academyExtra.completedResumeDesc
+                : 'Comece pelo curso de Fundamentos e pinte a primeira peça em ordem.'}
+          </p>
+          {(resumeLesson || resumeCompletedCourse) && resumeCourse && (
+            <div className="academy-banner-progress">
+              <div className="academy-banner-progress-row">
+                <span>Progresso do curso</span>
+                <strong>
+                  {
+                    resumeCourse.lessons.filter((entry) =>
+                      done.includes(resumeCourse.id + '/' + entry.id),
+                    ).length
+                  }{' '}
+                  de {resumeCourse.lessons.length} aulas
+                </strong>
+              </div>
+              <div
+                className="academy-progress-track"
+                role="progressbar"
+                aria-label="Progresso do curso"
+                aria-valuemin={0}
+                aria-valuemax={resumeCourse.lessons.length}
+                aria-valuenow={
+                  resumeCourse.lessons.filter((entry) =>
+                    done.includes(resumeCourse.id + '/' + entry.id),
+                  ).length
+                }
+              >
+                <span
+                  className="academy-progress-fill"
+                  style={{
+                    width: `${Math.round(
+                      (resumeCourse.lessons.filter((entry) =>
+                        done.includes(resumeCourse.id + '/' + entry.id),
+                      ).length /
+                        resumeCourse.lessons.length) *
+                        100,
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+          <div className="academy-panel-actions">
+            <button
+              id="academy-first-lesson"
+              className="tool-primary"
+              onClick={() =>
+                navigate(
+                  'course',
+                  resumeLesson || resumeCompletedCourse
+                    ? resumeCourse?.id
+                    : 'fundamentos',
+                  resumeLesson ? (resumeIndex ?? 0) : 0,
+                )
+              }
+            >
+              {resumeLesson
+                ? t.academyExtra.continueWhereLeft
+                : resumeCompletedCourse
+                  ? t.academyExtra.reviewCourseBtn
+                  : t.academyExtra.startFundamentals}
+            </button>
+          </div>
+        </section>
       )}
       {view === 'home' && (
         <div
@@ -628,6 +688,7 @@ export function Academy({
             <section
               key={group}
               className="academy-hub-group"
+              data-group={group}
               aria-labelledby={`academy-group-${group}`}
             >
               <h2
@@ -636,20 +697,32 @@ export function Academy({
               >
                 {t.academyExtra.groups[group]}
               </h2>
-              <MediaGrid compact>
+              <div
+                className="academy-media-grid"
+                data-columns={
+                  group === 'learn' ? 3 : group === 'practice' ? 1 : 2
+                }
+              >
                 {items.map(({ view: destination, image }, itemIndex) => {
                   const copy =
                     destination === 'kit'
                       ? {
-                          title: t.academyExtra.seeEssentialKit,
+                          title: 'Kit essencial',
                           description:
-                            courses.find((item) => item.id === 'materiais')
-                              ?.description ?? '',
+                            'O que comprar primeiro, no checklist da aula de Materiais.',
                         }
-                      : t.academyExtra.modules[destination];
+                      : destination === 'bench'
+                        ? {
+                            title: 'Fichas e etapas',
+                            description:
+                              t.academyExtra.modules.bench.description,
+                          }
+                        : t.academyExtra.modules[destination];
                   return (
-                    <MediaCard
+                    <button
                       key={destination}
+                      type="button"
+                      className="academy-media-card"
                       id={'academy-module-' + destination}
                       ref={
                         groupIndex === 0 && itemIndex === 0
@@ -662,26 +735,38 @@ export function Academy({
                           ? navigate('course', 'materiais', 1)
                           : navigate(destination)
                       }
-                      image={image}
-                      priority={groupIndex === 0 && itemIndex === 0}
-                      title={copy.title}
-                      description={copy.description}
-                    />
+                    >
+                      <span className="academy-media-cover">
+                        <CoverImage
+                          src={image}
+                          width={640}
+                          height={360}
+                          loading={
+                            groupIndex === 0 && itemIndex === 0
+                              ? 'eager'
+                              : 'lazy'
+                          }
+                        />
+                      </span>
+                      <span className="academy-media-copy">
+                        <strong>{copy.title}</strong>
+                        <small>{copy.description}</small>
+                      </span>
+                    </button>
                   );
                 })}
-              </MediaGrid>
+              </div>
             </section>
           ))}
           <a
-            className="tool-secondary academy-backup-link"
+            className="academy-backup-link"
             href="/meu-atelie?secao=backup"
             onClick={(event) => {
               event.preventDefault();
               navigateStudio('/meu-atelie?secao=backup');
             }}
           >
-            <AnimatedIcon icon={DatabaseBackup} size={16} />{' '}
-            {t.shortcuts.backup.title}
+            Backup do progresso e das propostas
           </a>
         </div>
       )}
@@ -709,14 +794,13 @@ export function Academy({
         </div>
       )}
       {view === 'courses' && (
-        <section className="tool-surface academy-roadmap">
+        <section className="academy-courses academy-roadmap">
           <button
             type="button"
             className="tool-secondary academy-courses-kit"
             onClick={() => navigate('course', 'materiais', 1)}
           >
-            {t.academyExtra.seeEssentialKit}{' '}
-            <ArrowUpRight size={14} aria-hidden="true" />
+            {t.academyExtra.seeEssentialKit}
           </button>
           <ol className="academy-course-grid">
             {courses.map((item) => {
@@ -726,62 +810,32 @@ export function Academy({
               const videoCount = item.lessons.filter(
                 (entry) => entry.video,
               ).length;
-              const progressPct = Math.round(
-                (finished / item.lessons.length) * 100,
-              );
               return (
                 <li key={item.id}>
                   <button
                     type="button"
-                    className="academy-roadmap-course"
+                    className="academy-media-card"
                     onClick={() => navigate('course', item.id)}
                   >
-                    <div className="academy-course-thumb">
+                    <span className="academy-media-cover">
                       <CoverImage
-                        className="academy-course-cover"
                         src={academyCourseCover(item.id)}
-                        width={480}
-                        height={270}
+                        width={640}
+                        height={360}
                       />
-                    </div>
-                    <span className="academy-course-body">
+                    </span>
+                    <span className="academy-media-copy">
                       <strong>{item.title}</strong>
-                      <small className="academy-course-desc">
-                        {item.description}
+                      <small>
+                        {videoCount} {t.academyExtra.videosSuffix} ·{' '}
+                        {item.level}
+                        {finished > 0 &&
+                          ` · ${finished}/${item.lessons.length} ${
+                            item.lessons.length === 1
+                              ? t.academyExtra.lessonSeenSingle
+                              : t.academyExtra.lessonSeenPlural
+                          }`}
                       </small>
-                      <span className="academy-course-meta">
-                        <span>
-                          {videoCount} {t.academyExtra.videosSuffix}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.level}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {finished} / {item.lessons.length}{' '}
-                          {item.lessons.length === 1
-                            ? t.academyExtra.lessonSeenSingle
-                            : t.academyExtra.lessonSeenPlural}
-                        </span>
-                      </span>
-                      {finished > 0 && (
-                        <span
-                          className="academy-course-progress"
-                          aria-hidden="true"
-                        >
-                          <span
-                            className="academy-course-progress-fill"
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </span>
-                      )}
-                      <span className="academy-course-cta" aria-hidden="true">
-                        {finished === item.lessons.length
-                          ? t.academyExtra.completedCta
-                          : finished > 0
-                            ? t.academyExtra.continueTrack
-                            : t.academyExtra.startCourse}
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </span>
                     </span>
                   </button>
                 </li>
@@ -790,19 +844,47 @@ export function Academy({
           </ol>
         </section>
       )}
-      {view === 'projects' && (
-        <section className="tool-surface academy-workshop">
-          <WorkshopContent section={view} />
-        </section>
-      )}
-      {view === 'tips' && (
-        <section className="tool-surface academy-library">
-          <BenchGuides />
-        </section>
-      )}
+      {view === 'projects' && <WorkshopContent section={view} />}
+      {view === 'tips' && <BenchGuides />}
+      {view === 'course' &&
+        course.id === 'materiais' &&
+        kitChecks.length > 0 && (
+          <section
+            className="academy-panel"
+            aria-label="Marcados vão para Minhas tintas"
+          >
+            <h2>Marcados vão para Minhas tintas</h2>
+            <p>
+              O que você marcou no checklist entra em Minhas tintas, em
+              Encontrar cores, e já conta para recomendação e mistura. O que
+              falta continua podendo ir ao Orçamento.
+            </p>
+            <ul className="academy-bridge-list">
+              {starterKitChecklist
+                .filter((entry) => kitChecks.includes(entry))
+                .map((entry) => (
+                  <li key={entry}>{entry} · marcado</li>
+                ))}
+            </ul>
+            {onOpenInventory && (
+              <div className="academy-panel-actions">
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={() => onOpenInventory('tintas')}
+                >
+                  Ver em Minhas tintas
+                </button>
+              </div>
+            )}
+          </section>
+        )}
       {view === 'course' && (
-        <div className="academy-layout">
-          <section className="tool-surface academy-lesson academy-watch">
+        <div
+          className="academy-layout"
+          data-wide={course.id === 'materiais' ? 'true' : undefined}
+        >
+          <section className="academy-lesson academy-watch">
             {video && (
               <div className="academy-video">
                 {playingVideo === video.id ? (
@@ -820,97 +902,100 @@ export function Academy({
                   >
                     <VideoCover id={video.id} />
                     <span className="academy-play-icon">
-                      <Play size={23} aria-hidden="true" />
+                      <Play size={24} aria-hidden="true" />
                     </span>
-                    <strong>{t.academyExtra.watchVideo}</strong>
+                    <span className="academy-video-button-label">
+                      {t.academyExtra.watchVideo}
+                    </span>
                   </button>
                 )}
               </div>
             )}
-            <div className="academy-player-header">
-              <div className="academy-player-title">
-                <p
-                  ref={tipHeading}
-                  tabIndex={-1}
-                  className="academy-player-heading"
-                >
-                  {lesson.title}
+            <p
+              ref={tipHeading}
+              tabIndex={-1}
+              className="academy-player-heading"
+            >
+              {lesson.title}
+            </p>
+            {video && (
+              <div className="academy-video-credit-row">
+                <p className="academy-video-credit">
+                  {video.creator} ·{' '}
+                  {t.academyExtra.videoLangs[
+                    video.language as keyof typeof t.academyExtra.videoLangs
+                  ] ?? video.language}{' '}
+                  · {video.level}
                 </p>
-                {video && (
-                  <div className="academy-player-meta">
-                    <p className="academy-video-credit">
-                      {video.creator} ·{' '}
-                      {t.academyExtra.videoLangs[
-                        video.language as keyof typeof t.academyExtra.videoLangs
-                      ] ?? video.language}{' '}
-                      · {video.level}
-                    </p>
-                    <a
-                      className="academy-video-link"
-                      href={youtubeWatchUrl(video.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {t.academyExtra.watchYoutube}{' '}
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </a>
-                  </div>
-                )}
-              </div>
-              <div className="academy-lesson-actions pg-actions pg-actions--pair">
-                <button
-                  ref={completeButtonRef}
-                  className={
-                    done.includes(id) ? 'tool-secondary' : 'tool-primary'
-                  }
-                  aria-pressed={done.includes(id)}
-                  onClick={toggle}
+                <a
+                  className="academy-video-link"
+                  href={youtubeWatchUrl(video.id)}
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  <Check size={18} aria-hidden="true" />{' '}
-                  {done.includes(id)
-                    ? video
-                      ? t.academy.unmarkWatched
-                      : t.academy.unmarkRead
-                    : video
-                      ? t.academy.markWatched
-                      : t.academy.markRead}
-                </button>
-                {courseFinished && (
-                  <span className="academy-course-complete-pill" role="status">
-                    {t.academy.completedBadge} ({course.lessons.length}/
-                    {course.lessons.length})
+                  {t.academyExtra.watchYoutube}{' '}
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </div>
+            )}
+            <div className="academy-lesson-actions">
+              {lessonIndex > 0 && (
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={() => chooseTip(course.id, lessonIndex - 1)}
+                >
+                  <span className="academy-next-label">
+                    Aula anterior · {course.lessons[lessonIndex - 1]!.title}
                   </span>
-                )}
-                {nextLesson && (
-                  <button
-                    type="button"
-                    className={
-                      done.includes(id)
-                        ? 'tool-primary tool-compact academy-next-btn'
-                        : 'tool-secondary tool-compact academy-next-btn'
-                    }
-                    onClick={() => chooseTip(course.id, lessonIndex + 1)}
+                </button>
+              )}
+              <button
+                ref={completeButtonRef}
+                className={
+                  done.includes(id) ? 'tool-secondary' : 'tool-primary'
+                }
+                aria-pressed={done.includes(id)}
+                onClick={toggle}
+              >
+                {done.includes(id)
+                  ? video
+                    ? t.academy.unmarkWatched
+                    : t.academy.unmarkRead
+                  : video
+                    ? t.academy.markWatched
+                    : t.academy.markRead}
+              </button>
+              {courseFinished && (
+                <span className="academy-course-complete-pill" role="status">
+                  {t.academy.completedBadge} ({course.lessons.length}/
+                  {course.lessons.length})
+                </span>
+              )}
+              {nextLesson && (
+                <button
+                  type="button"
+                  className={
+                    done.includes(id) ? 'tool-primary' : 'tool-secondary'
+                  }
+                  onClick={() => chooseTip(course.id, lessonIndex + 1)}
+                >
+                  <span
+                    className="academy-next-label"
+                    title={`Próxima aula · ${nextLesson.title}`}
                   >
-                    <span
-                      className="academy-next-label"
-                      title={`Próxima aula · ${nextLesson.title}`}
-                    >
-                      Próxima aula · {nextLesson.title}
-                    </span>
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+                    Próxima aula · {nextLesson.title}
+                  </span>
+                </button>
+              )}
             </div>
-            <div className="academy-lesson-guide">
-              <div className="academy-lesson-block">
-                <strong className="academy-block-label">Resumo da aula</strong>
-                <p>{lesson.summary}</p>
-              </div>
-              <div className="academy-lesson-block">
-                <strong className="academy-block-label">Prática guiada</strong>
-                <p>{lesson.drill}</p>
-              </div>
+            <div className="academy-lesson-block">
+              <strong className="academy-block-label">Resumo da aula</strong>
+              <p>{lesson.summary}</p>
+            </div>
+            <div className="academy-lesson-block">
+              <strong className="academy-block-label">Prática guiada</strong>
+              <p>{lesson.drill}</p>
             </div>
             {(lesson.colors ||
               currentTool ||
@@ -918,9 +1003,9 @@ export function Academy({
               lesson.lab ||
               lesson.materials ||
               course.id === 'materiais') && (
-              <div className="academy-practice" key={id}>
+              <>
                 {lesson.lab && (
-                  <div className="academy-lesson-block academy-lesson-wide">
+                  <div className="academy-lesson-block">
                     <strong className="academy-block-label">
                       {lesson.lab.title}
                     </strong>
@@ -937,7 +1022,6 @@ export function Academy({
                           <button
                             key={option.id}
                             type="button"
-                            className="tool-secondary"
                             aria-pressed={chosen === option.id}
                             onClick={() =>
                               setLabChoice((current) => ({
@@ -967,7 +1051,7 @@ export function Academy({
                 )}
                 {lesson.materials && (
                   <div
-                    className="academy-lesson-block academy-lesson-wide"
+                    className="academy-lesson-block"
                     role="region"
                     aria-label="Lista de materiais"
                   >
@@ -999,7 +1083,7 @@ export function Academy({
                   </div>
                 )}
                 {course.id === 'materiais' && (
-                  <div className="academy-lesson-block academy-lesson-wide">
+                  <div className="academy-lesson-block">
                     <strong className="academy-block-label">
                       {t.academyExtra.starterKitChecklistTitle}
                     </strong>
@@ -1022,7 +1106,7 @@ export function Academy({
                         );
                       })}
                     </ul>
-                    <div className="academy-kit-actions pg-actions">
+                    <div className="academy-kit-actions">
                       <button
                         type="button"
                         className="tool-primary"
@@ -1047,17 +1131,14 @@ export function Academy({
                             );
                             onOpenBudget?.();
                           } catch {
-                            notify(
-                              t.common.budgetUpdateError,
-                              true,
-                            );
+                            notify(t.common.budgetUpdateError, true);
                           }
                         }}
                       >
                         Levar o que falta ao Orçamento
                       </button>
                       {onOpenInventory && (
-                        <div className="pg-actions pg-actions--pair">
+                        <>
                           <button
                             type="button"
                             className="tool-text-action"
@@ -1072,10 +1153,10 @@ export function Academy({
                           >
                             Quero comprar
                           </button>
-                        </div>
+                        </>
                       )}
                     </div>
-                    <p className="muted academy-kit-note">
+                    <p className="academy-kit-note">
                       Marque no checklist o que você já tem; as tintas do kit
                       você marca pelo nome em Minhas tintas.
                     </p>
@@ -1113,18 +1194,19 @@ export function Academy({
                   </div>
                 )}
                 {currentTool && (
-                  <div className="academy-lesson-block academy-tool-row">
+                  <div className="academy-lesson-block">
                     <strong className="academy-block-label">
                       {t.academyExtra.labPracticeTitle}
                     </strong>
-                    <button
-                      type="button"
-                      className="tool-secondary tool-compact"
-                      onClick={currentTool.action}
-                    >
-                      {currentTool.label}{' '}
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </button>
+                    <div className="academy-panel-actions">
+                      <button
+                        type="button"
+                        className="tool-secondary"
+                        onClick={currentTool.action}
+                      >
+                        {currentTool.label}
+                      </button>
+                    </div>
                   </div>
                 )}
                 {lesson.resources && (
@@ -1135,27 +1217,30 @@ export function Academy({
                     <ResourceLinks resources={lesson.resources} />
                   </div>
                 )}
-              </div>
+              </>
             )}
           </section>
-          <aside className="tool-surface academy-lesson-list">
+          <aside className="academy-lesson-list">
             <div className="academy-playlist-head">
               <h2>{t.academyExtra.courseContentTitle}</h2>
-              <span className="academy-playlist-pct" aria-hidden="true">
-                {viewed} de {course.lessons.length}
+              <div className="academy-playlist-meta">
+                <span>{t.academyExtra.seenProgressAria}</span>
+                <strong>
+                  {viewed} de {course.lessons.length}
+                </strong>
+              </div>
+              <progress
+                value={viewed}
+                max={course.lessons.length}
+                aria-label={t.academyExtra.seenProgressAria}
+              />
+              <span className="sr-only">
+                {formatMessage(t.academyExtra.seenSummary, {
+                  viewed,
+                  total: course.lessons.length,
+                })}
               </span>
             </div>
-            <progress
-              value={viewed}
-              max={course.lessons.length}
-              aria-label={t.academyExtra.seenProgressAria}
-            />
-            <p>
-              {formatMessage(t.academyExtra.seenSummary, {
-                viewed,
-                total: course.lessons.length,
-              })}
-            </p>
             <ol>
               {course.lessons.map((item, index) => {
                 const finished = done.includes(course.id + '/' + item.id);
@@ -1168,26 +1253,22 @@ export function Academy({
                     >
                       <span
                         className="academy-lesson-status"
+                        data-done={finished ? 'true' : undefined}
                         aria-hidden="true"
                       >
                         {finished ? (
-                          <Check size={15} aria-hidden="true" />
-                        ) : active ? (
-                          <Play size={14} aria-hidden="true" />
+                          <Check size={20} aria-hidden="true" />
                         ) : (
-                          <BookOpen size={15} aria-hidden="true" />
+                          String(index + 1).padStart(2, '0')
                         )}
                       </span>
                       <span className="academy-lesson-name">
-                        <span className="academy-lesson-num" aria-hidden="true">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <span>
-                          {item.title}
-                          {finished && <span className="sr-only">, vista</span>}
-                        </span>
+                        {item.title}
+                        {finished && <span className="sr-only">, vista</span>}
                       </span>
-                      <ChevronRight size={16} aria-hidden="true" />
+                      <span className="academy-lesson-state" aria-hidden="true">
+                        {finished ? 'Vista' : active ? 'Atual' : 'Pendente'}
+                      </span>
                     </button>
                   </li>
                 );
@@ -1207,18 +1288,15 @@ function ResourceLinks({ resources }: { resources: typeof academyLibrary }) {
       {resources.map((resource) => (
         <li key={resource.url}>
           <a href={resource.url} target="_blank" rel="noreferrer">
-            <FileText
-              className="academy-pdf-icon"
-              size={22}
-              aria-hidden="true"
-            />
             <span>
               <strong>{resource.title}</strong>
               <small>
                 {resource.creator} · {resource.format} · {resource.language}
               </small>
             </span>
-            <ArrowUpRight size={16} aria-hidden="true" />
+            <span className="academy-resource-action" aria-hidden="true">
+              Abrir PDF
+            </span>
             <span className="sr-only">{t.common.opensInNewTab}</span>
           </a>
         </li>
@@ -1234,10 +1312,9 @@ function MaterialLink({
 }) {
   if (!product.source) return <>{product.name}</>;
   const isPdf = product.source.endsWith('.pdf');
-  const Icon = isPdf ? FileText : ArrowUpRight;
   return (
     <a href={product.source} target="_blank" rel="noreferrer">
-      {product.name} <Icon size={14} aria-hidden="true" />
+      {product.name}
       <span className="sr-only">
         {isPdf
           ? ' (PDF do fabricante, nova aba)'

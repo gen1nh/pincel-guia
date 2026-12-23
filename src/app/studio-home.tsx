@@ -1,19 +1,31 @@
 import { studioHeroMedia } from './studio-hero-media';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ColorField } from '../ui/color-field';
-import { prefersReducedMotion, useScrollReveal } from '../ui/studio-motion';
+import { useScrollReveal } from '../ui/studio-motion';
 import {
   motion,
   useReducedMotion,
   useScroll,
   useTransform,
 } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
 import { StudioGallery } from './studio-gallery';
 import type { LabTool } from './studio-shortcuts';
 import { useStudioPreferences } from '../infrastructure/studio-preferences';
 
 const homeColorKey = 'minipaint:home-color:v1';
+
+// Mesmas cores rapidas do seletor visual: o segundo campo do painel
+// (Cor desejada no Figma) escolhe uma delas sem inventar dado novo.
+const colorPresets = [
+  { nameKey: 'presetBlack', hex: '#1d1e22' },
+  { nameKey: 'presetWhite', hex: '#f2efe9' },
+  { nameKey: 'presetSkin', hex: '#e8b699' },
+  { nameKey: 'presetOchre', hex: '#c88a36' },
+  { nameKey: 'presetRed', hex: '#b82d32' },
+  { nameKey: 'presetBlue', hex: '#2a579a' },
+  { nameKey: 'presetGreen', hex: '#3b6e45' },
+  { nameKey: 'presetGray', hex: '#7c8088' },
+] as const;
 
 function readStoredHomeColor(): string {
   try {
@@ -49,41 +61,18 @@ export function StudioHome({
   };
   const homeRef = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLElement>(null);
-  const strokePath = useRef<SVGPathElement>(null);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: hero,
     offset: ['start start', 'end start'],
   });
   const photoOffset = useTransform(scrollYProgress, [0, 1], [0, 24]);
+  const presetValue =
+    colorPresets.find(
+      (preset) => preset.hex.toLowerCase() === color.toLowerCase(),
+    )?.hex ?? '';
 
   useScrollReveal(homeRef, '.home-palette, .studio-gallery');
-
-  useLayoutEffect(() => {
-    const path = strokePath.current;
-    if (
-      !path ||
-      reduceMotion ||
-      prefersReducedMotion() ||
-      typeof path.animate !== 'function'
-    ) {
-      return;
-    }
-    const length = path.getTotalLength();
-    const anim = path.animate(
-      [
-        { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
-        { strokeDasharray: `${length}`, strokeDashoffset: '0' },
-      ],
-      {
-        duration: 650,
-        delay: 140,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'backwards',
-      },
-    );
-    return () => anim.cancel();
-  }, [reduceMotion]);
 
   return (
     <div className="studio-home" ref={homeRef}>
@@ -96,32 +85,7 @@ export function StudioHome({
               animate={{ y: 0 }}
               transition={{ duration: 0.28, ease: 'easeOut' }}
             >
-              {t.home.heroLine1}
-              <br />
-              <motion.em
-                initial={reduceMotion ? false : { y: 12 }}
-                animate={{ y: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.36,
-                  ease: 'easeOut',
-                }}
-              >
-                {t.home.heroLine2}
-              </motion.em>
-              <svg
-                className="studio-hero-brushstroke"
-                viewBox="0 0 260 18"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  ref={strokePath}
-                  d="M4 12 C62 3, 185 4, 256 10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
+              {t.home.heroLine1} {t.home.heroLine2}
             </motion.h1>
             <motion.p
               className="studio-hero-lead"
@@ -132,7 +96,7 @@ export function StudioHome({
               {t.home.heroLead}
             </motion.p>
             <motion.div
-              className="studio-hero-actions pg-actions pg-actions--pair"
+              className="studio-hero-actions"
               initial={reduceMotion ? false : { y: 8 }}
               animate={{ y: 0 }}
               transition={{ duration: 0.28, delay: 0.08, ease: 'easeOut' }}
@@ -143,7 +107,7 @@ export function StudioHome({
                 whileHover={reduceMotion ? undefined : { y: -1 }}
                 whileTap={reduceMotion ? undefined : { scale: 0.98 }}
               >
-                {hasDraft ? t.home.ctaResumeMix : t.home.ctaStartMix}
+                {t.home.ctaStartMix}
               </motion.button>
               <motion.button
                 type="button"
@@ -153,11 +117,21 @@ export function StudioHome({
                 whileHover={reduceMotion ? undefined : { y: -1 }}
                 whileTap={reduceMotion ? undefined : { scale: 0.98 }}
               >
-                {t.home.ctaFirstMini}{' '}
-                <ArrowUpRight size={16} aria-hidden="true" />
+                {t.home.ctaFirstMini}
               </motion.button>
             </motion.div>
             <p className="studio-hero-trust">{t.home.trustNote}</p>
+            {hasDraft && (
+              <motion.button
+                type="button"
+                className="tool-secondary studio-hero-resume"
+                onClick={() => onOpen('lab')}
+                whileHover={reduceMotion ? undefined : { y: -1 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+              >
+                {t.home.ctaResumeMix}
+              </motion.button>
+            )}
           </div>
 
           <figure className="studio-hero-figure">
@@ -182,19 +156,34 @@ export function StudioHome({
             onFind(color);
           }}
         >
-          <div className="home-palette-main">
-            <div className="home-palette-copy">
-              <strong>{t.home.paletteTitle}</strong>
-              <p>{t.home.paletteSubtitle}</p>
-            </div>
+          <div className="home-palette-copy">
+            <strong>{t.home.paletteTitle}</strong>
+            <p>{t.home.paletteSubtitle}</p>
           </div>
-
-          <div className="home-palette-actions">
+          <div className="home-palette-fields">
             <ColorField
               label={t.home.paletteFieldLabel}
               hex={color}
               onChange={setColor}
             />
+            <label className="home-palette-field">
+              <span>{t.colorSearch.targetLabel}</span>
+              <select
+                value={presetValue}
+                onChange={(event) => {
+                  if (event.target.value) setColor(event.target.value);
+                }}
+              >
+                <option value="">{color.toUpperCase()}</option>
+                {colorPresets.map((preset) => (
+                  <option key={preset.hex} value={preset.hex}>
+                    {t.common[preset.nameKey]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="home-palette-actions">
             <motion.button
               type="submit"
               className="tool-primary"

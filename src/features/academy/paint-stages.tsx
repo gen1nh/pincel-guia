@@ -7,9 +7,9 @@ export function PaintStages() {
   const { t } = useStudioPreferences();
   const ps = t.paintStages;
   return (
-    <section className="tool-surface">
+    <section className="academy-bench-section">
       <h2>{ps.title}</h2>
-      <p>{ps.subtitle}</p>
+      <p className="academy-bench-subtitle">{ps.subtitle}</p>
       <ol className="academy-paint-stages">
         {stageOrder.map((id) => {
           const stage = ps.stages[id];

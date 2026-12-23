@@ -2218,10 +2218,10 @@ span.paint-row-swatch {
     height: 88px;
   }
   .color-result-item {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
   .color-result-item .color-result-tools {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 }
 
@@ -2697,4 +2697,485 @@ span.paint-row-swatch {
   flex: 1 1 10rem;
   width: auto;
   justify-content: center;
+}
+
+/* ===== Fiel ao Figma (área CORES) · Encontrar cores =====
+   Abas segmentadas 52 com ativo creme, painel padding 16 gap 16,
+   campo de cor 44 com swatch dentro, card de recomendação com swatch
+   encostando, linhas de tinta 66, botões empilhados iguais 44. */
+.color-tool {
+  gap: 16px;
+}
+.color-tool .tool-surface,
+.color-tool .pg-panel {
+  padding: 16px;
+  border-radius: 20px;
+}
+.color-tool h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0;
+}
+.color-tool :is(.tool-primary, .tool-secondary, .tool-compact) {
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.color-tool .tool-secondary {
+  background: var(--field);
+}
+.color-tool .color-mode-tabs,
+.color-tool .tool-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--field);
+  overflow-x: auto;
+  scrollbar-width: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.color-tool .color-mode-tabs button,
+.color-tool .tool-modes button {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.color-tool .color-mode-tabs button svg,
+.color-tool .tool-modes button svg {
+  display: none;
+}
+.color-tool .color-mode-tabs button[aria-selected='true'],
+.color-tool .tool-modes button[aria-selected='true'],
+.color-tool .tool-modes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.color-tool .color-search-workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.color-tool .reference-input-panel {
+  /* Coluna única fiel: sem sticky, senão o painel cobre os resultados. */
+  position: static;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.color-tool .reference-color-controls {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .reference-question-title {
+  font-size: 1.25rem;
+}
+.color-tool .color-field {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-areas: 'label label' 'sample hex';
+  gap: 8px;
+  align-items: stretch;
+}
+.color-tool .color-field-caption {
+  display: contents;
+}
+.color-tool .color-field-caption label {
+  grid-area: label;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.color-tool .color-field-caption label strong {
+  font-weight: 500;
+}
+.color-tool .color-field-sample {
+  grid-area: sample;
+  width: 52px;
+  min-height: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--swatch);
+}
+.color-tool .color-field-icon {
+  display: none;
+}
+.color-tool .color-field-hex-input {
+  grid-area: hex;
+  width: 100%;
+  min-height: 52px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: none;
+  font: 600 1rem/1.2 var(--font-brand);
+  text-transform: uppercase;
+}
+.color-tool .reference-name-search {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .reference-name-search > label {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.color-tool .reference-input-actions {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .reference-input-actions > .tool-secondary,
+.color-tool .reference-input-ghosts {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.color-tool .color-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.color-tool .color-search-results {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.color-tool .reference-recommendation {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .reference-recommendation-title {
+  font-size: 1rem;
+  color: var(--accent-brand);
+  font-weight: 650;
+}
+.color-tool .reference-recommendation-main {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+  width: 100%;
+}
+.color-tool .reference-recommendation-swatch {
+  width: 96px;
+  min-height: 96px;
+  height: 100%;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .reference-recommendation-meta {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.color-tool .reference-recommendation-meta strong {
+  color: var(--text);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 650;
+}
+.color-tool .reference-detail-btn {
+  width: 100%;
+}
+.color-tool .reference-recommendation .pg-actions--pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.color-tool .reference-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.color-tool .reference-filter-chip {
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--field);
+  padding-inline: 16px;
+  font-size: 1rem;
+}
+.color-tool .color-mixes-card,
+.color-tool .reference-owned-card,
+.color-tool .color-catalog-results {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.color-tool .color-mixes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.color-tool .reference-recipe-list,
+.color-tool .image-match-list,
+.color-tool .color-catalog-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-tool .reference-recipe-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.color-tool .paint-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  min-height: 66px;
+  padding: 8px 0;
+}
+.color-tool .paint-row-swatch {
+  width: 48px;
+  height: 56px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .paint-row-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.color-tool .paint-row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.color-tool .paint-owned-toggle,
+.color-tool .paint-square-action {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  background: var(--field);
+  padding-inline: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.color-tool .inventory-workbench,
+.color-tool .inventory-stage,
+.color-tool .inventory-controls {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .inventory-tabs,
+.color-tool .inventory-persistence .tool-modes {
+  width: 100%;
+}
+.color-tool .inventory-tabs button,
+.color-tool .inventory-persistence .tool-modes button {
+  flex: 1;
+}
+.color-tool .inventory-persistence {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .inventory-persistence-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.color-tool .inventory-scan-actions {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .inventory-scan-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+  justify-content: center;
+}
+.color-tool .inventory-empty-box {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.color-tool .inventory-empty-box p {
+  margin: 0;
+}
+.color-tool .brand-catalog-section {
+  display: grid;
+  gap: 16px;
+  background: transparent;
+  padding: 0;
+}
+.color-tool .brand-row-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-tool .brand-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  text-align: start;
+  min-height: 78px;
+}
+.color-tool .brand-row-strip {
+  display: none;
+}
+.color-tool .brand-row-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.color-tool .catalog-toolbar {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .color-filters-toggle {
+  justify-self: start;
+}
+.color-tool .correction-step-card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  align-content: start;
+}
+.color-tool .color-pair {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .correction-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-tool .correction-panel-photo {
+  width: 100%;
+  justify-content: center;
+}
+@media (min-width: 1000px) {
+  .color-tool .color-search-results {
+    grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+    align-items: start;
+  }
+  .color-tool .reference-recommendation,
+  .color-tool .color-catalog-results {
+    grid-column: 1;
+  }
+  .color-tool .color-mixes-card,
+  .color-tool .reference-owned-card {
+    grid-column: 2;
+  }
+  .color-tool .color-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.color-tool .tool-modes.color-mode-tabs,
+.color-tool .inventory-controls .tool-modes {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--field);
+  overflow-x: auto;
+  scrollbar-width: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.color-tool .tool-modes.color-mode-tabs button,
+.color-tool .inventory-controls .tool-modes button {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  outline: none;
+}
+.color-tool .tool-modes.color-mode-tabs button[aria-selected='true'],
+.color-tool .inventory-controls .tool-modes button[aria-selected='true'],
+.color-tool .inventory-controls .tool-modes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.color-tool .inventory-controls .tool-modes {
+  width: 100%;
+}
+.color-tool .inventory-controls .tool-modes button {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+}
+.color-tool .reference-input-actions > .tool-secondary {
+  width: 100%;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.color-tool .inventory-scan-actions > * {
+  min-height: 44px;
+}
+.color-tool .reference-input-actions,
+.color-tool .reference-input-ghosts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.color-tool .reference-input-actions > .tool-secondary {
+  display: inline-flex;
+  width: 100%;
+}
+.color-tool .studio-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.color-tool .studio-dialog-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+}
+.color-tool .brand-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+.color-tool .brand-row strong {
+  font-size: 1rem;
+  font-weight: 650;
+  white-space: normal;
+  overflow: visible;
+}
+.color-tool .inventory-controls .tool-modes.inventory-tabs,
+.color-tool .inventory-controls .inventory-persistence .tool-modes {
+  width: 100%;
 }

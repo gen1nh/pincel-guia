@@ -1500,7 +1500,8 @@
       "Base",
       "Luz"
     ],
-    "openSr": "Abrir {role} de {card} em Misturar tintas",
+    "openRecipe": "Abrir receita",
+    "openSr": "Abrir receita: {role} de {card} em Misturar tintas",
     "cards": {
       "orc": {
         "name": "Pele de orc",

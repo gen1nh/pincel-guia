@@ -252,8 +252,12 @@ test('backup com wishlist inválida relata por seção e não importa', async ({
 }) => {
   await page.goto('/meu-atelie');
   // Backup opens as a modal from the atelier, no accordion section.
+  // Ateliê vazio: o primário Importar backup abre o diálogo.
   await page
-    .getByRole('button', { name: 'Backup', exact: true })
+    .getByRole('button', {
+      name: 'Importar backup (adiciona receitas)',
+      exact: true,
+    })
     .click();
   const backup = page.getByRole('dialog', { name: 'Backup' });
   await expect(backup).toBeVisible();

@@ -6,22 +6,9 @@ import {
 } from '../../infrastructure/studio-navigation';
 import Fuse from 'fuse.js/basic';
 import { VideoCover, youtubeWatchUrl } from '../../ui/media-card';
-import { FilterBar } from '../../ui/filter-bar';
+import { SearchField } from '../../ui/search-field';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import {
-  ArrowUpRight,
-  Brush,
-  FileText,
-  Layers,
-  LayoutGrid,
-  Palette,
-  Play,
-  Shield,
-  SprayCan,
-  Sun,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowUpRight, Check, SearchX, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useFlipGrid } from '../../ui/studio-motion';
 import { searchTerms, searchText } from '../../domain/search-text';
@@ -44,9 +31,11 @@ type MediaVideo = {
 function VideoLink({
   video,
   eager = false,
+  meta,
 }: {
   video: MediaVideo;
   eager?: boolean;
+  meta?: string;
 }) {
   return (
     <a
@@ -58,14 +47,11 @@ function VideoLink({
     >
       <span className="academy-workshop-cover">
         <VideoCover id={video.id} loading={eager ? 'eager' : 'lazy'} />
-        <Play size={18} aria-hidden="true" />
       </span>
       <span className="academy-workshop-caption">
         <strong>{video.title}</strong>
         <small>
-          {video.creator}
-          {video.language && ' · ' + video.language}
-          {video.level && ' · ' + video.level}
+          {meta ?? [video.creator, video.language].filter(Boolean).join(' · ')}
         </small>
         <span className="sr-only"> (YouTube, abre em nova aba)</span>
       </span>
@@ -73,35 +59,85 @@ function VideoLink({
   );
 }
 
-function VideoGrid({ videos }: { videos: MediaVideo[] }) {
+function VideoGrid({
+  videos,
+  metaFor,
+}: {
+  videos: MediaVideo[];
+  metaFor?: (video: MediaVideo) => string;
+}) {
   const gridRef = useRef<HTMLUListElement>(null);
   useFlipGrid(gridRef, 'li', videos.map((video) => video.id).join(','));
   return (
     <ul ref={gridRef} className="academy-workshop-grid">
       {videos.map((video, index) => (
         <li key={video.id}>
-          <VideoLink video={video} eager={index < 6} />
+          <VideoLink video={video} eager={index < 6} meta={metaFor?.(video)} />
         </li>
       ))}
     </ul>
   );
 }
 
-const tipIcons: Record<string, LucideIcon> = {
-  'primeira-pintura': Palette,
-  aerografo: SprayCan,
-  pinceis: Brush,
-  preparo: Layers,
-  'luz-e-sombra': Sun,
-  verniz: Shield,
-  'retoques-e-bases': Wrench,
-  todos: LayoutGrid,
-};
+export function AcademyChips({
+  label,
+  options,
+}: {
+  label: string;
+  options: {
+    id: string;
+    label: string;
+    count: number;
+    pressed: boolean;
+    onSelect: () => void;
+  }[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="academy-filters-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <SlidersHorizontal size={18} aria-hidden="true" />
+        Filtros
+      </button>
+      <div
+        className="academy-chips"
+        role="group"
+        aria-label={label}
+        data-collapsed={open ? undefined : 'true'}
+      >
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className="academy-chip"
+            aria-label={option.label}
+            aria-pressed={option.pressed}
+            onClick={option.onSelect}
+          >
+            {option.pressed && <Check size={16} aria-hidden="true" />}
+            {option.label}
+            <span className="academy-chip-count" aria-hidden="true">
+              {option.count}
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
 
 function readTipTopic() {
   const slug = readStudioPath().split('?')[0]?.split('/')[2];
-  // "Todos" is the plain /academia/dicas state, with no URL of its own.
-  return benchGuides.some((item) => item.id === slug) ? slug! : 'todos';
+  // Figma fechado: /academia/dicas abre em Primeira pintura; "Todos"
+  // é o chip que reúne os guias, sem URL própria.
+  return benchGuides.some((item) => item.id === slug)
+    ? slug!
+    : 'primeira-pintura';
 }
 
 export function BenchGuides() {
@@ -116,49 +152,40 @@ export function BenchGuides() {
     (guide) => topic === 'todos' || guide.id === topic,
   );
 
+  const totalVideos = benchGuides.reduce(
+    (sum, guide) => sum + guide.videos.length,
+    0,
+  );
   return (
     <div className="academy-workshop-groups">
-      <FilterBar
-        as="div"
-        variant="inline"
-        role="group"
-        ariaLabel={ax.tipsTopicsLabel}
-        pills={[...benchGuides, { id: 'todos', title: 'Todos' }].map(
-          (guide) => ({
+      <AcademyChips
+        label={ax.tipsTopicsLabel}
+        options={[
+          ...benchGuides.map((guide) => ({
             id: guide.id,
             label: guide.title,
-            icon: tipIcons[guide.id] ?? LayoutGrid,
-            pressed: topic === guide.id,
-            onSelect: () => {
-              navigateStudio(
-                guide.id === 'todos'
-                  ? '/academia/dicas'
-                  : '/academia/dicas/' + guide.id,
-                readStudioHistory(),
-                true,
-              );
-              setTopic(guide.id);
-            },
-          }),
-        )}
+            count: guide.videos.length,
+          })),
+          { id: 'todos', label: 'Todos', count: totalVideos },
+        ].map((guide) => ({
+          ...guide,
+          pressed: topic === guide.id,
+          onSelect: () => {
+            navigateStudio(
+              guide.id === 'todos'
+                ? '/academia/dicas'
+                : '/academia/dicas/' + guide.id,
+              readStudioHistory(),
+              true,
+            );
+            setTopic(guide.id);
+          },
+        }))}
       />
       {guides.map((guide) => (
         <section key={guide.id}>
           <h2>{guide.title}</h2>
           <VideoGrid videos={guide.videos} />
-          {guide.pdf && (
-            <a
-              className="academy-video-link"
-              href={guide.pdf.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <FileText size={16} aria-hidden="true" />
-              {guide.pdf.title} · PDF{' '}
-              <ArrowUpRight size={16} aria-hidden="true" />
-              <span className="sr-only"> {t.common.opensInNewTab}</span>
-            </a>
-          )}
         </section>
       ))}
       <section aria-labelledby="academy-pdf-title">
@@ -167,18 +194,15 @@ export function BenchGuides() {
           {academyLibrary.map((resource) => (
             <li key={resource.url}>
               <a href={resource.url} target="_blank" rel="noreferrer">
-                <FileText
-                  className="academy-pdf-icon"
-                  size={22}
-                  aria-hidden="true"
-                />
                 <span>
                   <strong>{resource.title}</strong>
                   <small>
                     {resource.creator} · {resource.format} · {resource.language}
                   </small>
                 </span>
-                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="academy-resource-action" aria-hidden="true">
+                  Abrir PDF
+                </span>
                 <span className="sr-only"> {t.common.opensInNewTab}</span>
               </a>
             </li>
@@ -296,102 +320,133 @@ function Projects() {
       if (sort === 'views') return right.views - left.views;
       return 0;
     });
+  const totalInGroup = (
+    group?.videos ?? projectGroups.flatMap((item) => item.videos)
+  ).length;
+  const groupTitleFor = (video: MediaVideo) =>
+    projectGroups.find((item) =>
+      item.videos.some((entry) => entry.id === video.id),
+    )?.title;
+  const resetFilters = () => {
+    updateFilters({
+      groupId: 'todos',
+      query: '',
+      portuguese: false,
+      sort: 'curation',
+    });
+    searchInput.current?.focus();
+  };
   return (
     <div className="academy-workshop-groups">
-      <FilterBar
-        variant="panel"
-        ariaLabel={ax.workshopFilterStyle}
-        search={{
-          inputRef: searchInput,
-          ariaLabel: ax.workshopSearchLabel,
-          placeholder: ax.workshopSearchPlaceholder,
-          value: query,
-          onChange: (next) => updateFilters({ query: next }),
-          onClear: () => updateFilters({ query: '' }),
-        }}
-        selects={[
-          {
-            label: ax.workshopSortLabel,
-            value: sort,
-            options: [
-              { value: 'curation', label: ax.workshopSortDefault },
-              { value: 'views', label: ax.workshopSortViews },
-              { value: 'likes', label: ax.workshopSortLikes },
-            ],
-            onChange: (value) =>
-              updateFilters({
-                sort: value as 'curation' | 'views' | 'likes',
-              }),
-          },
-        ]}
-        toggles={[
-          {
-            label: ax.workshopPortugueseOnly,
-            checked: portuguese,
-            onChange: (checked) => updateFilters({ portuguese: checked }),
-          },
-        ]}
-        pillsLabel={ax.workshopFilterStyle}
-        pills={[
-          { id: 'todos', title: ax.workshopAllStyles },
-          ...projectGroups,
-        ].map((item) => ({
-          id: item.id,
-          label: item.title,
-          pressed: item.id === groupId,
-          onSelect: () => updateFilters({ groupId: item.id }),
-        }))}
-        onReset={
-          group || query || portuguese || sort !== 'curation'
-            ? () => {
-                updateFilters({
-                  groupId: 'todos',
-                  query: '',
-                  portuguese: false,
-                  sort: 'curation',
-                });
-                searchInput.current?.focus();
-              }
-            : undefined
-        }
-      />
-      <div className="academy-project-results-bar">
-        <p aria-live="polite" className="academy-project-count">
-          {group?.title ?? ax.allStyles} · {videos.length}{' '}
-          {videos.length === 1 ? ax.videoInSelection : ax.videosInSelection}
+      <section className="academy-filters-panel" aria-label="Filtros">
+        <h2>Filtros</h2>
+        <p className="academy-panel-strong">
+          Estilo e idioma primeiro. Busca e ordenação são complemento.
         </p>
-      </div>
+        <SearchField
+          inputRef={searchInput}
+          aria-label={ax.workshopSearchLabel}
+          placeholder={ax.workshopSearchPlaceholder}
+          value={query}
+          onChange={(next) => updateFilters({ query: next })}
+          onClear={() => updateFilters({ query: '' })}
+        />
+        <label className="academy-filter-field">
+          <span>{ax.workshopSortLabel}</span>
+          <select
+            value={sort}
+            onChange={(event) =>
+              updateFilters({
+                sort: event.target.value as 'curation' | 'views' | 'likes',
+              })
+            }
+          >
+            <option value="curation">{ax.workshopSortDefault}</option>
+            <option value="views">{ax.workshopSortViews}</option>
+            <option value="likes">{ax.workshopSortLikes}</option>
+          </select>
+        </label>
+        <label className="academy-filter-toggle">
+          <input
+            type="checkbox"
+            checked={portuguese}
+            onChange={(event) =>
+              updateFilters({ portuguese: event.target.checked })
+            }
+          />
+          {ax.workshopPortugueseOnly}
+        </label>
+        <AcademyChips
+          label={ax.workshopFilterStyle}
+          options={[
+            {
+              id: 'todos',
+              label: ax.workshopAllStyles,
+              count: projectGroups.reduce(
+                (sum, item) => sum + item.videos.length,
+                0,
+              ),
+            },
+            ...projectGroups.map((item) => ({
+              id: item.id,
+              label: item.title,
+              count: item.videos.length,
+            })),
+          ].map((item) => ({
+            ...item,
+            pressed: item.id === groupId,
+            onSelect: () => updateFilters({ groupId: item.id }),
+          }))}
+        />
+        {(group || query || portuguese || sort !== 'curation') && (
+          <div className="academy-panel-actions">
+            <button
+              type="button"
+              className="tool-text-action"
+              onClick={resetFilters}
+            >
+              {t.common.clearFilters}
+            </button>
+          </div>
+        )}
+      </section>
+      <p aria-live="polite" className="academy-project-count">
+        {group?.title ?? ax.allStyles} · {videos.length}{' '}
+        {videos.length === 1 ? ax.videoInSelection : ax.videosInSelection}
+      </p>
       {videos.length ? (
-        <VideoGrid videos={videos} />
+        <VideoGrid
+          videos={videos}
+          metaFor={(video) =>
+            [groupTitleFor(video), video.language].filter(Boolean).join(' · ')
+          }
+        />
       ) : (
         <div className="academy-empty-state">
+          <SearchX size={28} aria-hidden="true" />
           <p>{ax.noVideosInSelection}</p>
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={() => {
-              updateFilters({
-                groupId: 'todos',
-                query: '',
-                portuguese: false,
-                sort: 'curation',
-              });
-              searchInput.current?.focus();
-            }}
-          >
-            {ax.workshopAllStyles}
+          <p>Limpe a busca para ver os projetos de novo.</p>
+          <button type="button" className="tool-primary" onClick={resetFilters}>
+            Limpar busca
           </button>
         </div>
       )}
-      <a
-        className="tool-text-action academy-youtube-link"
-        href={youtubeSearchUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {ax.searchYoutube} <ArrowUpRight size={16} aria-hidden="true" />
-        <span className="sr-only"> {t.common.opensInNewTab}</span>
-      </a>
+      {videos.length > 0 && (
+        <div className="academy-project-footer">
+          <p>
+            Mostrando {videos.length} de {totalInGroup} vídeos
+          </p>
+          <a
+            className="academy-youtube-link"
+            href={youtubeSearchUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {ax.searchYoutube} <ArrowUpRight size={16} aria-hidden="true" />
+            <span className="sr-only"> {t.common.opensInNewTab}</span>
+          </a>
+        </div>
+      )}
     </div>
   );
 }
