@@ -2699,73 +2699,248 @@ span.paint-row-swatch {
   justify-content: center;
 }
 
-/* ===== Fiel ao Figma (área CORES) · Encontrar cores =====
-   Abas segmentadas 52 com ativo creme, painel padding 16 gap 16,
-   campo de cor 44 com swatch dentro, card de recomendação com swatch
-   encostando, linhas de tinta 66, botões empilhados iguais 44. */
+/* ===== Encontrar cores fiel ao Figma fechado (23/12/2026) =====
+   Container 1200: abas 200x44 em trilho 52, painéis raio 20 padding 16,
+   botões 44 com teto 360 em grupo igual, texto mínimo 14px,
+   principal e ações lado a lado na mesma altura, complemento abaixo. */
 .color-tool {
+  --ct-surface: #131315;
+  --ct-field: #19191c;
+  --ct-raised: #1e1e22;
+  --ct-selection: #3a3a40;
+  display: grid;
   gap: 16px;
+  align-content: start;
 }
-.color-tool .tool-surface,
-.color-tool .pg-panel {
-  padding: 16px;
-  border-radius: 20px;
+.color-tool :is(p, small, span, button, input, select, label, dt, dd) {
+  font-size: max(0.875rem, 1em);
 }
 .color-tool h2 {
+  margin: 0;
   font-size: 1.25rem;
   line-height: 1.25;
   font-weight: 650;
-  margin: 0;
 }
-.color-tool :is(.tool-primary, .tool-secondary, .tool-compact) {
-  border-radius: 12px;
-  min-height: 44px;
+.color-tool h3 {
+  margin: 0;
   font-size: 1rem;
+  font-weight: 650;
+}
+.color-tool .muted {
+  color: var(--muted);
+}
+.color-tool :is(.tool-surface, .pg-panel) {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+  box-shadow: none;
+}
+.color-tool :is(.tool-primary, .tool-secondary, .tool-danger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: normal;
+}
+.color-tool .tool-primary {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .color-tool .tool-secondary {
-  background: var(--field);
+  background: var(--ct-field);
+  color: var(--text);
 }
-.color-tool .color-mode-tabs,
-.color-tool .tool-modes {
+.color-tool .tool-danger {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.color-tool :is(.tool-primary, .tool-secondary, .tool-danger):hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.color-tool .tool-primary:hover:not(:disabled) {
+  background: #fff;
+  color: var(--on-accent);
+}
+.color-tool .tool-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  color: var(--on-danger);
+}
+/* Grupo igual, teto 360, bordas do grupo alinhadas ao bloco. */
+.color-tool .pg-button-group {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: flex-end;
+  width: 100%;
+}
+.color-tool .pg-button-group > * {
+  flex: 1 1 0;
+  max-width: 360px;
+  min-width: min(100%, 160px);
+}
+.color-tool .pg-button-group--fill > * {
+  max-width: none;
+}
+.color-tool .pg-button-group--start {
+  justify-content: flex-start;
+}
+/* Abas: trilho largura total, ativo seleção (não creme). */
+.color-tool .color-mode-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
   padding: 4px;
-  border-radius: 999px;
-  background: var(--field);
+  border-radius: 16px;
+  background: var(--ct-field);
   overflow-x: auto;
   scrollbar-width: none;
-  width: fit-content;
-  max-width: 100%;
 }
-.color-tool .color-mode-tabs button,
-.color-tool .tool-modes button {
-  flex: none;
+.color-tool .color-mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+.color-tool .color-mode-tabs button {
+  flex: 1 1 200px;
+  max-width: 200px;
   min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted);
   font-size: 1rem;
   font-weight: 600;
+  justify-content: center;
   white-space: nowrap;
 }
-.color-tool .color-mode-tabs button svg,
-.color-tool .tool-modes button svg {
+.color-tool .color-mode-tabs button svg {
   display: none;
 }
-.color-tool .color-mode-tabs button[aria-selected='true'],
-.color-tool .tool-modes button[aria-selected='true'],
-.color-tool .tool-modes button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+.color-tool .color-mode-tabs button[aria-selected='true'] {
+  background: var(--ct-selection);
+  color: var(--text);
+  box-shadow: none;
 }
+/* Segmentados internos demovidos: mesmo trilho, sem competir. */
+.color-tool .tool-modes:not(.color-mode-tabs) {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--ct-field);
+}
+.color-tool .tool-modes:not(.color-mode-tabs) button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  justify-content: center;
+  white-space: normal;
+}
+.color-tool .tool-modes:not(.color-mode-tabs) button:is([aria-selected='true'], [aria-pressed='true']) {
+  background: var(--ct-selection);
+  color: var(--text);
+  box-shadow: none;
+}
+/* Campos */
+.color-tool .search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--muted);
+}
+.color-tool .search-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+}
+.color-tool .search-field button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  color: var(--muted);
+}
+.color-tool .studio-filter-label {
+  display: none;
+}
+.color-tool .studio-filter-controls {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .studio-filter-search {
+  width: 100%;
+}
+.color-tool .color-field {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+.color-tool .color-field-caption {
+  display: contents;
+}
+.color-tool .color-field-caption label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.color-tool .color-field-caption label strong {
+  font-weight: 500;
+}
+.color-tool .color-field-sample {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .color-field-icon {
+  display: none;
+}
+.color-tool .color-field-hex-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 40px 0 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--text);
+  font: 600 1rem/1.2 var(--font-brand);
+  text-transform: uppercase;
+}
+/* Buscar tinta */
 .color-tool .color-search-workbench {
   display: grid;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
 }
 .color-tool .reference-input-panel {
-  /* Coluna única fiel: sem sticky, senão o painel cobre os resultados. */
   position: static;
   display: grid;
   gap: 16px;
@@ -2775,51 +2950,6 @@ span.paint-row-swatch {
   display: grid;
   gap: 16px;
 }
-.color-tool .reference-question-title {
-  font-size: 1.25rem;
-}
-.color-tool .color-field {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  grid-template-areas: 'label label' 'sample hex';
-  gap: 8px;
-  align-items: stretch;
-}
-.color-tool .color-field-caption {
-  display: contents;
-}
-.color-tool .color-field-caption label {
-  grid-area: label;
-  font-size: 0.875rem;
-  color: var(--muted);
-  font-weight: 500;
-}
-.color-tool .color-field-caption label strong {
-  font-weight: 500;
-}
-.color-tool .color-field-sample {
-  grid-area: sample;
-  width: 52px;
-  min-height: 52px;
-  height: 52px;
-  padding: 0;
-  border-radius: 12px;
-  background: var(--swatch);
-}
-.color-tool .color-field-icon {
-  display: none;
-}
-.color-tool .color-field-hex-input {
-  grid-area: hex;
-  width: 100%;
-  min-height: 52px;
-  padding-inline: 16px;
-  border-radius: 12px;
-  background: var(--field);
-  box-shadow: none;
-  font: 600 1rem/1.2 var(--font-brand);
-  text-transform: uppercase;
-}
 .color-tool .reference-name-search {
   display: grid;
   gap: 8px;
@@ -2828,56 +2958,85 @@ span.paint-row-swatch {
   font-size: 1rem;
   font-weight: 650;
 }
-.color-tool .reference-input-actions {
+.color-tool .reference-name-results {
   display: grid;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.color-tool .reference-input-actions > .tool-secondary,
-.color-tool .reference-input-ghosts {
+.color-tool .reference-name-results button {
   display: grid;
-  gap: 8px;
-  width: 100%;
-}
-.color-tool .color-ghost-btn {
-  display: inline-flex;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
   width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
-  background: var(--field);
+  min-height: 72px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 16px;
+  background: var(--ct-field);
   color: var(--text);
-  font-size: 1rem;
-  font-weight: 600;
+  text-align: left;
 }
+.color-tool .reference-name-results .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.color-tool .reference-name-results span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.color-tool .reference-name-results small {
+  color: var(--muted);
+}
+/* Resultado: esquerda principal+complemento, direita lateral */
 .color-tool .color-search-results {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.color-tool .reference-results-main,
+.color-tool .reference-results-side {
   display: grid;
   gap: 16px;
   align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .color-tool .color-search-results {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+  .color-tool .reference-dry-test,
+  .color-tool .color-search-results > .muted {
+    grid-column: 1 / -1;
+  }
+}
+.color-tool .reference-result-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 16px;
+  align-items: stretch;
 }
 .color-tool .reference-recommendation {
+  background: var(--ct-raised);
   display: grid;
-  gap: 16px;
-}
-.color-tool .reference-recommendation-title {
-  font-size: 1rem;
-  color: var(--accent-brand);
-  font-weight: 650;
 }
 .color-tool .reference-recommendation-main {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
+  width: 100%;
+  height: 100%;
   padding: 0;
   background: transparent;
-  text-align: start;
-  width: 100%;
+  color: var(--text);
+  text-align: left;
 }
 .color-tool .reference-recommendation-swatch {
   width: 96px;
-  min-height: 96px;
+  min-height: 112px;
   height: 100%;
   border-radius: 16px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
@@ -2889,293 +3048,1211 @@ span.paint-row-swatch {
   color: var(--muted);
   font-size: 0.875rem;
 }
+.color-tool .reference-recommendation-title {
+  color: var(--accent-brand);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
 .color-tool .reference-recommendation-meta strong {
   color: var(--text);
   font-size: 1.5rem;
   line-height: 1.15;
   font-weight: 650;
 }
-.color-tool .reference-detail-btn {
-  width: 100%;
-}
-.color-tool .reference-recommendation .pg-actions--pair {
+.color-tool .reference-result-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  align-content: stretch;
 }
-.color-tool .reference-filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+.color-tool .reference-result-actions > button {
+  width: 100%;
+  height: 100%;
 }
-.color-tool .reference-filter-chip {
-  min-height: 44px;
-  border-radius: 12px;
-  background: var(--field);
-  padding-inline: 16px;
-  font-size: 1rem;
-}
+/* Complemento e linhas de tinta */
+.color-tool .reference-complement,
 .color-tool .color-mixes-card,
 .color-tool .reference-owned-card,
-.color-tool .color-catalog-results {
+.color-tool .reference-buy-card {
   display: grid;
   gap: 16px;
   align-content: start;
 }
-.color-tool .color-mixes-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
+.color-tool .color-catalog-list,
+.color-tool .paint-row-list,
+.color-tool .brand-row-list,
 .color-tool .reference-recipe-list,
 .color-tool .image-match-list,
-.color-tool .color-catalog-list {
+.color-tool .inventory-list {
   display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.color-tool .reference-recipe-card {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--field);
-}
+.color-tool .color-result-item,
 .color-tool .paint-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
-  min-height: 66px;
-  padding: 8px 0;
+  min-height: 72px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  background: var(--ct-surface);
 }
+.color-tool .reference-complement .color-result-item {
+  background: var(--ct-field);
+}
+.color-tool .color-swatch-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.color-tool .color-swatch-row .swatch-block,
 .color-tool .paint-row-swatch {
-  width: 48px;
+  width: 56px;
   height: 56px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
+.color-tool .paint-row {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  padding-left: 16px;
+}
+.color-tool .color-swatch-meta,
 .color-tool .paint-row-body {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
+.color-tool .color-swatch-meta strong,
+.color-tool .paint-row-body strong {
+  font-size: 1rem;
+  font-weight: 650;
+  white-space: normal;
+}
+.color-tool .color-swatch-meta small,
+.color-tool .paint-row-body small {
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: normal;
+}
+.color-tool .color-swatch-arrow {
+  display: none;
+}
+.color-tool .color-result-tools,
 .color-tool .paint-row-actions {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
 }
+.color-tool .color-result-tools > button,
 .color-tool .paint-owned-toggle,
 .color-tool .paint-square-action {
-  min-height: 44px;
-  min-width: 44px;
-  border-radius: 12px;
-  background: var(--field);
-  padding-inline: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
+  min-width: 104px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--text);
+  font-size: 1rem;
   font-weight: 600;
 }
-.color-tool .inventory-workbench,
-.color-tool .inventory-stage,
-.color-tool .inventory-controls {
+.color-tool .reference-complement .color-result-tools > button {
+  background: var(--ct-surface);
+}
+.color-tool .paint-owned-toggle[aria-pressed='true'],
+.color-tool .color-result-tools > button[aria-pressed='true'] {
+  background: var(--selection);
+}
+.color-tool .paint-owned-toggle svg {
+  color: var(--accent-brand);
+}
+.color-tool .paint-row-menu-wrap {
+  position: relative;
+}
+.color-tool .paint-row-menu-trigger {
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.color-tool .paint-row-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
   display: grid;
-  gap: 16px;
+  min-width: 240px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--ct-raised);
 }
-.color-tool .inventory-tabs,
-.color-tool .inventory-persistence .tool-modes {
-  width: 100%;
+.color-tool .paint-row-menu button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
 }
-.color-tool .inventory-tabs button,
-.color-tool .inventory-persistence .tool-modes button {
-  flex: 1;
-}
-.color-tool .inventory-persistence {
-  display: grid;
-  gap: 8px;
-}
-.color-tool .inventory-persistence-note {
-  margin: 0;
-  font-size: 0.875rem;
-}
-.color-tool .inventory-scan-actions {
-  display: grid;
-  gap: 8px;
-}
-.color-tool .inventory-scan-actions :is(.tool-primary, .tool-secondary) {
-  width: 100%;
+.color-tool .brand-catalog-more {
+  display: flex;
   justify-content: center;
 }
-.color-tool .inventory-empty-box {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--field);
+.color-tool .brand-catalog-more > button {
+  width: min(100%, 360px);
 }
-.color-tool .inventory-empty-box p {
+/* Misturas / suas tintas / comprar */
+.color-tool .color-mixes-bar {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .color-mixes-bar p {
   margin: 0;
 }
-.color-tool .brand-catalog-section {
-  display: grid;
-  gap: 16px;
-  background: transparent;
-  padding: 0;
+.color-tool .color-mixes-bar > button {
+  width: min(100%, 360px);
 }
-.color-tool .brand-row-list {
+.color-tool .reference-recipe-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ct-field);
+}
+.color-tool .reference-recipe-swatch {
+  width: 48px;
+  min-height: 72px;
+  height: 100%;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .reference-recipe-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.color-tool .reference-recipe-meta p {
+  margin: 0;
+}
+.color-tool .reference-recipe-meta small {
+  color: var(--muted);
+}
+.color-tool .reference-recipe-actions {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .reference-recipe-actions > button {
+  min-width: 160px;
+}
+.color-tool .reference-chosen {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .reference-chosen-list {
   display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.color-tool .reference-chosen-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.color-tool .catalog-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .reference-owned-empty {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .reference-owned-empty p,
+.color-tool .reference-buy-card p {
+  margin: 0;
+}
+.color-tool .reference-owned-empty > button,
+.color-tool .reference-buy-card > button {
+  width: min(100%, 360px);
+}
+.color-tool .image-match-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--ct-field);
+}
+.color-tool .image-match-main {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  min-width: 0;
+}
+.color-tool .image-match-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, 28px);
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .image-match-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.color-tool .image-match-meta small {
+  color: var(--muted);
+  white-space: normal;
+}
+.color-tool .reference-unlock-card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ct-field);
+}
+.color-tool .reference-unlock-body {
+  display: grid;
+  gap: 16px;
+}
+/* Marcas */
+.color-tool .brand-catalog-section {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  background: transparent;
+}
+.color-tool .catalog-toolbar {
+  display: grid;
+  gap: 16px;
+  position: static;
+  padding: 0;
+  background: transparent;
+}
+.color-tool .catalog-filter-actions {
+  justify-content: flex-start;
+}
+.color-tool .catalog-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.color-tool .catalog-filter-row .color-filters-toggle {
+  width: auto;
+  min-width: 104px;
+}
+.color-tool .catalog-count-line {
+  margin: 0;
+}
 .color-tool .brand-row {
   display: grid;
   gap: 4px;
   width: 100%;
+  min-height: 78px;
   padding: 16px;
   border-radius: 20px;
-  background: var(--surface);
-  text-align: start;
-  min-height: 78px;
+  background: var(--ct-surface);
+  color: var(--text);
+  text-align: left;
+  align-content: center;
 }
-.color-tool .brand-row-strip {
-  display: none;
+.color-tool .brand-row strong {
+  font-size: 1rem;
+  font-weight: 650;
 }
 .color-tool .brand-row-count {
   color: var(--muted);
   font-size: 0.875rem;
 }
-.color-tool .catalog-toolbar {
+.color-tool .catalog-range-group {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .catalog-range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.color-tool .catalog-range-head h3 {
+  font-size: 1.25rem;
+}
+.color-tool .color-results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.color-tool .color-results-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Minhas tintas */
+.color-tool .inventory-workbench,
+.color-tool .inventory-stage {
   display: grid;
   gap: 16px;
 }
-.color-tool .color-filters-toggle {
-  justify-self: start;
+.color-tool .inventory-stage {
+  padding: 0;
+  background: transparent;
 }
-.color-tool .correction-step-card {
+.color-tool .inventory-controls {
+  display: grid;
+  gap: 24px;
+}
+.color-tool .inventory-tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+}
+.color-tool .inventory-tabs button {
+  flex: none;
+  width: 164px;
+  max-width: 44vw;
+  min-height: 44px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  justify-content: center;
+}
+.color-tool .inventory-tabs button[aria-pressed='true'] {
+  background: var(--ct-selection);
+  color: var(--text);
+}
+.color-tool .inventory-persistence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  gap: 16px;
+  align-items: center;
+}
+.color-tool .inventory-persistence-copy {
+  display: grid;
+  gap: 2px;
+}
+.color-tool .inventory-persistence-note {
+  margin: 0;
+  text-align: left;
+}
+.color-tool .inventory-persistence .tool-modes {
+  width: 100%;
+}
+.color-tool .inventory-persistence > .tool-secondary {
+  grid-column: 2;
+  width: min(100%, 360px);
+  justify-self: end;
+}
+.color-tool .inventory-search-row {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .inventory-search-row .color-filters-toggle {
+  justify-self: start;
+  width: auto;
+  min-width: 128px;
+  background: transparent;
+  color: var(--muted);
+}
+.color-tool .color-filters-panel {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .color-filters-panel .studio-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-tool .studio-filter-select,
+.color-tool .studio-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.color-tool .studio-filter-select select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+.color-tool .inventory-section-block {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .inventory-section-block .color-results-head h3 {
+  font-size: 1.25rem;
+}
+.color-tool .inventory-scan-actions {
+  justify-content: flex-start;
+}
+.color-tool .inventory-scan-actions > * {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 212px;
+}
+.color-tool .inventory-upload {
+  position: relative;
+  cursor: pointer;
+}
+.color-tool .inventory-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.color-tool .inventory-empty-box {
   display: grid;
   gap: 16px;
   padding: 16px;
   border-radius: 20px;
-  background: var(--surface);
-  align-content: start;
+  background: var(--ct-surface);
 }
-.color-tool .color-pair {
+.color-tool .inventory-empty-box p {
+  margin: 0;
+}
+.color-tool .inventory-empty-box .pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.color-tool .inventory-empty-box .pg-actions > * {
+  flex: 1 1 0;
+  max-width: 360px;
+}
+/* Ler rótulo */
+.color-tool .inventory-ocr-flow {
   display: grid;
   gap: 16px;
+}
+.color-tool .inventory-label-photo,
+.color-tool .inventory-label-placeholder {
+  width: 100%;
+  min-height: 320px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .inventory-label-photo {
+  object-fit: contain;
+}
+.color-tool .inventory-label-placeholder {
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--muted);
+  text-align: center;
+  color: var(--muted);
+}
+.color-tool .inventory-label-placeholder strong {
+  color: var(--text);
+}
+.color-tool .inventory-label-actions {
+  justify-content: flex-start;
+}
+.color-tool .inventory-label-actions > * {
+  flex: 0 1 232px;
+}
+.color-tool .inventory-ocr-check {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .inventory-ocr-check p {
+  margin: 0;
+}
+.color-tool .inventory-ocr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 392px;
+  gap: 16px;
+  align-items: stretch;
+  padding: 0;
+  background: transparent;
+}
+.color-tool .inventory-ocr-main {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .inventory-ocr-main > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+}
+.color-tool .inventory-ocr-main small {
+  color: var(--muted);
+}
+.color-tool .inventory-swatch {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 12px;
+}
+.color-tool .inventory-ocr-actions {
+  display: grid;
+  gap: 8px;
+  align-content: stretch;
+}
+.color-tool .inventory-ocr-actions > * {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  cursor: pointer;
+}
+.color-tool .wishlist-actions {
+  justify-content: stretch;
+}
+/* Corrigir */
+.color-tool .correction-workbench-single,
+.color-tool .correction-workbench-split {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .color-correction {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  background: transparent;
+}
+.color-tool .correction-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 .color-tool .correction-head-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.color-tool .correction-panel-photo {
-  width: 100%;
-  justify-content: center;
+.color-tool .correction-head-actions > button {
+  width: auto;
+  background: transparent;
+  color: var(--muted);
 }
-@media (min-width: 1000px) {
-  .color-tool .color-search-results {
-    grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
-    align-items: start;
-  }
-  .color-tool .reference-recommendation,
-  .color-tool .color-catalog-results {
-    grid-column: 1;
-  }
-  .color-tool .color-mixes-card,
-  .color-tool .reference-owned-card {
-    grid-column: 2;
-  }
+.color-tool .color-pair {
+  display: grid;
+  gap: 24px;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
   .color-tool .color-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.color-tool .tool-modes.color-mode-tabs,
-.color-tool .inventory-controls .tool-modes {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--field);
-  overflow-x: auto;
-  scrollbar-width: none;
-  width: fit-content;
-  max-width: 100%;
-}
-.color-tool .tool-modes.color-mode-tabs button,
-.color-tool .inventory-controls .tool-modes button {
-  flex: none;
-  min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: none;
-  outline: none;
-}
-.color-tool .tool-modes.color-mode-tabs button[aria-selected='true'],
-.color-tool .inventory-controls .tool-modes button[aria-selected='true'],
-.color-tool .inventory-controls .tool-modes button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: none;
-}
-.color-tool .inventory-controls .tool-modes {
-  width: 100%;
-}
-.color-tool .inventory-controls .tool-modes button {
-  flex: 1;
-  min-width: 0;
-  white-space: normal;
-  text-align: center;
-  justify-content: center;
-}
-.color-tool .reference-input-actions > .tool-secondary {
-  width: 100%;
-  flex-direction: row;
-  flex-wrap: nowrap;
-}
-.color-tool .inventory-scan-actions > * {
-  min-height: 44px;
-}
-.color-tool .reference-input-actions,
-.color-tool .reference-input-ghosts {
-  grid-template-columns: minmax(0, 1fr);
-}
-.color-tool .reference-input-actions > .tool-secondary {
-  display: inline-flex;
-  width: 100%;
-}
-.color-tool .studio-dialog-actions {
+.color-tool .correction-step-card {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-content: start;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .correction-step-label {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.color-tool .correction-step-card > .correction-step-head { order: 1; }
+.color-tool .correction-step-card > .color-field { order: 2; }
+.color-tool .correction-step-card > .correction-drops-inline { order: 3; }
+.color-tool .correction-step-card > .correction-filters { order: 3; }
+.color-tool .correction-step-card > .catalog-picker { order: 4; }
+.color-tool .correction-step-card > .correction-panel-photo { order: 5; }
+.color-tool .correction-step-card > .correction-calc-btn { order: 6; }
+.color-tool .correction-drops-inline {
+  display: grid;
   gap: 8px;
 }
-.color-tool .studio-dialog-actions :is(.tool-primary, .tool-secondary) {
+.color-tool .correction-drops-inline > span:first-child {
+  margin-left: 56px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.color-tool .correction-stepper {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.color-tool .correction-stepper button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ct-field);
+  color: var(--text);
+  font-size: 1rem;
+}
+.color-tool .correction-stepper input {
+  width: 104px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ct-field);
+  color: var(--text);
+  font-size: 1rem;
+}
+.color-tool .catalog-picker .catalog-selected {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  background: var(--ct-surface);
+  color: var(--text);
+  text-align: left;
+}
+.color-tool .correction-step-card .catalog-selected {
+  background: transparent;
+  padding-left: 0;
+}
+.color-tool .catalog-selected .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.color-tool .catalog-identity {
+  display: grid;
+  gap: 2px;
+}
+.color-tool .catalog-identity small {
+  color: var(--muted);
+}
+.color-tool .catalog-change {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 88px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--ct-field);
+  font-weight: 600;
+}
+.color-tool .correction-panel-photo {
+  position: relative;
+  width: min(100%, 360px);
+  cursor: pointer;
+}
+.color-tool .correction-filters .studio-filter-controls {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .correction-filters .studio-filter-toggle {
+  justify-self: start;
+  background: transparent;
+  padding-left: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.color-tool .correction-filters .studio-filter-select {
+  width: min(100%, 360px);
+  justify-content: space-between;
+}
+.color-tool .correction-calc-btn {
+  width: min(100%, 360px);
+  justify-self: start;
+}
+.color-tool .correction-photo-box {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .correction-results-col {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .correction-results-col > .tool-surface {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .correction-grid {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-tool .correction-card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .correction-additions-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .color-tool .correction-additions-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.color-tool .correction-card-paint {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.color-tool .correction-card-paint .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.color-tool .correction-card-paint-text {
+  display: grid;
+  gap: 2px;
+}
+.color-tool .correction-paint-meta {
+  color: var(--muted);
+}
+.color-tool .correction-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.color-tool .correction-comparison > span {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.color-tool .correction-comparison > span > span {
+  height: 84px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .correction-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--muted);
+}
+.color-tool .studio-stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+}
+.color-tool .correction-open-mix {
+  width: min(100%, 360px);
+  justify-self: end;
+}
+.color-tool .correction-fresh {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ct-surface);
+}
+.color-tool .tool-empty {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.color-tool .tool-empty .inventory-scan-actions {
   width: 100%;
 }
-.color-tool .brand-row {
+/* Teste seco complemento */
+.color-tool .reference-dry-test {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .reference-feedback-actions,
+.color-tool .reference-test-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-tool .reference-feedback-actions > button {
+  flex: 1 1 160px;
+  max-width: 360px;
+}
+/* Diálogos (detalhe/filtros/picker) dentro da ferramenta */
+.color-tool .studio-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ct-raised);
+  color: var(--text);
+}
+.color-tool .studio-dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+.color-tool .studio-dialog > h2 {
+  font-size: 1.25rem;
+  padding-right: 52px;
+}
+.color-tool .paint-dialog-head-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.color-tool .paint-dialog-head-actions button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+}
+.color-tool .equivalents-dialog-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.color-tool .paint-detail-meta {
+  margin: 0;
+  color: var(--muted);
+}
+.color-tool .paint-detail-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.color-tool .paint-detail-swatch-item {
+  display: grid;
+  gap: 4px;
+}
+.color-tool .paint-detail-swatch {
+  height: 84px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.color-tool .paint-detail-swatch-item small {
+  color: var(--muted);
+}
+.color-tool .paint-detail-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.color-tool .paint-detail-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--ct-surface);
+}
+.color-tool .paint-detail-facts dt {
+  display: grid;
+  gap: 2px;
+  font-weight: 650;
+}
+.color-tool .paint-detail-facts dt small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.color-tool .paint-detail-facts dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+.color-tool .paint-detail-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-tool .paint-detail-pair > button {
+  flex: 1 1 0;
+  min-width: min(100%, 160px);
+}
+.color-tool .paint-detail-pair > button:nth-child(1) { order: 3; }
+.color-tool .paint-detail-pair > button:nth-child(2) { order: 2; }
+.color-tool .paint-detail-pair > button:nth-child(3) { order: 1; }
+.color-tool .paint-detail-body section {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .paint-detail-body section p,
+.color-tool .paint-detail-limitations {
+  margin: 0;
+  color: var(--muted);
+}
+.color-tool .paint-detail-limitations {
+  padding-left: 20px;
+}
+.color-tool .paint-detail-actions {
+  display: grid;
+  gap: 16px;
+}
+.color-tool .paint-detail-thirds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.color-tool .paint-detail-thirds > button {
+  width: 100%;
+  padding-inline: 8px;
+}
+.color-tool .paint-detail-mix {
+  display: flex;
+  justify-content: center;
+}
+.color-tool .paint-detail-mix > button {
+  width: min(100%, 360px);
+}
+.color-tool .equivalents-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.color-tool .equivalents-row,
+.color-tool .equivalents-source-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 8px 16px 8px 8px;
+  border-radius: 16px;
+  background: var(--ct-surface);
+}
+.color-tool .equivalents-row .catalog-swatch,
+.color-tool .equivalents-source-card .catalog-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.color-tool .equivalents-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.color-tool .equivalents-actions > button {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.color-tool .color-filters-dialog {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.color-tool .color-filters-dialog .studio-filter-controls {
+  display: grid;
+  gap: 8px;
+}
+.color-tool .color-filters-dialog .studio-filter-select {
+  justify-content: space-between;
+}
+.color-tool .studio-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.color-tool .studio-dialog-actions > button {
+  flex: 1 1 0;
+  max-width: 360px;
+}
+@media (max-width: 760px) {
+  .color-tool .reference-result-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .color-tool .inventory-persistence {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .color-tool .inventory-persistence > .tool-secondary {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .color-tool .inventory-ocr-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .color-tool .color-result-item,
+  .color-tool .paint-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .color-tool .paint-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .color-tool .paint-row-actions {
+    grid-column: 1 / -1;
+  }
+  .color-tool .color-result-tools > button,
+  .color-tool .paint-row-actions > button {
+    flex: 1 1 0;
+  }
+  .color-tool .reference-recipe-card {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .color-tool .reference-recipe-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .color-tool .paint-detail-thirds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .color-tool .paint-detail-thirds > :last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+/* Consolidação: neutraliza grades/camadas antigas que competiam com o Figma. */
+.color-tool .tool-modes.color-mode-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--ct-field);
+  overflow-x: auto;
+}
+.color-tool .tool-modes.color-mode-tabs button {
+  flex: 1 1 200px;
+  max-width: 200px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.color-tool .tool-modes.color-mode-tabs button[aria-selected='true'] {
+  background: var(--ct-selection);
+  color: var(--text);
+  box-shadow: none;
+}
+.color-tool .color-search-workbench,
+.color-tool .inventory-workbench,
+.color-tool .brand-workbench,
+.color-tool .correction-workbench-split,
+.color-tool .correction-workbench-single {
   grid-template-columns: minmax(0, 1fr);
 }
-.color-tool .brand-row strong {
-  font-size: 1rem;
-  font-weight: 650;
+.color-tool .color-catalog-list,
+.color-tool .color-catalog-list.is-single-columns,
+.color-tool .brand-row-list,
+.color-tool .paint-row-list,
+.color-tool .inventory-list,
+.color-tool .reference-recipe-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.color-tool .brand-row-list > li {
+  display: block;
+  min-width: 0;
+}
+.color-tool .color-search {
+  position: static;
+}
+@media (max-width: 560px) {
+  .color-tool .tool-modes.color-mode-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .color-tool .tool-modes.color-mode-tabs button {
+    flex: 0 0 auto;
+    max-width: none;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+}
+.color-tool .brand-catalog-section .brand-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  justify-items: start;
+  white-space: normal;
+}
+.color-tool .brand-catalog-section .brand-row :is(strong, span) {
   white-space: normal;
   overflow: visible;
+  text-overflow: clip;
+  max-width: 100%;
 }
-.color-tool .inventory-controls .tool-modes.inventory-tabs,
-.color-tool .inventory-controls .inventory-persistence .tool-modes {
-  width: 100%;
+.color-tool .color-swatch-row {
+  grid-template-columns: 56px minmax(0, 1fr);
+  background: transparent;
+  padding: 0;
+}
+.color-tool .color-swatch-row .swatch-block {
+  display: block;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  border-radius: 12px;
+}
+.color-tool .tool-modes.inventory-tabs {
+  background: transparent;
+  padding: 0;
+  gap: 4px;
+}
+.color-tool .correction-drops-inline {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+.color-tool .catalog-picker .catalog-change {
+  background: var(--ct-field);
+  color: var(--text);
+}
+.color-tool .reference-input-panel:has(.image-stage) {
+  padding: 0;
+  background: transparent;
+}
+.color-tool .paint-detail-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.color-tool .correction-comparison > span:nth-child(3) {
+  display: none;
+}
+.color-tool .correction-grid {
+  grid-template-columns: minmax(0, 1fr);
 }

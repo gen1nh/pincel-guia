@@ -12,6 +12,15 @@ import { rangeFillPercent } from '../../ui/range-fill';
  */
 const defaultCoverage = 0.65;
 
+/** Tons do frame diluição: do preto ao branco, mistura por cima. */
+const primerTones = [
+  { name: 'preto', hex: '#151515' },
+  { name: 'cinza escuro', hex: '#3a3a3d' },
+  { name: 'cinza', hex: '#808080' },
+  { name: 'cinza claro', hex: '#c9c4bb' },
+  { name: 'branco', hex: '#ffffff' },
+] as const;
+
 export function PrimerPreview({
   hex,
   setup,
@@ -36,31 +45,31 @@ export function PrimerPreview({
 
   return (
     <div className="primer-preview">
-      <p className="primer-selected">
-        {formatMessage(pp.primerPrefix, { name: primerName.toLowerCase() })}
+      <div
+        className="primer-tones"
+        role="img"
+        aria-label={`Mistura ${hex.toUpperCase()} sobre primer ${primerName.toLowerCase()}: ${result.toUpperCase()}`}
+      >
+        {primerTones.map((tone) => (
+          <span
+            key={tone.hex}
+            style={{
+              background: blendAppearance(
+                hex,
+                tone.hex,
+                layerCoverage(coverage, layers),
+              ),
+            }}
+            aria-hidden="true"
+          />
+        ))}
+      </div>
+      <p className="primer-tones-note">
+        Tons do primer, do preto ao branco: preto, cinza escuro, cinza, cinza
+        claro e branco. Selecionado: {primerName} · mistura {hex.toUpperCase()}{' '}
+        sobre primer {primerName.toLowerCase()} fica {result.toUpperCase()}.
+        Preto escurece e branco clareia a mesma mistura.
       </p>
-      <dl className="primer-comparison">
-        <div>
-          <dt>
-            {formatMessage(pp.primerPrefix, { name: primerName.toLowerCase() })}
-          </dt>
-          <dd>
-            <span
-              className="primer-swatch"
-              style={{ background: primer.hex }}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt>{pp.afterPainting}</dt>
-          <dd>
-            <span className="primer-swatch" style={{ background: result }} />
-            <span className="primer-result" role="status">
-              {result}
-            </span>
-          </dd>
-        </div>
-      </dl>
       <label className="studio-range">
         <span>
           {pp.paintLayers} <strong>{layers}</strong>
@@ -117,6 +126,10 @@ export function PrimerPreview({
       </label>
       <p className="muted">{pp.visualEstimateNote}</p>
       <p className="muted">{t.mixer.primerCoverageNote}</p>
+      <p className="sr-only" role="status">
+        {formatMessage(pp.primerPrefix, { name: primerName.toLowerCase() })}{' '}
+        {pp.afterPainting} {result}
+      </p>
     </div>
   );
 }

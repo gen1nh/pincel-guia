@@ -709,20 +709,17 @@ test('mixer resets only after confirmation and dry test correction undoes', asyn
   await confirm.getByRole('button', { name: 'Cancelar' }).click();
   await expect(drops).not.toHaveValue(initial);
   // Teste seco guiado sugere correção e desfaz.
-  await page
-    .getByRole('button', { name: 'Registrar teste seco desta mistura' })
-    .click();
-  await page
-    .getByLabel('Como a amostra seca ficou?')
-    .selectOption({ label: 'Mais escura que o alvo' });
-  await expect(page.getByText(/Correção sugerida: \+1 gota de/)).toBeVisible();
   const beforeCorrection = await page
     .locator('.mix-preview output')
     .first()
     .innerText();
-  await page.getByRole('button', { name: 'Aplicar correção' }).click();
-  await expect(page.getByText(/Correção aplicada: \+1 gota de/)).toBeVisible();
+  await page.getByRole('button', { name: 'Teste seco guiado' }).click();
+  await page.getByRole('button', { name: 'Mais escura', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Correção aplicada' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer correção' }).click();
+  await page.getByRole('button', { name: 'Voltar à mistura' }).click();
   await expect(page.locator('.mix-preview output').first()).toHaveText(
     beforeCorrection,
   );

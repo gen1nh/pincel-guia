@@ -1082,10 +1082,11 @@
   border-radius: var(--radius-control);
 }
 
-/* ===== Fiel ao Figma (área CORES) · Misturar tintas =====
-   Medido nos frames 390/768/1440: painel padding 16, gap 16 entre
-   painéis, título 20/25, botão 44 raio 12, segmentado 52, linha de
-   ingrediente 120 (mobile) / 56 (web), rail 380, faixa de escala 64. */
+/* ===== Fiel ao Figma fechado · Misturar tintas / teste seco =====
+   Principal: editor+escala à esquerda, prévia+Levar adiante à
+   direita, mesma altura de partida. Sem alvo/diluição estreitos
+   empilham em coluna única. Botões teto 360, altura 44, grupo
+   igual, primário único por último. Texto piso 14px. */
 .mixer-content {
   gap: 16px;
 }
@@ -1100,10 +1101,16 @@
   font-weight: 650;
   margin: 0;
 }
+.mixer-content :is(p, small, label, output, figcaption, button, select, input) {
+  font-size: max(0.875rem, 14px);
+}
 .mixer-content :is(.tool-primary, .tool-secondary, .tool-danger) {
   border-radius: 12px;
   min-height: 44px;
+  max-width: 360px;
   font-size: 1rem;
+  justify-content: center;
+  text-align: center;
 }
 .mixer-content .tool-secondary {
   background: var(--field);
@@ -1119,6 +1126,7 @@
   grid-area: editor;
   display: grid;
   gap: 16px;
+  min-width: 0;
 }
 .mixer-content .mix-scale {
   grid-area: scale;
@@ -1132,40 +1140,102 @@
 .mixer-content .mix-carry {
   grid-area: carry;
 }
-@container mixing-layout (width >= 700px) {
+@container mixing-layout (width >= 980px) {
   .mixer-content .mix-workbench {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-    grid-template-areas: 'editor preview' 'scale preview' 'scale carry';
-  }
-  .mixer-content .mix-preview {
-    align-self: start;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    grid-template-areas: 'editor preview' 'scale carry';
   }
 }
-.mixer-content .mix-origin-banner {
-  padding: 16px;
-  background: var(--surface);
+/* Origem / sem alvo: linha discreta sob o título de Escolha */
+.mixer-content .mix-origin-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
 }
-.mixer-content .mix-ingredients {
+.mixer-content .mix-origin-line:hover {
+  color: var(--text);
+}
+.mixer-content .mix-origin-details {
   display: grid;
   gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--field);
+}
+.mixer-content .mix-origin-details p {
+  margin: 0;
+  color: var(--muted);
+}
+.mixer-content .mix-origin-detail-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+}
+.mixer-content .mix-origin-detail-actions .tool-secondary {
+  width: 100%;
+}
+/* Ingredientes: tinta | stepper | menu …, mesma altura */
+.mixer-content .mix-ingredients {
+  display: grid;
+  gap: 16px;
   margin: 16px 0 0;
 }
 .mixer-content .mix-ingredients .ingredient {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
   gap: 8px;
   margin: 0;
   padding: 0;
   background: transparent;
   border-radius: 0;
 }
-.mixer-content .ingredient-paint {
-  position: relative;
+.mixer-content .ingredient-quantity {
+  grid-column: 1 / -1;
+  order: 3;
+  padding: 0;
+}
+.mixer-content .ingredient-menu-panel {
+  grid-column: 1 / -1;
+  order: 4;
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--field);
+}
+.mixer-content .ingredient-menu-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mixer-content .ingredient-menu-button:hover,
+.mixer-content .ingredient-menu-button[aria-expanded='true'] {
+  background: var(--field);
+  color: var(--text);
+}
+.mixer-content .ingredient-remove {
+  justify-self: start;
+  width: 100%;
 }
 .mixer-content .mix-ingredients .catalog-selected {
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
   gap: 16px;
-  min-height: 56px;
-  padding: 0 48px 0 0;
+  min-height: 48px;
+  padding: 0;
   background: transparent;
   text-align: start;
 }
@@ -1174,9 +1244,9 @@
   background: transparent;
 }
 .mixer-content .mix-ingredients .catalog-selected .catalog-swatch {
-  width: 56px;
-  height: 56px;
-  min-height: 56px;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   align-self: center;
   border-radius: 12px;
 }
@@ -1191,31 +1261,14 @@
 .mixer-content .mix-ingredients .catalog-change {
   display: none;
 }
-.mixer-content .ingredient-remove {
-  position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 0;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--muted);
-}
-.mixer-content .ingredient-quantity {
-  padding: 0;
-  display: block;
-}
-.mixer-content .ingredient-quantity > .drop-stepper,
 .mixer-content .drop-stepper {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 0;
   width: 100%;
-  min-height: 52px;
-  padding: 4px;
+  min-height: 44px;
+  padding: 0 4px;
   border-radius: 12px;
   background: var(--field);
   justify-self: stretch;
@@ -1236,23 +1289,37 @@
 }
 .mixer-content .drop-stepper input {
   font: 600 1rem/1.2 var(--font-brand);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
 }
 .mixer-content .drop-stepper small {
   display: none;
 }
-.mixer-content .ingredient-details-toggle {
-  justify-self: start;
-  background: transparent;
-  color: var(--muted);
-  padding-inline: 0;
-  min-height: 44px;
+@container mixing-layout (width >= 700px) {
+  .mixer-content .mix-ingredients .ingredient {
+    grid-template-columns: minmax(0, 1fr) 180px 44px;
+  }
+  .mixer-content .ingredient-quantity {
+    grid-column: auto;
+    order: initial;
+  }
+  .mixer-content .ingredient-menu-panel {
+    grid-column: 1 / -1;
+  }
 }
 .mixer-content .mix-add-row {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 16px;
 }
 .mixer-content .mix-add-paint {
-  min-width: 144px;
+  min-width: 160px;
+  width: auto;
+  padding-inline: 20px;
 }
+/* Aplicação e diluição */
 .mixer-content .mix-application {
   margin-top: 16px;
 }
@@ -1277,6 +1344,30 @@
   padding-inline: 16px;
   width: 100%;
 }
+.mixer-content .mix-airbrush-note,
+.mixer-content .dry-test-note {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--text);
+}
+.mixer-content .mix-airbrush-note svg,
+.mixer-content .dry-test-note svg {
+  flex: none;
+  color: var(--accent-brand);
+}
+.mixer-content .mix-application-hint {
+  margin: 0;
+  color: var(--muted);
+}
+.mixer-content .mix-dilution-apply {
+  width: 100%;
+  justify-self: start;
+}
 .mixer-content .primer-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1285,26 +1376,22 @@
   border-radius: 14px;
   background: var(--field);
 }
+.mixer-content .primer-options:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .mixer-content .primer-options button {
   min-height: 44px;
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font-weight: 600;
+  font-size: 1rem;
 }
 .mixer-content .primer-options button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--selection);
+  color: var(--text);
 }
-.mixer-content .primer-options .paint-chip {
-  display: none;
-}
-.mixer-content .mix-dilution {
-  display: grid;
-  gap: 8px;
-  padding: 0;
-  background: transparent;
-}
+/* Escala */
 .mixer-content .mix-scale {
   display: grid;
   gap: 16px;
@@ -1321,26 +1408,69 @@
   gap: 8px;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 .mixer-content .scale-sample {
+  display: grid;
+  gap: 8px;
+  width: 100%;
   padding: 0;
   background: transparent;
   border-radius: 12px;
+  text-align: center;
+  cursor: pointer;
 }
-.mixer-content .scale-sample > span {
-  display: block;
+.mixer-content .scale-sample-swatch {
+  display: grid;
+  place-items: center;
   height: 64px;
-  min-height: 64px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
+  color: #fff;
+}
+.mixer-content .scale-sample small {
+  color: var(--muted);
+  font: 500 0.875rem/1.35 var(--font-code);
+  overflow-wrap: anywhere;
 }
 .mixer-content .mix-scale-current {
   font-size: 0.875rem;
   color: var(--muted);
 }
 .mixer-content .mix-scale-paints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
 }
+.mixer-content .mix-scale-paints label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+.mixer-content .mix-scale-paints select {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  padding-inline: 12px;
+}
+.mixer-content .mix-ratio {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+.mixer-content .mix-ratio > span {
+  display: flex;
+  justify-content: space-between;
+}
+@container (max-width: 560px) {
+  .mixer-content .scale-sample small {
+    display: none;
+  }
+}
+/* Prévia */
 .mixer-content .mix-preview-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1358,149 +1488,262 @@
   font-weight: 600;
 }
 .mixer-content .mix-preview-tabs button[aria-selected='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--selection);
+  color: var(--text);
 }
 .mixer-content .mix-preview-panel {
   display: grid;
   gap: 16px;
+}
+.mixer-content .mix-result-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
 }
 .mixer-content .mix-comparator {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.mixer-content .mix-compare-figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.mixer-content .mix-compare-figure figcaption {
+  display: grid;
+  gap: 2px;
+}
+.mixer-content .mix-compare-figure figcaption span {
+  color: var(--muted);
+}
+.mixer-content .mix-compare-figure output {
+  font: 600 0.875rem/1.35 var(--font-code);
+  color: var(--text);
+}
 .mixer-content .mix-result-swatch {
   min-height: 92px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
-  align-items: end;
-  padding: 8px;
 }
-.mixer-content .mix-result-swatch output {
-  font: 600 0.875rem/1.3 var(--font-code);
-  padding: 4px 8px;
-  border-radius: 8px;
+.mixer-content .mix-target-empty {
+  background: var(--field);
 }
-.mixer-content .mix-comparator-distance {
-  grid-column: 1 / -1;
+.mixer-content .mix-comparator-distance,
+.mixer-content .mix-target-origin {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+}
+.mixer-content .mix-target-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mixer-content .mix-target-actions .tool-secondary,
+.mixer-content .mix-define-target {
+  width: 100%;
 }
 .mixer-content .mix-nearest {
   padding: 0;
   background: transparent;
-  display: grid;
+}
+.mixer-content .mix-nearest-line {
+  display: flex;
+  align-items: center;
   gap: 8px;
-}
-.mixer-content .mix-nearest-head h3 {
-  font-size: 0.875rem;
-  color: var(--muted);
-  font-weight: 500;
-}
-.mixer-content .mix-nearest-body {
-  display: grid;
-  gap: 8px;
-}
-.mixer-content .mix-nearest-paint .catalog-swatch {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-}
-.mixer-content .mix-nearest-body .tool-secondary {
+  min-height: 44px;
   width: 100%;
-}
-.mixer-content .mix-proportions {
-  height: 8px;
-  min-height: 8px;
-  border-radius: 999px;
-}
-.mixer-content .mix-drop-summary {
   padding: 0;
-  margin: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
 }
-.mixer-content .mix-actions,
+.mixer-content .mix-nearest-line strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.mixer-content .mix-nearest-swatch {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.mixer-content .primer-preview {
+  display: grid;
+  gap: 16px;
+}
+.mixer-content .primer-tones {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.mixer-content .primer-tones span {
+  height: 64px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.mixer-content .primer-tones-note,
+.mixer-content .primer-preview .muted {
+  margin: 0;
+  color: var(--muted);
+}
+/* Levar adiante */
+.mixer-content .mix-carry {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.mixer-content .mix-carry-group {
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .mix-carry-group h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
 .mixer-content .mix-carry-actions {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 8px;
 }
-.mixer-content .mix-carry-actions .pg-actions {
-  display: grid;
-  gap: 8px;
+.mixer-content .mix-carry-actions :is(.tool-secondary, .tool-primary) {
+  justify-content: flex-start;
+  padding-inline: 20px;
+  text-align: start;
 }
-.mixer-content .mix-carry-actions :is(.tool-secondary, .tool-danger) {
+.mixer-content .mix-carry-actions > *,
+.mixer-content .mix-carry-actions .mix-save,
+.mixer-content .mix-carry-actions .mix-save-trigger,
+.mixer-content .mix-piece-open {
   width: 100%;
-  justify-content: center;
 }
 .mixer-content .mix-clear {
-  background: var(--field);
+  justify-self: center;
+  width: min(100%, 360px);
+  min-height: 44px;
+  padding-inline: 16px;
+  background: transparent;
   color: var(--accent-brand);
-}
-.mixer-content .mix-dry-test {
-  display: grid;
-  gap: 8px;
-  padding: 0;
-}
-.mixer-content .mix-dry-test h3 {
   font-size: 1rem;
   font-weight: 650;
-  margin: 0;
-}
-.mixer-content .mix-dry-test p {
-  margin: 0;
-  font-size: 0.875rem;
-}
-.mixer-content .mix-dry-test > .tool-secondary {
-  width: 100%;
-}
-.mixer-content .mix-piece-open,
-.mixer-content .mix-save-trigger {
-  width: 100%;
-}
-@container mixing-layout (width >= 700px) {
-  .mixer-content .mix-ingredients .ingredient {
-    grid-template-columns: minmax(0, 1fr) 220px 44px;
-    align-items: center;
-  }
-  .mixer-content .ingredient-details-toggle {
-    grid-column: 1 / -1;
-  }
-  .mixer-content .ingredient-remove {
-    position: static;
-  }
-  .mixer-content .mix-ingredients .catalog-selected {
-    padding-inline-end: 0;
-  }
+  text-align: center;
+  cursor: pointer;
 }
 .mixer-content .mix-mobile-summary {
   display: none;
 }
-.mixer-content .drop-stepper input {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  min-height: 44px;
+/* Teste seco guiado: principal e ações lado a lado, sem vazio */
+.dry-test-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
 }
-.mixer-content .primer-options {
+@container mixing-layout (width >= 980px) {
+  .dry-test-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  }
+}
+.mixer-content .dry-test-main,
+.mixer-content .dry-test-actions {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.mixer-content .dry-test-main > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.mixer-content .dry-feedback-grid {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mixer-content .dry-feedback-grid .tool-secondary,
+.mixer-content .dry-feedback-grid .tool-primary,
+.mixer-content .dry-test-actions > .tool-secondary,
+.mixer-content .dry-test-actions > .tool-primary {
+  width: 100%;
+  max-width: none;
+}
+.mixer-content .dry-observed-field {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+.mixer-content .dry-correction-panel {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
 }
 @container mixing-layout (width >= 700px) {
-  .mixer-content .mix-ingredients .ingredient {
-    grid-template-columns: minmax(0, 1fr) 220px;
-  }
-  .mixer-content .ingredient-remove {
-    position: absolute;
-  }
-  .mixer-content .mix-ingredients .catalog-selected {
-    padding-inline-end: 48px;
-  }
-  .mixer-content .primer-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .mixer-content .dry-correction-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
   }
 }
-@container mixing-layout (width < 980px) {
-  .mixer-content .mix-ingredients .ingredient {
-    grid-template-columns: minmax(0, 1fr);
+.mixer-content .dry-correction-copy {
+  display: grid;
+  gap: 8px;
+}
+.mixer-content .dry-correction-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.mixer-content .dry-correction-actions {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.mixer-content .dry-correction-actions :is(.tool-secondary, .tool-primary) {
+  width: 100%;
+  max-width: none;
+}
+.mix-target-dialog {
+  display: grid;
+  gap: 16px;
+}
+.mix-target-dialog label {
+  display: grid;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.mix-target-dialog input[type='text'] {
+  min-height: 44px;
+  width: 100%;
+}
+.mix-target-dialog :is(.tool-secondary, .tool-primary) {
+  min-height: 44px;
+  max-width: 360px;
+  width: 100%;
+}
+
+.mixer-content
+  .mix-ingredients
+  .ingredient:not(:has(.catalog-selected[aria-expanded='true'])) {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.mixer-content .ingredient-quantity > .drop-stepper {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 4px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+@container mixing-layout (width >= 700px) {
+  .mixer-content
+    .mix-ingredients
+    .ingredient:not(:has(.catalog-selected[aria-expanded='true'])) {
+    grid-template-columns: minmax(0, 1fr) 180px 44px;
   }
 }

@@ -1,14 +1,19 @@
-import { Droplet } from 'lucide-react';
+import { useState } from 'react';
+import { Info } from 'lucide-react';
 import {
   airbrushStartingPoint,
   type Preparation,
 } from '../../domain/color/dilution';
 import type { RecipePaint } from '../../domain/color/saved-recipe';
-import { formatMessage } from '../../domain/i18n';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
-import { DropStepper } from './drop-stepper';
 import { primers, type PrimerSetup } from '../../domain/color/primer';
 
+/**
+ * Figma fechado (principal e diluição aerógrafo): Aplicação,
+ * Diluente em gotas e Primer segmentado empilhados na mesma
+ * largura; aerógrafo ganha aviso e pressão sugerida. O tipo de
+ * diluente continua registrado abaixo das gotas.
+ */
 export function DilutionControls({
   paints,
   totalDrops,
@@ -22,7 +27,6 @@ export function DilutionControls({
   totalDrops: number;
   preparation: Preparation;
   thinner: number;
-  /** Current primer setup; the single segmented control lives here. */
   primer: PrimerSetup;
   onChange: (preparation: Preparation, drops: number) => void;
   onPrimerChange: (next: PrimerSetup) => void;
@@ -32,11 +36,43 @@ export function DilutionControls({
   const { application, diluent } = preparation;
   const tip =
     application === 'airbrush' ? airbrushStartingPoint(paints) : undefined;
+  // Pressão é orientação de bancada do frame, não dado da receita:
+  // fica só nesta tela, não é salva no rascunho nem na receita.
+  const [pressure, setPressure] = useState('18');
+  const dropOptions = Array.from({ length: 21 }, (_, drops) => drops);
+  if (!dropOptions.includes(thinner)) dropOptions.push(thinner);
+  // Frame: Preto · Cinza · Branco. Marrom só quando a receita
+  // aberta já vem com ele, para não trocar o dado salvo.
+  const primerOrder = ['#151515', '#808080', '#ffffff'];
+  const primerOptions = primers
+    .filter(
+      (option) => primerOrder.includes(option.hex) || option.hex === primer.hex,
+    )
+    .sort(
+      (a, b) =>
+        ((primerOrder.indexOf(a.hex) + 4) % 4) -
+        ((primerOrder.indexOf(b.hex) + 4) % 4),
+    );
   return (
     <section className="mix-application" aria-label={d.sectionAria}>
       <div className="mix-application-fields">
+        {application === 'airbrush' && (
+          <p className="mix-airbrush-note" role="note">
+            <Info size={18} aria-hidden="true" />
+            <span>
+              {tip
+                ? `${tip.label} `
+                : 'Teste a diluição em uma amostra antes de ir para a peça. '}
+              {tip && (
+                <a href={tip.source} target="_blank" rel="noreferrer">
+                  {d.vallejoGuide}
+                </a>
+              )}
+            </span>
+          </p>
+        )}
         <label>
-          {d.applyPrompt}
+          Aplicação
           <select
             value={application}
             onChange={(event) =>
@@ -55,13 +91,41 @@ export function DilutionControls({
         </label>
         {application !== 'color' && (
           <>
-            <p className="muted">
-              {application === 'brush' ? d.brushHint : d.airbrushHint}
-            </p>
             <label>
               {d.diluentLabel}
               <select
-                aria-label={d.diluentLabel}
+                aria-label={`${d.diluentLabel} (${d.dropsAria})`}
+                value={thinner}
+                onChange={(event) => {
+                  const drops = Number(event.target.value);
+                  onChange(
+                    {
+                      application,
+                      diluent:
+                        diluent ??
+                        (drops > 0
+                          ? application === 'airbrush'
+                            ? 'airbrush-thinner'
+                            : 'water'
+                          : undefined),
+                    },
+                    drops,
+                  );
+                }}
+              >
+                {dropOptions.map((drops) => (
+                  <option key={drops} value={drops}>
+                    {drops === 0
+                      ? d.noDiluent
+                      : `${drops} ${drops === 1 ? t.common.dropSingular : t.common.dropsPlural}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo de diluente
+              <select
+                aria-label="Tipo de diluente"
                 value={diluent ?? (thinner > 0 ? 'unrecorded' : '')}
                 onChange={(event) => {
                   const next = (event.target.value ||
@@ -87,63 +151,54 @@ export function DilutionControls({
                 )}
               </select>
             </label>
-            {tip && (
-              <div className="mix-dilution-tip">
-                <p>
-                  {tip.label}{' '}
-                  <a href={tip.source} target="_blank" rel="noreferrer">
-                    {d.vallejoGuide}
-                  </a>
-                </p>
-                {totalDrops < tip.parts && (
-                  <p className="muted">
-                    {formatMessage(d.minDropsHint, { parts: tip.parts })}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  disabled={totalDrops < tip.parts}
-                  className="tool-secondary mix-dilution-apply"
-                  onClick={() =>
-                    onChange(
-                      { application, diluent: 'airbrush-thinner' },
-                      Math.min(
-                        10000,
-                        Math.max(1, Math.round(totalDrops / tip.parts)),
-                      ),
-                    )
-                  }
+            {application === 'airbrush' && (
+              <label>
+                Pressão sugerida
+                <select
+                  aria-label="Pressão sugerida (não salva na receita)"
+                  value={pressure}
+                  onChange={(event) => setPressure(event.target.value)}
                 >
-                  {d.useStartingPoint}
-                </button>
-              </div>
+                  <option value="14">14 psi</option>
+                  <option value="18">18 psi</option>
+                  <option value="22">22 psi</option>
+                </select>
+              </label>
             )}
-            {(diluent || thinner > 0) && (
-              <div className="mix-dilution">
-                <div className="mix-dilution-label">
-                  <Droplet size={18} aria-hidden="true" />
-                  <h3>{d.diluentLabel}</h3>
-                </div>
-                <DropStepper
-                  value={thinner}
-                  min={0}
-                  label={d.dropsAria}
-                  decreaseLabel={d.decreaseDiluent}
-                  increaseLabel={d.increaseDiluent}
-                  onChange={(drops) => onChange(preparation, drops)}
-                />
-              </div>
+            <p className="muted mix-application-hint">
+              {application === 'brush' ? d.brushHint : d.airbrushHint}
+            </p>
+            {tip && (
+              <button
+                type="button"
+                disabled={totalDrops < tip.parts}
+                className="tool-secondary mix-dilution-apply"
+                onClick={() =>
+                  onChange(
+                    { application, diluent: 'airbrush-thinner' },
+                    Math.min(
+                      10000,
+                      Math.max(1, Math.round(totalDrops / tip.parts)),
+                    ),
+                  )
+                }
+              >
+                {d.useStartingPoint}
+                {totalDrops < tip.parts
+                  ? ` (${tip.parts} ${t.common.dropsPlural} de tinta no mínimo)`
+                  : ''}
+              </button>
             )}
           </>
         )}
         <div className="mix-primer-field">
-          <span id="mix-primer-label">{t.primerPreview.ariaLabel}</span>
+          <span id="mix-primer-label">{t.mixer.primerLabel}</span>
           <div
             className="primer-options"
             role="group"
             aria-labelledby="mix-primer-label"
           >
-            {primers.map((option) => {
+            {primerOptions.map((option) => {
               const name =
                 t.primerPreview.names[
                   option.hex as keyof typeof t.primerPreview.names
@@ -162,11 +217,6 @@ export function DilutionControls({
                       });
                   }}
                 >
-                  <span
-                    className="paint-chip"
-                    style={{ background: option.hex }}
-                    aria-hidden="true"
-                  />
                   {name}
                 </button>
               );

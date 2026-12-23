@@ -982,6 +982,16 @@ export const academyLibrary: Resource[] = [
   ).values(),
 ];
 
+// Capas do Figma fechado (folhas de assets recortadas em
+// public/artwork/academia). Curso sem capa própria cai na trilha antiga.
+const academyCourseCovers: Record<string, string> = {
+  fundamentos: '/artwork/academia/escudo-leao.webp',
+  cel: '/artwork/academia/cavaleiros.webp',
+  realismo: '/artwork/academia/anao.webp',
+  efeitos: '/artwork/academia/cavaleiro-dourado.webp',
+  materiais: '/artwork/academia/pinceis-tintas.webp',
+};
+
 export function academyCourseCover(id: string) {
-  return `/artwork/academia/trilhas/${id}.webp`;
+  return academyCourseCovers[id] ?? `/artwork/academia/trilhas/${id}.webp`;
 }

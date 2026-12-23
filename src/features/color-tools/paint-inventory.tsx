@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   Calculator,
-  Camera,
   Copy,
-  Palette,
   Plus,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -25,7 +21,6 @@ import { IMAGE_LIMITS } from '../../domain/site-config';
 import {
   copyTextToClipboard,
   downscaleImageFile,
-  loadSamplePhotoFile,
 } from '../../infrastructure/file-io';
 import { CatalogStatus } from '../../ui/catalog-status';
 import { StudioLoader } from '../../ui/studio-loader';
@@ -50,7 +45,7 @@ import { addPaintsToBudgetDraft } from '../../infrastructure/material-cost-draft
 import { formatWishlistExportText } from '../../infrastructure/use-wishlist-paints';
 import { useStudioNotice } from '../../ui/studio-notice';
 import { FilterBar } from '../../ui/filter-bar';
-import { StudioDialog } from '../../ui/studio-dialog';
+import { ConfirmDialog, StudioDialog } from '../../ui/studio-dialog';
 import type {
   MixOriginNote,
   RecipePaint,
@@ -114,7 +109,6 @@ export function PaintInventory({
   onMix,
   onFindSimilar,
   onEquivalents,
-  onExtractImage,
   onOpenColorPicker,
   onOpenBudget,
 }: {
@@ -181,6 +175,8 @@ export function PaintInventory({
   const ocrGeneration = useRef(0);
   const ocrWorker = useRef<{ terminate: () => Promise<unknown> } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [labelPhotoUrl, setLabelPhotoUrl] = useState<string>();
+  const [confirmRemoveWishlist, setConfirmRemoveWishlist] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customHex, setCustomHex] = useState('#3366aa');
   const [customKind, setCustomKind] = useState<CustomPaintKind>('standard');
@@ -353,19 +349,6 @@ export function PaintInventory({
     setCustomStrength('');
   }
 
-  const brandSummaries = useMemo(() => {
-    const map = new Map<string, CatalogPaint[]>();
-    for (const paint of paints) {
-      const list = map.get(paint.brand) ?? [];
-      list.push(paint);
-      map.set(paint.brand, list);
-    }
-    return brands.map((brand) => ({
-      brand,
-      count: (map.get(brand) ?? []).length,
-    }));
-  }, [paints, brands]);
-
   const ranges = useMemo(
     () =>
       [
@@ -524,6 +507,10 @@ export function PaintInventory({
   }
 
   async function readLabel(file: File) {
+    setLabelPhotoUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return URL.createObjectURL(file);
+    });
     const request = ++ocrGeneration.current;
     setReading(true);
     setOcrProgress(0);
@@ -630,19 +617,32 @@ export function PaintInventory({
             <button
               type="button"
               aria-pressed={listMode === 'owned'}
+              aria-label={`${t.wishlist.tabOwned} (${ids.size})`}
               onClick={() => switchList('owned')}
             >
-              {t.wishlist.tabOwned} ({ids.size})
+              {t.wishlist.tabOwned}
             </button>
             <button
               type="button"
               aria-pressed={listMode === 'wishlist'}
+              aria-label={`${t.wishlist.tabWishlist} (${wantedIds.size})`}
               onClick={() => switchList('wishlist')}
             >
-              {t.wishlist.tabWishlist} ({wantedIds.size})
+              {t.wishlist.tabWishlist}
             </button>
           </div>
           <div className="inventory-persistence">
+            <div className="inventory-persistence-copy">
+              <strong>{t.inventory.selectionModeLabel}</strong>
+              <p className="muted inventory-persistence-note">
+                {selection.mode === 'session'
+                  ? t.inventory.modeSessionHint
+                  : t.inventory.modeSavedHint}
+                {sessionOnlyCount > 0
+                  ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
+                  : ''}
+              </p>
+            </div>
             <div
               className="tool-modes"
               role="group"
@@ -663,14 +663,6 @@ export function PaintInventory({
                 {t.inventory.modeSaved}
               </button>
             </div>
-            <p className="muted inventory-persistence-note">
-              {selection.mode === 'session'
-                ? t.inventory.modeSessionHint
-                : t.inventory.modeSavedHint}
-              {sessionOnlyCount > 0
-                ? ` · ${formatMessage(t.inventory.sessionSelectionCount, { count: sessionOnlyCount })}`
-                : ''}
-            </p>
             {sessionOnlyCount > 0 && (
               <button
                 type="button"
@@ -682,70 +674,6 @@ export function PaintInventory({
             )}
           </div>
         </div>
-
-        {listMode === 'owned' && (
-          <div className="pg-actions pg-actions--row inventory-scan-actions">
-            <label className="image-upload is-loaded inventory-upload tool-primary">
-              <span className="image-upload-badge" aria-hidden="true">
-                <Camera size={15} />
-              </span>
-              <strong>
-                {reading ? t.inventory.readingLabel : t.inventory.readLabel}
-              </strong>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                aria-label={t.inventory.readLabel}
-                disabled={reading}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  if (file) void readLabel(file);
-                  event.currentTarget.value = '';
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              className="tool-secondary"
-              aria-haspopup="dialog"
-              onClick={() => customDialogRef.current?.showModal()}
-            >
-              <Plus size={15} aria-hidden="true" /> {t.inventory.customTitle}
-            </button>
-            {ids.size === 0 && (
-              <button
-                type="button"
-                className="tool-secondary"
-                disabled={reading}
-                onClick={() => {
-                  void loadSamplePhotoFile(
-                    '/artwork/laboratorio/mistura.webp',
-                    'frascos-exemplo.webp',
-                  )
-                    .then(readLabel)
-                    .catch(() => setMessage(t.inventory.samplePhotoError));
-                }}
-              >
-                <Sparkles size={14} aria-hidden="true" />{' '}
-                {t.common.trySamplePhoto}
-              </button>
-            )}
-            {reading && (
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={cancelOcr}
-              >
-                {t.inventory.ocrCancel}
-              </button>
-            )}
-          </div>
-        )}
-
-        {listMode === 'owned' && !reading && !message && (
-          <small className="muted">{t.inventory.privacyBeforeUpload}</small>
-        )}
 
         {loading && (
           <p role="status" className="muted">
@@ -950,65 +878,103 @@ export function PaintInventory({
           </p>
         )}
         {storageMessage && <p role="alert">{storageMessage}</p>}
-        {ocrCandidates.length > 0 && (
-          <div className="pg-panel inventory-ocr-check">
-            <h3>{t.inventory.ocrCandidatesTitle}</h3>
-            {ocrText && (
-              <p className="muted">
-                {formatMessage(t.inventory.ocrReadText, {
-                  text: ocrText.slice(0, 120),
-                })}
-              </p>
+        {(ocrCandidates.length > 0 || labelPhotoUrl) && (
+          <div className="inventory-ocr-flow">
+            {labelPhotoUrl ? (
+              <img
+                className="inventory-label-photo"
+                src={labelPhotoUrl}
+                alt={t.inventory.readLabel}
+              />
+            ) : (
+              <div className="inventory-label-placeholder" role="img" aria-label={t.inventory.readLabel}>
+                <strong>{t.inventory.readLabel}</strong>
+                <span>{t.inventory.privacyBeforeUpload}</span>
+              </div>
             )}
-            <ul className="inventory-list">
-              {ocrCandidates.map((paint) => {
-                const alreadyOwned = ids.has(paintKey(paint));
-                return (
-                  <li key={paintKey(paint)}>
-                    <span
-                      className="inventory-swatch pg-swatch-fill"
-                      style={{ background: paint.hex }}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong>{paint.name}</strong>
-                      <small>{formatPaintMeta(paint)}</small>
-                      <small>
-                        <code>{paint.hex.toUpperCase()}</code>
-                      </small>
-                    </span>
-                    <span className="pg-actions pg-actions--pair inventory-ocr-actions">
-                      <button
-                        type="button"
-                        className="tool-primary"
-                        disabled={alreadyOwned}
-                        onClick={() => toggleOwned(paint, true)}
-                      >
-                        {alreadyOwned
-                          ? t.imageExtractor.inStockBadge
-                          : t.inventory.ocrConfirmRead}
-                      </button>
-                      <label className="tool-secondary inventory-ocr-retry">
-                        {t.inventory.ocrRetryPhoto}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          className="sr-only"
-                          aria-label={t.inventory.ocrRetryPhoto}
-                          disabled={reading}
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0];
-                            if (file) void readLabel(file);
-                            event.currentTarget.value = '';
-                          }}
-                        />
-                      </label>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="pg-button-group inventory-label-actions">
+              <label className="tool-secondary inventory-ocr-retry">
+                {t.imageExtractor.changeImage}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  aria-label={t.imageExtractor.changeImage}
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file) void readLabel(file);
+                    event.currentTarget.value = '';
+                  }}
+                />
+              </label>
+            </div>
+            {ocrCandidates.length > 0 && (
+              <>
+                <div className="pg-panel inventory-ocr-check">
+                  <h3>{t.inventory.ocrCandidatesTitle}</h3>
+                  {ocrText && (
+                    <p className="muted">
+                      {formatMessage(t.inventory.ocrReadText, {
+                        text: ocrText.slice(0, 120),
+                      })}
+                    </p>
+                  )}
+                </div>
+                <ul className="inventory-list inventory-ocr-list">
+                  {ocrCandidates.map((paint) => {
+                    const alreadyOwned = ids.has(paintKey(paint));
+                    return (
+                      <li key={paintKey(paint)} className="inventory-ocr-row">
+                        <span className="inventory-ocr-main">
+                          <span
+                            className="inventory-swatch pg-swatch-fill"
+                            style={{ background: paint.hex }}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong>{paint.name} ›</strong>
+                            <small>{formatPaintMeta(paint)}</small>
+                          </span>
+                          <span className="paint-owned-toggle" aria-hidden="true">
+                            {t.colorSearch.markOwned}
+                          </span>
+                        </span>
+                        <span className="pg-panel inventory-ocr-actions">
+                          <label className="tool-secondary inventory-ocr-retry">
+                            {t.inventory.ocrRetryPhoto}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              className="sr-only"
+                              aria-label={t.inventory.ocrRetryPhoto}
+                              disabled={reading}
+                              onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                if (file) void readLabel(file);
+                                event.currentTarget.value = '';
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="tool-primary"
+                            disabled={alreadyOwned}
+                            onClick={() => toggleOwned(paint, true)}
+                          >
+                            {alreadyOwned
+                              ? t.imageExtractor.inStockBadge
+                              : t.inventory.ocrConfirmRead}
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
           </div>
         )}
         <CatalogStatus status={status} retry={retry} />
@@ -1084,31 +1050,6 @@ export function PaintInventory({
               )}
             </div>
           )}
-
-        {listMode === 'owned' && !hasFilters && catalogReady && (
-          <div className="inventory-section-block">
-            <h3>{t.colorSearch.brandLabel}</h3>
-            <ul className="brand-row-list">
-              {brandSummaries.map(({ brand, count }) => (
-                <li key={brand}>
-                  <button
-                    type="button"
-                    className="brand-row"
-                    onClick={() => handleBrandSelect(brand)}
-                  >
-                    <strong>{brand}</strong>
-                    <span className="brand-row-count">
-                      {count}{' '}
-                      {count === 1
-                        ? t.common.paintSingular
-                        : t.common.paintsPlural}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
 
         {showCatalogList && catalogGridItems.length > 0 && (
           <div className="inventory-section-block">
@@ -1214,6 +1155,125 @@ export function PaintInventory({
 
         {listMode === 'owned' && (
           <>
+            <div className="pg-button-group inventory-scan-actions">
+              <button
+                type="button"
+                className="tool-secondary"
+                aria-haspopup="dialog"
+                onClick={() => customDialogRef.current?.showModal()}
+              >
+                <Plus size={15} aria-hidden="true" /> {t.inventory.customTitle}
+              </button>
+              <label className="image-upload is-loaded inventory-upload tool-primary">
+                <strong>
+                  {reading ? t.inventory.readingLabel : t.inventory.readLabel}
+                </strong>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  aria-label={t.inventory.readLabel}
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file) void readLabel(file);
+                    event.currentTarget.value = '';
+                  }}
+                />
+              </label>
+              {reading && (
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={cancelOcr}
+                >
+                  {t.inventory.ocrCancel}
+                </button>
+              )}
+            </div>
+            {!reading && !message && (
+              <small className="muted">{t.inventory.privacyBeforeUpload}</small>
+            )}
+          </>
+        )}
+
+        {listMode === 'wishlist' && wishlistItems.length > 0 && (
+          <div className="pg-button-group pg-button-group--fill wishlist-actions">
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={async () => {
+                try {
+                  await copyTextToClipboard(
+                    formatWishlistExportText(wishlistItems),
+                  );
+                  notify(t.wishlist.copiedNotice);
+                } catch {
+                  notify(t.wishlist.copyError, true);
+                }
+              }}
+            >
+              <Copy size={14} aria-hidden="true" /> {t.wishlist.copyListBtn}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
+              onClick={() => {
+                for (const paint of wishlistItems) toggleOwned(paint, true);
+              }}
+            >
+              {t.colorSearch.markOwned}
+            </button>
+            <button
+              type="button"
+              className="tool-danger"
+              onClick={() => setConfirmRemoveWishlist(true)}
+            >
+              {t.common.remove}
+            </button>
+            {onOpenBudget && (
+              <button
+                type="button"
+                className="tool-primary"
+                onClick={async () => {
+                  try {
+                    const { added, estimated } =
+                      await addPaintsToBudgetDraft(wishlistItems);
+                    notify(
+                      formatMessage(
+                        estimated > 0
+                          ? t.wishlist.sentToBudgetEstimateNotice
+                          : t.wishlist.sentToBudgetNotice,
+                        { count: added },
+                      ),
+                    );
+                    onOpenBudget();
+                  } catch {
+                    notify(t.wishlist.sendToBudgetError, true);
+                  }
+                }}
+              >
+                <Calculator size={15} aria-hidden="true" />{' '}
+                {t.wishlist.sendToBudgetBtn}
+              </button>
+            )}
+          </div>
+        )}
+        <ConfirmDialog
+          open={confirmRemoveWishlist}
+          title={t.common.remove}
+          description={t.wishlist.emptyWishlist}
+          confirmLabel={t.common.remove}
+          cancelLabel={t.common.cancel}
+          onCancel={() => setConfirmRemoveWishlist(false)}
+          onConfirm={() => {
+            for (const paint of wishlistItems) toggleWanted(paint, false);
+            setConfirmRemoveWishlist(false);
+          }}
+        />
+
+        {listMode === 'owned' && (
+          <>
             <StudioDialog
               dialogRef={customDialogRef}
               title={t.inventory.customTitle}
@@ -1315,108 +1375,6 @@ export function PaintInventory({
         )}
       </section>
 
-      <aside
-        className="tool-surface inventory-bench-rail"
-        aria-label={t.inventory.title}
-      >
-        <div className="studio-card-head">
-          <h2>
-            {listMode === 'wishlist'
-              ? t.wishlist.tabWishlist
-              : t.inventory.title}
-          </h2>
-          <span className="color-results-count">
-            {listMode === 'wishlist' ? wantedIds.size : ids.size}{' '}
-            {(listMode === 'wishlist' ? wantedIds.size : ids.size) === 1
-              ? t.common.paintSingular
-              : t.common.paintsPlural}
-          </span>
-        </div>
-
-        {listMode === 'owned' ? (
-          <div className="pg-actions inventory-rail-actions">
-            {onExtractImage && (
-              <button
-                type="button"
-                className="tool-primary"
-                onClick={onExtractImage}
-              >
-                {t.inventory.nextStepExtract}{' '}
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            )}
-            {onOpenColorPicker && (
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={onOpenColorPicker}
-              >
-                <Palette size={15} aria-hidden="true" />{' '}
-                {t.inventory.nextStepSearch}
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="pg-actions inventory-rail-actions">
-            {onOpenBudget && wishlistItems.length > 0 && (
-              <button
-                type="button"
-                className="tool-primary"
-                onClick={async () => {
-                  try {
-                    const { added, estimated } =
-                      await addPaintsToBudgetDraft(wishlistItems);
-                    notify(
-                      formatMessage(
-                        estimated > 0
-                          ? t.wishlist.sentToBudgetEstimateNotice
-                          : t.wishlist.sentToBudgetNotice,
-                        { count: added },
-                      ),
-                    );
-                    onOpenBudget();
-                  } catch {
-                    notify(t.wishlist.sendToBudgetError, true);
-                  }
-                }}
-              >
-                <Calculator size={15} aria-hidden="true" />{' '}
-                {t.wishlist.sendToBudgetBtn}
-              </button>
-            )}
-            {wishlistItems.length > 0 && (
-              <div className="pg-actions wishlist-actions">
-                <button
-                  type="button"
-                  className="tool-secondary"
-                  onClick={async () => {
-                    try {
-                      await copyTextToClipboard(
-                        formatWishlistExportText(wishlistItems),
-                      );
-                      notify(t.wishlist.copiedNotice);
-                    } catch {
-                      notify(t.wishlist.copyError, true);
-                    }
-                  }}
-                >
-                  <Copy size={14} aria-hidden="true" /> {t.wishlist.copyListBtn}
-                </button>
-              </div>
-            )}
-            {onExtractImage && (
-              <button
-                type="button"
-                className="tool-secondary"
-                onClick={onExtractImage}
-              >
-                {t.inventory.nextStepExtract}{' '}
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
-      </aside>
     </div>
   );
 }

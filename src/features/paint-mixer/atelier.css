@@ -294,9 +294,10 @@
   }
 }
 
-/* ===== Fiel ao Figma (área CORES) · Meu ateliê =====
-   Ponte 132, busca 48, Nova mistura 44 largura total, linha de receita
-   132 (mobile) / 80 (web) com swatch 48, ações finais em par igual. */
+/* ===== Fiel ao Figma fechado · Meu ateliê =====
+   Receitas em linhas, seleção e comparação como frames.
+   Botões teto 360, altura 44, grupo igual, primário por último.
+   Texto piso 14px. */
 .atelier-page {
   gap: 16px;
 }
@@ -310,17 +311,168 @@
   font-weight: 650;
   margin: 0;
 }
+.atelier-page :is(p, small, label, button, select, input, span) {
+  font-size: max(0.875rem, 14px);
+}
 .atelier-page :is(.tool-primary, .tool-secondary) {
   border-radius: 12px;
   min-height: 44px;
+  max-width: 360px;
   font-size: 1rem;
+  justify-content: center;
+  text-align: center;
 }
 .atelier-page .tool-secondary {
   background: var(--field);
 }
+/* Busca: rótulo acima, campo largura total */
+.atelier-page .studio-filter-bar,
+.atelier-page .studio-filter-controls,
+.atelier-page .studio-filter-search {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.atelier-page .studio-filter-label {
+  font-weight: 650;
+  color: var(--text);
+}
+.atelier-page .studio-filter-search input {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  padding-inline: 16px;
+  font-size: 1rem;
+}
+/* Linhas de receita */
+.atelier-page .atelier-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atelier-recipe-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.atelier-recipe-card.is-selected {
+  background: var(--selection);
+}
+.atelier-card-hero {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+button.atelier-card-hero {
+  cursor: pointer;
+  min-height: 48px;
+}
+.atelier-card-swatch {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.atelier-card-body {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  min-width: 0;
+}
+.atelier-card-body strong {
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.atelier-card-meta {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.atelier-select-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.atelier-page .saved-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+}
+.atelier-page .saved-actions .tool-secondary {
+  width: 100%;
+}
+.atelier-menu-wrap {
+  position: relative;
+  display: grid;
+}
+.atelier-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  min-width: min(18rem, 80vw);
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface-raised, var(--surface));
+  box-shadow: var(--shadow-panel, 0 16px 40px rgb(0 0 0 / 45%));
+}
+.atelier-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.atelier-menu [role='menuitem']:hover:not(:disabled),
+.atelier-menu [role='menuitem']:focus-visible {
+  background: var(--surface-hover);
+}
+.atelier-menu [role='menuitem']:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.atelier-menu .atelier-menu-danger {
+  color: var(--danger-text, #f0766e);
+}
+@media (min-width: 700px) {
+  .atelier-recipe-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .atelier-page .saved-actions {
+    grid-template-columns: repeat(2, 160px);
+  }
+}
+/* Ponte Minhas tintas */
 .atelier-bridge {
   display: grid;
   gap: 16px;
+  align-items: center;
 }
 .atelier-bridge p {
   margin: 0;
@@ -328,12 +480,32 @@
   font-size: 1rem;
 }
 .atelier-bridge-actions .tool-secondary {
-  min-width: 175px;
-}
-.atelier-new-mix {
   width: 100%;
-  border-radius: 999px;
 }
+@media (min-width: 700px) {
+  .atelier-page .atelier-bridge {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .atelier-bridge-actions .tool-secondary {
+    width: 200px;
+  }
+}
+/* Ações finais: secundários primeiro, Nova mistura primária por último */
+.atelier-bottom-actions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  justify-content: end;
+}
+.atelier-bottom-actions :is(.tool-secondary, .tool-primary) {
+  width: 100%;
+}
+@media (min-width: 980px) {
+  .atelier-bottom-actions {
+    grid-template-columns: 220px 160px 360px;
+  }
+}
+/* Vazio */
 .atelier-empty {
   display: grid;
   justify-items: center;
@@ -342,116 +514,163 @@
   padding: 24px 16px;
   background: transparent;
 }
-.atelier-empty h2 {
-  font-size: 1.25rem;
-}
 .atelier-empty p {
   margin: 0;
   color: var(--muted);
-  max-width: 34ch;
+  max-width: 52ch;
+  font-size: 1rem;
 }
 .atelier-empty-cta {
-  border-radius: 999px;
-  padding-inline: 32px;
+  width: min(100%, 220px);
 }
 .atelier-backup-panel {
   display: grid;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
 }
 .atelier-backup-panel p {
   margin: 8px 0 0;
   color: var(--muted);
+  font-size: 1rem;
 }
-.atelier-backup-actions {
+.atelier-backup-actions .tool-secondary {
+  width: min(100%, 220px);
+}
+/* Seleção para comparar */
+.atelier-select-footer {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
-.atelier-backup-actions :is(.tool-primary, .tool-secondary) {
+.atelier-select-footer p {
+  margin: 0;
+  font-weight: 650;
+}
+.atelier-select-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 360px));
+  gap: 8px;
+  justify-content: start;
+}
+.atelier-select-actions :is(.tool-secondary, .tool-primary) {
   width: 100%;
 }
-.atelier-page .atelier-cards-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+/* Comparação */
+.atelier-compare-title {
+  font-size: 1.25rem;
 }
-.atelier-recipe-card {
+.atelier-page .comparison-swatches {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 980px) {
+  .atelier-page .comparison-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.atelier-compare-card {
+  display: grid;
+  gap: 16px;
   padding: 16px;
   border-radius: 20px;
   background: var(--surface);
+  align-content: start;
 }
-.atelier-card-hero {
+@media (min-width: 700px) {
+  .atelier-compare-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+.atelier-compare-main {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  padding: 0;
-  background: transparent;
+  gap: 12px;
+  align-content: start;
 }
-.atelier-card-hero:hover {
-  background: transparent;
+.atelier-compare-main h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  font-weight: 650;
 }
-.atelier-card-swatch {
-  width: 48px;
-  height: 48px;
-  aspect-ratio: auto;
+.atelier-compare-card .swatch-block {
+  min-height: 72px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
-.atelier-card-body {
-  padding: 0;
-  gap: 4px;
-}
-.atelier-card-body strong {
-  font-size: 1rem;
+.atelier-compare-result {
+  margin: 0;
   font-weight: 650;
 }
-.atelier-page .saved-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 16px 0 0;
-  background: transparent;
-  justify-content: flex-start;
-}
-.atelier-page .saved-actions :is(.tool-secondary, .atelier-compare-toggle) {
-  min-height: 44px;
-  border-radius: 12px;
-  background: var(--field);
-  padding-inline: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.atelier-open-recipe {
-  flex: none;
-  min-width: 85px;
-}
-.atelier-bottom-actions {
+.atelier-compare-ingredients {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-content: start;
+}
+.atelier-compare-ingredients li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.atelier-compare-swatch {
+  width: 48px;
+  height: 48px;
+  align-self: center;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.atelier-compare-paint {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.atelier-compare-paint small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.atelier-compare-drops {
+  white-space: nowrap;
+}
+.atelier-readonly {
+  display: grid;
   gap: 8px;
 }
-.atelier-bottom-actions .tool-secondary {
+.atelier-readonly h3,
+.atelier-readonly p {
+  margin: 0;
+}
+.atelier-readonly p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.atelier-compare-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 8px;
+  justify-content: start;
+}
+.atelier-compare-actions .tool-secondary {
   width: 100%;
 }
-.atelier-summary-row {
-  font-size: 0.875rem;
+.atelier-page .recipe-meta-line {
+  color: var(--muted);
 }
-.atelier-compare {
-  padding: 16px;
-  border-radius: 20px;
+.atelier-backup-body :is(.tool-secondary, .tool-primary),
+.atelier-page .pg-actions :is(.tool-secondary, .tool-primary) {
+  min-height: 44px;
+  max-width: 360px;
+  width: 100%;
 }
-@media (min-width: 700px) {
-  .atelier-recipe-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-  }
-  .atelier-page .saved-actions {
-    padding: 0;
-    flex-wrap: nowrap;
-  }
+
+.atelier-page .atelier-backup-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.atelier-page .atelier-bridge--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+.atelier-page .atelier-bridge--stacked .atelier-bridge-actions .tool-secondary {
+  width: min(100%, 220px);
 }

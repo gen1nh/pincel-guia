@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Check,
   ArrowUpRight,
   Bookmark,
   Ellipsis,
@@ -129,7 +130,7 @@ export function PaintSwatchGrid({
               />
             )}
             <span className="paint-row-body">
-              <strong title={paint.name}>{paint.name}</strong>
+              <strong title={paint.name}>{paint.name} ›</strong>
               <small title={metaLine}>{visibleMeta}</small>
             </span>
             <span className="paint-row-actions">
@@ -149,28 +150,28 @@ export function PaintSwatchGrid({
                   }
                 }}
               >
-                {isOwned
-                  ? t.brandCatalog.inStockLabel
-                  : t.brandCatalog.ownLabel}
+                {isOwned && <Check size={16} aria-hidden="true" />}
+                {t.brandCatalog.ownLabel}
               </button>
               {compact ? (
                 <>
-                  {onToggleWanted && isWanted && (
+                  {onToggleWanted && (
                     <button
                       type="button"
-                      className="paint-square-action is-wanted"
+                      className={`paint-square-action paint-wanted-toggle${isWanted ? ' is-wanted' : ''}`}
                       aria-pressed={isWanted}
-                      title={`${t.colorSearch.inBuyListLabel}: ${paint.name}`}
-                      aria-label={`${t.colorSearch.inBuyListLabel}: ${paint.name}`}
+                      aria-label={`${isWanted ? t.colorSearch.inBuyListLabel : t.colorSearch.wantBuyLabel}: ${paint.name}`}
                       onClick={() => {
                         try {
-                          onToggleWanted(paint, false);
+                          onToggleWanted(paint, !isWanted);
                         } catch {
                           onError?.(t.brandCatalog.storageErrorWishlist);
                         }
                       }}
                     >
-                      <Bookmark size={16} aria-hidden="true" />
+                      {isWanted
+                        ? t.colorSearch.inBuyListLabel
+                        : t.colorSearch.wantBuyLabel}
                     </button>
                   )}
                   <span
@@ -282,7 +283,9 @@ export function PaintSwatchGrid({
                         }
                       }}
                     >
-                      <Bookmark size={16} aria-hidden="true" />
+                      {isWanted
+                        ? t.colorSearch.inBuyListLabel
+                        : t.colorSearch.wantBuyLabel}
                     </button>
                   )}
                   {onEquivalents && (
@@ -458,8 +461,9 @@ export function BrandCatalog({
         brand,
         count: list.length,
         previewHexes,
+        ranges: [...new Set(list.map((paint) => paint.range).filter(Boolean))],
       };
-    });
+    }).sort((a, b) => b.count - a.count);
   }, [paints, brands]);
 
   // Facet base: search + finish + owned. Brand/range counts come from
@@ -605,58 +609,55 @@ export function BrandCatalog({
               onClear: () => setQuery(''),
             }}
           />
-          <button
-            type="button"
-            className="tool-secondary color-filters-toggle"
-            aria-haspopup="dialog"
-            onClick={openFilters}
-          >
-            <SlidersHorizontal size={15} aria-hidden="true" />
-            {t.colorSearch.activeFilters}
-            {complementCount > 0 ? ` (${complementCount})` : ''}
-          </button>
         </div>
-
-        {!browsingBrands && (
-          <FilterBar
-            as="div"
-            variant="inline"
-            className="catalog-levels"
-            ariaLabel={t.brandCatalog.title}
-            selects={[
-              {
-                label: t.colorSearch.brandLabel,
-                value: brandValue,
-                emptyLabel: `${t.brandCatalog.allBrands} · ${facetBase.length}`,
-                options: brands.map((brand) => ({
-                  value: brand,
-                  label: `${brand} · ${brandCounts.get(brand) ?? 0}`,
-                })),
-                onChange: handleBrandSelect,
-              },
-              ...(ranges.length > 1
-                ? [
-                    {
-                      label: t.brandCatalog.lineLabel,
-                      value: rangeValue,
-                      emptyLabel: `${t.brandCatalog.allLines} · ${
-                        brandValue
-                          ? (brandCounts.get(brandValue) ?? 0)
-                          : facetBase.length
-                      }`,
-                      options: ranges.map((range) => ({
-                        value: range,
-                        label: `${range} · ${rangeCounts.get(range) ?? 0}`,
-                      })),
-                      onChange: (value: string) => {
-                        setSelectedRange(value);
-                        setLimit(CATALOG_PAGE);
-                      },
-                    },
-                  ]
-                : []),
-            ]}
-          />
+        {browsingBrands ? (
+          <div className="pg-button-group catalog-filter-actions">
+            <button
+              type="button"
+              className="tool-secondary"
+              aria-haspopup="dialog"
+              onClick={openFilters}
+            >
+              {t.brandCatalog.finishLabel}
+            </button>
+            <button
+              type="button"
+              className="tool-secondary"
+              aria-pressed={onlyOwned}
+              onClick={() => {
+                setOnlyOwned((value) => !value);
+                setLimit(CATALOG_PAGE);
+              }}
+            >
+              {t.colorSearch.onlyOwned}
+            </button>
+          </div>
+        ) : (
+          <div className="catalog-filter-row">
+            <button
+              type="button"
+              className="tool-secondary color-filters-toggle"
+              aria-haspopup="dialog"
+              onClick={openFilters}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              {t.colorSearch.activeFilters}
+              {complementCount > 0 ? ` (${complementCount})` : ''}
+            </button>
+            {(rangeValue || selectedFinish || onlyOwned) && (
+              <span className="muted">
+                {[
+                  rangeValue,
+                  selectedFinish
+                    ? t.brandCatalog.finishes[selectedFinish]
+                    : '',
+                  onlyOwned ? t.colorSearch.onlyOwned : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -669,37 +670,30 @@ export function BrandCatalog({
 
       {browsingBrands ? (
         <>
-          <div className="color-results-head">
-            <h2>{t.colorSearch.brandLabel}</h2>
-            <span className="color-results-count">
-              {paints.length}{' '}
-              {paints.length === 1
-                ? t.common.paintSingular
-                : t.common.paintsPlural}
-            </span>
-          </div>
+          <p className="muted catalog-count-line">
+            {brandSummaries.length} {t.colorSearch.catalogsPlural} ·{' '}
+            {paints.length}{' '}
+            {paints.length === 1
+              ? t.common.paintSingular
+              : t.common.paintsPlural}
+          </p>
           <ul className="brand-row-list">
-            {brandSummaries.map(({ brand, count, previewHexes }) => (
+            {brandSummaries.map(({ brand, count, ranges: brandRanges }) => (
               <li key={brand}>
                 <button
                   type="button"
                   className="brand-row"
                   onClick={() => handleBrandSelect(brand)}
                 >
-                  <span className="brand-row-strip" aria-hidden="true">
-                    {previewHexes.map((hex, index) => (
-                      <span
-                        key={`${brand}-${index}`}
-                        style={{ background: hex }}
-                      />
-                    ))}
-                  </span>
-                  <strong>{brand}</strong>
+                  <strong>{brand} ›</strong>
                   <span className="brand-row-count">
                     {count}{' '}
                     {count === 1
                       ? t.common.paintSingular
                       : t.common.paintsPlural}
+                    {brandRanges.length
+                      ? ` · ${brandRanges.slice(0, 3).join(', ')}`
+                      : ''}
                   </span>
                 </button>
               </li>
@@ -804,9 +798,10 @@ export function BrandCatalog({
                       setLimit((current) => current + CATALOG_PAGE)
                     }
                   >
-                    {t.brandCatalog.showMorePrefix} (
-                    {filtered.length - visible.length}{' '}
-                    {t.brandCatalog.remainingSuffix})
+                    {formatMessage(t.brandCatalog.loadMoreBtn, {
+                      shown: visible.length,
+                      total: filtered.length,
+                    })}
                   </button>
                 </div>
               )}
@@ -825,6 +820,37 @@ export function BrandCatalog({
             variant="inline"
             ariaLabel={t.colorSearch.activeFilters}
             selects={[
+              {
+                label: t.colorSearch.brandLabel,
+                value: brandValue,
+                emptyLabel: `${t.brandCatalog.allBrands} · ${facetBase.length}`,
+                options: brands.map((brand) => ({
+                  value: brand,
+                  label: `${brand} · ${brandCounts.get(brand) ?? 0}`,
+                })),
+                onChange: handleBrandSelect,
+              },
+              ...(ranges.length > 1
+                ? [
+                    {
+                      label: t.brandCatalog.lineLabel,
+                      value: rangeValue,
+                      emptyLabel: `${t.brandCatalog.allLines} · ${
+                        brandValue
+                          ? (brandCounts.get(brandValue) ?? 0)
+                          : facetBase.length
+                      }`,
+                      options: ranges.map((range) => ({
+                        value: range,
+                        label: `${range} · ${rangeCounts.get(range) ?? 0}`,
+                      })),
+                      onChange: (value: string) => {
+                        setSelectedRange(value);
+                        setLimit(CATALOG_PAGE);
+                      },
+                    },
+                  ]
+                : []),
               {
                 label: t.brandCatalog.finishLabel,
                 value: selectedFinish,

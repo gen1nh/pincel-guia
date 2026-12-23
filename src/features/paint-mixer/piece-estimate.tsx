@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { Ruler } from 'lucide-react';
 import {
   areaFromHeightCm,
   defaultPieceSize,
@@ -10,9 +9,15 @@ import {
 } from '../../domain/color/paint-usage';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { StudioDialog } from '../../ui/studio-dialog';
-import { AnimatedIcon } from '../../ui/animated-icon';
 
 type EstimatePaint = { name: string; hex: string; drops: number };
+
+/** Presets genéricos do frame; ids e áreas continuam os salvos. */
+const genericPresets = [
+  { id: 'miniatura', label: 'Peça pequena' },
+  { id: 'busto', label: 'Peça média' },
+  { id: 'peca-grande', label: 'Peça grande' },
+] as const;
 
 /**
  * Complement of the mixer, in a modal so the mix stays the main
@@ -68,7 +73,6 @@ export function PieceEstimate({
           dialog.current?.showModal();
         }}
       >
-        <AnimatedIcon icon={Ruler} size={16} anim="tilt" />
         {t.mixer.pieceTitle}
         {estimate && (
           <span className="mix-piece-summary-total">
@@ -83,7 +87,13 @@ export function PieceEstimate({
               <label className="mix-piece-field mix-piece-field-wide">
                 {t.mixer.pieceSize}
                 <select
-                  value={piece.presetId ?? ''}
+                  value={
+                    genericPresets.some(
+                      (preset) => preset.id === piece.presetId,
+                    )
+                      ? piece.presetId
+                      : ''
+                  }
                   onChange={(event) => {
                     const preset = piecePresets.find(
                       (item) =>
@@ -98,10 +108,10 @@ export function PieceEstimate({
                     }
                   }}
                 >
-                  {!piece.presetId && (
-                    <option value="">{t.mixer.pieceCustom}</option>
-                  )}
-                  {piecePresets.map((preset) => (
+                  {!genericPresets.some(
+                    (preset) => preset.id === piece.presetId,
+                  ) && <option value="">{t.mixer.pieceCustom}</option>}
+                  {genericPresets.map((preset) => (
                     <option key={preset.id} value={preset.id}>
                       {preset.label}
                     </option>

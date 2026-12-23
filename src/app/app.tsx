@@ -13,7 +13,6 @@ import {
 import type { PrimerSetup } from '../domain/color/primer';
 import { ConfirmDialog } from '../ui/studio-dialog';
 import { StudioNoticeProvider } from '../ui/studio-notice';
-import { AnimatedIcon } from '../ui/animated-icon';
 import {
   type MouseEvent,
   Suspense,
@@ -23,7 +22,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { Preparation } from '../domain/color/dilution';
 import type { RecipePaint } from '../domain/color/saved-recipe';
@@ -44,7 +42,6 @@ import {
   useStudioPreferences,
 } from '../infrastructure/studio-preferences';
 import { languageOptions } from '../domain/i18n';
-import { moduleGuides } from '../domain/module-guides';
 import { decodeMixShareParam } from '../domain/color/share-link';
 import {
   buscarTintaPath,
@@ -137,16 +134,6 @@ function readSharedMixFromSearch() {
     return undefined;
   }
 }
-const communityLinks = [
-  {
-    label: 'Instagram (@gen1nh)',
-    href: 'https://www.instagram.com/gen1nh/',
-  },
-  {
-    label: 'GitHub (@gen1nh)',
-    href: 'https://github.com/gen1nh',
-  },
-] as const;
 const colorSubRouteSet = new Set(colorSubRoutes);
 const celModelIdSet = new Set(celModelIds);
 
@@ -525,13 +512,8 @@ function StudioApp() {
       target: 'search' as const,
       href: '/buscar',
       current: page === 'search' ? ('page' as const) : undefined,
-      label: t.nav.search,
-      content: (
-        <>
-          <span className="nav-search-full">{t.nav.search}</span>
-          <span className="nav-search-short">{t.nav.searchShort}</span>
-        </>
-      ),
+      label: t.nav.searchShort,
+      content: <span className="nav-search-short">{t.nav.searchShort}</span>,
     },
   ];
   const navRef = useRef<HTMLElement>(null);
@@ -654,12 +636,7 @@ function StudioApp() {
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <span className="cta-label-full">
-                  {draft ? t.ctaResumeMix : t.ctaMix}
-                </span>
-                <span className="cta-label-short">
-                  {draft ? t.ctaResumeShort : t.ctaMixShort}
-                </span>
+                {t.ctaMix}
               </motion.button>
             </div>
           </header>
@@ -908,7 +885,13 @@ function StudioApp() {
                       transition={{ duration: 0.16, ease: 'easeOut' }}
                     >
                       <StudioHome
-                        hasDraft={Boolean(draft)}
+                        onExtract={() =>
+                          go(
+                            'colors',
+                            undefined,
+                            'encontrar-cores/extrair-imagem',
+                          )
+                        }
                         onAcademy={() =>
                           go(
                             'academy',
@@ -952,7 +935,6 @@ function StudioApp() {
                       <StudioHeading
                         title={t.pages.laboratory.title}
                         description={t.pages.laboratory.description}
-                        guide={moduleGuides.laboratory}
                       />
                       <StudioShortcuts
                         hasDraft={Boolean(draft)}
@@ -1068,38 +1050,24 @@ function StudioApp() {
                     </a>
                   );
                 })}
-                {communityLinks.map(({ label, href }) => (
-                  <a key={href} href={href} target="_blank" rel="noreferrer">
-                    {label}
-                    <AnimatedIcon icon={ArrowUpRight} size={15} anim="slide" />
-                    <span className="sr-only">{t.footer.newTabHint}</span>
-                  </a>
-                ))}
-                <span className="studio-footer-language">
-                  <span>
-                    {t.a11y.languageHeading}:{' '}
-                    {
-                      languageOptions.find((item) => item.id === prefs.language)
-                        ?.label
-                    }
-                  </span>
-                  <span
-                    className="studio-footer-language-row"
-                    role="group"
+                <label className="studio-footer-language">
+                  {t.footer.languageLabel}:{' '}
+                  <select
                     aria-label={t.a11y.languageHeading}
+                    value={prefs.language}
+                    onChange={(event) =>
+                      updatePrefs({
+                        language: event.target.value as typeof prefs.language,
+                      })
+                    }
                   >
                     {languageOptions.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={prefs.language === item.id}
-                        onClick={() => updatePrefs({ language: item.id })}
-                      >
+                      <option key={item.id} value={item.id}>
                         {item.label}
-                      </button>
+                      </option>
                     ))}
-                  </span>
-                </span>
+                  </select>
+                </label>
               </nav>
             </div>
           </footer>

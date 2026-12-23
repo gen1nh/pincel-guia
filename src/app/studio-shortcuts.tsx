@@ -73,10 +73,7 @@ export function StudioShortcuts({
               />
             </span>
             <span className="lab-tool-copy">
-              <strong>
-                {t.shortcuts[id].title}
-                <ChevronRight size={18} aria-hidden="true" />
-              </strong>
+              <strong>{t.shortcuts[id].title}</strong>
               <small>{t.shortcuts[id].description}</small>
             </span>
           </button>

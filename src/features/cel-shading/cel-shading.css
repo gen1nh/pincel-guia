@@ -827,10 +827,12 @@
   line-height: 1.35;
 }
 
-/* ===== Fiel ao Figma (área CORES) · Pintura 2D & 3D =====
-   Segmentado largura total 52, palco sem painel, região selecionada
-   com faixa de cor encostando, paleta 5 tons faixa 64 com rótulos
-   sempre visíveis, ações empilhadas iguais. */
+/* ===== Fiel ao Figma fechado · Pintura 2D & 3D =====
+   Segmentado largura total; 2D: ilustração + tom à esquerda,
+   região + paleta à direita. 3D: viewport + controles à esquerda,
+   modelo + região à direita, pincel livre e paleta largura total.
+   Região selecionada neutra (sem cara de aviso), paleta 5 colunas
+   iguais com rótulo e hex sob o swatch, Salvar paleta por último. */
 .cel-page {
   gap: 16px;
 }
@@ -844,7 +846,7 @@
   font-weight: 650;
   margin: 0;
 }
-.cel-page :is(.tool-primary, .tool-secondary, .tool-compact) {
+.cel-page :is(.tool-primary, .tool-secondary) {
   border-radius: 12px;
   min-height: 44px;
   font-size: 1rem;
@@ -852,39 +854,16 @@
 .cel-page .tool-secondary {
   background: var(--field);
 }
-.cel-workbench {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-.cel-page .cel-preview {
-  padding: 0;
-  background: transparent;
-  display: grid;
-  gap: 16px;
-}
-.cel-page .cel-preview .studio-card-head {
-  display: grid;
-  gap: 8px;
-}
-.cel-page .cel-preview-title {
-  display: none;
-}
-.cel-page .cel-preview-actions {
-  display: grid;
-  gap: 8px;
-}
-.cel-page .cel-preview-actions .tool-modes {
+.cel-modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
+  width: 100%;
   padding: 4px;
   border-radius: 14px;
   background: var(--field);
-  width: 100%;
 }
-.cel-page .cel-preview-actions .tool-modes button {
+.cel-modes button {
   min-height: 44px;
   border-radius: 10px;
   background: transparent;
@@ -893,119 +872,325 @@
   font-weight: 600;
   box-shadow: none;
 }
-.cel-page .cel-preview-actions .tool-modes button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+.cel-modes button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 18%, var(--field));
+  color: var(--text);
 }
+.cel-keyboard-hint {
+  margin: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cel-workbench {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'preview' 'editor' 'tones' 'detail';
+  align-items: start;
+}
+.cel-workbench.is-3d {
+  grid-template-areas: 'preview' 'model' 'editor' 'brush' 'tones' 'detail';
+}
+.cel-preview {
+  grid-area: preview;
+}
+.cel-model-slot {
+  grid-area: model;
+}
+.cel-editor {
+  grid-area: editor;
+}
+.cel-brush-slot {
+  grid-area: brush;
+}
+.cel-tones {
+  grid-area: tones;
+}
+.cel-tone-detail {
+  grid-area: detail;
+}
+.cel-preview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.cel-editor {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.cel-tones {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.cel-tone-detail {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.cel-tone-detail p {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  .cel-workbench.is-2d {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'preview editor'
+      'detail tones';
+  }
+  .cel-workbench.is-3d {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'preview model'
+      'preview editor'
+      'brush brush'
+      'tones tones'
+      'detail detail';
+  }
+  .cel-preview {
+    grid-area: preview;
+  }
+  .cel-model-slot {
+    grid-area: model;
+  }
+  .cel-editor {
+    grid-area: editor;
+  }
+  .cel-brush-slot {
+    grid-area: brush;
+  }
+  .cel-tones {
+    grid-area: tones;
+  }
+  .cel-tone-detail {
+    grid-area: detail;
+  }
+  .cel-workbench.is-theater {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'preview preview'
+      'editor tones'
+      'detail detail';
+  }
+  .cel-workbench.is-theater.is-3d {
+    grid-template-areas:
+      'preview preview'
+      'model editor'
+      'brush brush'
+      'tones tones'
+      'detail detail';
+  }
+}
+/* Ilustração Wikipe-tan real, região marcada */
 .cel-page .cel-artwork {
   margin: 0;
   display: grid;
   gap: 8px;
 }
 .cel-page .cel-stage {
+  position: relative;
   border-radius: 20px;
   overflow: hidden;
   width: 100%;
+  background: var(--print-paper);
 }
-.cel-page .cel-artwork-bar {
-  order: 2;
-  display: flex;
-  flex-wrap: wrap;
+.cel-region-badge {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 16px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #101013;
+  color: #f5f1e8;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+.cel-page .cel-hotspot {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+}
+.cel-page .cel-hotspot:hover,
+.cel-page .cel-hotspot.is-active {
+  transform: translate(-50%, -50%) scale(1.15);
+  box-shadow: none;
+}
+.cel-page .cel-hotspot-dot {
+  width: 18px;
+  height: 18px;
+  background: var(--accent-brand);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 8px rgb(0 0 0 / 35%);
+}
+.cel-artwork-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  align-items: center;
-  justify-content: space-between;
 }
-.cel-page .cel-artwork-label {
+.cel-artwork-actions .tool-secondary {
+  justify-content: flex-start;
+  padding-inline: 12px;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.cel-artwork-caption {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.cel-page .cel-artwork figcaption {
   color: var(--muted);
   font-size: 0.875rem;
 }
-.cel-page .cel-editor,
-.cel-page .cel-tones {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-}
-.cel-page .cel-active-hex {
-  display: none;
-}
-.cel-page .cel-zone-picker {
-  display: grid;
-  gap: 16px;
-}
-.cel-page .cel-regions-label {
+.cel-preview-hint {
   margin: 0;
+  font-size: 0.9375rem;
+}
+/* Região, tinta e luz */
+.cel-zone-picker {
+  display: grid;
+  gap: 12px;
+}
+.cel-regions-label {
+  margin: 0;
+  color: var(--muted);
   font-size: 1rem;
+  font-weight: 500;
 }
 .cel-page .cel-regions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
+  width: 100%;
 }
 .cel-page .cel-regions button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 999px;
+  padding-inline: 8px;
+  border-radius: 12px;
   background: var(--field);
-  color: var(--text);
+  color: var(--muted);
   font-size: 1rem;
   font-weight: 600;
+  text-align: center;
+}
+.cel-page .cel-regions button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
 }
 .cel-page .cel-regions button[aria-pressed='true'] {
-  background: var(--accent-brand);
-  color: #0b0b0c;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: none;
 }
-.cel-page .cel-regions button small {
-  display: none;
+.cel-page .cel-regions button[aria-pressed='true'] svg {
+  color: var(--accent-brand);
+  flex: none;
 }
-.cel-page .cel-region-chip {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px var(--swatch-edge);
-}
+/* Neutra: superfície comum, sem faixa nem cor de aviso. */
 .cel-page .cel-selected-region {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--field);
-}
-.cel-page .cel-selected-region-swatch {
-  width: 16px;
-  height: auto;
-  min-height: 100%;
-  border-radius: 6px;
-}
-.cel-page .cel-selected-region p {
+  display: block;
   margin: 0;
-  font-size: 0.875rem;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--muted);
   line-height: 1.45;
 }
-.cel-page .cel-settings h3,
-.cel-page .cel-light-controls h3 {
-  font-size: 0.875rem;
-  color: var(--muted);
-  font-weight: 500;
-  margin: 0 0 8px;
+.cel-settings {
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
 }
-.cel-page .cel-settings .catalog-selected {
+.cel-settings h3,
+.cel-stage-light h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cel-base-paint-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+}
+.cel-base-paint-row .catalog-picker {
+  flex: 1;
+  min-width: 0;
+}
+.cel-page .cel-settings .catalog-picker .catalog-selected {
+  display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   min-height: 56px;
   padding: 0;
   background: transparent;
+  text-align: left;
 }
 .cel-page .cel-settings .catalog-swatch {
   width: 56px;
   height: 56px;
   border-radius: 12px;
 }
-.cel-page .cel-light-controls {
+.cel-page .cel-settings .catalog-identity strong {
+  display: block;
+  font-size: 1rem;
+}
+.cel-page .cel-settings .catalog-identity small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.cel-page .cel-settings .catalog-change {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cel-page .cel-settings .catalog-change svg {
+  display: none;
+}
+.cel-icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.cel-icon-btn:hover:not(:disabled) {
+  background: var(--field);
+}
+.cel-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cel-light-controls,
+.cel-stage-light {
   display: grid;
   gap: 12px;
 }
@@ -1014,11 +1199,25 @@
   gap: 4px;
   font-size: 1rem;
 }
-.cel-page .studio-range > span {
+.cel-page .studio-range > span:first-child {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  color: var(--muted);
 }
+.cel-page .studio-range > span:first-child strong {
+  color: var(--text);
+}
+.cel-range-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.cel-region-paint-note {
+  margin: 0;
+}
+/* Paleta em 5 tons: colunas iguais, rótulo sob o swatch */
 .cel-page .cel-palette {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1029,12 +1228,14 @@
 }
 .cel-page .cel-tone {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
+  min-height: 44px;
   padding: 0;
   background: transparent;
   text-align: start;
   color: var(--text);
+  cursor: pointer;
 }
 .cel-page .cel-tone-swatch {
   display: block;
@@ -1048,80 +1249,387 @@
   outline-offset: 2px;
 }
 .cel-page .cel-tone strong {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.25;
-  min-height: 2.5em;
+  line-height: 1.3;
+  min-height: 2.6em;
+  overflow-wrap: break-word;
 }
 .cel-page .cel-tone small {
   font-size: 0.875rem;
   color: var(--muted);
   font-family: var(--font-code);
+  white-space: nowrap;
 }
-.cel-page .cel-selected-tone {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--field);
+@media (max-width: 560px) {
+  .cel-page .cel-tone-swatch {
+    height: 52px;
+  }
+  .cel-page .cel-tone small {
+    font-size: 0.75rem;
+  }
+  .cel-page .cel-tone strong {
+    font-size: 0.875rem;
+  }
 }
-.cel-page .cel-selected-tone h3,
-.cel-page .cel-selected-tone p {
-  margin: 0;
-}
-.cel-page .cel-tone-compare {
+/* Ações da paleta: secundárias primeiro, Salvar paleta por último.
+   PaletteActions (ui) entra com display:contents e ordem visual. */
+.cel-tones-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.cel-page .cel-tone-compare span {
-  height: 64px;
+.cel-tones-actions .palette-actions,
+.cel-tones-actions .palette-actions .pg-actions {
+  display: contents;
+}
+.cel-tones-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 8px;
+  font-size: 0.9375rem;
+}
+.cel-tones-actions .palette-actions svg {
+  display: none;
+}
+/* comprar */
+.cel-tones-actions .palette-actions .pg-actions--pair > button:first-child {
+  order: 1;
+}
+/* orçamento */
+.cel-tones-actions .palette-actions .pg-actions--pair > button:last-child {
+  order: 2;
+}
+.cel-action-copy-link {
+  order: 3;
+}
+.cel-action-course {
+  order: 4;
+}
+.cel-tones-actions .palette-actions-nearest-trigger {
+  order: 5;
+}
+/* salvar: primário único, por último */
+.cel-tones-actions .palette-actions > .pg-actions:first-child > button {
+  order: 6;
+}
+.cel-tones-actions .palette-actions-note {
+  order: 7;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 560px) {
+  .cel-tones-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 3D: paleta largura total, swatches à esquerda e ações à direita */
+@media (min-width: 1000px) {
+  .cel-workbench.is-3d .cel-tones {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas:
+      'title title'
+      'palette actions';
+    align-items: start;
+  }
+  .cel-workbench.is-3d .cel-tones h2 {
+    grid-area: title;
+  }
+  .cel-workbench.is-3d .cel-palette {
+    grid-area: palette;
+  }
+  .cel-workbench.is-3d .cel-tones-actions {
+    grid-area: actions;
+  }
+}
+/* Tom selecionado */
+.cel-tone-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cel-tone-compare figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.cel-tone-compare figure > span {
+  display: block;
+  height: 88px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--swatch-edge);
 }
-.cel-page .cel-tones .pg-actions {
+.cel-tone-compare figcaption {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.cel-tone-compare figcaption small {
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-weight: 500;
+}
+.cel-tone-detail-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.cel-tone-detail-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 8px;
+}
+@media (max-width: 560px) {
+  .cel-tone-detail-actions {
+    grid-auto-flow: row;
+  }
+}
+/* Modelo 3D */
+.cel-model {
   display: grid;
   gap: 8px;
 }
-.cel-page .cel-tones .pg-actions :is(.tool-primary, .tool-secondary) {
-  width: 100%;
+.cel-model-panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
 }
-@media (min-width: 1000px) {
-  .cel-workbench {
-    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
-    grid-template-areas: 'preview editor' 'preview tones';
-  }
-  .cel-page .cel-preview {
-    grid-area: preview;
-    position: sticky;
-    top: 88px;
-  }
-  .cel-page .cel-editor {
-    grid-area: editor;
-  }
-  .cel-page .cel-tones {
-    grid-area: tones;
-  }
-  .cel-page .cel-tones .pg-actions {
+.cel-model-select-label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.cel-model-select-label select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+}
+.cel-model-panel-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.cel-model-panel-actions :is(.tool-primary, .tool-secondary) {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 8px;
+  text-align: center;
+}
+.cel-upload-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.cel-page .cel-model-viewport {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 450px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.cel-viewport-regions {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+.cel-viewport-regions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(16 16 19 / 82%);
+  color: #f5f1e8;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cel-viewport-regions button[aria-pressed='true'] {
+  background: var(--accent-brand);
+  color: #14100d;
+}
+.cel-viewport-region-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cel-model-controls-card {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+.cel-view-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cel-view-row .tool-secondary {
+  justify-content: flex-start;
+  padding-inline: 16px;
+}
+.cel-page .cel-shader-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+}
+.cel-page .cel-shader-tabs button {
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.cel-page .cel-shader-tabs button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 18%, var(--field));
+  color: var(--text);
+}
+.cel-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cel-toggle-cell {
+  justify-content: center;
+  padding-inline: 8px;
+  text-align: center;
+}
+.cel-toggle-cell[aria-pressed='true'] {
+  background: var(--field);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent-brand);
+}
+@media (max-width: 560px) {
+  .cel-toggle-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .cel-model-panel-actions {
+    grid-auto-flow: row;
+  }
 }
-.cel-page .palette-actions,
-.cel-page .palette-actions .pg-actions {
+.cel-model-footnote {
   display: grid;
   gap: 8px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
-.cel-page .palette-actions :is(.tool-primary, .tool-secondary) {
-  width: 100%;
-}
-.cel-page .cel-preview .studio-card-head,
-.cel-page .cel-preview-actions {
-  width: 100%;
-}
-.cel-page .cel-preview-actions .tool-modes.tool-modes {
+.cel-stage-loading {
   display: grid;
-  width: 100%;
+  place-items: center;
+  min-height: 320px;
+  border-radius: 20px;
+  background: var(--field);
 }
-.cel-page .cel-preview .studio-card-head {
-  grid-template-columns: minmax(0, 1fr);
+/* Pincel livre: painel largura total */
+.cel-brush-panel {
+  display: grid;
+  gap: 12px;
+}
+.cel-brush-panel p {
+  margin: 0;
+}
+.cel-page .cel-brush-tones {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 880px;
+}
+.cel-page .cel-brush-tone {
+  width: 100%;
+  height: 56px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.cel-page .cel-brush-tone span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+.cel-page .cel-brush-tone[aria-pressed='true'] span {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+.cel-brush-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cel-brush-panel-actions .tool-secondary {
+  justify-content: center;
+  padding-inline: 16px;
+}
+.cel-brush-panel-actions .tool-secondary[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--accent-brand);
+}
+.cel-page .cel-brush-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cel-page .cel-brush-custom input[type='color'] {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  cursor: pointer;
+}
+.cel-page .cel-brush-size {
+  display: grid;
+  flex: 1 1 180px;
+  max-width: 320px;
+  gap: 0;
+  font-size: 0.9375rem;
+}
+.cel-page .cel-brush-size > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cel-workbench.is-3d .cel-tone-compare {
+  max-width: 880px;
 }

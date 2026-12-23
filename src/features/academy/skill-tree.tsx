@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, BookOpen, Check, Lock, Play } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronRight, Play, X } from 'lucide-react';
 import {
   allSkillNodes,
-  isSkillUnlocked,
   skillBranchNodes,
   skillBranchOrder,
   skillCheckpointStorageKey,
@@ -23,7 +22,6 @@ import {
 } from '../../infrastructure/academy-progress-store';
 import { useStudioPreferences } from '../../infrastructure/studio-preferences';
 import { playStudioSound } from '../../infrastructure/studio-sound';
-import { AcademyChips } from './academy-workshop';
 import {
   VideoCover,
   youtubeEmbedUrl,
@@ -35,23 +33,50 @@ import {
 } from '../../ui/studio-motion';
 import { useStudioNotice } from '../../ui/studio-notice';
 
+// Títulos e ramos como estão desenhados no Figma fechado da trilha.
+const figmaNodeTitles: Record<string, string> = {
+  preparo: 'Preparo e primer',
+  'pincel-diluicao': 'Controle e diluição',
+  'camadas-wash': 'Base e lavagens',
+  'luz-arestas': 'Luz nas arestas',
+  'cel-blocos': 'Blocos de cor',
+  'cel-cinco-tons': 'Contraste em cinco tons',
+  'cel-lineart': 'Linhas de contorno',
+  'nmm-zenital': 'Mapa zenital',
+  'nmm-glaze': 'Transições suaves',
+  'nmm-aco-ouro': 'Aço e ouro sem tinta metálica',
+  'grim-oleos': 'Óleos e sujeira',
+  'grim-desgaste': 'Desgaste e ferrugem',
+  'grim-osl': 'Luz localizada',
+  'aero-pressao': 'Pressão e diluição',
+  'aero-zenital': 'Zenital com aerógrafo',
+  'aero-verniz': 'Verniz e acabamento',
+};
+const figmaBranchTitles: Record<SkillBranchId, string> = {
+  trunk: 'Fundamentos',
+  cel: 'Cel shading e anime',
+  nmm: 'Realismo e NMM',
+  grimdark: 'Grimdark e efeitos',
+  airbrush: 'Aerógrafo e acabamento',
+};
+
 export function SkillTree({
   onOpenPath,
   onOpenTool,
   onFindColor,
+  onBack,
 }: {
   onOpenPath: (path: string) => void;
   onOpenTool: (tool: SkillToolTarget) => void;
   onFindColor?: (hex: string) => void;
+  onBack: () => void;
 }) {
   const { t } = useStudioPreferences();
   const st = t.skillTree;
   const notify = useStudioNotice();
   const [completed, setCompleted] = useState<string[]>(readCompletedSkillIds);
   const [doneSteps, setDoneSteps] = useState<string[]>(readCompletedSkillSteps);
-  const [branchFilter, setBranchFilter] = useState<'all' | SkillBranchId>(
-    'all',
-  );
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(() => {
     const saved = new Set(readCompletedSkillIds());
     return allSkillNodes.find((node) => !saved.has(node.id))?.id ?? 'preparo';
@@ -80,9 +105,8 @@ export function SkillTree({
   const completedCount = allSkillNodes.filter((n) =>
     completedSet.has(n.id),
   ).length;
-  const progressPct = Math.round((completedCount / allSkillNodes.length) * 100);
 
-  useStaggerEntrance(treeRef, '.skill-node-row', branchFilter);
+  useStaggerEntrance(treeRef, '.skill-node-row', 'trilha');
 
   function saveSteps(next: string[]) {
     setDoneSteps(next);
@@ -162,41 +186,22 @@ export function SkillTree({
   const branchColumns = skillBranchOrder.filter(
     (b): b is Exclude<SkillBranchId, 'trunk'> => b !== 'trunk',
   );
-  const showTrunk = branchFilter === 'all' || branchFilter === 'trunk';
-  const visibleBranches =
-    branchFilter === 'all'
-      ? branchColumns
-      : branchFilter === 'trunk'
-        ? []
-        : branchColumns.filter((b) => b === branchFilter);
+  const featuredNode =
+    allSkillNodes.find((node) => !completedSet.has(node.id)) ??
+    allSkillNodes[allSkillNodes.length - 1]!;
+  const featuredTitle =
+    figmaNodeTitles[featuredNode.id] ??
+    st.nodes[featuredNode.id as keyof typeof st.nodes].title;
 
-  const filterPills = [
-    {
-      id: 'all',
-      label: st.branchAll,
-      count: allSkillNodes.length,
-      pressed: branchFilter === 'all',
-      onSelect: () => {
-        setBranchFilter('all');
-        setSelectedId(skillTrunkNodes[0]!.id);
-      },
-    },
-    ...skillBranchOrder.map((branch) => ({
-      id: branch,
-      label: st.branchNames[branch],
-      count:
-        branch === 'trunk'
-          ? skillTrunkNodes.length
-          : skillBranchNodes[branch].length,
-      pressed: branchFilter === branch,
-      onSelect: () => {
-        setBranchFilter(branch);
-        const first =
-          branch === 'trunk' ? skillTrunkNodes[0] : skillBranchNodes[branch][0];
-        if (first) setSelectedId(first.id);
-      },
-    })),
-  ];
+  function openNode(id: string) {
+    setSelectedId(id);
+    setInspectorOpen(true);
+    requestAnimationFrame(() =>
+      document
+        .getElementById('skill-inspector')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+  }
 
   const selectedMeta =
     st.nodes[selectedNode.id as keyof typeof st.nodes] ?? st.nodes.preparo;
@@ -205,154 +210,123 @@ export function SkillTree({
   const toolLabel = toolTarget ? st.toolNames[toolTarget] : undefined;
 
   return (
-    <div className="skill-tree-workspace">
-      <section className="academy-panel">
-        <h2>{st.progressHeading}</h2>
-        <p className="academy-panel-strong">
-          Progresso único: marcar a aula como vista no curso conclui a etapa
-          aqui. Checkpoint é prática, não um segundo progresso.
+    <div className="skill-tree-workspace" ref={treeRef}>
+      <section className="skill-hero" aria-label={st.progressHeading}>
+        <p className="skill-hero-progress">
+          Seu progresso nas {allSkillNodes.length} etapas
+          <span className="sr-only">
+            {' '}
+            ({completedCount} de {allSkillNodes.length} concluídas)
+          </span>
         </p>
-        <div className="academy-banner-progress-row">
-          <span>Etapas concluídas</span>
-          <strong aria-live="polite">
-            {formatMessage(st.progressLabel, {
-              done: completedCount,
-              total: allSkillNodes.length,
-            })}
-          </strong>
-        </div>
         <div
-          className="academy-progress-track"
+          className="skill-hero-segments"
           role="progressbar"
-          aria-valuenow={progressPct}
+          aria-valuenow={completedCount}
           aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={st.progressHeading}
+          aria-valuemax={allSkillNodes.length}
+          aria-label={formatMessage(st.progressLabel, {
+            done: completedCount,
+            total: allSkillNodes.length,
+          })}
         >
-          <motion.span
-            className="academy-progress-fill"
-            initial={false}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-          />
+          {allSkillNodes.map((node) => (
+            <span
+              key={node.id}
+              data-done={completedSet.has(node.id) ? 'true' : undefined}
+            />
+          ))}
         </div>
-        {(completedCount > 0 || doneSteps.length > 0) && (
-          <div className="academy-panel-actions">
-            <button
-              type="button"
-              className="tool-secondary"
-              onClick={() => setConfirmReset(true)}
-            >
-              {st.resetProgress}
-            </button>
-          </div>
-        )}
+        <p className="skill-hero-kicker">
+          Prática em destaque <span aria-hidden="true">/</span>{' '}
+          {figmaBranchTitles[featuredNode.branch]}
+        </p>
+        <h2>{featuredTitle}</h2>
+        <button
+          type="button"
+          className="skill-hero-action"
+          onClick={() => openNode(featuredNode.id)}
+        >
+          Praticar {featuredTitle.toLowerCase()}
+        </button>
       </section>
-      <AcademyChips label={st.filterLabel} options={filterPills} />
 
-      <div className="skill-tree-split">
-        <div ref={treeRef} className="skill-tree-diagram">
-          {showTrunk && (
-            <section aria-labelledby="skill-trunk-title">
-              <div className="skill-tree-band-head">
-                <h3 id="skill-trunk-title">{st.trunkHeading}</h3>
-                <p className="muted">{st.trunkSubtitle}</p>
-              </div>
+      <section aria-labelledby="skill-trunk-title">
+        <h3 id="skill-trunk-title" className="skill-band-title">
+          Fundamentos
+        </h3>
+        <ol className="skill-fundamentals">
+          {skillTrunkNodes.map((node, index) => (
+            <li key={node.id} className="skill-node-row">
+              <SkillRow
+                title={figmaNodeTitles[node.id] ?? node.id}
+                index={index}
+                isDone={completedSet.has(node.id)}
+                isSelected={inspectorOpen && selectedNode.id === node.id}
+                onSelect={() => openNode(node.id)}
+              />
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="skill-branches-title">
+        <h3 id="skill-branches-title" className="skill-band-title">
+          Especializações
+        </h3>
+        <p className="skill-band-subtitle">
+          Escolha uma técnica. Você pode mudar de caminho a qualquer momento.
+        </p>
+        <div className="skill-branches-grid">
+          {branchColumns.map((branch) => (
+            <section
+              key={branch}
+              className="skill-branch-panel"
+              aria-label={figmaBranchTitles[branch]}
+            >
+              <h4>{figmaBranchTitles[branch]}</h4>
               <ol className="skill-spine-list">
-                {skillTrunkNodes.map((node) => {
-                  const copy = st.nodes[node.id as keyof typeof st.nodes];
-                  const isDone = completedSet.has(node.id);
-                  const isUnlocked = isSkillUnlocked(node, completedSet);
-                  const isSelected = selectedNode.id === node.id;
-                  return (
-                    <li key={node.id} className="skill-node-row">
-                      <SkillSpineNode
-                        node={node}
-                        title={copy.title}
-                        meta={
-                          isDone
-                            ? `${copy.badge} · concluída`
-                            : isSelected
-                              ? `${copy.badge} · atual`
-                              : copy.badge
-                        }
-                        isDone={isDone}
-                        isNext={isUnlocked && !isDone}
-                        isSelected={isSelected}
-                        onSelect={() => setSelectedId(node.id)}
-                      />
-                    </li>
-                  );
-                })}
+                {skillBranchNodes[branch].map((node, index) => (
+                  <li key={node.id} className="skill-node-row">
+                    <SkillRow
+                      title={figmaNodeTitles[node.id] ?? node.id}
+                      index={index}
+                      numbered
+                      isDone={completedSet.has(node.id)}
+                      isSelected={inspectorOpen && selectedNode.id === node.id}
+                      onSelect={() => openNode(node.id)}
+                    />
+                  </li>
+                ))}
               </ol>
             </section>
-          )}
-
-          {visibleBranches.length > 0 && (
-            <section aria-labelledby="skill-branches-title">
-              <div className="skill-tree-band-head">
-                <h3 id="skill-branches-title">{st.branchesHeading}</h3>
-              </div>
-              <div className="skill-branches-stack">
-                {visibleBranches.map((branch) => {
-                  const nodes = skillBranchNodes[branch];
-                  const branchAccent = nodes[0]?.accent ?? '#ff6b4a';
-                  return (
-                    <div
-                      key={branch}
-                      className="skill-branch-block"
-                      style={{ ['--branch-accent' as string]: branchAccent }}
-                    >
-                      <ol className="skill-spine-list">
-                        {nodes.map((node) => {
-                          const copy =
-                            st.nodes[node.id as keyof typeof st.nodes];
-                          const isDone = completedSet.has(node.id);
-                          const isUnlocked = isSkillUnlocked(
-                            node,
-                            completedSet,
-                          );
-                          const isSelected = selectedNode.id === node.id;
-                          return (
-                            <li key={node.id} className="skill-node-row">
-                              <SkillSpineNode
-                                node={node}
-                                title={copy.title}
-                                meta={
-                                  isDone
-                                    ? `${copy.badge} · concluída`
-                                    : isSelected
-                                      ? `${copy.badge} · atual`
-                                      : copy.badge
-                                }
-                                isDone={isDone}
-                                isNext={isUnlocked && !isDone}
-                                isSelected={isSelected}
-                                onSelect={() => setSelectedId(node.id)}
-                              />
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+          ))}
         </div>
+      </section>
 
+      {inspectorOpen && (
         <motion.section
           key={selectedNode.id}
           initial={{ y: 8 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
+          id="skill-inspector"
           className="skill-tree-inspector"
           aria-live="polite"
           style={{ ['--inspector-accent' as string]: selectedNode.accent }}
         >
           <div className="skill-inspector-heading">
-            <h2>{selectedMeta.title}</h2>
+            <div className="skill-inspector-title-row">
+              <h2>{figmaNodeTitles[selectedNode.id] ?? selectedMeta.title}</h2>
+              <button
+                type="button"
+                className="skill-inspector-close"
+                aria-label="Fechar detalhe da etapa"
+                onClick={() => setInspectorOpen(false)}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
             <span className="skill-eyebrow">{selectedMeta.badge}</span>
             <p className="skill-inspector-summary">{selectedMeta.summary}</p>
           </div>
@@ -457,13 +431,6 @@ export function SkillTree({
           )}
 
           <div className="skill-inspector-actions">
-            <button
-              type="button"
-              className="tool-primary"
-              onClick={() => onOpenPath(selectedNode.lessonPath)}
-            >
-              {st.openLesson}
-            </button>
             {toolTarget && toolLabel && (
               <button
                 type="button"
@@ -481,6 +448,13 @@ export function SkillTree({
               onClick={() => toggleComplete(selectedNode)}
             >
               {selectedDone ? st.completedAction : st.completeAction}
+            </button>
+            <button
+              type="button"
+              className="tool-primary"
+              onClick={() => onOpenPath(selectedNode.lessonPath)}
+            >
+              {st.openLesson}
             </button>
           </div>
           {selectedNode.pdf && (
@@ -500,6 +474,18 @@ export function SkillTree({
             </a>
           )}
         </motion.section>
+      )}
+      <div className="skill-footer-actions">
+        <button type="button" className="tool-secondary" onClick={onBack}>
+          Voltar à Academia
+        </button>
+        <button
+          type="button"
+          className="tool-secondary"
+          onClick={() => setConfirmReset(true)}
+        >
+          Reiniciar progresso
+        </button>
       </div>
       {confirmReset && (
         <div
@@ -532,48 +518,42 @@ export function SkillTree({
   );
 }
 
-function SkillSpineNode({
-  node,
+function SkillRow({
   title,
-  meta,
+  index,
+  numbered = false,
   isDone,
-  isNext,
   isSelected,
   onSelect,
 }: {
-  node: SkillNodeSpec;
   title: string;
-  meta: string;
+  index: number;
+  numbered?: boolean;
   isDone: boolean;
-  isNext: boolean;
   isSelected: boolean;
   onSelect: () => void;
 }) {
   return (
     <button
       type="button"
-      className={`skill-spine-btn ${isSelected ? 'is-selected' : ''} ${
-        isDone ? 'is-done' : isNext ? 'is-next' : 'is-pending'
+      className={`skill-row ${isSelected ? 'is-selected' : ''} ${
+        isDone ? 'is-done' : ''
       }`}
-      style={{ ['--node-accent' as string]: node.accent }}
       aria-current={isSelected ? 'step' : undefined}
       onClick={onSelect}
     >
-      <span className="skill-spine-orb" aria-hidden="true">
+      <span className="skill-row-mark" aria-hidden="true">
         {isDone ? (
-          <Check size={20} strokeWidth={2.6} />
-        ) : isSelected || isNext ? (
-          <BookOpen size={20} />
+          <Check size={18} strokeWidth={2.6} />
+        ) : numbered ? (
+          String(index + 1).padStart(2, '0')
         ) : (
-          <Lock size={20} />
+          String(index + 1).padStart(2, '0')
         )}
       </span>
-      <span className="skill-spine-body">
-        <strong>{title}</strong>
-      </span>
-      <span className="skill-spine-meta" aria-hidden="true">
-        {meta}
-      </span>
+      <span className="skill-row-title">{title}</span>
+      {isDone && <span className="sr-only">, concluída</span>}
+      <ChevronRight size={18} aria-hidden="true" />
     </button>
   );
 }

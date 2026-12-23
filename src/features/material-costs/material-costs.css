@@ -3668,3 +3668,547 @@
 .budget-total-value {
   word-spacing: 0.14em;
 }
+
+/* ================================================================
+   Figma fechado 23/12/2026 · Orçamento
+   Container 1200: conteúdo 756 + gap 24 + resumo fixo 420.
+   Painel r16 pad16, campo r10 h44, ativo cinza #38383e,
+   ações iguais com teto 360x44, primário por último.
+   Preview da proposta congelado: nenhuma regra abaixo toca
+   .quote-document nem .quote-empty-preview.
+   ================================================================ */
+.quote-page {
+  gap: 16px;
+}
+.budget-page-head {
+  margin-bottom: 8px;
+}
+.material-cost-workbench {
+  grid-template-columns: minmax(0, 756fr) minmax(0, 420fr);
+  gap: 24px;
+  align-items: start;
+}
+.budget-workspace,
+.budget-output-rail {
+  gap: 16px;
+  min-width: 0;
+}
+.budget-workspace.is-profile .budget-step-panel,
+.budget-workspace.is-profile .budget-empty-state {
+  display: none;
+}
+.quote-page .tool-surface {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+/* Stepper: pílulas iguais, ativo cinza, concluído com check laranja */
+.budget-tabs.is-stepper button {
+  min-height: 44px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--budget-muted);
+}
+.budget-tabs.is-stepper button.is-active {
+  background: #38383e;
+  color: var(--text);
+}
+.budget-tabs.is-stepper button.is-active:hover {
+  background: #38383e;
+  color: var(--text);
+}
+
+/* Segmentado interno (Condições/Previsto, Minhas taxas): centrado */
+.quote-page .budget-closing .budget-tabs:not(.is-stepper),
+.quote-page .budget-profile-panel .budget-tabs:not(.is-stepper) {
+  display: flex;
+  width: min(520px, 100%);
+  margin-inline: auto;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--field);
+}
+.quote-page .budget-profile-panel .budget-tabs:not(.is-stepper) {
+  width: min(480px, 100%);
+}
+.quote-page .budget-tabs:not(.is-stepper) button,
+.studio-dialog .budget-tabs:not(.is-stepper) button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.quote-page .budget-tabs:not(.is-stepper) button.is-active,
+.studio-dialog .budget-tabs:not(.is-stepper) button.is-active {
+  background: #38383e;
+  color: var(--text);
+}
+
+/* Checkbox do Figma: caixa branca marcada, sem laranja */
+.quote-page input[type='checkbox'],
+.studio-dialog input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #242428;
+  box-shadow: inset 0 0 0 2px #3a3a40;
+}
+.quote-page input[type='checkbox']:checked,
+.studio-dialog input[type='checkbox']:checked {
+  background-color: #f3efe6;
+  box-shadow: none;
+}
+.budget-flow-check.is-wide {
+  grid-column: 1 / -1;
+}
+.budget-flow-grid .budget-text-action.is-wide {
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: auto;
+  padding-inline: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+/* Estado vazio e complemento do cliente */
+.budget-empty-action {
+  width: min(360px, 100%);
+  min-height: 44px;
+  border-radius: 10px;
+}
+.budget-client-complement {
+  width: auto;
+  max-width: 360px;
+}
+
+/* Etapas: segmentado inteiro + linhas sem caixa visível */
+.budget-flow-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.budget-flow-presets-label {
+  flex: 1 1 100%;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.budget-flow-presets .budget-preset-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.budget-flow-presets .budget-preset-btn.is-active {
+  background: #38383e;
+  color: var(--text);
+}
+.budget-flow-presets .budget-preset-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.budget-flow-presets .budget-preset-btn.is-active:hover {
+  background: #38383e;
+}
+.budget-stage-card {
+  padding-inline: 16px;
+}
+.budget-stage-row {
+  grid-template-columns: minmax(0, 1fr) 76px 112px 124px 44px;
+  gap: 8px;
+  min-height: 44px;
+}
+.budget-stage-include {
+  display: contents;
+}
+.budget-stage-include input[type='checkbox'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.budget-stage-name {
+  cursor: pointer;
+  padding-block: 12px;
+}
+.budget-stage-include:focus-within .budget-stage-name {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.budget-stage-cost {
+  white-space: normal;
+  text-align: right;
+}
+.budget-flow-add .tool-primary {
+  width: auto;
+  max-width: 360px;
+}
+
+/* Materiais: painel visível, ações empilhadas à esquerda, primário por último */
+.budget-kit-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.budget-kit-list li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.budget-kit-fill {
+  justify-self: start;
+  width: auto;
+  max-width: 360px;
+}
+.budget-material-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 8px;
+}
+.budget-material-actions > :is(button, a) {
+  width: auto;
+  max-width: 360px;
+  min-height: 44px;
+}
+.budget-mesh-open svg {
+  display: none;
+}
+.budget-item-cost {
+  max-width: 128px;
+  text-align: right;
+  white-space: normal;
+}
+
+/* Leitura interna: linhas recuadas, sem cartão dentro do painel */
+.material-cost-total {
+  gap: 12px;
+}
+.budget-summary-lines {
+  gap: 16px;
+  margin-top: 8px;
+}
+.budget-summary-lines > div {
+  min-height: 0;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+}
+.budget-alert {
+  border-radius: 16px;
+}
+
+/* Minhas taxas / Canais salvos como painel */
+.budget-profile-back {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--budget-muted);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+.budget-profile-back:hover {
+  color: var(--text);
+}
+.budget-profile-panel .budget-flow-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.budget-profile-apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.budget-profile-apply .tool-primary {
+  margin-inline-start: auto;
+  width: auto;
+  max-width: 360px;
+}
+.budget-profile-panel .budget-tab-panel {
+  display: grid;
+  gap: 16px;
+}
+.budget-profile-panel .budget-tab-panel > .tool-secondary {
+  justify-self: start;
+  width: auto;
+  max-width: 360px;
+}
+
+/* Ações da etapa: grupo igual, teto 360x44, primário por último */
+.budget-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.budget-step-actions > :is(button, a) {
+  flex: 0 1 360px;
+  width: 360px;
+  max-width: 100%;
+  min-height: 44px;
+}
+.budget-action-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #3a3a40;
+  color: var(--budget-muted);
+}
+.budget-action-outline:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--text);
+}
+
+/* Aparência da proposta: título à esquerda, segmentado inteiro à
+   direita na mesma linha, sem sobreposição nem corte; respiro de
+   16px antes das ações iguais 360x44 com Enviar primário por último */
+.budget-appearance-panel {
+  display: grid;
+  gap: 16px;
+}
+.budget-appearance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.budget-appearance-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.budget-appearance-segmented {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  width: 360px;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.budget-appearance-segmented button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--budget-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.budget-appearance-segmented button:hover {
+  background: var(--field);
+  color: var(--text);
+}
+.budget-appearance-segmented button[aria-pressed='true'] {
+  background: #38383e;
+  color: var(--text);
+}
+.budget-closing-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 360px));
+  justify-content: start;
+  gap: 8px;
+}
+.budget-closing-actions > button {
+  width: 100%;
+  max-width: 360px;
+  min-height: 44px;
+}
+.budget-export-options {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+}
+.budget-export-accent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.budget-export-accent .quote-accent-dots {
+  display: flex;
+  gap: 4px;
+}
+.budget-export-accent .quote-accent-dots button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  background-clip: content-box;
+}
+.budget-export-accent .quote-accent-dots button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+.budget-export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 360px));
+  justify-content: start;
+  gap: 8px;
+}
+.budget-export-grid > button {
+  width: 100%;
+  max-width: 360px;
+  min-height: 44px;
+}
+
+/* Complemento: duas colunas, ação de 120x44 à direita de cada linha */
+.budget-complement {
+  display: grid;
+  gap: 16px;
+}
+.budget-complement h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.budget-complement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+.budget-complement-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  min-width: 0;
+}
+.budget-complement-row > span {
+  color: var(--budget-muted);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.budget-complement-row > :is(button, a) {
+  flex: none;
+  width: 120px;
+  max-width: 120px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (max-width: 1100px) {
+  .material-cost-workbench {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  }
+}
+@media (max-width: 960px) {
+  .material-cost-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-output-rail {
+    width: min(560px, 100%);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 640px) {
+  .budget-output-rail {
+    width: 100%;
+  }
+  .budget-complement-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-closing-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .budget-closing-actions > button {
+    max-width: 360px;
+  }
+  .budget-appearance-head {
+    align-items: stretch;
+  }
+  .budget-appearance-segmented {
+    width: 100%;
+  }
+  .budget-step-actions > :is(button, a) {
+    flex-basis: 100%;
+    width: 100%;
+    max-width: 360px;
+  }
+  .budget-stage-card {
+    padding-inline: 0;
+  }
+  .budget-stage-row {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-rows: auto auto;
+    gap: 0 8px;
+    padding-block: 6px;
+  }
+  .budget-stage-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .budget-stage-cost {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 118px;
+  }
+  .budget-stage-row .budget-icon-btn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .budget-stage-row > .budget-flow-field:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .budget-stage-row > .budget-flow-field:nth-child(3) {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+  .budget-stage-row:not(:has(> .budget-flow-field:nth-child(3)))
+    > .budget-flow-field:nth-child(2) {
+    grid-column: 1 / 4;
+  }
+}
+.budget-preset-segmented {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--field);
+}
+.budget-preset-segmented .budget-preset-btn {
+  background: transparent;
+}
+.budget-preset-segmented .budget-preset-btn.is-active {
+  background: #38383e;
+}
+.quote-page .quote-editor input:not([type='checkbox']):not([type='file']),
+.quote-page .quote-editor textarea {
+  background: var(--field);
+}

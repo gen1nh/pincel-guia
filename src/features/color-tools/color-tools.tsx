@@ -27,11 +27,8 @@ import {
   PackageCheck,
   Palette,
   Pipette,
-  RotateCcw,
   Search,
-  Share2,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -149,9 +146,9 @@ type PathKind = 'owned' | 'mix' | 'buy' | 'unlock' | 'catalogMix' | 'feedback';
 
 const intentTabs = [
   'color',
-  'photo',
   'brands',
   'inventory',
+  'photo',
   'correct',
 ] as const;
 type IntentTab = (typeof intentTabs)[number];
@@ -390,59 +387,39 @@ function RecipeCard({
   const parts = simplifiedParts(recipe.ingredients.map((item) => item.drops));
   return (
     <li className="reference-recipe-card">
-      <div className="image-match-swatches" aria-hidden="true">
-        <span style={{ background: target }} />
-        <span style={{ background: recipe.hex }} />
-      </div>
+      <span
+        className="reference-recipe-swatch"
+        style={{ background: recipe.hex }}
+        aria-hidden="true"
+      />
       <div className="reference-recipe-meta">
         <p className="reference-recipe-head">
           <strong>
-            {formatMessage(t.colorSearch.predictedHex, {
-              hex: recipe.hex.toUpperCase(),
-            })}
+            {recipe.ingredients
+              .map(({ paint }) => paint.name)
+              .join(' + ')}
           </strong>
-          <span className="reference-recipe-confidence">
-            {confidenceText(t, recipe.confidence)} ·{' '}
-            {formatMessage(t.colorSearch.distanceLabel, {
-              distance: formatDistance(recipe.distance),
-            })}
-          </span>
         </p>
         <small>
-          {formatMessage(t.colorSearch.directionLabel, {
-            direction: directionText(t, recipe),
+          {recipe.ingredients
+            .map(
+              ({ paint, drops }) =>
+                `${drops} ${drops === 1 ? t.common.dropSingular : t.common.dropsPlural} ${paint.brand === 'Personalizada' ? t.colorSearch.sessionCustomBrand : paint.brand}${paint.code ? ` · ${paint.code}` : ''}`,
+            )
+            .join(' · ')}{' '}
+          · {confidenceText(t, recipe.confidence)} ·{' '}
+          {formatMessage(t.colorSearch.distanceLabel, {
+            distance: formatDistance(recipe.distance),
+          })}{' '}
+          ·{' '}
+          {formatMessage(t.colorSearch.predictedHex, {
+            hex: recipe.hex.toUpperCase(),
           })}{' '}
           ·{' '}
           {formatMessage(t.colorSearch.partsLabel, {
             parts: parts.join(':'),
-          })}{' '}
-          ·{' '}
-          {formatMessage(t.colorSearch.totalDrops, {
-            count: recipe.totalDrops,
           })}
         </small>
-        <ul className="reference-recipe-ingredients">
-          {recipe.ingredients.map(({ paint, drops }) => (
-            <li key={paintIdentity(paint)}>
-              <span
-                className="catalog-swatch"
-                style={{ background: paint.hex }}
-                aria-hidden="true"
-              />
-              <strong>
-                {drops}{' '}
-                {drops === 1 ? t.common.dropSingular : t.common.dropsPlural}
-              </strong>
-              <span>
-                {paint.brand === 'Personalizada'
-                  ? t.colorSearch.sessionCustomBrand
-                  : paint.brand}{' '}
-                {paint.name}
-                {paint.code ? ` · ${paint.code}` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
         {recipe.confidence === 'far' && (
           <p className="reference-recipe-warning" role="status">
             {t.colorSearch.farWarning}
@@ -453,25 +430,35 @@ function RecipeCard({
             {t.colorSearch.physicalRiskWarning}
           </p>
         )}
-        <div className="pg-actions pg-actions--pair">
-          <button
-            type="button"
-            className="tool-secondary"
-            onClick={() => onTest(recipe)}
-          >
-            <FlaskConical size={14} aria-hidden="true" />{' '}
-            {t.colorSearch.testThisRecipe}
-          </button>
-          <button
-            type="button"
-            className="tool-primary"
-            onClick={() => onOpenMixer(recipe)}
-          >
-            {t.colorSearch.openInMixer}{' '}
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </button>
-        </div>
       </div>
+      <div className="reference-recipe-actions">
+        <button
+          type="button"
+          className="tool-secondary"
+          onClick={() => onTest(recipe)}
+        >
+          <FlaskConical size={14} aria-hidden="true" />{' '}
+          {t.colorSearch.testThisRecipe}
+        </button>
+        <button
+          type="button"
+          className="tool-secondary"
+          onClick={() => onOpenMixer(recipe)}
+        >
+          {t.colorSearch.openInMixer}{' '}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </button>
+      </div>
+      <span className="sr-only">
+        {formatMessage(t.colorSearch.directionLabel, {
+          direction: directionText(t, recipe),
+        })}{' '}
+        ·{' '}
+        {formatMessage(t.colorSearch.totalDrops, {
+          count: recipe.totalDrops,
+        })}{' '}
+        · {target.toUpperCase()}
+      </span>
     </li>
   );
 }
@@ -509,10 +496,11 @@ function CatalogPaintRow({
           aria-hidden="true"
         />
         <span className="color-swatch-meta">
-          <strong>{paint.name}</strong>
+          <strong>{paint.name} ›</strong>
           <small className="muted">
             {paint.brand}
             {paint.code ? ` · ${paint.code}` : ''}
+            {paint.range ? ` · ${paint.range}` : ''}
             {physicalInfo(paint).finish !== 'standard'
               ? ` · ${paintFinishLabel(t, paint)}`
               : ''}{' '}
@@ -1613,17 +1601,18 @@ export function ColorTools({
                     onReadyChange={handlePhotoReadyChange}
                     onPick={(hex) => updateTarget(hex, undefined)}
                     onMix={onMix}
+                    onSearchColor={() => setMode('reference', true, 'color')}
+                    onSendToAi={
+                      onSendToAi
+                        ? () => {
+                            const snap = photoSnapshotRef.current?.();
+                            if (snap) onSendToAi(snap);
+                          }
+                        : undefined
+                    }
                   />
                 </Suspense>
               </div>
-            )}
-
-            {refTab === 'photo' && showPaths && (
-              <ColorField
-                label={t.imageExtractor.selectedPointLabel}
-                hex={target}
-                onChange={(hex) => updateTarget(hex, undefined)}
-              />
             )}
 
             {refTab === 'color' && (
@@ -1693,14 +1682,13 @@ export function ColorTools({
               </div>
             )}
 
-            <div className="reference-input-actions">
+            {refTab === 'color' && (
+            <div className="reference-input-actions pg-button-group">
               <button
                 type="button"
                 className="tool-secondary"
                 aria-haspopup="dialog"
                 onClick={() => {
-                  // First open renders the filter controls, then the
-                  // dialog opens on the next frame with focus inside.
                   setFiltersOpened(true);
                   requestAnimationFrame(() => {
                     filtersDialog.current?.showModal();
@@ -1710,67 +1698,51 @@ export function ColorTools({
                   });
                 }}
               >
-                <SlidersHorizontal size={15} aria-hidden="true" />
                 {t.colorSearch.activeFilters}
                 {activeChips.length > 0 ? ` (${activeChips.length})` : ''}
               </button>
-              <span className="reference-input-ghosts">
-                {refTab === 'color' && (
-                  <button
-                    type="button"
-                    className="color-ghost-btn"
-                    title={t.common.reset}
-                    aria-label={t.common.reset}
-                    onClick={resetSearch}
-                  >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    {t.common.reset}
-                  </button>
-                )}
-                {showPaths && (
-                  <>
-                    <button
-                      type="button"
-                      className="color-ghost-btn"
-                      title={t.colorSearch.copyHex}
-                      aria-label={t.colorSearch.copyHex}
-                      onClick={() =>
-                        void copyText(
-                          target.toUpperCase(),
-                          t.colorSearch.hexCopied,
-                        )
-                      }
-                    >
-                      <Copy size={16} aria-hidden="true" />
-                      {t.colorSearch.copyHex}
-                    </button>
-                    <button
-                      type="button"
-                      className="color-ghost-btn"
-                      title={t.colorSearch.shareResult}
-                      aria-label={t.colorSearch.shareResult}
-                      onClick={() => void shareResult()}
-                    >
-                      <Share2 size={16} aria-hidden="true" />
-                      {t.colorSearch.shareResult}
-                    </button>
-                  </>
-                )}
-              </span>
-              {onSendToAi && photoReady && showPaths && (
+              {showPaths && (
                 <button
                   type="button"
                   className="tool-secondary"
-                  onClick={() => {
-                    const snap = photoSnapshotRef.current?.();
-                    if (snap) onSendToAi(snap);
-                  }}
+                  onClick={() =>
+                    void copyText(target.toUpperCase(), t.colorSearch.hexCopied)
+                  }
                 >
-                  <Sparkles size={15} aria-hidden="true" />{' '}
-                  {t.imageExtractor.sendToAiBtn}
+                  {t.colorSearch.copyHex}
+                </button>
+              )}
+              <button
+                type="button"
+                className="tool-secondary"
+                onClick={resetSearch}
+              >
+                {t.common.reset}
+              </button>
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="tool-secondary reference-filter-chip"
+                  aria-label={formatMessage(t.colorSearch.removeFilter, {
+                    label: chip.label,
+                  })}
+                  onClick={chip.clear}
+                >
+                  {chip.label} <X size={12} aria-hidden="true" />
+                </button>
+              ))}
+              {showPaths && (
+                <button
+                  type="button"
+                  className="tool-primary"
+                  onClick={() => void shareResult()}
+                >
+                  {t.colorSearch.shareResult}
                 </button>
               )}
             </div>
+            )}
 
             <StudioDialog
               dialogRef={filtersDialog}
@@ -1894,58 +1866,55 @@ export function ColorTools({
                 : ''}
             </p>
 
+            <div className="reference-results-main">
             {showPaths && recommendation && (
-              <section
-                className="pg-panel reference-recommendation"
-                aria-label={recommendation.paint.name}
-              >
-                <h2 className="reference-recommendation-title">
-                  {t.nearestPaint.title}
-                </h2>
-                <button
-                  type="button"
-                  className="reference-recommendation-main"
-                  onClick={() =>
-                    openDetail(recommendation.paint, recommendation.distance)
-                  }
+              <div className="reference-result-main">
+                <section
+                  className="pg-panel reference-recommendation"
+                  aria-label={recommendation.paint.name}
                 >
-                  <span
-                    className="reference-recommendation-swatch pg-swatch-fill"
-                    style={{ background: recommendation.paint.hex }}
-                    aria-hidden="true"
-                  />
-                  <span className="reference-recommendation-meta">
-                    <strong>{recommendation.paint.name}</strong>
-                    <span>
-                      {recommendation.paint.brand}
-                      {recommendation.paint.code
-                        ? ` · ${recommendation.paint.code}`
-                        : ''}
-                      {physicalInfo(recommendation.paint).finish !== 'standard'
-                        ? ` · ${paintFinishLabel(t, recommendation.paint)}`
-                        : ''}
+                  <button
+                    type="button"
+                    className="reference-recommendation-main"
+                    onClick={() =>
+                      openDetail(recommendation.paint, recommendation.distance)
+                    }
+                  >
+                    <span
+                      className="reference-recommendation-swatch pg-swatch-fill"
+                      style={{ background: recommendation.paint.hex }}
+                      aria-hidden="true"
+                    />
+                    <span className="reference-recommendation-meta">
+                      <span className="reference-recommendation-title">
+                        {t.nearestPaint.title}
+                      </span>
+                      <strong>{recommendation.paint.name}</strong>
+                      <span>
+                        {recommendation.paint.brand}
+                        {recommendation.paint.code
+                          ? ` · ${recommendation.paint.code}`
+                          : ''}
+                        {recommendation.paint.range
+                          ? ` · ${recommendation.paint.range}`
+                          : ''}
+                        {physicalInfo(recommendation.paint).finish !== 'standard'
+                          ? ` · ${paintFinishLabel(t, recommendation.paint)}`
+                          : ''}
+                      </span>
+                      <span>
+                        {formatMessage(t.colorSearch.distanceLabel, {
+                          distance: formatDistance(recommendation.distance),
+                        })}{' '}
+                        · {closenessText(t, recommendation.distance)}
+                        {owned.has(paintKey(recommendation.paint))
+                          ? ` · ${t.colorSearch.inStockShort}`
+                          : ''}
+                      </span>
                     </span>
-                    <span>
-                      {closenessText(t, recommendation.distance)} ·{' '}
-                      {formatMessage(t.colorSearch.distanceLabel, {
-                        distance: formatDistance(recommendation.distance),
-                      })}
-                      {owned.has(paintKey(recommendation.paint))
-                        ? ` · ${t.colorSearch.inStockShort}`
-                        : ''}
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="tool-primary reference-detail-btn"
-                  onClick={() =>
-                    openDetail(recommendation.paint, recommendation.distance)
-                  }
-                >
-                  {t.mixer.paintDetails.replace(/\s*\{index\}$/, '')}
-                </button>
-                <div className="pg-actions pg-actions--pair">
+                  </button>
+                </section>
+                <div className="pg-panel reference-result-actions">
                   <button
                     type="button"
                     className="tool-secondary"
@@ -1958,7 +1927,6 @@ export function ColorTools({
                       )
                     }
                   >
-                    <Check size={14} aria-hidden="true" />{' '}
                     {t.colorSearch.markOwned}
                   </button>
                   <button
@@ -1977,43 +1945,110 @@ export function ColorTools({
                       )
                     }
                   >
-                    <Bookmark size={15} aria-hidden="true" />
                     {wishlist.has(paintKey(recommendation.paint))
                       ? t.colorSearch.inBuyListLabel
                       : t.colorSearch.wantBuyLabel}
                   </button>
-                </div>
-              </section>
-            )}
-
-            {activeChips.length > 0 && (
-              <div
-                className="reference-filter-chips"
-                role="group"
-                aria-label={t.colorSearch.activeFilters}
-              >
-                <span className="muted">{t.colorSearch.activeFilters}:</span>
-                {activeChips.map((chip) => (
                   <button
-                    key={chip.key}
                     type="button"
-                    className="tool-filter reference-filter-chip"
-                    aria-label={formatMessage(t.colorSearch.removeFilter, {
-                      label: chip.label,
-                    })}
-                    onClick={chip.clear}
+                    className="tool-primary"
+                    onClick={() =>
+                      openDetail(recommendation.paint, recommendation.distance)
+                    }
                   >
-                    {chip.label} <X size={12} aria-hidden="true" />
+                    {t.mixer.paintDetails.replace(/\s*\{index\}$/, '')}
                   </button>
-                ))}
+                </div>
               </div>
             )}
 
+            {showPaths && (
+              <section
+                ref={buySectionRef}
+                className="pg-panel color-catalog-results reference-complement"
+              >
+                <div className="color-results-head">
+                  <div className="color-results-title">
+                    <h2 id="color-search-results" tabIndex={-1}>
+                      {plainTitle(t.colorSearch.pathBuyTitle)}
+                    </h2>
+                    {catalogMatchCount > 0 && (
+                      <small className="color-results-count">
+                        {showAll && !brand
+                          ? `${t.colorSearch.buyCountHonest} · `
+                          : ''}
+                        {`${catalogMatchCount} ${
+                          catalogMatchCount === 1
+                            ? t.common.paintSingular
+                            : t.common.paintsPlural
+                        }`}
+                      </small>
+                    )}
+                  </div>
+                </div>
+
+                <CatalogStatus status={status} retry={retry} />
+
+                {paints.length > 0 && catalogMatchCount === 0 && (
+                  <div className="inventory-empty-box">
+                    <p>
+                      {ownedOnly && !owned.size
+                        ? t.colorSearch.emptyCatalogOwnedOnly
+                        : t.colorSearch.emptyCatalog}
+                    </p>
+                    {ownedOnly && !owned.size && (
+                      <button
+                        type="button"
+                        className="tool-secondary tool-compact"
+                        onClick={() => setMode('inventory')}
+                      >
+                        <SlidersHorizontal size={15} aria-hidden="true" />{' '}
+                        {t.colorSearch.goToInventory}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {visibleBuyList.length > 0 && (
+                  <ul className="color-catalog-list">
+                    {visibleBuyList.map(({ paint, distance }) => (
+                      <CatalogPaintRow
+                        key={paintIdentity(paint)}
+                        paint={paint}
+                        distance={distance}
+                        isOwned={owned.has(paintKey(paint))}
+                        isWanted={wishlist.has(paintKey(paint))}
+                        onDetail={openDetail}
+                        onToggleOwned={toggleOwned}
+                        onToggleWanted={toggleWanted}
+                      />
+                    ))}
+                  </ul>
+                )}
+                {buyList.length > visibleBuyList.length && (
+                  <div className="brand-catalog-more">
+                    <button
+                      type="button"
+                      className="tool-secondary"
+                      onClick={() => setBuyLimit((current) => current + 12)}
+                    >
+                      {t.brandCatalog.showMorePrefix} (
+                      {buyList.length - visibleBuyList.length}{' '}
+                      {t.brandCatalog.remainingSuffix})
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            </div>
+            <div className="reference-results-side">
             {showPaths && (
               <section className="tool-surface color-mixes-card">
                 <div className="color-mixes-bar">
                   <div>
                     <h2>{t.colorSearch.mixesTitle}</h2>
+                    <p className="muted">{t.colorSearch.mixesDesc}</p>
                   </div>
                   <button
                     type="button"
@@ -2303,30 +2338,9 @@ export function ColorTools({
             </section>
 
             {showPaths && (
-              <section
-                ref={buySectionRef}
-                className="pg-panel color-catalog-results"
-              >
-                <div className="color-results-head">
-                  <div className="color-results-title">
-                    <h2 id="color-search-results" tabIndex={-1}>
-                      {plainTitle(t.colorSearch.pathBuyTitle)}
-                    </h2>
-                    {catalogMatchCount > 0 && (
-                      <small className="color-results-count">
-                        {showAll && !brand
-                          ? `${t.colorSearch.buyCountHonest} · `
-                          : ''}
-                        {`${catalogMatchCount} ${
-                          catalogMatchCount === 1
-                            ? t.common.paintSingular
-                            : t.common.paintsPlural
-                        }`}
-                      </small>
-                    )}
-                  </div>
-                </div>
-
+              <section className="pg-panel reference-buy-card">
+                <h2>{plainTitle(t.colorSearch.pathBuyTitle)}</h2>
+                <p className="muted">{t.colorSearch.pathBuyHint}</p>
                 {needsUnlock && (
                   <div className="reference-unlock-card">
                     <h3>{plainTitle(t.colorSearch.pathUnlockTitle)}</h3>
@@ -2444,59 +2458,22 @@ export function ColorTools({
                   </div>
                 )}
 
-                <CatalogStatus status={status} retry={retry} />
-
-                {paints.length > 0 && catalogMatchCount === 0 && (
-                  <div className="inventory-empty-box">
-                    <p>
-                      {ownedOnly && !owned.size
-                        ? t.colorSearch.emptyCatalogOwnedOnly
-                        : t.colorSearch.emptyCatalog}
-                    </p>
-                    {ownedOnly && !owned.size && (
-                      <button
-                        type="button"
-                        className="tool-secondary tool-compact"
-                        onClick={() => setMode('inventory')}
-                      >
-                        <SlidersHorizontal size={15} aria-hidden="true" />{' '}
-                        {t.colorSearch.goToInventory}
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {visibleBuyList.length > 0 && (
-                  <ul className="color-catalog-list">
-                    {visibleBuyList.map(({ paint, distance }) => (
-                      <CatalogPaintRow
-                        key={paintIdentity(paint)}
-                        paint={paint}
-                        distance={distance}
-                        isOwned={owned.has(paintKey(paint))}
-                        isWanted={wishlist.has(paintKey(paint))}
-                        onDetail={openDetail}
-                        onToggleOwned={toggleOwned}
-                        onToggleWanted={toggleWanted}
-                      />
-                    ))}
-                  </ul>
-                )}
-                {buyList.length > visibleBuyList.length && (
-                  <div className="brand-catalog-more">
-                    <button
-                      type="button"
-                      className="tool-secondary"
-                      onClick={() => setBuyLimit((current) => current + 12)}
-                    >
-                      {t.brandCatalog.showMorePrefix} (
-                      {buyList.length - visibleBuyList.length}{' '}
-                      {t.brandCatalog.remainingSuffix})
-                    </button>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  className="tool-secondary"
+                  onClick={() =>
+                    buySectionRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'nearest',
+                    })
+                  }
+                >
+                  {t.colorSearch.showMorePaints}
+                </button>
               </section>
             )}
+
+            </div>
 
             {test && (
               <section

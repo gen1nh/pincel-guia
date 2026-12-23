@@ -103,12 +103,13 @@
     }
   },
   "footer": {
-    "about": "Proyecto gratuito, comunitario y sin fines de lucro para estudiar pintura de miniaturas. Todos los vídeos, PDFs y catálogos conservan créditos y enlaces originales.",
+    "about": "Proyecto gratuito para estudiar pintura de miniaturas.",
     "navigationTitle": "Navegación",
     "communityTitle": "Autor y comunidad",
     "communityCopyPrefix": "Mantenido por",
     "communityCopySuffix": "con apoyo de la comunidad de pintura de miniaturas.",
-    "newTabHint": " (abre en pestaña nueva)"
+    "newTabHint": " (abre en pestaña nueva)",
+    "languageLabel": "Idioma"
   },
   "a11y": {
     "triggerLabel": "Accesibilidad",
@@ -158,10 +159,10 @@
     "heroLine1": "Pinta tus",
     "heroLine2": "miniaturas.",
     "heroLead": "Simula mezclas espectrales, compara pinturas comerciales y planifica luz y sombra antes del primer trazo.",
-    "trustNote": "100% gratis · Sin registro · Guardado solo en este navegador",
+    "trustNote": "Sin registro · Recetas guardadas en este navegador",
     "ctaStartMix": "Mezclar pinturas",
     "ctaResumeMix": "Retomar mezcla",
-    "ctaFirstMini": "Pintar mi primera miniatura",
+    "ctaFirstMini": "Primera miniatura",
     "paletteTitle": "Elige un color",
     "paletteSubtitle": "Compara pinturas cercanas en diez catálogos.",
     "paletteSearchButton": "Buscar pinturas",
@@ -190,7 +191,13 @@
     "playStudyAria": "Reproducir {title}",
     "watchYoutube": "Ver en YouTube",
     "watchYoutubeAria": "Ver en YouTube: {title}",
-    "galleryAcademy": "Ver en la Academia"
+    "galleryAcademy": "Ver vídeos en la Academia",
+    "chooseColorLink": "Elegir un color",
+    "adjustColor": "Ajustar el color",
+    "extractFromPhoto": "Extraer de una foto",
+    "closePicker": "Cerrar selector",
+    "videoLabel": "Vídeo",
+    "presetSteelBlue": "Azul Acero"
   },
   "shortcuts": {
     "lab": {
@@ -1495,11 +1502,7 @@
   "paintCards": {
     "title": "Fichas de pintura",
     "subtitle": "Recetas alineadas al busto anterior: prueba las proporciones en Mezclar pinturas antes de pintar.",
-    "roles": [
-      "Sombra",
-      "Base",
-      "Luz"
-    ],
+    "roles": ["Sombra", "Base", "Luz"],
     "openRecipe": "Abrir receta",
     "openSr": "Abrir receta: {role} de {card} en Mezclar pinturas",
     "cards": {
@@ -1539,7 +1542,7 @@
     "benchDesc": "Sigue una pieza de imprimación a brillo y envía recetas directo en Mezclar pinturas.",
     "roadmapTitle": "Roadmap interactivo",
     "roadmapDesc": "Sigue el Roadmap interactivo completo desde cero hasta Cel Shading, NMM, Grimdark y Aerógrafo.",
-    "searchPlaceholder": "Buscar herramientas, clases, proyectos y PDFs",
+    "searchPlaceholder": "Buscar clases y herramientas",
     "searchInputLabel": "Buscar en Pincel Guia",
     "clearSearchLabel": "Limpiar búsqueda",
     "typeLabel": "Tipo de contenido",
@@ -1556,7 +1559,7 @@
     "searchNoResults": "Sin resultados para esa búsqueda. Prueba otro término o limpia los filtros.",
     "searchResultsCount": "Mostrando {shown} de {total} resultados",
     "searchShowMore": "Mostrar más resultados",
-    "searchEmptyHint": "Escribe al menos dos letras para buscar herramientas, clases, proyectos y PDFs, o elige un atajo:",
+    "searchEmptyHint": "Escribe al menos dos letras para buscar herramientas, clases, proyectos y PDFs, o abre un atajo:",
     "searchSectionLabel": "Búsqueda de la Academia",
     "showingResults": "Mostrando {shown} de {total} resultados",
     "noResults": "Sin resultados para esa búsqueda. Prueba otro término o limpia los filtros.",
@@ -1592,10 +1595,7 @@
       "Quiero comprar"
     ],
     "searchTools": [
-      [
-        "Mezclar pinturas (simulador por gotas)",
-        "Spectral.js, dilución, aerógrafo, pincel, gotas, primer y guardar recetas en Mi atelier"
-      ],
+      ["Mezclar pinturas", "simulador por gotas, dilución e imprimación"],
       [
         "Buscar pintura por color (Acrilex, Vallejo, Citadel)",
         "Catálogo de pinturas, tono cercano, HEX y mezclas de 2 a 4 pinturas"
@@ -1636,7 +1636,15 @@
         "Roadmap interactivo de pintura",
         "Árbol de evolución desde cero hasta cel shading, NMM y aerógrafo"
       ]
-    ]
+    ],
+    "filtersLabel": "Filtros",
+    "filtersActive": "{count} activo",
+    "openResult": "Abrir",
+    "openPdf": "Abrir PDF",
+    "noResultsTitle": "Sin resultados",
+    "noResultsFiltered": "Sin resultados con estos filtros. Quita los filtros para ver la búsqueda original.",
+    "shortcutOpen": "Abrir {name}",
+    "shortcutSearch": "Buscar “{name}”"
   },
   "academyExtra": {
     "modulesRegion": "Módulos de la Academia",
